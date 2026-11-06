@@ -1,0 +1,3 @@
+# Use extended saves from the start
+
+Project 09 uses D2RLoader extended saves from the beginning rather than starting with retail-format saves and introducing a migration later. The project owner chose the extended format despite its inability to load in retail D2R or with extended mode disabled. Support characters created within Project 09; full character imports from other versions or mods are unsupported. Use dedicated saves and explicit versioned migrations with backups before migration, and stop incompatible setups before they modify saves. See the [technical approach](../design/technical-approach.md).

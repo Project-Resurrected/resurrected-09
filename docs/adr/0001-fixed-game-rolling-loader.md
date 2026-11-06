@@ -1,0 +1,3 @@
+# Keep D2R 3.3 fixed while following the latest official loader release
+
+Project 09 targets Windows Battle.net D2R 3.3 build 93847 and follows the latest official published D2RLoader release, including betas, without a permanent loader version pin. This accepts recurring compatibility investigation and revalidation in exchange for following current loader releases; exact artifact identities remain recorded for reproducible tests. A loader release that breaks compatibility leaves the target combination incompatible until resolved rather than silently changing the game target or freezing the loader. See the [runtime support policy](../design/runtime-support.md) for qualification requirements; the selected runtime is not yet qualified.
