@@ -1,0 +1,143 @@
+// 09-rules: Resurrected 09's engine rules (1.09d behaviour the tables cannot carry). Built on d2rAI-toolkit's shared
+// plugin library (shared/plugin-common): log, crash guard, image guard, off switch, environment guard.
+//
+// Target: D2R 3.3.0 build 93847 under D2RLoader 1.3.1, PluginSDK 0.4.0.
+//
+// At load: one "<version> loaded (...)" log line (the game checks wait for it), the off-switch words, the image check,
+// then one line per part. The console command "09-rules" prints the state of every part.
+//
+// Adding a rule: write Install<Part>(context, report, size) in its own file and add a row to g_parts with a one-word
+// name (the word 09-rules-off.txt uses) and whether it needs the expected image.
+#include <D2RLPlugin/api.h>
+
+#include "build_guard.h"
+#include "crash_guard.h"
+#include "d2r.h"
+#include "env_guard.h"
+#include "log.h"
+#include "off_switch.h"
+
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+
+namespace {
+
+constexpr const char* PluginName = R09_PLUGIN_NAME;
+constexpr const char* PluginVersion = R09_PLUGIN_VERSION;
+
+const D2RL::PluginContext* g_context = nullptr;
+uint32_t g_stamp = 0;
+char g_selfPath[520] = "?";
+
+constexpr D2RL::PluginInfo Info {
+	.infoSize    = D2RL::PluginInfoSize,
+	.abiVersion  = D2RL_PLUGIN_ABI_VERSION,
+	.id          = R09_PLUGIN_NAME,
+	.name        = R09_PLUGIN_NAME,
+	.version     = R09_PLUGIN_VERSION,
+	.author      = "Resurrected 09",
+	.description = "Lord of Destruction 1.09d engine rules for Resurrected 09.",
+	.flags       = D2RL::PluginFlags::Shared | D2RL::PluginFlags::ModScopedOnly | D2RL::PluginFlags::NativeHooks,
+};
+
+using InstallFn = void (*)(const D2RL::PluginContext* context, char* report, size_t size) noexcept;
+
+struct Part {
+	const char* word;  // off-file word and status label
+	bool engine;       // uses game addresses: installed only on the expected image
+	InstallFn install;
+	char report[512];
+};
+
+void InstallEnvironment(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
+	StartEnvironmentGuard(context, R09_MOD_NAME);
+	EnvironmentStatus(report, size);
+}
+
+Part g_parts[] = {
+	{"envguard", false, InstallEnvironment, ""},
+};
+
+void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {
+	for (Part& p : g_parts) {
+		if (off_switch::Off(p.word)) {
+			std::snprintf(p.report, sizeof(p.report), "off: left out by %s-off.txt", PluginName);
+		} else if (p.engine && !imageOk) {
+			std::snprintf(p.report, sizeof(p.report), "off: game image differs from the one this plugin was built for");
+		} else {
+			p.install(context, p.report, sizeof(p.report));
+		}
+		plog::Info("%s %s", p.word, p.report);
+	}
+}
+
+auto StatusCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContext* command, void* userData) noexcept
+	-> D2RL::ConsoleCommandResult {
+	(void)client;
+	(void)userData;
+	if (command == nullptr || command->plugin == nullptr || g_context == nullptr) {
+		return D2RL::ConsoleCommandResult::Failed;
+	}
+	char line[1100];
+	char image[200];
+	build_guard::Describe(image, sizeof(image), g_stamp, g_context->buildVersion);
+	std::snprintf(line, sizeof(line), "%s %s | %s | mod %s | file %s", PluginName, PluginVersion, image,
+	              g_context->activeMod != nullptr ? g_context->activeMod : "?", g_selfPath);
+	command->plugin->WriteConsoleMessage(line);
+	if (off_switch::Words()[0] != '\0') {
+		std::snprintf(line, sizeof(line), "off-file: %s", off_switch::Words());
+		command->plugin->WriteConsoleMessage(line);
+	}
+	for (const Part& p : g_parts) {
+		char state[sizeof(p.report)];
+		if (std::strcmp(p.word, "envguard") == 0 && !off_switch::Off(p.word)) {
+			EnvironmentStatus(state, sizeof(state));  // live: the guard checks again after load
+		} else {
+			std::snprintf(state, sizeof(state), "%s", p.report);
+		}
+		std::snprintf(line, sizeof(line), "%s %s", p.word, state);
+		command->plugin->WriteConsoleMessage(line);
+	}
+	OtherPlugins(line, sizeof(line));
+	command->plugin->WriteConsoleMessage(line);
+	plog::Info("%s", line);
+	return D2RL::ConsoleCommandResult::Handled;
+}
+
+}  // namespace
+
+D2RL_PLUGIN_EXPORT auto D2RLoaderGetPluginInfo() noexcept -> const D2RL::PluginInfo* {
+	return &Info;
+}
+
+D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) noexcept -> bool {
+	if (context == nullptr) {
+		return false;
+	}
+	g_context = context;
+	plog::Init(context, PluginName);
+	crash_guard::Install(PluginVersion, context->exeBase);
+	g_stamp = build_guard::ImageStamp(context->exeBase);
+	if (context->pluginPath != nullptr) {
+		std::snprintf(g_selfPath, sizeof(g_selfPath), "%ls", context->pluginPath);
+	}
+	char image[200];
+	build_guard::Describe(image, sizeof(image), g_stamp, context->buildVersion);
+	plog::Info("%s loaded (mod %s, %s, file %s)", PluginVersion, context->activeMod != nullptr ? context->activeMod : "?", image, g_selfPath);
+	off_switch::Read(context->pluginPath);
+	if (off_switch::Words()[0] != '\0') {
+		plog::Info("%s-off.txt leaves out: %s", PluginName, off_switch::Words());
+	}
+	const bool imageOk = d2r::Bind(context->exeBase);  // binds nothing on any other image
+	if (!imageOk) {
+		plog::Warn("not the expected game image: every engine part stays off");
+	}
+	InstallParts(context, imageOk);
+	return context->RegisterConsoleCommand(PluginName, StatusCommand, "Status of Resurrected 09's engine plugin and its guards.");
+}
+
+D2RL_PLUGIN_EXPORT void D2RLoaderUnloadPlugin() noexcept {
+	crash_guard::Remove();
+	g_context = nullptr;
+}
