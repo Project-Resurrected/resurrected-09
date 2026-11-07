@@ -18,3 +18,18 @@ _Avoid_: exception, approximation, disposition
 
 **Classic import**:
 Turning classic `.txt` tables into D2R's schemas, shared through d2rAI-toolkit.
+
+**Table set**:
+One of D2R's two copies of the tables: `excel/base/` (read by Lord of Destruction characters) and `excel/` (read by Reign of the Warlock characters). Resurrected 09 writes the same 1.09d tables into both.
+_Avoid_: bank
+
+**Column map**:
+The mapping from each 1.09d table column to its 1.13c column or columns, with the transform each needs. Generated from scripts, never hand-edited.
+_Avoid_: using it for the rename map
+
+**Rename map**:
+The short list of columns D2R renamed from 1.13c, used when merging 1.13c-shaped tables onto D2R's.
+_Avoid_: column map
+
+**Placeholder row**:
+A D2R row with no 1.09d counterpart, kept disabled at its row number so the rows after it keep theirs: the Warlock rows, and the content added after 1.09d. Rows a kept convenience needs stay enabled and are listed as deviations instead.
