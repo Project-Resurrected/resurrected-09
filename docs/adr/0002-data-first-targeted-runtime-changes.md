@@ -1,3 +1,0 @@
-# Use data changes first and targeted PluginSDK engine changes
-
-Project 09 uses data changes first and targeted D2RLoader PluginSDK engine changes for demonstrated gaps. Adapt D2R schemas through reproducible transformations; prefer SDK services and isolate hooks or patches where needed. This keeps data-expressible behavior straightforward while retaining a route to deeper restoration instead of accepting a data-only fidelity ceiling. Runtime work introduces interface and hook compatibility checks against the latest official loader release; approximations and cuts still require owner approval. The [technical approach](../design/technical-approach.md) is being developed, and no individual gameplay implementation has been qualified.
