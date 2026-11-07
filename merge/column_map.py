@@ -4,6 +4,7 @@ Run `python merge/column_map.py`; never hand-edit the map. Change a curated rule
 """
 import hashlib
 import json
+import os
 import struct
 import sys
 from collections import Counter, defaultdict
@@ -14,8 +15,9 @@ BASELINE = json.loads((HERE.parent / "09-baseline.json").read_text(encoding="utf
 I109 = Path(BASELINE["install"])
 I113 = I109.parent / "1.13c"
 PATCH_113C = "b976e7847dda696f54198a9477819f96579c4894f54381c72afb4937e919e0a9"  # 1.13c Patch_D2.mpq
-# shortcut: pd2-resurrected's MPQ reader, imported; switch to d2rAI-toolkit's once the classic import moves there (#19)
-MPQ_READER = I109.parents[2] / "pd2-resurrected" / "tools"
+# d2rAI-toolkit's MPQ reader (shared/classic_import): the sibling ..\d2rAI-toolkit at README.md's pin, or D2R_TOOLKIT
+TOOLKIT = Path(os.environ.get("D2R_TOOLKIT") or HERE.parents[1] / "d2rAI-toolkit")
+MPQ_READER = TOOLKIT / "shared" / "classic_import" / "mpq.py"
 EXCEL = "data\\global\\excel\\"
 JSON_OUT, TSV_OUT = HERE / "109d-to-113c-column-map.json", HERE / "109d-to-113c-column-map.tsv"
 # No listfile names the excel folder, so every known table name is probed as .txt and .bin.
@@ -34,7 +36,7 @@ AFFIX = {"automagic": (105, 106, 12), "rareprefix": (16, 16, 11), "raresuffix": 
 
 def installs_present() -> bool:
     return all(p.exists() for p in (*(I109 / n for n in ("Patch_D2.mpq", "d2exp.mpq", "d2data.mpq")),
-                                    I113 / "Patch_D2.mpq", MPQ_READER / "mpq.py"))
+                                    I113 / "Patch_D2.mpq", MPQ_READER))
 
 
 def checked(path: Path, want: str) -> Path:
@@ -46,8 +48,8 @@ def checked(path: Path, want: str) -> Path:
 
 def stack(paths: list[Path]) -> dict[str, bytes]:
     """Excel files by name, read as the game does: the first archive (highest priority) that has a file wins."""
-    sys.path.insert(0, str(MPQ_READER))
-    from mpq import Archive
+    sys.path.insert(0, str(TOOLKIT))
+    from shared.classic_import.mpq import Archive
     arcs = [Archive(p) for p in paths]
     names = {f"{k}.{e}" for k in KNOWN for e in ("txt", "bin")}
     for a in arcs:
