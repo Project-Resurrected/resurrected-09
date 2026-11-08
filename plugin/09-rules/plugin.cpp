@@ -21,6 +21,7 @@
 #include <cstdio>
 #include <cstring>
 
+void InstallDrCap(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // dr_cap.cpp
 void InstallLeech(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // leech.cpp
 
 namespace {
@@ -59,6 +60,7 @@ void InstallEnvironment(const D2RL::PluginContext* context, char* report, size_t
 
 Part g_parts[] = {
 	{"envguard", false, InstallEnvironment, ""},
+	{"drcap", true, InstallDrCap, ""},
 	{"leech", true, InstallLeech, ""},
 };
 
