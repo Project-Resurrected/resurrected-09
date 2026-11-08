@@ -122,11 +122,13 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     R = defaultdict(dict)
     def cur(t, col, to, kind, tr=""): R[t][col] = (to if isinstance(to, list) else ([to] if to else []), kind, tr)
 
-    DMG = "1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5"
+    DMG = ("1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 "
+           "after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same")
     for t, pfx in (("skills", ""), ("missiles", "")):
         for i in (1, 2, 3):
             cur(t, f"LevDam{i}", [f"MinLevDam{i}", f"MaxLevDam{i}"] + ([f"MinLevDam{j}" for j in (4, 5)] + [f"MaxLevDam{j}" for j in (4, 5)] if i == 3 else []), "split", DMG)
-    cur("skills", "SrcDam", "SrcDam", "recode", "units: 1.09d eighths (8 = 100% weapon damage), 1.13c 128ths (128 = 100%): multiply by 16")
+    cur("skills", "SrcDam", "SrcDam", "recode", "units: 1.09d eighths (8 = 100% weapon damage), 1.13c 128ths (128 = 100%): multiply by 16. Code: 1.09d D2Common "
+        "0x6fda4185 and 0x6fdac0b1 (weapon damage * SrcDam >> 3), D2R 0x14028cd09 (>> 7)")
     cur("missiles", "SrcDamage", "SrcDamage", "recode", "units: eighths -> 128ths, multiply by 16 (-1 kept)")
     for i in (1, 2, 3):
         cur("skills", f"ELev{i}", [f"EMinLev{i}", f"EMaxLev{i}"] + ([f"EMinLev{j}" for j in (4, 5)] + [f"EMaxLev{j}" for j in (4, 5)] if i == 3 else []), "split", DMG)
@@ -138,7 +140,8 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     for t in ("skills", "missiles"):
         for c in ("Open", "Beta"): cur(t, c, None, "drop", "dev bookkeeping flag")
     cur("missiles", "Skill", "Skill", "recode", "1.09d skills row number -> skills name (resolve via 1.09d skills.txt)")
-    cur("missiles", "Missile", "Missile", "recode", "row key: 1.13c lower-cases and renames some missiles; rows match by index (see row identity)")
+    cur("missiles", "Missile", "Missile", "restructure", "row key: the 1.13c name of the missile in the same record (1.13c lower-cases and renames "
+        "some, and keeps 1.09d's duplicate names apart); 1.09d's Id column restarts at 0 after record 384, so records pair by position")
     for c in ("Done", "What's left? - code", "What's Left - art", "effect", "leveleffect", "ClassReq", "Monster"):
         cur("skills", c, None, "drop", "comment/bookkeeping; no 1.13c column (ClassReq/Monster were editor flags)")
     cur("skills", "isaura", "aura", "rename", "")
@@ -148,17 +151,25 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     cur("skills", "Shiver", None, "drop", "no 1.13c column; shiver behaviour is hardcoded/derived in 1.10+")
     cur("skills", "caster state", None, "drop", "empty in 1.09d")
     for i in range(1, 7):
-        cur("skills", f"itemclass{i}", ["itypea1", "itypea2", "itypea3", "itypeb1", "itypeb2", "itypeb3"][i - 1], "recode",
-            "1.09d weapon-class codes (bow, xbw, hth, xxx=none) -> 1.13c item types (miss, h2h, weap); needs a value table")
+        cur("skills", f"itemclass{i}", None, "drop",
+            "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value "
+            "table exists: D2R's restrictions stay (docs/deviations.md, not yet)")
     for c in ("SkillPage", "SkillRow", "SkillColumn", "IconCel"):
-        cur("skills", c, f"skilldesc.{c}", "moved", "row: skilldesc named by skills.skilldesc")
-    cur("skills", "anim", "anim", "recode", "value_maps['skills.anim']: 1.09d mode words -> plrmode codes")
-    cur("skills", "monanim", "monanim", "recode", "value_maps['skills.monanim']: 1.09d mode words -> monmode codes")
+        cur("skills", c, f"skilldesc.{c}", "moved", "row: skilldesc named by 1.13c's skills.skilldesc for the skill (else its name); a name an earlier skill took gets ' #<Id>'")
+    cur("skills", "anim", ["anim", "*anim 1.09d"], "recode", "value_maps['skills.anim']: 1.09d mode words -> plrmode codes. Several words share a code "
+        "(a1/attack, aura/none), so the 1.09d word also goes to the comment column")
+    cur("skills", "monanim", ["monanim", "*monanim 1.09d"], "recode", "value_maps['skills.monanim']: 1.09d mode words -> monmode codes; a1/attack share A1, "
+        "so the 1.09d word also goes to the comment column")
     for i in (1, 2, 3):
         cur("skills", f"State{i}", f"State{i}", "recode", "1.09d states row number (0 = none) -> states name")
-    cur("skills", "reqskill1", "reqskill1", "recode", "same encoding (skill name); values renamed where 1.10 renamed skills")
+    cur("skills", "skill", "skill", "recode", "row key: 1.13c's name of the same record (same Id). 1.10 renamed 311 inferno sentry -> "
+        "mon inferno sentry and 312 death sentry -> mon death sentry, which differ from the assassin's Inferno/Death Sentry only "
+        "in case; every reference to a skill (row number or name) takes the 1.13c name too")
+    cur("skills", "reqskill1", "reqskill1", "recode", "same encoding (skill name), renamed as skills.skill")
 
-    # monstats: graphics columns moved to monstats2, AI/element/resist renames, absolute -> percent stats
+    # monstats: graphics columns moved to monstats2, AI/element/resist renames, absolute stats kept as is
+    ABS = "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' "
+    ABS += "monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     MS2 = {"SizeX": "SizeX", "SizeY": "SizeY", "Height": "Height", "OverlayHeight": "OverlayHeight", "MeleeRng": "MeleeRng",
            "BaseW": "BaseW", "HitClass": "HitClass", "TotalPieces": "TotalPieces", "PixHeight": "pixHeight",
            "NoMap": "noMap", "NoOverlays": "noOvly", "IsSel": "isSel", "IsSel2": "alSel", "NeverSel": "noSel",
@@ -177,7 +188,7 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     for k, v in MS2.items(): cur("monstats", k, f"monstats2.{v}", "moved", "row: monstats2 named by monstats.MonStatsEx (= monstats Id)")
     cur("monstats", "Class", "NameStr", "rename", "1.09d display name; 1.13c NameStr is a string-table key (values match 99.6%)")
     cur("monstats", "Descriptor", "DescStr", "rename", "")
-    cur("monstats", "Type", "MonType", "recode", "1.09d free-text type -> 1.13c montype.txt key (lower-case)")
+    cur("monstats", "Type", None, "drop", "comment: 1.09d's monstats loader (D2Common 0x6fd5ad40) has no Type field (Class, Descriptor, BaseId, ...)")
     cur("monstats", "BaseId", "BaseId", "recode", "1.09d monstats row number -> monstats Id")
     cur("monstats", "PopulateId", None, "drop", "1.09d row index of the populate chain; 1.13c uses NextInClass/hcIdx")
     cur("monstats", "namco", None, "drop", "comment")
@@ -194,16 +205,18 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     cur("monstats", "Comment", None, "drop", "comment (5 duplicate columns)")
     for i in range(1, 6):
         cur("monstats", f"Skill{i}", f"Skill{i}", "recode", "1.09d skills row number -> skills name")
-        cur("monstats", f"Skill{i}Seq", f"Sk{i}mode", "recode", "value_maps['monstats.Skill1Seq']: 1.09d hardcoded sequence number -> monmode code or monseq sequence name; incomplete")
+        cur("monstats", f"Skill{i}Seq", [f"Sk{i}mode", f"*Skill{i}Seq 1.09d"], "recode", "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence "
+            "number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column")
         cur("monstats", f"Skill{i}Lvl", f"Sk{i}lvl", "rename", "")
     for m in "A1 A2 S1 S2 S3 S4 C SQ".split():
-        cur("monstats", f"Miss{m}", f"Miss{m}", "recode", "1.09d missiles row number (65535 = none) -> missiles name (blank = none)")
+        cur("monstats", f"Miss{m}", [f"Miss{m}", "*invalid refs 1.09d"], "recode", "1.09d missiles row number (65535 = none) -> missiles name "
+            "(blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column")
     for e, n in (("Damage", "Dm"), ("Magic", "Ma"), ("Fire", "Fi"), ("Light", "Li"), ("Cold", "Co"), ("Poison", "Po")):
         for d in ("", "(N)", "(H)"):
             cur("monstats", f"{e}Resist{d}", f"Res{n}{d}", "rename", "")
     for a in ("A1", "A2", "S1"):
         for d in ("", "(N)", "(H)"):
-            cur("monstats", f"{a}ToHit{d}", f"{a}TH{d}", "recode", "absolute in 1.09d, percent of monlvl.txt in 1.13c")
+            cur("monstats", f"{a}ToHit{d}", f"{a}TH{d}", "rename", ABS)
     for c in ("ElMode", "ElType"):
         cur("monstats", c, c.replace("El", "El1"), "rename", "1.13c has 3 element slots; 1.09d's one goes in slot 1")
     for c in ("ElPct", "ElMinD", "ElMaxD", "ElDur"):
@@ -212,8 +225,7 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     for c in ("MinHP", "MaxHP", "AC", "Exp", "A1MinD", "A1MaxD", "A2MinD", "A2MaxD", "S1MinD", "S1MaxD"):
         for d in ("", "(N)", "(H)"):
             tgt = {"MinHP": "minHP", "MaxHP": "maxHP"}.get(c, c) if d == "" else c
-            cur("monstats", f"{c}{d}", f"{tgt}{d}", "recode",
-                "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)")
+            cur("monstats", f"{c}{d}", f"{tgt}{d}", "same" if tgt == c + d else "rename", ABS)
     cur("monstats", "SpawnPctBonus", None, "drop", "no 1.13c column")
     cur("monstats", "ToBlock", ["ToBlock", "ToBlock(N)", "ToBlock(H)"], "split", "copy per difficulty")
 
@@ -224,8 +236,9 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
 
     # levels
     for i in range(1, 26):
-        cur("levels", f"M{i}", [f"mon{i}", f"nmon{i}"] if i <= 10 else [], "recode" if i <= 10 else "drop",
-            "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)")
+        cur("levels", f"M{i}", [f"mon{i}", f"nmon{i}", "*unused M 1.09d"] if i <= 10 else [], "recode" if i <= 10 else "drop",
+            "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). "
+            "A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)")
         cur("levels", f"U{i}", f"umon{i}" if i <= 10 else None, "recode" if i <= 10 else "drop", "monstats row number -> Id; U11-25 unused")
         cur("levels", f"S{i}", None, "drop", "1.09d 'spawned' list, 3 non-zero cells in the whole file; no 1.13c column")
     for i in range(1, 6):
@@ -268,7 +281,8 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
         for i, (a, b) in enumerate((("Code", "prop"), ("Param", "par"), ("Min", "min"), ("Max", "max"))):
             for k in (1, 2): cur("setitems", f"I{n}{a}{k}", f"{b}{k}", RS, f"item {n}'s row; always-on property")
             for j, L in enumerate("ABCDE", 1):
-                cur("setitems", f"I{n}{a}{L}", f"a{b}{j}a", RS, f"item {n}'s row; bonus with {j + 1} set items worn (assumed A=2 .. E=6; verify)")
+                cur("setitems", f"I{n}{a}{L}", f"a{b}{j}a", RS, f"item {n}'s row; add func 2: bonus with {j + 1} set items worn; add func 1: with the set's other item {j} (in set order) "
+                    "(1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)")
     for k in range(2, 6):
         for a in ("Code", "Param", "Min", "Max"): cur("setitems", f"P{a}{k}", f"sets.P{a}{k}a", RS, f"partial set bonus at {k} items")
     for k in range(1, 7):
@@ -291,7 +305,10 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     cur("itemstatcost", "ItemSpecific", "itemspecific", "rename", "case")
     for c, d in (("Done", "*done"), ("Description", "*desc"), ("Param", "*param"), ("Min", "*min"), ("Max", "*max"), ("Additional Notes", "*notes")):
         cur("properties", c, d, "rename", "comment column")
-    cur("properties", "ModFuncOffset", ["func1", "stat1"], "recode", "1.09d hardcoded mod-function name (e.g. STATS_ITEM_ENERGY_PERLEVEL, ARMORCLASS) -> 1.10 softcoded func1/stat1..7; take 1.13c's row for the same code")
+    cur("properties", "ModFuncOffset", None, "drop", "comment column: 1.09d's properties loader (D2Common 0x6fd482c0, field table "
+        "{'code', type 0x10} then 'end' at 0x6fdc5404) reads only 'code', and the names in this column (ARMORCLASS, "
+        "FASTESTATTACKRATE...) are in none of D2Common, D2Game or Fog. 1.09d binds each property to a function in code; "
+        "D2R's func1-7/stat1-7 for the code stay, not compared (docs/deviations.md)")
     cur("sounds", "Handle", "Sound", "recode", "row key: ESOUND_FOO -> foo")
     cur("states", "state", "state", "recode", "row key: STATE_FOO -> foo; every other states column is new (hardcoded in 1.09d)")
     cur("superuniques", "Class", "Class", "recode", "1.09d monstats row number -> monstats Id")
@@ -305,7 +322,7 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
         for i in range(1, 37): cur(t, f"MonType{i}", None, "drop", "1.09d restricted name parts to monster types; 1.13c has no restriction")
 
     # value maps derived from row pairs (1.09d value -> most common 1.13c value)
-    def vmap(t, a, b, key=None):
+    def vmap(t, a, b, key=None, more=()):  # more: further (1.09d, 1.13c) column pairs pooled into the same map
         h1, r1 = load("y109", t); h2, r2 = load("y113", t); c = defaultdict(Counter)
         if key:
             k2 = {r[h2.index(key[1])].lower(): r for r in r2}
@@ -314,12 +331,13 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
             pairs = list(zip(r1, r2))
         for x, y in pairs:
             if y is None: continue
-            va = x[h1.index(a)] if h1.index(a) < len(x) else ""; vb = y[h2.index(b)] if h2.index(b) < len(y) else ""
-            c[va][vb] += 1
+            for a1, b1 in ((a, b), *more):
+                va = x[h1.index(a1)] if h1.index(a1) < len(x) else ""; vb = y[h2.index(b1)] if h2.index(b1) < len(y) else ""
+                c[va][vb] += 1
         return {k: {"to": v.most_common(1)[0][0], "agree": round(v.most_common(1)[0][1] / sum(v.values()), 2), "n": sum(v.values())} for k, v in sorted(c.items())}
     VM = {"skills.anim": vmap("skills", "anim", "anim", ("skill", "skill")),
           "skills.monanim": vmap("skills", "monanim", "monanim", ("skill", "skill")),
-          "monstats.Skill1Seq": vmap("monstats", "Skill1Seq", "Sk1mode"),
+          "monstats.SkillSeq": vmap("monstats", "Skill1Seq", "Sk1mode", more=[(f"Skill{i}Seq", f"Sk{i}mode") for i in range(2, 6)]),
           **{f"{t}.sound": vmap(t, "sound", "dropsound", ("code", "code")) for t in ("armor", "weapons", "misc")}}
     hc, rc = load("y113", "colors"); VM["colors"] = {str(i): r[hc.index("Code")] if "Code" in hc else r for i, r in enumerate(rc)}
 
