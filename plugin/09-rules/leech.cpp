@@ -1,0 +1,127 @@
+// leech: life and mana leech rounded as 1.09d rounds them (#29).
+//
+// 1.09d D2Game 0x6fcaf4a0 (SUnitDmg.cpp): when the target is a monster (whoever attacks) the life and mana steal
+// percents are integer-divided by the difficulty's LifeStealDivisor / ManaStealDivisor (record +0x28 / +0x2c), then
+// damage * percent / 100. 3% in Nightmare (divisor 2) steals 1%.
+// D2R 0x450c90 (game, attacker, target, damage): shifts the percents << 6 first (1/64 fixed point) and divides only
+// when the attacker is a player (difficultylevels record from 0x300830(game +0x106, game +0x104), +0x1c / +0x20), so
+// 3% in Nightmare steals 1.5%.
+//
+// The hook hands D2R's own code the percent that makes its steps give 1.09d's: pct / d * d for a player's hit on a
+// monster ((pct / d * d) << 6 / d = (pct / d) << 6), pct / d for any other attacker on a monster, pct * d for a player's
+// hit on a player (1.09d divides only on monsters). Everything else (Drain, the damage cap, the life and mana adds)
+// stays D2R's.
+#include <D2RLPlugin/api.h>
+
+#include "d2r.h"
+#include "log.h"
+
+#include <atomic>
+#include <climits>
+#include <cstdint>
+#include <cstdio>
+
+namespace {
+
+using d2r::At;
+using d2r::Game;
+using d2r::Unit;
+
+constexpr uint64_t Leech = 0x450c90;
+// PUSH RBP / PUSH RSI / PUSH RDI / PUSH R14 / SUB RSP,0x58 / CMP dword [R9+0x120],0
+constexpr uint8_t LeechEntry[] = {0x40, 0x55, 0x56, 0x57, 0x41, 0x56, 0x48, 0x83, 0xec, 0x58,
+                                  0x41, 0x83, 0xb9, 0x20, 0x01, 0x00, 0x00, 0x00};
+constexpr uint64_t DifficultyRecord = 0x300830;  // (dataFlag, difficulty) -> difficultylevels record
+constexpr int GameDifficulty = 0x104;            // uint8 0 Normal, 1 Nightmare, 2 Hell
+constexpr int DiffLifeDivisor = 0x1c;            // int32 LifeStealDivisor; ManaStealDivisor +0x20
+constexpr int DiffManaDivisor = 0x20;
+constexpr int UnitData = 0x10;                   // monster: data, its first field the monstats record
+constexpr int MonDrain = 0xf2;                   // uint8 Drain(N), (NM) +1, (H) +2
+constexpr int DmgFlags = 0x00;                   // bit 0x40: the elements count in the leeched damage
+constexpr int DmgPhysical = 0x18;
+constexpr int DmgLifeSteal = 0x120;
+constexpr int DmgManaSteal = 0x124;
+constexpr int StatLife = 6;
+constexpr int StatMana = 8;
+
+using LeechFn = void (*)(Game* game, Unit* attacker, Unit* target, uint8_t* damage) noexcept;
+using DifficultyRecordFn = const uint8_t* (*)(uint32_t dataFlag, uint32_t difficulty) noexcept;
+LeechFn g_original = nullptr;
+std::atomic<uint32_t> g_hits {0};
+
+auto Field(uint8_t* damage, int offset) noexcept -> int32_t& {
+	return *reinterpret_cast<int32_t*>(damage + offset);
+}
+
+auto Fed(int32_t pct, int32_t divisor, bool playerAttacker, bool monsterTarget) noexcept -> int32_t {
+	if (divisor <= 1 || pct <= 0) {
+		return pct;  // D2R skips a 0 divisor
+	}
+	if (monsterTarget) {
+		return playerAttacker ? pct / divisor * divisor : pct / divisor;
+	}
+	return playerAttacker && pct <= INT_MAX / 64 / divisor ? pct * divisor : pct;
+}
+
+auto Drain(const uint8_t* target, uint32_t difficulty) noexcept -> int {
+	const uint8_t* data = At<const uint8_t*>(target, UnitData);
+	const uint8_t* record = data != nullptr ? At<const uint8_t*>(data, 0) : nullptr;
+	return record != nullptr && difficulty < 3 ? At<uint8_t>(record, MonDrain + static_cast<int>(difficulty)) : -1;
+}
+
+void ClassicLeech(Game* game, Unit* attacker, Unit* target, uint8_t* damage) noexcept {
+	const int32_t life = Field(damage, DmgLifeSteal);
+	const int32_t mana = Field(damage, DmgManaSteal);
+	if (game == nullptr || attacker == nullptr || target == nullptr || (life == 0 && mana == 0)) {
+		g_original(game, attacker, target, damage);
+		return;
+	}
+	const uint32_t difficulty = At<uint8_t>(game, GameDifficulty);
+	const uint8_t* record = d2r::Engine<DifficultyRecordFn>(DifficultyRecord)(At<uint8_t>(game, d2r::rva::GameDataFlag),
+	                                                                          difficulty);
+	const int32_t lifeDivisor = record != nullptr ? At<int32_t>(record, DiffLifeDivisor) : 0;
+	const int32_t manaDivisor = record != nullptr ? At<int32_t>(record, DiffManaDivisor) : 0;
+	const int attackerType = At<int32_t>(attacker, d2r::rva::UnitType);
+	const int targetType = At<int32_t>(target, d2r::rva::UnitType);
+	const int32_t fedLife = Fed(life, lifeDivisor, attackerType == 0, targetType == 1);
+	const int32_t fedMana = Fed(mana, manaDivisor, attackerType == 0, targetType == 1);
+	Field(damage, DmgLifeSteal) = fedLife;
+	Field(damage, DmgManaSteal) = fedMana;
+
+	const bool logIt = attackerType == 0 && (g_hits.load() < 60 || g_hits.load() % 200 == 0);
+	const int32_t lifeBefore = logIt ? d2r::api.unitStat(attacker, StatLife, 0) : 0;
+	const int32_t manaBefore = logIt ? d2r::api.unitStat(attacker, StatMana, 0) : 0;
+	const int32_t targetLife = logIt ? d2r::api.unitStat(target, StatLife, 0) : 0;
+	int32_t hit = Field(damage, DmgPhysical);
+	if ((At<uint8_t>(damage, DmgFlags) & 0x40) != 0) {
+		hit += Field(damage, 0x20) + Field(damage, 0x2c) + Field(damage, 0x30) + Field(damage, 0x34);
+	}
+
+	g_original(game, attacker, target, damage);
+
+	// Unchanged fields: D2R left before its steps (Drain 0) or took the monster branch, which leaves them as given; put
+	// back what D2R would have left, since its caller reads them again
+	if (Field(damage, DmgLifeSteal) == fedLife && Field(damage, DmgManaSteal) == fedMana) {
+		Field(damage, DmgLifeSteal) = life;
+		Field(damage, DmgManaSteal) = mana;
+	}
+	if (attackerType == 0) {
+		const uint32_t n = ++g_hits;
+		if (logIt) {
+			plog::Info("leech: attacker %d target %d difficulty %u divisors %d/%d drain %d steal %d/%d fed %d/%d "
+			           "damage %d target life %d life %d -> %d mana %d -> %d (hit %u)",
+			           attackerType, targetType, difficulty, lifeDivisor, manaDivisor,
+			           targetType == 1 ? Drain(reinterpret_cast<const uint8_t*>(target), difficulty) : 100, life, mana,
+			           fedLife, fedMana, hit, targetLife, lifeBefore, d2r::api.unitStat(attacker, StatLife, 0),
+			           manaBefore, d2r::api.unitStat(attacker, StatMana, 0), n);
+		}
+	}
+}
+
+}  // namespace
+
+void InstallLeech(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
+	const bool ok = context->InstallInlineHook(Leech, LeechEntry, sizeof(LeechEntry), ClassicLeech, &g_original);
+	std::snprintf(report, size, ok ? "on: 1.09d leech rounding (0x%llx)" : "FAILED: bytes differ at 0x%llx",
+	              static_cast<unsigned long long>(Leech));
+}

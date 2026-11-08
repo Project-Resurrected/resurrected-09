@@ -16,6 +16,7 @@ add_subdirectory(${R09_TOOLKIT_DIR}/shared/plugin-common plugin-common)
 set(R09_RULES_VERSION "0.0.1" CACHE STRING "09-rules PluginInfo::version")
 add_library(rules09 SHARED
 	09-rules/plugin.cpp
+	09-rules/leech.cpp
 	09-rules/plugin.rc  # ABI manifest resource: D2RLoader rejects a plugin DLL without it
 )
 target_link_libraries(rules09 PRIVATE plugin_common)
