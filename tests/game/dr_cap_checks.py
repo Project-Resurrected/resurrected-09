@@ -9,7 +9,6 @@ Run in a slot you locked (README.md "Game checks"):
   python <toolkit>/testing/game_checks.py --path <this repo>/tests/game --module dr_cap_checks run drcap --slot 9
 """
 import ctypes
-from collections.abc import Callable
 import os
 import struct
 import sys
@@ -31,17 +30,21 @@ STAT36 = 0x4524d0  # CMP dword [R14+8],36 / MOV EAX,<cap> / CMOVZ ECX,EAX
 STAT36_CODE = "41837e0824b8{:02x}0000000f44c8"
 
 
-def _image(pid: int) -> tuple[int, Callable[[int, int], bytes]]:
-    """(PE stamp, reader of the main module at an RVA) of the running game."""
+def _image(pid: int, spans: list[tuple[int, int]]) -> tuple[int, list[bytes]]:
+    """PE stamp of the running game's main module and the bytes at each (rva, size) span."""
     h = k32.OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, False, pid)
     assert h, f"OpenProcess({pid}) failed ({ctypes.get_last_error()})"
-    mods = (ctypes.c_void_p * 1)()
-    needed = wintypes.DWORD()
-    assert psapi.EnumProcessModulesEx(h, mods, ctypes.sizeof(mods), ctypes.byref(needed), 0x03), "EnumProcessModulesEx"
-    base = mods[0]
-    head = read(h, base, 0x400)
-    stamp = struct.unpack_from("<I", head, struct.unpack_from("<I", head, 0x3C)[0] + 8)[0]
-    return stamp, lambda rva, size: read(h, base + rva, size)
+    try:
+        mods = (ctypes.c_void_p * 1)()
+        needed = wintypes.DWORD()
+        assert psapi.EnumProcessModulesEx(h, mods, ctypes.sizeof(mods), ctypes.byref(needed), 0x03), \
+            "EnumProcessModulesEx"
+        base = mods[0]
+        head = read(h, base, 0x400)
+        stamp = struct.unpack_from("<I", head, struct.unpack_from("<I", head, 0x3C)[0] + 8)[0]
+        return stamp, [read(h, base + rva, size) for rva, size in spans]
+    finally:
+        k32.CloseHandle(h)
 
 
 @check("dr-cap-75", tags=["drcap", "game"])
@@ -50,11 +53,11 @@ def dr_cap_75(ctx):
     ctx.ensure_running()
     game_ctl.wait_for(lambda: "environment" in _plugin_log(ctx), 90, 2.0, "09-rules' parts installed")
     line = next((ln.strip() for ln in _plugin_log(ctx).splitlines() if "09-rules: drcap" in ln), "no drcap line")
-    stamp, at = _image(ctx.game.pids()[0])
+    stamp, (base_cap, ceiling, code) = _image(ctx.game.pids()[0], [(BASE_CAP[0], len(BASE_CAP[1])),
+                                                                   (CEILING[0], len(CEILING[1])), (STAT36, 13)])
     assert stamp == STAMP, f"game image stamp 0x{stamp:x}, the addresses are for 0x{STAMP:x} (build 93847)"
-    for rva, want in (BASE_CAP, CEILING):
-        assert at(rva, len(want)) == want, f"0x{rva:x}: {at(rva, len(want)).hex()} (not the expected D2R code)"
-    code = at(STAT36, 13)
+    for (rva, want), got in ((BASE_CAP, base_cap), (CEILING, ceiling)):
+        assert got == want, f"0x{rva:x}: {got.hex()} (not the expected D2R code)"
     for cap in (75, 50):
         if code == bytes.fromhex(STAT36_CODE.format(cap)):
             assert cap == 75, f"stat 36 capped at {cap}% (D2R's rule): 0x{STAT36:x} {code.hex()}; plugin: {line}"
