@@ -9,6 +9,7 @@ Run in a slot you locked (README.md "Game checks"):
   python <toolkit>/testing/game_checks.py --path <this repo>/tests/game --module dr_cap_checks run drcap --slot 9
 """
 import ctypes
+from collections.abc import Callable
 import os
 import struct
 import sys
@@ -30,7 +31,7 @@ STAT36 = 0x4524d0  # CMP dword [R14+8],36 / MOV EAX,<cap> / CMOVZ ECX,EAX
 STAT36_CODE = "41837e0824b8{:02x}0000000f44c8"
 
 
-def _image(pid: int) -> tuple[int, callable]:
+def _image(pid: int) -> tuple[int, Callable[[int, int], bytes]]:
     """(PE stamp, reader of the main module at an RVA) of the running game."""
     h = k32.OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, False, pid)
     assert h, f"OpenProcess({pid}) failed ({ctypes.get_last_error()})"
