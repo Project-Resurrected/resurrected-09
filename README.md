@@ -18,7 +18,7 @@ Deviations from 1.09d: [docs/deviations.md](docs/deviations.md).
 
 ## d2rAI-toolkit
 
-Built and tested with **d2rAI-toolkit `78c502f`** (`78c502f564bdb2cdfbb377b28b0b47af4870c5ae`): modkit, `testing/`,
+Built and tested with **d2rAI-toolkit `b8b4ae9`** (`b8b4ae99e50596067e0393665b0a62d55f8a01f1`): modkit, `testing/`,
 `shared/plugin-common` and `shared/classic_import`. Check that commit out (with `git submodule update --init third_party/PluginSDK`) before you
 build; the default place is the sibling `..\d2rAI-toolkit`. Update the pin on purpose, rebuild and rerun the game
 checks.
