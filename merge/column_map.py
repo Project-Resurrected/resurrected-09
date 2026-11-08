@@ -126,7 +126,8 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     for t, pfx in (("skills", ""), ("missiles", "")):
         for i in (1, 2, 3):
             cur(t, f"LevDam{i}", [f"MinLevDam{i}", f"MaxLevDam{i}"] + ([f"MinLevDam{j}" for j in (4, 5)] + [f"MaxLevDam{j}" for j in (4, 5)] if i == 3 else []), "split", DMG)
-    cur("skills", "SrcDam", "SrcDam", "recode", "units: 1.09d eighths (8 = 100% weapon damage), 1.13c 128ths (128 = 100%): multiply by 16")
+    cur("skills", "SrcDam", "SrcDam", "recode", "units: 1.09d eighths (8 = 100% weapon damage), 1.13c 128ths (128 = 100%): multiply by 16. Code: 1.09d D2Common "
+        "0x6fda4185 and 0x6fdac0b1 (weapon damage * SrcDam >> 3), D2R 0x14028cd09 (>> 7)")
     cur("missiles", "SrcDamage", "SrcDamage", "recode", "units: eighths -> 128ths, multiply by 16 (-1 kept)")
     for i in (1, 2, 3):
         cur("skills", f"ELev{i}", [f"EMinLev{i}", f"EMaxLev{i}"] + ([f"EMinLev{j}" for j in (4, 5)] + [f"EMaxLev{j}" for j in (4, 5)] if i == 3 else []), "split", DMG)
@@ -268,7 +269,8 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
         for i, (a, b) in enumerate((("Code", "prop"), ("Param", "par"), ("Min", "min"), ("Max", "max"))):
             for k in (1, 2): cur("setitems", f"I{n}{a}{k}", f"{b}{k}", RS, f"item {n}'s row; always-on property")
             for j, L in enumerate("ABCDE", 1):
-                cur("setitems", f"I{n}{a}{L}", f"a{b}{j}a", RS, f"item {n}'s row; bonus with {j + 1} set items worn (assumed A=2 .. E=6; verify)")
+                cur("setitems", f"I{n}{a}{L}", f"a{b}{j}a", RS, f"item {n}'s row; add func 2: bonus with {j + 1} set items worn; add func 1: with the set's other item {j} (in set order) "
+                    "(1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)")
     for k in range(2, 6):
         for a in ("Code", "Param", "Min", "Max"): cur("setitems", f"P{a}{k}", f"sets.P{a}{k}a", RS, f"partial set bonus at {k} items")
     for k in range(1, 7):

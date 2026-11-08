@@ -13728,140 +13728,140 @@
       "aprop1a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1ParamA": {
      "to": [
       "apar1a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1MinA": {
      "to": [
       "amin1a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1MaxA": {
      "to": [
       "amax1a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1CodeB": {
      "to": [
       "aprop2a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1ParamB": {
      "to": [
       "apar2a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1MinB": {
      "to": [
       "amin2a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1MaxB": {
      "to": [
       "amax2a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1CodeC": {
      "to": [
       "aprop3a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1ParamC": {
      "to": [
       "apar3a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1MinC": {
      "to": [
       "amin3a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1MaxC": {
      "to": [
       "amax3a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1CodeD": {
      "to": [
       "aprop4a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1ParamD": {
      "to": [
       "apar4a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1MinD": {
      "to": [
       "amin4a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1MaxD": {
      "to": [
       "amax4a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1CodeE": {
      "to": [
       "aprop5a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1ParamE": {
      "to": [
       "apar5a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1MinE": {
      "to": [
       "amin5a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I1MaxE": {
      "to": [
       "amax5a"
      ],
      "kind": "restructure",
-     "transform": "item 1's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 1's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "Item2": {
      "to": [
@@ -13973,140 +13973,140 @@
       "aprop1a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2ParamA": {
      "to": [
       "apar1a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2MinA": {
      "to": [
       "amin1a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2MaxA": {
      "to": [
       "amax1a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2CodeB": {
      "to": [
       "aprop2a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2ParamB": {
      "to": [
       "apar2a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2MinB": {
      "to": [
       "amin2a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2MaxB": {
      "to": [
       "amax2a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2CodeC": {
      "to": [
       "aprop3a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2ParamC": {
      "to": [
       "apar3a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2MinC": {
      "to": [
       "amin3a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2MaxC": {
      "to": [
       "amax3a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2CodeD": {
      "to": [
       "aprop4a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2ParamD": {
      "to": [
       "apar4a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2MinD": {
      "to": [
       "amin4a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2MaxD": {
      "to": [
       "amax4a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2CodeE": {
      "to": [
       "aprop5a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2ParamE": {
      "to": [
       "apar5a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2MinE": {
      "to": [
       "amin5a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I2MaxE": {
      "to": [
       "amax5a"
      ],
      "kind": "restructure",
-     "transform": "item 2's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 2's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "Item3": {
      "to": [
@@ -14218,140 +14218,140 @@
       "aprop1a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3ParamA": {
      "to": [
       "apar1a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3MinA": {
      "to": [
       "amin1a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3MaxA": {
      "to": [
       "amax1a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3CodeB": {
      "to": [
       "aprop2a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3ParamB": {
      "to": [
       "apar2a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3MinB": {
      "to": [
       "amin2a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3MaxB": {
      "to": [
       "amax2a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3CodeC": {
      "to": [
       "aprop3a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3ParamC": {
      "to": [
       "apar3a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3MinC": {
      "to": [
       "amin3a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3MaxC": {
      "to": [
       "amax3a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3CodeD": {
      "to": [
       "aprop4a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3ParamD": {
      "to": [
       "apar4a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3MinD": {
      "to": [
       "amin4a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3MaxD": {
      "to": [
       "amax4a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3CodeE": {
      "to": [
       "aprop5a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3ParamE": {
      "to": [
       "apar5a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3MinE": {
      "to": [
       "amin5a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I3MaxE": {
      "to": [
       "amax5a"
      ],
      "kind": "restructure",
-     "transform": "item 3's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 3's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "Item4": {
      "to": [
@@ -14463,140 +14463,140 @@
       "aprop1a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4ParamA": {
      "to": [
       "apar1a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4MinA": {
      "to": [
       "amin1a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4MaxA": {
      "to": [
       "amax1a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4CodeB": {
      "to": [
       "aprop2a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4ParamB": {
      "to": [
       "apar2a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4MinB": {
      "to": [
       "amin2a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4MaxB": {
      "to": [
       "amax2a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4CodeC": {
      "to": [
       "aprop3a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4ParamC": {
      "to": [
       "apar3a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4MinC": {
      "to": [
       "amin3a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4MaxC": {
      "to": [
       "amax3a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4CodeD": {
      "to": [
       "aprop4a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4ParamD": {
      "to": [
       "apar4a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4MinD": {
      "to": [
       "amin4a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4MaxD": {
      "to": [
       "amax4a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4CodeE": {
      "to": [
       "aprop5a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4ParamE": {
      "to": [
       "apar5a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4MinE": {
      "to": [
       "amin5a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I4MaxE": {
      "to": [
       "amax5a"
      ],
      "kind": "restructure",
-     "transform": "item 4's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 4's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "Item5": {
      "to": [
@@ -14708,140 +14708,140 @@
       "aprop1a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5ParamA": {
      "to": [
       "apar1a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5MinA": {
      "to": [
       "amin1a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5MaxA": {
      "to": [
       "amax1a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5CodeB": {
      "to": [
       "aprop2a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5ParamB": {
      "to": [
       "apar2a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5MinB": {
      "to": [
       "amin2a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5MaxB": {
      "to": [
       "amax2a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5CodeC": {
      "to": [
       "aprop3a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5ParamC": {
      "to": [
       "apar3a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5MinC": {
      "to": [
       "amin3a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5MaxC": {
      "to": [
       "amax3a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5CodeD": {
      "to": [
       "aprop4a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5ParamD": {
      "to": [
       "apar4a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5MinD": {
      "to": [
       "amin4a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5MaxD": {
      "to": [
       "amax4a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5CodeE": {
      "to": [
       "aprop5a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5ParamE": {
      "to": [
       "apar5a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5MinE": {
      "to": [
       "amin5a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I5MaxE": {
      "to": [
       "amax5a"
      ],
      "kind": "restructure",
-     "transform": "item 5's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 5's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "Item6": {
      "to": [
@@ -14946,140 +14946,140 @@
       "aprop1a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6ParamA": {
      "to": [
       "apar1a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6MinA": {
      "to": [
       "amin1a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6MaxA": {
      "to": [
       "amax1a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 2 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 2 set items worn; add func 1: with the set's other item 1 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6CodeB": {
      "to": [
       "aprop2a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6ParamB": {
      "to": [
       "apar2a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6MinB": {
      "to": [
       "amin2a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6MaxB": {
      "to": [
       "amax2a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 3 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 3 set items worn; add func 1: with the set's other item 2 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6CodeC": {
      "to": [
       "aprop3a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6ParamC": {
      "to": [
       "apar3a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6MinC": {
      "to": [
       "amin3a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6MaxC": {
      "to": [
       "amax3a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 4 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 4 set items worn; add func 1: with the set's other item 3 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6CodeD": {
      "to": [
       "aprop4a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6ParamD": {
      "to": [
       "apar4a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6MinD": {
      "to": [
       "amin4a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6MaxD": {
      "to": [
       "amax4a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 5 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 5 set items worn; add func 1: with the set's other item 4 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6CodeE": {
      "to": [
       "aprop5a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6ParamE": {
      "to": [
       "apar5a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6MinE": {
      "to": [
       "amin5a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "I6MaxE": {
      "to": [
       "amax5a"
      ],
      "kind": "restructure",
-     "transform": "item 6's row; bonus with 6 set items worn (assumed A=2 .. E=6; verify)"
+     "transform": "item 6's row; add func 2: bonus with 6 set items worn; add func 1: with the set's other item 5 (in set order) (1.09d D2Common 0x6fd97030, D2R 0x1403d62c0 and 0x1403d3670)"
     },
     "PCode2": {
      "to": [
@@ -16152,7 +16152,7 @@
       "SrcDam"
      ],
      "kind": "recode",
-     "transform": "units: 1.09d eighths (8 = 100% weapon damage), 1.13c 128ths (128 = 100%): multiply by 16"
+     "transform": "units: 1.09d eighths (8 = 100% weapon damage), 1.13c 128ths (128 = 100%): multiply by 16. Code: 1.09d D2Common 0x6fda4185 and 0x6fdac0b1 (weapon damage * SrcDam >> 3), D2R 0x14028cd09 (>> 7)"
     },
     "MinDam": {
      "to": [
