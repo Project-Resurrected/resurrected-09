@@ -93,6 +93,19 @@ def leech_rounding(ctx):
     """In Hell a player's life and mana steal add damage * (steal / divisor) / 100, the fraction of the divided percent
     dropped as 1.09d drops it."""
     ctx.game.stop()
+    off = Path(ctx.cfg.mod_dir(ctx.slot)) / "d2rloader" / "plugins" / f"{PLUGIN}-off.txt"
+    before = off.read_text(encoding="utf-8") if off.is_file() else None
+    off.write_text((before or "") + " leechtrace", encoding="utf-8")  # the leech part logs each player hit
+    try:
+        return _leech_rounding(ctx)
+    finally:
+        if before is None:
+            off.unlink()
+        else:
+            off.write_text(before, encoding="utf-8")
+
+
+def _leech_rounding(ctx):
     _unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
@@ -103,7 +116,9 @@ def leech_rounding(ctx):
     ctx.game.click(*HELL)
     time.sleep(14)
     mark = len(_plugin_log(ctx))
-    assert f"{PLUGIN}: leech on" in _plugin_log(ctx), "09-rules' leech part is not on (off-file or image?)"
+    log = _plugin_log(ctx)
+    assert f"{PLUGIN}: leech on" in log, "09-rules' leech part is not on (off-file or image?)"
+    assert "tracing hits" in log, "09-rules did not read leechtrace from its off-file"
     for cmd in ("debug_mode", "cheat invincible 0", "cheat goto 2", f"cheat stat maxhp,{MAX_LIFE}",
                 f"cheat stat maxmana,{MAX_MANA}", f"cheat stat lifedrainmindam,{STEAL}",
                 f"cheat stat manadrainmindam,{STEAL}"):

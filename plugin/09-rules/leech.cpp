@@ -11,11 +11,13 @@
 // monster ((pct / d * d) << 6 / d = (pct / d) << 6), pct / d for any other attacker on a monster, pct * d for a player's
 // hit on a player (1.09d divides only on monsters). Everything else (Drain, the damage cap, the life and mana adds)
 // stays D2R's. Afterwards the hook writes back the steal fields stock D2R would have left: its caller (0x44ce80, after
-// 0x44d038) drains the target's mana by +0x124 and stamina by +0x128.
+// 0x44d038) drains the target's mana by +0x124 and stamina by +0x128, and that drain stays stock D2R's (not compared
+// with 1.09d's caller).
 #include <D2RLPlugin/api.h>
 
 #include "d2r.h"
 #include "log.h"
+#include "off_switch.h"
 
 #include <atomic>
 #include <climits>
@@ -41,6 +43,8 @@ constexpr int UnitData = 0x10;                   // monster: data, its first fie
 constexpr int MonDrain = 0xf2;                   // uint8 Drain(N), (NM) +1, (H) +2
 constexpr int DmgFlags = 0x00;                   // bit 0x40: the elements count in the leeched damage
 constexpr int DmgPhysical = 0x18;
+// counted with the physical when flag 0x40 is set, as D2R does at 0x450ebf-0x450ec8
+constexpr int DmgElements[] = {0x20, 0x2c, 0x30, 0x34};
 constexpr int DmgLifeSteal = 0x120;
 constexpr int DmgManaSteal = 0x124;
 constexpr int StatLife = 6;
@@ -50,6 +54,7 @@ using LeechFn = void (*)(Game* game, Unit* attacker, Unit* target, uint8_t* dama
 using DifficultyRecordFn = const uint8_t* (*)(uint32_t dataFlag, uint32_t difficulty) noexcept;
 LeechFn g_original = nullptr;
 std::atomic<uint32_t> g_hits {0};
+bool g_trace = false;  // "leechtrace" in 09-rules-off.txt: log every player hit (the game check turns it on)
 
 auto Field(uint8_t* damage, int offset) noexcept -> int32_t& {
 	return *reinterpret_cast<int32_t*>(damage + offset);
@@ -96,13 +101,15 @@ void ClassicLeech(Game* game, Unit* attacker, Unit* target, uint8_t* damage) noe
 	Field(damage, DmgLifeSteal) = fedLife;
 	Field(damage, DmgManaSteal) = fedMana;
 
-	const bool logIt = attackerType == 0 && (g_hits.load() < 60 || g_hits.load() % 200 == 0);
+	const bool logIt = g_trace && attackerType == 0;
 	const int32_t lifeBefore = logIt ? d2r::api.unitStat(attacker, StatLife, 0) : 0;
 	const int32_t manaBefore = logIt ? d2r::api.unitStat(attacker, StatMana, 0) : 0;
 	const int32_t targetLife = logIt ? d2r::api.unitStat(target, StatLife, 0) : 0;
 	int32_t hit = Field(damage, DmgPhysical);
-	if ((At<uint8_t>(damage, DmgFlags) & 0x40) != 0) {
-		hit += Field(damage, 0x20) + Field(damage, 0x2c) + Field(damage, 0x30) + Field(damage, 0x34);
+	if (logIt && (At<uint8_t>(damage, DmgFlags) & 0x40) != 0) {
+		for (int element : DmgElements) {
+			hit += Field(damage, element);
+		}
 	}
 
 	g_original(game, attacker, target, damage);
@@ -122,24 +129,23 @@ void ClassicLeech(Game* game, Unit* attacker, Unit* target, uint8_t* damage) noe
 	}
 	Field(damage, DmgLifeSteal) = stockBranch ? Stock(life, lifeDivisor, attackerType == 0) : life;
 	Field(damage, DmgManaSteal) = stockBranch ? Stock(mana, manaDivisor, attackerType == 0) : mana;
-	if (attackerType == 0) {
+	if (logIt) {
 		const uint32_t n = ++g_hits;
-		if (logIt) {
-			plog::Info("leech: attacker %d target %d difficulty %u divisors %d/%d drain %d steal %d/%d fed %d/%d left %d/%d "
-			           "damage %d target life %d life %d -> %d mana %d -> %d (hit %u)",
-			           attackerType, targetType, difficulty, lifeDivisor, manaDivisor,
-			           targetType == 1 ? Drain(reinterpret_cast<const uint8_t*>(target), difficulty) : 100, life, mana,
-			           fedLife, fedMana, Field(damage, DmgLifeSteal), Field(damage, DmgManaSteal), hit, targetLife,
-			           lifeBefore, d2r::api.unitStat(attacker, StatLife, 0),
-			           manaBefore, d2r::api.unitStat(attacker, StatMana, 0), n);
-		}
+		plog::Info("leech: attacker %d target %d difficulty %u divisors %d/%d drain %d steal %d/%d fed %d/%d left %d/%d "
+		           "damage %d target life %d life %d -> %d mana %d -> %d (hit %u)",
+		           attackerType, targetType, difficulty, lifeDivisor, manaDivisor,
+		           targetType == 1 ? Drain(reinterpret_cast<const uint8_t*>(target), difficulty) : 100, life, mana,
+		           fedLife, fedMana, Field(damage, DmgLifeSteal), Field(damage, DmgManaSteal), hit, targetLife,
+		           lifeBefore, d2r::api.unitStat(attacker, StatLife, 0),
+		           manaBefore, d2r::api.unitStat(attacker, StatMana, 0), n);
 	}
 }
 
 }  // namespace
 
 void InstallLeech(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
+	g_trace = off_switch::Off("leechtrace");
 	const bool ok = context->InstallInlineHook(Leech, LeechEntry, sizeof(LeechEntry), ClassicLeech, &g_original);
-	std::snprintf(report, size, ok ? "on: 1.09d leech rounding (0x%llx)" : "FAILED: bytes differ at 0x%llx",
-	              static_cast<unsigned long long>(Leech));
+	std::snprintf(report, size, ok ? "on: 1.09d leech rounding (0x%llx)%s" : "FAILED: bytes differ at 0x%llx%s",
+	              static_cast<unsigned long long>(Leech), g_trace ? ", tracing hits" : "");
 }
