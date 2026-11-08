@@ -9,6 +9,22 @@ python -m unittest discover -s merge
 
 The test fails when the committed map is not what the installs build. Background and per-table findings: [#16](https://github.com/synpoox/resurrected-09/issues/16)'s research (branch `research/109d-vs-113c-columns`, `docs/research/109d-vs-113c-columns.md`).
 
+## 1.13c-shaped tables
+
+`to_113c.py` runs the map through d2rAI-toolkit's column-map stage (`shared/classic_import/column_map.py`) and writes the 1.09d tables in 1.13c's schema. The output is game data: write it outside the repo and never commit it.
+
+```
+python merge/to_113c.py <out folder>
+```
+
+- A blank cell means 1.09d has no value there; the merge keeps D2R's.
+- References by row number become the referenced row's name: monsters by 1.13c `Id` and missiles by 1.13c name, both paired by record position.
+- Where several 1.09d values share one 1.13c value (`skills.anim`/`monanim`, `monstats.Skill1Seq-5Seq`), or 1.09d holds a value 1.13c has no cell for (an `M` slot past `Mtot`, a missile number past the last missile), the 1.09d value also goes to a `*... 1.09d` comment column. The game skips `*` columns.
+- 1.09d `montype` moves wholly into `monstats2`, so no `montype.txt` is written (1.13c's `montype` is an unrelated table).
+- `monstats` hit points, defense, experience, damage and to-hit stay 1.09d's absolute values. D2R reads them as percents until 09-rules' monster-init hook ([#59](https://github.com/synpoox/resurrected-09/issues/59)) applies them.
+
+`test_to_113c.py` turns the 1.13c-shaped tables back into 1.09d's layout and checks that every column the map keeps comes back cell for cell. Every recode has an exact inverse, or is a lookup whose reverse fails when two 1.09d values share an entry. Only these count as equal: a whitespace-only cell and a blank one, and a blank and a `0` in four byte fields the 1.09d loaders read as numbers (`BLANK_IS_ZERO`). Separator rows count by their key only.
+
 ## Sources
 
 - **1.09d:** the reference install in `09-baseline.json`, read as the game does: `Patch_D2.mpq`, then `d2exp.mpq`, then `d2data.mpq`. Every archive is checked against its recorded SHA-256.

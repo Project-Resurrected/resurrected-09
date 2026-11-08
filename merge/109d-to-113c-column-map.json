@@ -5705,157 +5705,167 @@
     "M1": {
      "to": [
       "mon1",
-      "nmon1"
+      "nmon1",
+      "*unused M 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M2": {
      "to": [
       "mon2",
-      "nmon2"
+      "nmon2",
+      "*unused M 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M3": {
      "to": [
       "mon3",
-      "nmon3"
+      "nmon3",
+      "*unused M 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M4": {
      "to": [
       "mon4",
-      "nmon4"
+      "nmon4",
+      "*unused M 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M5": {
      "to": [
       "mon5",
-      "nmon5"
+      "nmon5",
+      "*unused M 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M6": {
      "to": [
       "mon6",
-      "nmon6"
+      "nmon6",
+      "*unused M 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M7": {
      "to": [
       "mon7",
-      "nmon7"
+      "nmon7",
+      "*unused M 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M8": {
      "to": [
       "mon8",
-      "nmon8"
+      "nmon8",
+      "*unused M 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M9": {
      "to": [
       "mon9",
-      "nmon9"
+      "nmon9",
+      "*unused M 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M10": {
      "to": [
       "mon10",
-      "nmon10"
+      "nmon10",
+      "*unused M 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M11": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M12": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M13": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M14": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M15": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M16": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M17": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M18": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M19": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M20": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M21": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M22": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M23": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M24": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "M25": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)"
+     "transform": "1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)"
     },
     "S1": {
      "to": [],
@@ -8629,8 +8639,8 @@
      "to": [
       "Missile"
      ],
-     "kind": "recode",
-     "transform": "row key: 1.13c lower-cases and renames some missiles; rows match by index (see row identity)"
+     "kind": "restructure",
+     "transform": "row key: the 1.13c name of the missile in the same record (1.13c lower-cases and renames some, and keeps 1.09d's duplicate names apart); 1.09d's Id column restarts at 0 after record 384, so records pair by position"
     },
     "Id": {
      "to": [
@@ -8964,7 +8974,7 @@
       "MaxLevDam1"
      ],
      "kind": "split",
-     "transform": "1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5"
+     "transform": "1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same"
     },
     "LevDam2": {
      "to": [
@@ -8972,7 +8982,7 @@
       "MaxLevDam2"
      ],
      "kind": "split",
-     "transform": "1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5"
+     "transform": "1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same"
     },
     "LevDam3": {
      "to": [
@@ -8984,7 +8994,7 @@
       "MaxLevDam5"
      ],
      "kind": "split",
-     "transform": "1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5"
+     "transform": "1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same"
     },
     "EType": {
      "to": [
@@ -9010,7 +9020,7 @@
       "MaxELev1"
      ],
      "kind": "split",
-     "transform": "1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5"
+     "transform": "1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same"
     },
     "ELev2": {
      "to": [
@@ -9018,7 +9028,7 @@
       "MaxELev2"
      ],
      "kind": "split",
-     "transform": "1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5"
+     "transform": "1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same"
     },
     "ELev3": {
      "to": [
@@ -9030,7 +9040,7 @@
       "MaxELev5"
      ],
      "kind": "split",
-     "transform": "1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5"
+     "transform": "1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same"
     },
     "ELen": {
      "to": [
@@ -9261,6 +9271,7 @@
     "TransLvl",
     "MonStatsEx",
     "MonProp",
+    "MonType",
     "AI",
     "enabled",
     "rangedtype",
@@ -9364,11 +9375,9 @@
      "transform": "comment"
     },
     "Type": {
-     "to": [
-      "MonType"
-     ],
-     "kind": "recode",
-     "transform": "1.09d free-text type -> 1.13c montype.txt key (lower-case)"
+     "to": [],
+     "kind": "drop",
+     "transform": "comment: 1.09d's monstats loader (D2Common 0x6fd5ad40) has no Type field (Class, Descriptor, BaseId, ...)"
     },
     "Descriptor": {
      "to": [
@@ -9868,59 +9877,67 @@
     },
     "MissA1": {
      "to": [
-      "MissA1"
+      "MissA1",
+      "*invalid refs 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d missiles row number (65535 = none) -> missiles name (blank = none)"
+     "transform": "1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column"
     },
     "MissA2": {
      "to": [
-      "MissA2"
+      "MissA2",
+      "*invalid refs 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d missiles row number (65535 = none) -> missiles name (blank = none)"
+     "transform": "1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column"
     },
     "MissS1": {
      "to": [
-      "MissS1"
+      "MissS1",
+      "*invalid refs 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d missiles row number (65535 = none) -> missiles name (blank = none)"
+     "transform": "1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column"
     },
     "MissS2": {
      "to": [
-      "MissS2"
+      "MissS2",
+      "*invalid refs 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d missiles row number (65535 = none) -> missiles name (blank = none)"
+     "transform": "1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column"
     },
     "MissS3": {
      "to": [
-      "MissS3"
+      "MissS3",
+      "*invalid refs 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d missiles row number (65535 = none) -> missiles name (blank = none)"
+     "transform": "1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column"
     },
     "MissS4": {
      "to": [
-      "MissS4"
+      "MissS4",
+      "*invalid refs 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d missiles row number (65535 = none) -> missiles name (blank = none)"
+     "transform": "1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column"
     },
     "MissC": {
      "to": [
-      "MissC"
+      "MissC",
+      "*invalid refs 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d missiles row number (65535 = none) -> missiles name (blank = none)"
+     "transform": "1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column"
     },
     "MissSQ": {
      "to": [
-      "MissSQ"
+      "MissSQ",
+      "*invalid refs 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d missiles row number (65535 = none) -> missiles name (blank = none)"
+     "transform": "1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column"
     },
     "A1Move": {
      "to": [
@@ -10083,10 +10100,11 @@
     },
     "Skill1Seq": {
      "to": [
-      "Sk1mode"
+      "Sk1mode",
+      "*Skill1Seq 1.09d"
      ],
      "kind": "recode",
-     "transform": "value_maps['monstats.Skill1Seq']: 1.09d hardcoded sequence number -> monmode code or monseq sequence name; incomplete"
+     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column"
     },
     "Skill1Lvl": {
      "to": [
@@ -10103,10 +10121,11 @@
     },
     "Skill2Seq": {
      "to": [
-      "Sk2mode"
+      "Sk2mode",
+      "*Skill2Seq 1.09d"
      ],
      "kind": "recode",
-     "transform": "value_maps['monstats.Skill1Seq']: 1.09d hardcoded sequence number -> monmode code or monseq sequence name; incomplete"
+     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column"
     },
     "Skill2Lvl": {
      "to": [
@@ -10123,10 +10142,11 @@
     },
     "Skill3Seq": {
      "to": [
-      "Sk3mode"
+      "Sk3mode",
+      "*Skill3Seq 1.09d"
      ],
      "kind": "recode",
-     "transform": "value_maps['monstats.Skill1Seq']: 1.09d hardcoded sequence number -> monmode code or monseq sequence name; incomplete"
+     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column"
     },
     "Skill3Lvl": {
      "to": [
@@ -10143,10 +10163,11 @@
     },
     "Skill4Seq": {
      "to": [
-      "Sk4mode"
+      "Sk4mode",
+      "*Skill4Seq 1.09d"
      ],
      "kind": "recode",
-     "transform": "value_maps['monstats.Skill1Seq']: 1.09d hardcoded sequence number -> monmode code or monseq sequence name; incomplete"
+     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column"
     },
     "Skill4Lvl": {
      "to": [
@@ -10163,10 +10184,11 @@
     },
     "Skill5Seq": {
      "to": [
-      "Sk5mode"
+      "Sk5mode",
+      "*Skill5Seq 1.09d"
      ],
      "kind": "recode",
-     "transform": "value_maps['monstats.Skill1Seq']: 1.09d hardcoded sequence number -> monmode code or monseq sequence name; incomplete"
+     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column"
     },
     "Skill5Lvl": {
      "to": [
@@ -10389,29 +10411,29 @@
      "to": [
       "minHP"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "MaxHP": {
      "to": [
       "maxHP"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "AC": {
      "to": [
       "AC"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "same",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "Exp": {
      "to": [
       "Exp"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "same",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "ToBlock": {
      "to": [
@@ -10426,246 +10448,246 @@
      "to": [
       "A1MinD"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "same",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A1MaxD": {
      "to": [
       "A1MaxD"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "same",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A1ToHit": {
      "to": [
       "A1TH"
      ],
-     "kind": "recode",
-     "transform": "absolute in 1.09d, percent of monlvl.txt in 1.13c"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A2MinD": {
      "to": [
       "A2MinD"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "same",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A2MaxD": {
      "to": [
       "A2MaxD"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "same",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A2ToHit": {
      "to": [
       "A2TH"
      ],
-     "kind": "recode",
-     "transform": "absolute in 1.09d, percent of monlvl.txt in 1.13c"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "S1MinD": {
      "to": [
       "S1MinD"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "same",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "S1MaxD": {
      "to": [
       "S1MaxD"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "same",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "S1ToHit": {
      "to": [
       "S1TH"
      ],
-     "kind": "recode",
-     "transform": "absolute in 1.09d, percent of monlvl.txt in 1.13c"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "MinHP(N)": {
      "to": [
       "MinHP(N)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "MaxHP(N)": {
      "to": [
       "MaxHP(N)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "AC(N)": {
      "to": [
       "AC(N)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "Exp(N)": {
      "to": [
       "Exp(N)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A1MinD(N)": {
      "to": [
       "A1MinD(N)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A1MaxD(N)": {
      "to": [
       "A1MaxD(N)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A1ToHit(N)": {
      "to": [
       "A1TH(N)"
      ],
-     "kind": "recode",
-     "transform": "absolute in 1.09d, percent of monlvl.txt in 1.13c"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A2MinD(N)": {
      "to": [
       "A2MinD(N)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A2MaxD(N)": {
      "to": [
       "A2MaxD(N)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A2ToHit(N)": {
      "to": [
       "A2TH(N)"
      ],
-     "kind": "recode",
-     "transform": "absolute in 1.09d, percent of monlvl.txt in 1.13c"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "S1MinD(N)": {
      "to": [
       "S1MinD(N)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "S1MaxD(N)": {
      "to": [
       "S1MaxD(N)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "S1ToHit(N)": {
      "to": [
       "S1TH(N)"
      ],
-     "kind": "recode",
-     "transform": "absolute in 1.09d, percent of monlvl.txt in 1.13c"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "MinHP(H)": {
      "to": [
       "MinHP(H)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "MaxHP(H)": {
      "to": [
       "MaxHP(H)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "AC(H)": {
      "to": [
       "AC(H)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "Exp(H)": {
      "to": [
       "Exp(H)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A1MinD(H)": {
      "to": [
       "A1MinD(H)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A1MaxD(H)": {
      "to": [
       "A1MaxD(H)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A1ToHit(H)": {
      "to": [
       "A1TH(H)"
      ],
-     "kind": "recode",
-     "transform": "absolute in 1.09d, percent of monlvl.txt in 1.13c"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A2MinD(H)": {
      "to": [
       "A2MinD(H)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A2MaxD(H)": {
      "to": [
       "A2MaxD(H)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A2ToHit(H)": {
      "to": [
       "A2TH(H)"
      ],
-     "kind": "recode",
-     "transform": "absolute in 1.09d, percent of monlvl.txt in 1.13c"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "S1MinD(H)": {
      "to": [
       "S1MinD(H)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "S1MaxD(H)": {
      "to": [
       "S1MaxD(H)"
      ],
-     "kind": "recode",
-     "transform": "UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "S1ToHit(H)": {
      "to": [
       "S1TH(H)"
      ],
-     "kind": "recode",
-     "transform": "absolute in 1.09d, percent of monlvl.txt in 1.13c"
+     "kind": "rename",
+     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "TreasureClass1": {
      "to": [
@@ -12697,6 +12719,8 @@
    "new_in_113c": [
     "set1",
     "val1",
+    "func1",
+    "stat1",
     "set2",
     "val2",
     "func2",
@@ -12739,12 +12763,9 @@
      "transform": "comment column"
     },
     "ModFuncOffset": {
-     "to": [
-      "func1",
-      "stat1"
-     ],
-     "kind": "recode",
-     "transform": "1.09d hardcoded mod-function name (e.g. STATS_ITEM_ENERGY_PERLEVEL, ARMORCLASS) -> 1.10 softcoded func1/stat1..7; take 1.13c's row for the same code"
+     "to": [],
+     "kind": "drop",
+     "transform": "the 1.09d hardcoded mod function bound to the property code (e.g. ARMORCLASS); 1.10 softcoded the same binding as func1-7/stat1-7 of that code, so D2R's row for the code stays (unverified: FAST/FASTER/FASTEST* share one 1.13c func/stat)"
     },
     "Description": {
      "to": [
@@ -15599,8 +15620,14 @@
     "immediate",
     "noammo",
     "weapsel",
+    "itypea1",
+    "itypea2",
+    "itypea3",
     "etypea1",
     "etypea2",
+    "itypeb1",
+    "itypeb2",
+    "itypeb3",
     "etypeb1",
     "etypeb2",
     "seqtrans",
@@ -15695,60 +15722,50 @@
      "transform": "case only"
     },
     "itemclass1": {
-     "to": [
-      "itypea1"
-     ],
-     "kind": "recode",
-     "transform": "1.09d weapon-class codes (bow, xbw, hth, xxx=none) -> 1.13c item types (miss, h2h, weap); needs a value table"
+     "to": [],
+     "kind": "drop",
+     "transform": "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)"
     },
     "itemclass2": {
-     "to": [
-      "itypea2"
-     ],
-     "kind": "recode",
-     "transform": "1.09d weapon-class codes (bow, xbw, hth, xxx=none) -> 1.13c item types (miss, h2h, weap); needs a value table"
+     "to": [],
+     "kind": "drop",
+     "transform": "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)"
     },
     "itemclass3": {
-     "to": [
-      "itypea3"
-     ],
-     "kind": "recode",
-     "transform": "1.09d weapon-class codes (bow, xbw, hth, xxx=none) -> 1.13c item types (miss, h2h, weap); needs a value table"
+     "to": [],
+     "kind": "drop",
+     "transform": "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)"
     },
     "itemclass4": {
-     "to": [
-      "itypeb1"
-     ],
-     "kind": "recode",
-     "transform": "1.09d weapon-class codes (bow, xbw, hth, xxx=none) -> 1.13c item types (miss, h2h, weap); needs a value table"
+     "to": [],
+     "kind": "drop",
+     "transform": "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)"
     },
     "itemclass5": {
-     "to": [
-      "itypeb2"
-     ],
-     "kind": "recode",
-     "transform": "1.09d weapon-class codes (bow, xbw, hth, xxx=none) -> 1.13c item types (miss, h2h, weap); needs a value table"
+     "to": [],
+     "kind": "drop",
+     "transform": "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)"
     },
     "itemclass6": {
-     "to": [
-      "itypeb3"
-     ],
-     "kind": "recode",
-     "transform": "1.09d weapon-class codes (bow, xbw, hth, xxx=none) -> 1.13c item types (miss, h2h, weap); needs a value table"
+     "to": [],
+     "kind": "drop",
+     "transform": "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)"
     },
     "anim": {
      "to": [
-      "anim"
+      "anim",
+      "*anim 1.09d"
      ],
      "kind": "recode",
-     "transform": "value_maps['skills.anim']: 1.09d mode words -> plrmode codes"
+     "transform": "value_maps['skills.anim']: 1.09d mode words -> plrmode codes. Several words share a code (a1/attack, aura/none), so the 1.09d word also goes to the comment column"
     },
     "monanim": {
      "to": [
-      "monanim"
+      "monanim",
+      "*monanim 1.09d"
      ],
      "kind": "recode",
-     "transform": "value_maps['skills.monanim']: 1.09d mode words -> monmode codes"
+     "transform": "value_maps['skills.monanim']: 1.09d mode words -> monmode codes; a1/attack share A1, so the 1.09d word also goes to the comment column"
     },
     "seqnum": {
      "to": [
@@ -15929,28 +15946,28 @@
       "skilldesc.SkillPage"
      ],
      "kind": "moved",
-     "transform": "row: skilldesc named by skills.skilldesc"
+     "transform": "row: skilldesc named by 1.13c's skills.skilldesc for the skill (else its name); a name an earlier skill took gets ' #<Id>'"
     },
     "SkillRow": {
      "to": [
       "skilldesc.SkillRow"
      ],
      "kind": "moved",
-     "transform": "row: skilldesc named by skills.skilldesc"
+     "transform": "row: skilldesc named by 1.13c's skills.skilldesc for the skill (else its name); a name an earlier skill took gets ' #<Id>'"
     },
     "SkillColumn": {
      "to": [
       "skilldesc.SkillColumn"
      ],
      "kind": "moved",
-     "transform": "row: skilldesc named by skills.skilldesc"
+     "transform": "row: skilldesc named by 1.13c's skills.skilldesc for the skill (else its name); a name an earlier skill took gets ' #<Id>'"
     },
     "IconCel": {
      "to": [
       "skilldesc.IconCel"
      ],
      "kind": "moved",
-     "transform": "row: skilldesc named by skills.skilldesc"
+     "transform": "row: skilldesc named by 1.13c's skills.skilldesc for the skill (else its name); a name an earlier skill took gets ' #<Id>'"
     },
     "leftskl": {
      "to": [
@@ -16172,7 +16189,7 @@
       "MaxLevDam1"
      ],
      "kind": "split",
-     "transform": "1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5"
+     "transform": "1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same"
     },
     "LevDam2": {
      "to": [
@@ -16180,7 +16197,7 @@
       "MaxLevDam2"
      ],
      "kind": "split",
-     "transform": "1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5"
+     "transform": "1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same"
     },
     "LevDam3": {
      "to": [
@@ -16192,7 +16209,7 @@
       "MaxLevDam5"
      ],
      "kind": "split",
-     "transform": "1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5"
+     "transform": "1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same"
     },
     "EType": {
      "to": [
@@ -16218,7 +16235,7 @@
       "EMaxLev1"
      ],
      "kind": "split",
-     "transform": "1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5"
+     "transform": "1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same"
     },
     "ELev2": {
      "to": [
@@ -16226,7 +16243,7 @@
       "EMaxLev2"
      ],
      "kind": "split",
-     "transform": "1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5"
+     "transform": "1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same"
     },
     "ELev3": {
      "to": [
@@ -16238,7 +16255,7 @@
       "EMaxLev5"
      ],
      "kind": "split",
-     "transform": "1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5"
+     "transform": "1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same"
     },
     "ELen": {
      "to": [
@@ -19495,21 +19512,31 @@
     "n": 7
    }
   },
-  "monstats.Skill1Seq": {
+  "monstats.SkillSeq": {
    "": {
     "to": "",
     "agree": 1.0,
-    "n": 1
+    "n": 5
    },
    "0": {
     "to": "",
-    "agree": 0.69,
-    "n": 409
+    "agree": 0.89,
+    "n": 2620
    },
    "1": {
     "to": "",
     "agree": 0.74,
     "n": 19
+   },
+   "10": {
+    "to": "seq_maggotdown",
+    "agree": 1.0,
+    "n": 10
+   },
+   "11": {
+    "to": "seq_maggotlay",
+    "agree": 1.0,
+    "n": 10
    },
    "12": {
     "to": "seq_andarielspray",
@@ -19533,6 +19560,11 @@
    },
    "16": {
     "to": "seq_bloodravencast",
+    "agree": 1.0,
+    "n": 1
+   },
+   "17": {
+    "to": "seq_brquickstrike",
     "agree": 1.0,
     "n": 1
    },
@@ -19561,6 +19593,11 @@
     "agree": 1.0,
     "n": 3
    },
+   "22": {
+    "to": "seq_diablorun",
+    "agree": 1.0,
+    "n": 1
+   },
    "24": {
     "to": "S1",
     "agree": 1.0,
@@ -19569,7 +19606,7 @@
    "25": {
     "to": "SC",
     "agree": 1.0,
-    "n": 1
+    "n": 5
    },
    "26": {
     "to": "seq_desertturret",
@@ -19579,7 +19616,7 @@
    "27": {
     "to": "seq_arcanetower",
     "agree": 1.0,
-    "n": 1
+    "n": 2
    },
    "3": {
     "to": "seq_firehit",
@@ -19601,6 +19638,11 @@
     "agree": 1.0,
     "n": 11
    },
+   "33": {
+    "to": "seq_fetishres",
+    "agree": 1.0,
+    "n": 5
+   },
    "34": {
     "to": "seq_mosquitoskill",
     "agree": 1.0,
@@ -19616,6 +19658,16 @@
     "agree": 1.0,
     "n": 1
    },
+   "37": {
+    "to": "seq_durieljab",
+    "agree": 1.0,
+    "n": 1
+   },
+   "38": {
+    "to": "seq_durielsmite",
+    "agree": 1.0,
+    "n": 1
+   },
    "39": {
     "to": "seq_vileres",
     "agree": 1.0,
@@ -19626,10 +19678,25 @@
     "agree": 1.0,
     "n": 5
    },
+   "40": {
+    "to": "seq_undeadbestow",
+    "agree": 1.0,
+    "n": 1
+   },
+   "41": {
+    "to": "seq_queendeath",
+    "agree": 1.0,
+    "n": 5
+   },
    "42": {
     "to": "seq_chargesentry",
     "agree": 1.0,
-    "n": 3
+    "n": 4
+   },
+   "43": {
+    "to": "seq_reanimatedcharge",
+    "agree": 1.0,
+    "n": 5
    },
    "44": {
     "to": "seq_bearsmite",
@@ -19649,6 +19716,11 @@
    "47": {
     "to": "seq_genericspawner",
     "agree": 1.0,
+    "n": 6
+   },
+   "48": {
+    "to": "seq_nihlathakarctic",
+    "agree": 1.0,
     "n": 1
    },
    "49": {
@@ -19659,17 +19731,37 @@
    "5": {
     "to": "seq_mummyres",
     "agree": 1.0,
-    "n": 6
+    "n": 18
    },
    "51": {
     "to": "seq_swtigerfist",
+    "agree": 0.43,
+    "n": 7
+   },
+   "52": {
+    "to": "seq_swtigerfist",
     "agree": 1.0,
-    "n": 1
+    "n": 2
    },
    "53": {
     "to": "seq_ancientleap",
     "agree": 1.0,
     "n": 1
+   },
+   "54": {
+    "to": "SC",
+    "agree": 1.0,
+    "n": 5
+   },
+   "56": {
+    "to": "seq_siegebeastcharge",
+    "agree": 1.0,
+    "n": 5
+   },
+   "57": {
+    "to": "seq_baalinferno",
+    "agree": 1.0,
+    "n": 2
    },
    "58": {
     "to": "seq_swtigerfist",
@@ -19694,7 +19786,7 @@
    "8": {
     "to": "seq_shamanresurrect",
     "agree": 1.0,
-    "n": 5
+    "n": 10
    },
    "9": {
     "to": "seq_maggotup",

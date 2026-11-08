@@ -866,41 +866,51 @@ levels	MonUMax	levels	MonUMax(H)	split	1.10 made these per difficulty: copy
 levels	MonWndr	levels	MonWndr	same	
 levels	MonSpcWalk	levels	MonSpcWalk	same	
 levels	Mtot			drop	count of M columns; 1.13c NumMon is a different setting (how many types spawn)
-levels	M1	levels	mon1	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M1	levels	nmon1	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M2	levels	mon2	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M2	levels	nmon2	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M3	levels	mon3	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M3	levels	nmon3	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M4	levels	mon4	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M4	levels	nmon4	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M5	levels	mon5	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M5	levels	nmon5	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M6	levels	mon6	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M6	levels	nmon6	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M7	levels	mon7	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M7	levels	nmon7	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M8	levels	mon8	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M8	levels	nmon8	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M9	levels	mon9	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M9	levels	nmon9	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M10	levels	mon10	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M10	levels	nmon10	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M11			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M12			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M13			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M14			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M15			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M16			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M17			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M18			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M19			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M20			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M21			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M22			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M23			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M24			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
-levels	M25			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8)
+levels	M1	levels	mon1	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M1	levels	nmon1	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M1	levels	*unused M 1.09d	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M2	levels	mon2	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M2	levels	nmon2	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M2	levels	*unused M 1.09d	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M3	levels	mon3	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M3	levels	nmon3	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M3	levels	*unused M 1.09d	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M4	levels	mon4	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M4	levels	nmon4	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M4	levels	*unused M 1.09d	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M5	levels	mon5	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M5	levels	nmon5	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M5	levels	*unused M 1.09d	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M6	levels	mon6	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M6	levels	nmon6	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M6	levels	*unused M 1.09d	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M7	levels	mon7	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M7	levels	nmon7	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M7	levels	*unused M 1.09d	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M8	levels	mon8	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M8	levels	nmon8	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M8	levels	*unused M 1.09d	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M9	levels	mon9	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M9	levels	nmon9	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M9	levels	*unused M 1.09d	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M10	levels	mon10	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M10	levels	nmon10	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M10	levels	*unused M 1.09d	recode	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M11			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M12			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M13			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M14			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M15			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M16			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M17			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M18			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M19			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M20			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M21			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M22			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M23			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M24			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
+levels	M25			drop	1.09d monstats row number -> monstats Id; 1.09d has one list, so nmon (NM/Hell list) gets a copy; M11-25 unused (max Mtot 8). A slot past Mtot is left blank and its 1.09d value goes to the comment column (one cell: Mephisto 3 M3; assumed unused, unverified)
 levels	S1			drop	1.09d 'spawned' list, 3 non-zero cells in the whole file; no 1.13c column
 levels	S2			drop	1.09d 'spawned' list, 3 non-zero cells in the whole file; no 1.13c column
 levels	S3			drop	1.09d 'spawned' list, 3 non-zero cells in the whole file; no 1.13c column
@@ -1326,7 +1336,7 @@ misc	mindam	misc	mindam	same
 misc	maxdam	misc	maxdam	same	
 misc	PermStoreItem	misc	PermStoreItem	same	
 misc	Nameable	misc	Nameable	same	
-missiles	Missile	missiles	Missile	recode	row key: 1.13c lower-cases and renames some missiles; rows match by index (see row identity)
+missiles	Missile	missiles	Missile	restructure	row key: the 1.13c name of the missile in the same record (1.13c lower-cases and renames some, and keeps 1.09d's duplicate names apart); 1.09d's Id column restarts at 0 after record 384, so records pair by position
 missiles	Id	missiles	Id	same	
 missiles	Vel	missiles	Vel	same	
 missiles	MaxVel	missiles	MaxVel	same	
@@ -1381,29 +1391,29 @@ missiles	HitShift	missiles	HitShift	same
 missiles	SrcDamage	missiles	SrcDamage	recode	units: eighths -> 128ths, multiply by 16 (-1 kept)
 missiles	MinDamage	missiles	MinDamage	same	
 missiles	MaxDamage	missiles	MaxDamage	same	
-missiles	LevDam1	missiles	MinLevDam1	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-missiles	LevDam1	missiles	MaxLevDam1	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-missiles	LevDam2	missiles	MinLevDam2	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-missiles	LevDam2	missiles	MaxLevDam2	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-missiles	LevDam3	missiles	MinLevDam3	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-missiles	LevDam3	missiles	MaxLevDam3	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-missiles	LevDam3	missiles	MinLevDam4	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-missiles	LevDam3	missiles	MinLevDam5	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-missiles	LevDam3	missiles	MaxLevDam4	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-missiles	LevDam3	missiles	MaxLevDam5	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
+missiles	LevDam1	missiles	MinLevDam1	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+missiles	LevDam1	missiles	MaxLevDam1	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+missiles	LevDam2	missiles	MinLevDam2	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+missiles	LevDam2	missiles	MaxLevDam2	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+missiles	LevDam3	missiles	MinLevDam3	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+missiles	LevDam3	missiles	MaxLevDam3	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+missiles	LevDam3	missiles	MinLevDam4	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+missiles	LevDam3	missiles	MinLevDam5	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+missiles	LevDam3	missiles	MaxLevDam4	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+missiles	LevDam3	missiles	MaxLevDam5	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
 missiles	EType	missiles	EType	same	
 missiles	EMin	missiles	EMin	same	
 missiles	Emax	missiles	Emax	same	
-missiles	ELev1	missiles	MinELev1	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-missiles	ELev1	missiles	MaxELev1	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-missiles	ELev2	missiles	MinELev2	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-missiles	ELev2	missiles	MaxELev2	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-missiles	ELev3	missiles	MinELev3	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-missiles	ELev3	missiles	MaxELev3	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-missiles	ELev3	missiles	MinELev4	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-missiles	ELev3	missiles	MinELev5	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-missiles	ELev3	missiles	MaxELev4	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-missiles	ELev3	missiles	MaxELev5	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
+missiles	ELev1	missiles	MinELev1	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+missiles	ELev1	missiles	MaxELev1	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+missiles	ELev2	missiles	MinELev2	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+missiles	ELev2	missiles	MaxELev2	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+missiles	ELev3	missiles	MinELev3	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+missiles	ELev3	missiles	MaxELev3	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+missiles	ELev3	missiles	MinELev4	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+missiles	ELev3	missiles	MinELev5	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+missiles	ELev3	missiles	MaxELev4	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+missiles	ELev3	missiles	MaxELev5	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
 missiles	ELen	missiles	ELen	same	
 missiles	ELevLen1	missiles	ELevLen1	same	
 missiles	ELevLen2	missiles	ELevLen2	same	
@@ -1422,7 +1432,7 @@ monmode	Token	monmode	token	rename	case only
 monname	MonName	monname	MonName	same	
 monstats	Class	monstats	NameStr	rename	1.09d display name; 1.13c NameStr is a string-table key (values match 99.6%)
 monstats	namco			drop	comment
-monstats	Type	monstats	MonType	recode	1.09d free-text type -> 1.13c montype.txt key (lower-case)
+monstats	Type			drop	comment: 1.09d's monstats loader (D2Common 0x6fd5ad40) has no Type field (Class, Descriptor, BaseId, ...)
 monstats	Descriptor	monstats	DescStr	rename	
 monstats	BaseId	monstats	BaseId	recode	1.09d monstats row number -> monstats Id
 monstats	PopulateId			drop	1.09d row index of the populate chain; 1.13c uses NextInClass/hcIdx
@@ -1513,14 +1523,22 @@ monstats	ElMaxD	monstats	El1MaxD(H)	split	1.09d single value for all difficultie
 monstats	ElDur	monstats	El1Dur	split	1.09d single value for all difficulties: copy
 monstats	ElDur	monstats	El1Dur(N)	split	1.09d single value for all difficulties: copy
 monstats	ElDur	monstats	El1Dur(H)	split	1.09d single value for all difficulties: copy
-monstats	MissA1	monstats	MissA1	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none)
-monstats	MissA2	monstats	MissA2	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none)
-monstats	MissS1	monstats	MissS1	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none)
-monstats	MissS2	monstats	MissS2	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none)
-monstats	MissS3	monstats	MissS3	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none)
-monstats	MissS4	monstats	MissS4	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none)
-monstats	MissC	monstats	MissC	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none)
-monstats	MissSQ	monstats	MissSQ	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none)
+monstats	MissA1	monstats	MissA1	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column
+monstats	MissA1	monstats	*invalid refs 1.09d	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column
+monstats	MissA2	monstats	MissA2	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column
+monstats	MissA2	monstats	*invalid refs 1.09d	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column
+monstats	MissS1	monstats	MissS1	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column
+monstats	MissS1	monstats	*invalid refs 1.09d	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column
+monstats	MissS2	monstats	MissS2	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column
+monstats	MissS2	monstats	*invalid refs 1.09d	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column
+monstats	MissS3	monstats	MissS3	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column
+monstats	MissS3	monstats	*invalid refs 1.09d	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column
+monstats	MissS4	monstats	MissS4	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column
+monstats	MissS4	monstats	*invalid refs 1.09d	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column
+monstats	MissC	monstats	MissC	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column
+monstats	MissC	monstats	*invalid refs 1.09d	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column
+monstats	MissSQ	monstats	MissSQ	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column
+monstats	MissSQ	monstats	*invalid refs 1.09d	recode	1.09d missiles row number (65535 = none) -> missiles name (blank = none). A number past the last missile (one cell: VH MissA1 65536, a dword, so no missile) is blank too, and goes to the comment column
 monstats	A1Move	monstats2	A1mv	moved	row: monstats2 named by monstats.MonStatsEx (= monstats Id)
 monstats	A2Move	monstats2	A2mv	moved	row: monstats2 named by monstats.MonStatsEx (= monstats Id)
 monstats	S1Move	monstats2	S1mv	moved	row: monstats2 named by monstats.MonStatsEx (= monstats Id)
@@ -1544,19 +1562,24 @@ monstats	Light	monstats2	Light	moved	row: monstats2 named by monstats.MonStatsEx
 monstats	NoUniqueShift	monstats2	noUniqueShift	moved	row: monstats2 named by monstats.MonStatsEx (= monstats Id)
 monstats	CompositeDeath	monstats2	compositeDeath	moved	row: monstats2 named by monstats.MonStatsEx (= monstats Id)
 monstats	Skill1	monstats	Skill1	recode	1.09d skills row number -> skills name
-monstats	Skill1Seq	monstats	Sk1mode	recode	value_maps['monstats.Skill1Seq']: 1.09d hardcoded sequence number -> monmode code or monseq sequence name; incomplete
+monstats	Skill1Seq	monstats	Sk1mode	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
+monstats	Skill1Seq	monstats	*Skill1Seq 1.09d	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
 monstats	Skill1Lvl	monstats	Sk1lvl	rename	
 monstats	Skill2	monstats	Skill2	recode	1.09d skills row number -> skills name
-monstats	Skill2Seq	monstats	Sk2mode	recode	value_maps['monstats.Skill1Seq']: 1.09d hardcoded sequence number -> monmode code or monseq sequence name; incomplete
+monstats	Skill2Seq	monstats	Sk2mode	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
+monstats	Skill2Seq	monstats	*Skill2Seq 1.09d	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
 monstats	Skill2Lvl	monstats	Sk2lvl	rename	
 monstats	Skill3	monstats	Skill3	recode	1.09d skills row number -> skills name
-monstats	Skill3Seq	monstats	Sk3mode	recode	value_maps['monstats.Skill1Seq']: 1.09d hardcoded sequence number -> monmode code or monseq sequence name; incomplete
+monstats	Skill3Seq	monstats	Sk3mode	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
+monstats	Skill3Seq	monstats	*Skill3Seq 1.09d	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
 monstats	Skill3Lvl	monstats	Sk3lvl	rename	
 monstats	Skill4	monstats	Skill4	recode	1.09d skills row number -> skills name
-monstats	Skill4Seq	monstats	Sk4mode	recode	value_maps['monstats.Skill1Seq']: 1.09d hardcoded sequence number -> monmode code or monseq sequence name; incomplete
+monstats	Skill4Seq	monstats	Sk4mode	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
+monstats	Skill4Seq	monstats	*Skill4Seq 1.09d	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
 monstats	Skill4Lvl	monstats	Sk4lvl	rename	
 monstats	Skill5	monstats	Skill5	recode	1.09d skills row number -> skills name
-monstats	Skill5Seq	monstats	Sk5mode	recode	value_maps['monstats.Skill1Seq']: 1.09d hardcoded sequence number -> monmode code or monseq sequence name; incomplete
+monstats	Skill5Seq	monstats	Sk5mode	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
+monstats	Skill5Seq	monstats	*Skill5Seq 1.09d	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
 monstats	Skill5Lvl	monstats	Sk5lvl	rename	
 monstats	LightR	monstats2	light-r	moved	row: monstats2 named by monstats.MonStatsEx (= monstats Id)
 monstats	LightG	monstats2	light-g	moved	row: monstats2 named by monstats.MonStatsEx (= monstats Id)
@@ -1592,48 +1615,48 @@ monstats	eSpawnCol	monstats2	spawnCol	moved	row: monstats2 named by monstats.Mon
 monstats	eBoss	monstats	boss	rename	
 monstats	PixHeight	monstats2	pixHeight	moved	row: monstats2 named by monstats.MonStatsEx (= monstats Id)
 monstats	Interact	monstats	interact	rename	case only
-monstats	MinHP	monstats	minHP	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	MaxHP	monstats	maxHP	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	AC	monstats	AC	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	Exp	monstats	Exp	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
+monstats	MinHP	monstats	minHP	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	MaxHP	monstats	maxHP	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	AC	monstats	AC	same	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	Exp	monstats	Exp	same	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
 monstats	ToBlock	monstats	ToBlock	split	copy per difficulty
 monstats	ToBlock	monstats	ToBlock(N)	split	copy per difficulty
 monstats	ToBlock	monstats	ToBlock(H)	split	copy per difficulty
-monstats	A1MinD	monstats	A1MinD	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	A1MaxD	monstats	A1MaxD	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	A1ToHit	monstats	A1TH	recode	absolute in 1.09d, percent of monlvl.txt in 1.13c
-monstats	A2MinD	monstats	A2MinD	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	A2MaxD	monstats	A2MaxD	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	A2ToHit	monstats	A2TH	recode	absolute in 1.09d, percent of monlvl.txt in 1.13c
-monstats	S1MinD	monstats	S1MinD	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	S1MaxD	monstats	S1MaxD	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	S1ToHit	monstats	S1TH	recode	absolute in 1.09d, percent of monlvl.txt in 1.13c
-monstats	MinHP(N)	monstats	MinHP(N)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	MaxHP(N)	monstats	MaxHP(N)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	AC(N)	monstats	AC(N)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	Exp(N)	monstats	Exp(N)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	A1MinD(N)	monstats	A1MinD(N)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	A1MaxD(N)	monstats	A1MaxD(N)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	A1ToHit(N)	monstats	A1TH(N)	recode	absolute in 1.09d, percent of monlvl.txt in 1.13c
-monstats	A2MinD(N)	monstats	A2MinD(N)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	A2MaxD(N)	monstats	A2MaxD(N)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	A2ToHit(N)	monstats	A2TH(N)	recode	absolute in 1.09d, percent of monlvl.txt in 1.13c
-monstats	S1MinD(N)	monstats	S1MinD(N)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	S1MaxD(N)	monstats	S1MaxD(N)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	S1ToHit(N)	monstats	S1TH(N)	recode	absolute in 1.09d, percent of monlvl.txt in 1.13c
-monstats	MinHP(H)	monstats	MinHP(H)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	MaxHP(H)	monstats	MaxHP(H)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	AC(H)	monstats	AC(H)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	Exp(H)	monstats	Exp(H)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	A1MinD(H)	monstats	A1MinD(H)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	A1MaxD(H)	monstats	A1MaxD(H)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	A1ToHit(H)	monstats	A1TH(H)	recode	absolute in 1.09d, percent of monlvl.txt in 1.13c
-monstats	A2MinD(H)	monstats	A2MinD(H)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	A2MaxD(H)	monstats	A2MaxD(H)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	A2ToHit(H)	monstats	A2TH(H)	recode	absolute in 1.09d, percent of monlvl.txt in 1.13c
-monstats	S1MinD(H)	monstats	S1MinD(H)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	S1MaxD(H)	monstats	S1MaxD(H)	recode	UNITS: 1.09d absolute value; 1.13c percent of the monlvl.txt base for the monster's level. Inverse: 100*v/monlvl[level][stat] (Phrozen Keep MonStats guide)
-monstats	S1ToHit(H)	monstats	S1TH(H)	recode	absolute in 1.09d, percent of monlvl.txt in 1.13c
+monstats	A1MinD	monstats	A1MinD	same	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	A1MaxD	monstats	A1MaxD	same	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	A1ToHit	monstats	A1TH	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	A2MinD	monstats	A2MinD	same	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	A2MaxD	monstats	A2MaxD	same	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	A2ToHit	monstats	A2TH	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	S1MinD	monstats	S1MinD	same	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	S1MaxD	monstats	S1MaxD	same	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	S1ToHit	monstats	S1TH	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	MinHP(N)	monstats	MinHP(N)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	MaxHP(N)	monstats	MaxHP(N)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	AC(N)	monstats	AC(N)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	Exp(N)	monstats	Exp(N)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	A1MinD(N)	monstats	A1MinD(N)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	A1MaxD(N)	monstats	A1MaxD(N)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	A1ToHit(N)	monstats	A1TH(N)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	A2MinD(N)	monstats	A2MinD(N)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	A2MaxD(N)	monstats	A2MaxD(N)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	A2ToHit(N)	monstats	A2TH(N)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	S1MinD(N)	monstats	S1MinD(N)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	S1MaxD(N)	monstats	S1MaxD(N)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	S1ToHit(N)	monstats	S1TH(N)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	MinHP(H)	monstats	MinHP(H)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	MaxHP(H)	monstats	MaxHP(H)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	AC(H)	monstats	AC(H)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	Exp(H)	monstats	Exp(H)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	A1MinD(H)	monstats	A1MinD(H)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	A1MaxD(H)	monstats	A1MaxD(H)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	A1ToHit(H)	monstats	A1TH(H)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	A2MinD(H)	monstats	A2MinD(H)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	A2MaxD(H)	monstats	A2MaxD(H)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	A2ToHit(H)	monstats	A2TH(H)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	S1MinD(H)	monstats	S1MinD(H)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	S1MaxD(H)	monstats	S1MaxD(H)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
+monstats	S1ToHit(H)	monstats	S1TH(H)	rename	1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point
 monstats	TreasureClass1	monstats	TreasureClass1	same	
 monstats	TreasureClass2	monstats	TreasureClass2	same	
 monstats	TreasureClass3	monstats	TreasureClass3	same	
@@ -1938,8 +1961,7 @@ plrtype	Name	plrtype	Name	same
 plrtype	Token	plrtype	Token	same	
 properties	Code	properties	code	rename	case only
 properties	Done	properties	*done	rename	comment column
-properties	ModFuncOffset	properties	func1	recode	1.09d hardcoded mod-function name (e.g. STATS_ITEM_ENERGY_PERLEVEL, ARMORCLASS) -> 1.10 softcoded func1/stat1..7; take 1.13c's row for the same code
-properties	ModFuncOffset	properties	stat1	recode	1.09d hardcoded mod-function name (e.g. STATS_ITEM_ENERGY_PERLEVEL, ARMORCLASS) -> 1.10 softcoded func1/stat1..7; take 1.13c's row for the same code
+properties	ModFuncOffset			drop	the 1.09d hardcoded mod function bound to the property code (e.g. ARMORCLASS); 1.10 softcoded the same binding as func1-7/stat1-7 of that code, so D2R's row for the code stays (unverified: FAST/FASTER/FASTEST* share one 1.13c func/stat)
 properties	Description	properties	*desc	rename	comment column
 properties	Param	properties	*param	rename	comment column
 properties	Min	properties	*min	rename	comment column
@@ -2335,14 +2357,16 @@ skills	ClassReq			drop	comment/bookkeeping; no 1.13c column (ClassReq/Monster we
 skills	Monster			drop	comment/bookkeeping; no 1.13c column (ClassReq/Monster were editor flags)
 skills	Enhanceable	skills	enhanceable	rename	case only
 skills	AttackRank	skills	attackrank	rename	case only
-skills	itemclass1	skills	itypea1	recode	1.09d weapon-class codes (bow, xbw, hth, xxx=none) -> 1.13c item types (miss, h2h, weap); needs a value table
-skills	itemclass2	skills	itypea2	recode	1.09d weapon-class codes (bow, xbw, hth, xxx=none) -> 1.13c item types (miss, h2h, weap); needs a value table
-skills	itemclass3	skills	itypea3	recode	1.09d weapon-class codes (bow, xbw, hth, xxx=none) -> 1.13c item types (miss, h2h, weap); needs a value table
-skills	itemclass4	skills	itypeb1	recode	1.09d weapon-class codes (bow, xbw, hth, xxx=none) -> 1.13c item types (miss, h2h, weap); needs a value table
-skills	itemclass5	skills	itypeb2	recode	1.09d weapon-class codes (bow, xbw, hth, xxx=none) -> 1.13c item types (miss, h2h, weap); needs a value table
-skills	itemclass6	skills	itypeb3	recode	1.09d weapon-class codes (bow, xbw, hth, xxx=none) -> 1.13c item types (miss, h2h, weap); needs a value table
-skills	anim	skills	anim	recode	value_maps['skills.anim']: 1.09d mode words -> plrmode codes
-skills	monanim	skills	monanim	recode	value_maps['skills.monanim']: 1.09d mode words -> monmode codes
+skills	itemclass1			drop	1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)
+skills	itemclass2			drop	1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)
+skills	itemclass3			drop	1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)
+skills	itemclass4			drop	1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)
+skills	itemclass5			drop	1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)
+skills	itemclass6			drop	1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)
+skills	anim	skills	anim	recode	value_maps['skills.anim']: 1.09d mode words -> plrmode codes. Several words share a code (a1/attack, aura/none), so the 1.09d word also goes to the comment column
+skills	anim	skills	*anim 1.09d	recode	value_maps['skills.anim']: 1.09d mode words -> plrmode codes. Several words share a code (a1/attack, aura/none), so the 1.09d word also goes to the comment column
+skills	monanim	skills	monanim	recode	value_maps['skills.monanim']: 1.09d mode words -> monmode codes; a1/attack share A1, so the 1.09d word also goes to the comment column
+skills	monanim	skills	*monanim 1.09d	recode	value_maps['skills.monanim']: 1.09d mode words -> monmode codes; a1/attack share A1, so the 1.09d word also goes to the comment column
 skills	seqnum	skills	seqnum	same	
 skills	isaura	skills	aura	rename	
 skills	Durability	skills	durability	rename	case only
@@ -2371,10 +2395,10 @@ skills	State1	skills	State1	recode	1.09d states row number (0 = none) -> states 
 skills	State2	skills	State2	recode	1.09d states row number (0 = none) -> states name
 skills	State3	skills	State3	recode	1.09d states row number (0 = none) -> states name
 skills	Delay	skills	delay	rename	case only
-skills	SkillPage	skilldesc	SkillPage	moved	row: skilldesc named by skills.skilldesc
-skills	SkillRow	skilldesc	SkillRow	moved	row: skilldesc named by skills.skilldesc
-skills	SkillColumn	skilldesc	SkillColumn	moved	row: skilldesc named by skills.skilldesc
-skills	IconCel	skilldesc	IconCel	moved	row: skilldesc named by skills.skilldesc
+skills	SkillPage	skilldesc	SkillPage	moved	row: skilldesc named by 1.13c's skills.skilldesc for the skill (else its name); a name an earlier skill took gets ' #<Id>'
+skills	SkillRow	skilldesc	SkillRow	moved	row: skilldesc named by 1.13c's skills.skilldesc for the skill (else its name); a name an earlier skill took gets ' #<Id>'
+skills	SkillColumn	skilldesc	SkillColumn	moved	row: skilldesc named by 1.13c's skills.skilldesc for the skill (else its name); a name an earlier skill took gets ' #<Id>'
+skills	IconCel	skilldesc	IconCel	moved	row: skilldesc named by 1.13c's skills.skilldesc for the skill (else its name); a name an earlier skill took gets ' #<Id>'
 skills	leftskl	skills	leftskill	rename	
 skills	manashift	skills	manashift	same	
 skills	mana	skills	mana	same	
@@ -2410,29 +2434,29 @@ skills	HitShift	skills	HitShift	same
 skills	SrcDam	skills	SrcDam	recode	units: 1.09d eighths (8 = 100% weapon damage), 1.13c 128ths (128 = 100%): multiply by 16. Code: 1.09d D2Common 0x6fda4185 and 0x6fdac0b1 (weapon damage * SrcDam >> 3), D2R 0x14028cd09 (>> 7)
 skills	MinDam	skills	MinDam	same	
 skills	MaxDam	skills	MaxDam	same	
-skills	LevDam1	skills	MinLevDam1	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-skills	LevDam1	skills	MaxLevDam1	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-skills	LevDam2	skills	MinLevDam2	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-skills	LevDam2	skills	MaxLevDam2	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-skills	LevDam3	skills	MinLevDam3	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-skills	LevDam3	skills	MaxLevDam3	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-skills	LevDam3	skills	MinLevDam4	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-skills	LevDam3	skills	MinLevDam5	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-skills	LevDam3	skills	MaxLevDam4	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-skills	LevDam3	skills	MaxLevDam5	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
+skills	LevDam1	skills	MinLevDam1	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+skills	LevDam1	skills	MaxLevDam1	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+skills	LevDam2	skills	MinLevDam2	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+skills	LevDam2	skills	MaxLevDam2	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+skills	LevDam3	skills	MinLevDam3	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+skills	LevDam3	skills	MaxLevDam3	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+skills	LevDam3	skills	MinLevDam4	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+skills	LevDam3	skills	MinLevDam5	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+skills	LevDam3	skills	MaxLevDam4	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+skills	LevDam3	skills	MaxLevDam5	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
 skills	EType	skills	EType	same	
 skills	EMin	skills	EMin	same	
 skills	EMax	skills	EMax	same	
-skills	ELev1	skills	EMinLev1	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-skills	ELev1	skills	EMaxLev1	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-skills	ELev2	skills	EMinLev2	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-skills	ELev2	skills	EMaxLev2	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-skills	ELev3	skills	EMinLev3	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-skills	ELev3	skills	EMaxLev3	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-skills	ELev3	skills	EMinLev4	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-skills	ELev3	skills	EMinLev5	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-skills	ELev3	skills	EMaxLev4	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
-skills	ELev3	skills	EMaxLev5	split	1.09d has 3 level brackets (clvl 2-8, 9-16, 17+); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5
+skills	ELev1	skills	EMinLev1	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+skills	ELev1	skills	EMaxLev1	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+skills	ELev2	skills	EMinLev2	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+skills	ELev2	skills	EMaxLev2	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+skills	ELev3	skills	EMinLev3	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+skills	ELev3	skills	EMaxLev3	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+skills	ELev3	skills	EMinLev4	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+skills	ELev3	skills	EMinLev5	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+skills	ELev3	skills	EMaxLev4	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
+skills	ELev3	skills	EMaxLev5	split	1.09d has 3 skill-level brackets (2-8, 9-16, 17+: D2Common 0x6fda4100 adds LevDam1 per level up to 8, LevDam2 to 16, LevDam3 after); 1.10+ has 5 (2-8, 9-16, 17-22, 23-28, 29+) and split min/max: copy bracket 3 into 4 and 5, so every level sums the same
 skills	ELen	skills	ELen	same	
 skills	ELevLen1	skills	ELevLen1	same	
 skills	ELevLen2	skills	ELevLen2	same	
