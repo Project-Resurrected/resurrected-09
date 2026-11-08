@@ -31,10 +31,11 @@ from skeleton_checks import CHAR, PLAY, PLUGIN, _plugin_log  # noqa: E402
 HELL = (0.5, 0.542)  # in the Select Difficulty dialog after Play
 PLAYER = (0.5, 0.45)  # the character on screen
 STEAL = 5
+LOW_STEAL = 2  # below Hell's divisor 3
 MAX_LIFE, LIFE, MAX_MANA, MANA = 100000, 50000, 400000, 100
 WANT_HITS = 8
 LINE = re.compile(r"leech: attacker 0 target (\d+) difficulty (\d+) divisors (-?\d+)/(-?\d+) drain (-?\d+) "
-                  r"steal (\d+)/(\d+) fed -?\d+/-?\d+ damage (-?\d+) target life (-?\d+) "
+                  r"steal (\d+)/(\d+) fed -?\d+/-?\d+ left (-?\d+)/(-?\d+) damage (-?\d+) target life (-?\d+) "
                   r"life (-?\d+) -> (-?\d+) mana (-?\d+) -> (-?\d+)")
 
 
@@ -66,9 +67,12 @@ def _attack_round(ctx) -> None:
 def _verify(hits) -> tuple[int, int, int, int]:
     """Asserts every uncapped add is 1.09d's. Returns (life hits, mana hits, life differing from D2R, mana differing)."""
     counts = [0, 0, 0, 0]
-    for target, difficulty, ldiv, mdiv, drain, lsteal, msteal, damage, tlife, l0, l1, m0, m1 in hits:
+    for target, difficulty, ldiv, mdiv, drain, lsteal, msteal, lleft, mleft, damage, tlife, l0, l1, m0, m1 in hits:
         if target != 1 or drain <= 0 or damage <= 0:
             continue
+        # D2R's caller drains the target's mana by the mana field after the leech: it must be what stock D2R leaves
+        assert (lleft, mleft) == ((lsteal << 6) // ldiv, (msteal << 6) // mdiv), (
+            f"steal fields left {lleft}/{mleft}, stock D2R leaves {(lsteal << 6) // ldiv}/{(msteal << 6) // mdiv}")
         hit = min(damage, tlife)
         for i, (pct, div, before, after, top) in enumerate(((lsteal, ldiv, l0, l1, MAX_LIFE << 8),
                                                             (msteal, mdiv, m0, m1, MAX_MANA << 8))):
@@ -121,5 +125,22 @@ def leech_rounding(ctx):
     life, mana, life_diff, mana_diff = _verify(hits)
     assert life >= WANT_HITS, f"{life} uncapped life steals of {len(hits)} hits logged, want {WANT_HITS}"
     assert life_diff >= 1, "no life steal where 1.09d and stock D2R differ: the check proved nothing"
+
+    # Steal below the divisor: 1.09d steals nothing, and D2R, fed 0/0, stops at its entry check; the fields must still
+    # be left as stock D2R leaves them (_verify asserts it)
+    for cmd in (f"cheat stat lifedrainmindam,{LOW_STEAL}", f"cheat stat manadrainmindam,{LOW_STEAL}"):
+        assert ctx.game.console(cmd), f"console refused {cmd!r}"
+    for _ in range(6):
+        for cmd in (f"cheat stat hitpoints,{LIFE}", "cheat mspawn zombie1,6"):
+            ctx.game.console(cmd)
+        time.sleep(3)
+        _attack_round(ctx)
+        low = [h for h in _hits(ctx, mark) if h[5] == LOW_STEAL and h[0] == 1 and h[4] > 0]
+        if low:
+            break
+    hits = _hits(ctx, mark)
+    _verify(hits)
+    assert low, f"no hit logged with {LOW_STEAL}% steal on a monster with Drain"
     return (f"{len(hits)} hits in Hell (divisors {hits[0][2]}/{hits[0][3]}, steal {STEAL}%): {life} life adds all "
-            f"1.09d's ({life_diff} differ from stock D2R), {mana} uncapped mana adds all 1.09d's ({mana_diff} differ)")
+            f"1.09d's ({life_diff} differ from stock D2R), {mana} uncapped mana adds all 1.09d's ({mana_diff} differ); "
+            f"{len(low)} hits at {LOW_STEAL}% left the steal fields at stock's {low[0][7]}/{low[0][8]}")
