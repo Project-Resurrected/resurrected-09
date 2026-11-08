@@ -11,6 +11,7 @@ Deviations from 1.09d: [docs/deviations.md](docs/deviations.md).
 |---|---|
 | `mod.json` | The modkit project: mod `Resurrected09`, extended saves, the 09-rules plugin |
 | `plugin/` | `09-rules`, the engine-rules plugin, on the toolkit's shared plugin library |
+| `patches/` | modkit change lists applied at build ([#24](https://github.com/synpoox/resurrected-09/issues/24): Terror Zones, Heralds and the Colossal Summit portal off) |
 | `merge/` | The 1.09d-to-1.13c column map ([merge/README.md](merge/README.md)) |
 | `tests/game/` | Game checks, and `stats.py` for statistical checks of random outcomes |
 | `docs/` | Deviation list |
@@ -26,7 +27,7 @@ checks.
 
 ```
 powershell -ExecutionPolicy Bypass -File plugin\build.ps1 [-Toolkit <toolkit>]
-python -m modkit build <this repo> --no-validate      (run in <toolkit>; no tables yet, so nothing to validate)
+python -m modkit build <this repo>      (run in <toolkit>)
 ```
 
 ## Tests
