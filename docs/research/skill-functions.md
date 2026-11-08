@@ -88,10 +88,10 @@ Calibration (3 random pairs from each side of the threshold): of the 3 scored â‰
 
 ## Assumptions and gaps
 
-- **Unresolved is not done.** 148 skills and 108 missiles need a person to read the two decompiles. The build tickets drafted from this file start with that reading.
+- **Unresolved was not read.** 148 skills and 108 missiles would need a person to read the two decompiles. The owner's call on #53: the 60 different and 148 unresolved skills keep D2R's functions as approximations (`docs/deviations.md`, status kept), and no port tickets are filed. The bindings and addresses here stay for any later port.
 - "Code on one build only" usually means D2R added a generic start or client function (Throw's srvstfunc 65, Bone Wall's cltstfunc 22) or 1.09d had a client effect D2R drives from data. Each still needs a look.
 - Not compared: `auraeventfunc` (D2R's armor/Life Tap/golem events; 1.09d does these in other code), `srvstopfunc`/`cltstopfunc` (Whirlwind only), `pSrvDmgFunc`, item spells, the monster AI that casts these skills ([#54](https://github.com/synpoox/resurrected-09/issues/54)).
-- The patch changes the ticket names that are not in skill functions belong to shared code: Telekinesis line of sight (targeting), Fire Wall/Blaze stacking (damage path), auras against passives and Blessed Aim against Penetrate (stat-list stacking), Fire Mastery on Enchant (elemental damage `0x437d00`), Strafe and Power Strike attack rating (to-hit path). They are listed under their skills as unresolved or different, and need their own look in those paths.
+- The patch changes the ticket names that are not in skill functions belong to shared code: Telekinesis line of sight (targeting), Fire Wall/Blaze stacking (damage path), auras against passives and Blessed Aim against Penetrate (stat-list stacking), Fire Mastery on Enchant (elemental damage `0x437d00`), Strafe and Power Strike attack rating (to-hit path). They are listed under their skills as unresolved or different; checking them would mean looking in those paths.
 - Skill names, ids and D2R function indices are cited from both builds' tables as findings. No table file is committed.
 
 ## Every skill
