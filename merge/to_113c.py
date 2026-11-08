@@ -317,11 +317,48 @@ class Hooks:
         return rows
 
 
+COPYABLE = ("same", "rename")
+
+
+def nth(header: list[str], col: str, k: int) -> int | None:
+    """Position of the k-th copy (from 0) of col in header."""
+    at = [i for i, c in enumerate(header) if c == col]
+    return at[k] if k < len(at) else None
+
+
+def carry_copies(t9: dict[str, Table], out: dict[str, Table]) -> None:
+    """A name 1.09d repeats in one header (armor mindam/maxdam, automap Type2, chartemplate SkillName x9) is one map
+    entry, and the stage reads only its first copy. 1.13c repeats the same names in the same places, so every later
+    copy goes out as another copy of its target, after the column it follows in 1.09d."""
+    for name, src in t9.items():
+        cols, o = MAP["tables"][name]["columns"], out.get(name)
+        for i, col in enumerate(src.header):
+            if not col or src.header.index(col) == i or cols[col]["kind"] == "drop":
+                continue
+            m = cols[col]
+            if m["kind"] not in COPYABLE or len(m["to"]) != 1 or o is None:
+                raise stage.MapError(f"{name}.{col}: a repeated {m['kind']} column has no copy rule")
+            pos = 0
+            for p in range(i - 1, -1, -1):
+                pm = cols.get(src.header[p])
+                if pm and pm["kind"] != "drop" and pm["to"]:
+                    at = nth(o.header, pm["to"][0], src.header[:p].count(src.header[p]))
+                    if at is not None:
+                        pos = at + 1
+                        break
+            o.header.insert(pos, m["to"][0])
+            for srow, orow in zip(src.rows, o.rows):
+                orow[len(orow):pos] = [""] * (pos - len(orow))
+                orow.insert(pos, (srow[i] if i < len(srow) else "") if src.is_record(srow) else "")
+
+
 def forward(t9: dict[str, Table], t13: dict[str, Table]) -> dict[str, Table]:
     """The 1.09d tables in 1.13c's schema."""
     h = Hooks(t9, t13)
     rec = {k: f for k, (f, _) in h.recode.items()}
-    return stage.apply(MAP, t9, recode=rec, moved=h.moved, restructure=h.restructure)
+    out = stage.apply(MAP, t9, recode=rec, moved=h.moved, restructure=h.restructure)
+    carry_copies(t9, out)
+    return out
 
 
 def back(out: dict[str, Table], t9: dict[str, Table], t13: dict[str, Table]) -> dict[str, Table]:
@@ -347,12 +384,17 @@ def back(out: dict[str, Table], t9: dict[str, Table], t13: dict[str, Table]) -> 
                 rows.append([crow[0] if crow else src.rows[i][0]] + [""] * (len(src.header) - 1))
                 continue
             n += 1
-            c = dict(zip(conv.header, crow))
+            c = {}
+            for hc, v in zip(conv.header, crow):
+                c.setdefault(hc, v)  # a repeated name: its first copy; carry_copies' later ones are read by position
             row = []
-            for col in src.header:
+            for j, col in enumerate(src.header):
                 m, k_ = cols.get(col), f"{name}.{col}"
                 if not col or m is None or m["kind"] == "drop":
                     row.append("")
+                elif (k := src.header[:j].count(col)) and m["kind"] in COPYABLE:
+                    at = nth(conv.header, m["to"][0], k)
+                    row.append(crow[at] if at is not None and at < len(crow) else "")
                 elif m["kind"] in ("same", "rename", "split"):
                     row.append(c[m["to"][0]])
                 elif m["kind"] == "recode":

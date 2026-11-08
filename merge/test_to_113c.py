@@ -20,7 +20,7 @@ def differences(t9: dict, again: dict, column_map: dict) -> list[str]:
             continue
         cols = column_map["tables"][name]["columns"]
         for i, col in enumerate(src.header):
-            if not col or cols[col]["kind"] == "drop" or src.header.index(col) != i:
+            if not col or cols[col]["kind"] == "drop":  # every copy of a repeated name counts
                 continue
             bad, zero = [], (name, col) in BLANK_IS_ZERO
             for n, (a, b) in enumerate(zip(src.rows, got.rows)):
@@ -32,7 +32,8 @@ def differences(t9: dict, again: dict, column_map: dict) -> list[str]:
                 if x != y and (x.strip() or y.strip()):  # a whitespace-only cell is a blank one
                     bad.append(f"row {n} {x!r} -> {y!r}")
             if bad:
-                out.append(f"{name}.{col}: {len(bad)} cells, e.g. {', '.join(bad[:3])}")
+                k = src.header[:i].count(col)
+                out.append(f"{name}.{col}{f' copy {k + 1}' if k else ''}: {len(bad)} cells, e.g. {', '.join(bad[:3])}")
     return out
 
 
@@ -82,6 +83,10 @@ class RoundTripTests(unittest.TestCase):
         mine = {r[isc.col("ID")]: r[isc.col("op")] for r in isc.records() if r[isc.col("op")]}
         self.assertEqual(len(mine), 77)
         self.assertEqual({k: v for k, v in mine.items() if op13.get(k) and op13[k] != v}, {})  # 1.10's op where it has one
+        for name, col in [("armor", "mindam"), ("armor", "maxdam"), ("automap", "Type2"), ("chartemplate", "SkillName")]:
+            self.assertEqual(out[name].header.count(col), t13[name].header.count(col), f"{name}.{col}")
+        ct = out["chartemplate"].header
+        self.assertEqual([ct[i + 1] for i, c in enumerate(ct) if c == "SkillName"], [f"Skill{n}" for n in range(1, 10)])
         ms = out["monstats"]
         self.assertEqual(ms.get(ms.records()[0], "minHP"), t9["monstats"].get(t9["monstats"].records()[0], "MinHP"))
 
