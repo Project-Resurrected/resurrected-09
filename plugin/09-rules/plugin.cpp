@@ -21,6 +21,8 @@
 #include <cstdio>
 #include <cstring>
 
+void InstallDrCap(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // dr_cap.cpp
+
 namespace {
 
 constexpr const char* PluginName = R09_PLUGIN_NAME;
@@ -57,6 +59,7 @@ void InstallEnvironment(const D2RL::PluginContext* context, char* report, size_t
 
 Part g_parts[] = {
 	{"envguard", false, InstallEnvironment, ""},
+	{"drcap", true, InstallDrCap, ""},
 };
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {
