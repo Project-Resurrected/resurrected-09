@@ -1,0 +1,100 @@
+"""to_113c: 1.09d -> 1.13c-shaped -> 1.09d gives the 1.09d tables back, except the column map's drop columns."""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import column_map as M  # noqa: E402
+
+# Byte fields in 1.09d's loaders (field type 4: uniqueitems D2Common 0x6fd4fb70, setitems 0x6fd50560), so a blank cell
+# loads as 0. The flags come back as 0 where 1.09d left them blank.
+BLANK_IS_ZERO = {("uniqueitems", "transform"), ("uniqueitems", "invtransform"), ("uniqueitems", "transformcolor"),
+                 ("setitems", "transformcolor")}
+
+def differences(t9: dict, again: dict, column_map: dict) -> list[str]:
+    out = []
+    for name, src in sorted(t9.items()):
+        got = again[name]
+        if len(got.rows) != len(src.rows):
+            out.append(f"{name}: {len(src.rows)} rows came back as {len(got.rows)}")
+            continue
+        cols = column_map["tables"][name]["columns"]
+        for i, col in enumerate(src.header):
+            if not col or cols[col]["kind"] == "drop":  # every copy of a repeated name counts
+                continue
+            bad, zero = [], (name, col) in BLANK_IS_ZERO
+            for n, (a, b) in enumerate(zip(src.rows, got.rows)):
+                if not src.is_record(a) and i > 0:  # separator rows ("Expansion") are not records: only their key counts
+                    continue
+                x, y = (a[i] if i < len(a) else ""), b[i]
+                if zero:
+                    x, y = x or "0", y or "0"
+                if x != y and (x.strip() or y.strip()):  # a whitespace-only cell is a blank one
+                    bad.append(f"row {n} {x!r} -> {y!r}")
+            if bad:
+                k = src.header[:i].count(col)
+                out.append(f"{name}.{col}{f' copy {k + 1}' if k else ''}: {len(bad)} cells, e.g. {', '.join(bad[:3])}")
+    return out
+
+
+@unittest.skipUnless((M.TOOLKIT / "modkit" / "tsv.py").exists(), "d2rAI-toolkit not on this machine")
+class LookupTests(unittest.TestCase):
+    def test_a_lookup_that_merges_two_values_cannot_be_reversed(self):
+        import to_113c as C
+        lk = C.Lookup("t", {"aura": "", "none": ""})
+        self.assertEqual(lk.fwd("aura"), "")
+        with self.assertRaises(C.stage.MapError):
+            lk.inv("")
+
+    def test_references_by_row_number(self):
+        import to_113c as C
+        lk = C.refs("skills row", ["Attack", "Kick"], "0")
+        self.assertEqual([lk.fwd("1"), lk.fwd("0")], ["Kick", ""])
+        self.assertEqual([lk.inv("Kick"), lk.inv("")], ["1", "0"])
+        with self.assertRaises(C.stage.MapError):
+            lk.fwd("7")
+
+    def test_srcdam_units(self):
+        import to_113c as C
+        self.assertEqual([C.times16("6"), C.times16("-1"), C.by16("96")], ["96", "-1", "6"])
+        with self.assertRaises(C.stage.MapError):
+            C.by16("100")
+
+
+@unittest.skipUnless(M.installs_present(), "1.09d reference install, 1.13c patch or the toolkit not on this machine")
+class RoundTripTests(unittest.TestCase):
+    def test_109d_comes_back_except_drop_columns(self):
+        import to_113c as C
+        ex = M.extract()
+        t9, t13 = C.tables(ex["y109"]), C.tables(ex["y113"])
+        out = C.forward(t9, t13)
+        self.assertEqual(differences(t9, C.back(out, t9, t13), C.MAP), [])
+
+    def test_the_known_conversions(self):
+        import to_113c as C
+        ex = M.extract()
+        t9, t13 = C.tables(ex["y109"]), C.tables(ex["y113"])
+        out = C.forward(t9, t13)
+        sk = out["skills"]
+        self.assertEqual(sk.get(sk.need("Multiple Shot", "skill"), "SrcDam"), "96")  # 1.09d 6 eighths
+        self.assertIn("Angelical Raiment", {r[0] for r in out["sets"].records()})
+        skill = {r[sk.col("Id")]: r[0] for r in sk.records()}
+        self.assertEqual([skill["311"], skill["312"]], ["mon inferno sentry", "mon death sentry"])  # 1.10's rename
+        ms9 = t9["monstats"]
+        sentry = ms9.find("Inferno Sentry")
+        self.assertEqual(out["monstats"].get(out["monstats"].records()[ms9.records().index(sentry)], "Skill1"), "mon inferno sentry")
+        isc, isc13 = out["itemstatcost"], t13["itemstatcost"]
+        op13 = {r[isc13.col("ID")]: r[isc13.col("op")] for r in isc13.records()}
+        mine = {r[isc.col("ID")]: r[isc.col("op")] for r in isc.records() if r[isc.col("op")]}
+        self.assertEqual(len(mine), 77)
+        self.assertEqual({k: v for k, v in mine.items() if op13.get(k) and op13[k] != v}, {})  # 1.10's op where it has one
+        for name, col in [("armor", "mindam"), ("armor", "maxdam"), ("automap", "Type2"), ("chartemplate", "SkillName")]:
+            self.assertEqual(out[name].header.count(col), t13[name].header.count(col), f"{name}.{col}")
+        ct = out["chartemplate"].header
+        self.assertEqual([ct[i + 1] for i, c in enumerate(ct) if c == "SkillName"], [f"Skill{n}" for n in range(1, 10)])
+        ms = out["monstats"]
+        self.assertEqual(ms.get(ms.records()[0], "minHP"), t9["monstats"].get(t9["monstats"].records()[0], "MinHP"))
+
+
+if __name__ == "__main__":
+    unittest.main()
