@@ -7,7 +7,7 @@ Each row has a status:
 
 - **kept**: a D2R feature that stays on purpose.
 - **cut**: a D2R feature switched off, so the game plays as 1.09d.
-- **not yet**: a 1.09d rule Resurrected 09 does not match yet; the row names what would match it.
+- **not yet**: known to differ from 1.09d, or not yet compared, and still D2R's; a build ticket removes the row.
 
 ## D2R conveniences
 
@@ -255,6 +255,6 @@ From the 1.09d to 1.13c-shaped conversion ([#55](https://github.com/synpoox/resu
 
 | Deviation | Status | Why |
 |---|---|---|
-| Monster hit points, defense, experience, damage and to-hit: the tables keep 1.09d's absolute `monstats` values, which D2R reads as percents of `monlvl` | not yet | a percent cannot hold them (one step of a `monlvl` base above 100 is more than one point); the 09-rules monster-init hook of [#59](https://github.com/synpoox/resurrected-09/issues/59) applies them as absolute |
 | Weapon restrictions of skills: D2R's `itypea`/`itypeb` stay instead of 1.09d's `skills.itemclass1-6` | not yet | 1.09d names weapon classes (`bow`, `1hs`, `!bw`); 1.10 rewrote each skill's restriction as item types, so no value table converts them |
 | Monster skill sequences: `monstats.Sk1mode-Sk5mode` take the 1.13c sequence most often paired with each 1.09d `Skill1Seq-Skill5Seq` number | not yet | the numbers index a table built into 1.09d's code; the pairing disagrees for some numbers (0, 1, 20, 30, 51: the most common pair holds for 43-89% of their rows). The exact numbers ride in `*Skill1Seq 1.09d`-`*Skill5Seq 1.09d`; reading 1.09d's table in Ghidra would complete it |
+| Item property functions: 1.09d binds each `properties` code to a function in its code (the `ModFuncOffset` comment column, which the loader never reads); D2R's `func1-7`/`stat1-7` for the code stay | not yet | not compared. 1.09d gives each tier its own function (`swing1-3`: `FASTATTACKRATE`/`FASTERATTACKRATE`/`FASTESTATTACKRATE`, likewise `cast`, `block`, `balance`, `move`); 1.13c gives all three func 8 on one stat (`item_fasterattackrate`...). Comparing 1.09d's property functions in Ghidra would settle it |
