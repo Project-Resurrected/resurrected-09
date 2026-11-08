@@ -10412,28 +10412,28 @@
       "minHP"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "MaxHP": {
      "to": [
       "maxHP"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "AC": {
      "to": [
       "AC"
      ],
      "kind": "same",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "Exp": {
      "to": [
       "Exp"
      ],
      "kind": "same",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "ToBlock": {
      "to": [
@@ -10449,245 +10449,245 @@
       "A1MinD"
      ],
      "kind": "same",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A1MaxD": {
      "to": [
       "A1MaxD"
      ],
      "kind": "same",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A1ToHit": {
      "to": [
       "A1TH"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A2MinD": {
      "to": [
       "A2MinD"
      ],
      "kind": "same",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A2MaxD": {
      "to": [
       "A2MaxD"
      ],
      "kind": "same",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A2ToHit": {
      "to": [
       "A2TH"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "S1MinD": {
      "to": [
       "S1MinD"
      ],
      "kind": "same",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "S1MaxD": {
      "to": [
       "S1MaxD"
      ],
      "kind": "same",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "S1ToHit": {
      "to": [
       "S1TH"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "MinHP(N)": {
      "to": [
       "MinHP(N)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "MaxHP(N)": {
      "to": [
       "MaxHP(N)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "AC(N)": {
      "to": [
       "AC(N)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "Exp(N)": {
      "to": [
       "Exp(N)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A1MinD(N)": {
      "to": [
       "A1MinD(N)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A1MaxD(N)": {
      "to": [
       "A1MaxD(N)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A1ToHit(N)": {
      "to": [
       "A1TH(N)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A2MinD(N)": {
      "to": [
       "A2MinD(N)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A2MaxD(N)": {
      "to": [
       "A2MaxD(N)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A2ToHit(N)": {
      "to": [
       "A2TH(N)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "S1MinD(N)": {
      "to": [
       "S1MinD(N)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "S1MaxD(N)": {
      "to": [
       "S1MaxD(N)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "S1ToHit(N)": {
      "to": [
       "S1TH(N)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "MinHP(H)": {
      "to": [
       "MinHP(H)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "MaxHP(H)": {
      "to": [
       "MaxHP(H)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "AC(H)": {
      "to": [
       "AC(H)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "Exp(H)": {
      "to": [
       "Exp(H)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A1MinD(H)": {
      "to": [
       "A1MinD(H)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A1MaxD(H)": {
      "to": [
       "A1MaxD(H)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A1ToHit(H)": {
      "to": [
       "A1TH(H)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A2MinD(H)": {
      "to": [
       "A2MinD(H)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A2MaxD(H)": {
      "to": [
       "A2MaxD(H)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "A2ToHit(H)": {
      "to": [
       "A2TH(H)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "S1MinD(H)": {
      "to": [
       "S1MinD(H)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "S1MaxD(H)": {
      "to": [
       "S1MaxD(H)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "S1ToHit(H)": {
      "to": [
       "S1TH(H)"
      ],
      "kind": "rename",
-     "transform": "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
+     "transform": "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     },
     "TreasureClass1": {
      "to": [
@@ -12765,7 +12765,7 @@
     "ModFuncOffset": {
      "to": [],
      "kind": "drop",
-     "transform": "the 1.09d hardcoded mod function bound to the property code (e.g. ARMORCLASS); 1.10 softcoded the same binding as func1-7/stat1-7 of that code, so D2R's row for the code stays (unverified: FAST/FASTER/FASTEST* share one 1.13c func/stat)"
+     "transform": "comment column: 1.09d's properties loader (D2Common 0x6fd482c0, field table {'code', type 0x10} then 'end' at 0x6fdc5404) reads only 'code', and the names in this column (ARMORCLASS, FASTESTATTACKRATE...) are in none of D2Common, D2Game or Fog. 1.09d binds each property to a function in code; D2R's func1-7/stat1-7 for the code stay, not compared (docs/deviations.md)"
     },
     "Description": {
      "to": [
@@ -15683,7 +15683,8 @@
      "to": [
       "skill"
      ],
-     "kind": "same"
+     "kind": "recode",
+     "transform": "row key: 1.13c's name of the same record (same Id). 1.10 renamed 311 inferno sentry -> mon inferno sentry and 312 death sentry -> mon death sentry, which differ from the assassin's Inferno/Death Sentry only in case; every reference to a skill (row number or name) takes the 1.13c name too"
     },
     "Id": {
      "to": [
@@ -15899,7 +15900,7 @@
       "reqskill1"
      ],
      "kind": "recode",
-     "transform": "same encoding (skill name); values renamed where 1.10 renamed skills"
+     "transform": "same encoding (skill name), renamed as skills.skill"
     },
     "reqskill2": {
      "to": [

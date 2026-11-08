@@ -77,7 +77,12 @@ class RoundTripTests(unittest.TestCase):
         out = C.forward(t9, t13)
         sk = out["skills"]
         self.assertEqual(sk.get(sk.need("Multiple Shot", "skill"), "SrcDam"), "96")  # 1.09d 6 eighths
-        self.assertEqual({r[0] for r in out["sets"].records()} >= {"Angelical Raiment"}, True)
+        self.assertIn("Angelical Raiment", {r[0] for r in out["sets"].records()})
+        skill = {r[sk.col("Id")]: r[0] for r in sk.records()}
+        self.assertEqual([skill["311"], skill["312"]], ["mon inferno sentry", "mon death sentry"])  # 1.10's rename
+        ms9 = t9["monstats"]
+        sentry = ms9.find("Inferno Sentry")
+        self.assertEqual(out["monstats"].get(out["monstats"].records()[ms9.records().index(sentry)], "Skill1"), "mon inferno sentry")
         isc, isc13 = out["itemstatcost"], t13["itemstatcost"]
         op13 = {r[isc13.col("ID")]: r[isc13.col("op")] for r in isc13.records()}
         mine = {r[isc.col("ID")]: r[isc.col("op")] for r in isc.records() if r[isc.col("op")]}

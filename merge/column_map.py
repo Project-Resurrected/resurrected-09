@@ -162,10 +162,13 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
         "so the 1.09d word also goes to the comment column")
     for i in (1, 2, 3):
         cur("skills", f"State{i}", f"State{i}", "recode", "1.09d states row number (0 = none) -> states name")
-    cur("skills", "reqskill1", "reqskill1", "recode", "same encoding (skill name); values renamed where 1.10 renamed skills")
+    cur("skills", "skill", "skill", "recode", "row key: 1.13c's name of the same record (same Id). 1.10 renamed 311 inferno sentry -> "
+        "mon inferno sentry and 312 death sentry -> mon death sentry, which differ from the assassin's Inferno/Death Sentry only "
+        "in case; every reference to a skill (row number or name) takes the 1.13c name too")
+    cur("skills", "reqskill1", "reqskill1", "recode", "same encoding (skill name), renamed as skills.skill")
 
     # monstats: graphics columns moved to monstats2, AI/element/resist renames, absolute stats kept as is
-    ABS = "1.09d absolute value, kept as is (owner decision on #55, option C): D2R reads this column as a monlvl percent, so 09-rules' "
+    ABS = "1.09d absolute value, kept as is (option C, the owner's decision through the orchestrator, recorded in PR #72): D2R reads this column as a monlvl percent, so 09-rules' "
     ABS += "monster-init hook (#59) must apply it as absolute. A percent cannot hold it: monlvl bases exceed 100, so one percent step is more than one point"
     MS2 = {"SizeX": "SizeX", "SizeY": "SizeY", "Height": "Height", "OverlayHeight": "OverlayHeight", "MeleeRng": "MeleeRng",
            "BaseW": "BaseW", "HitClass": "HitClass", "TotalPieces": "TotalPieces", "PixHeight": "pixHeight",
@@ -302,8 +305,10 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     cur("itemstatcost", "ItemSpecific", "itemspecific", "rename", "case")
     for c, d in (("Done", "*done"), ("Description", "*desc"), ("Param", "*param"), ("Min", "*min"), ("Max", "*max"), ("Additional Notes", "*notes")):
         cur("properties", c, d, "rename", "comment column")
-    cur("properties", "ModFuncOffset", None, "drop", "the 1.09d hardcoded mod function bound to the property code (e.g. ARMORCLASS); 1.10 "
-        "softcoded the same binding as func1-7/stat1-7 of that code, so D2R's row for the code stays (unverified: FAST/FASTER/FASTEST* share one 1.13c func/stat)")
+    cur("properties", "ModFuncOffset", None, "drop", "comment column: 1.09d's properties loader (D2Common 0x6fd482c0, field table "
+        "{'code', type 0x10} then 'end' at 0x6fdc5404) reads only 'code', and the names in this column (ARMORCLASS, "
+        "FASTESTATTACKRATE...) are in none of D2Common, D2Game or Fog. 1.09d binds each property to a function in code; "
+        "D2R's func1-7/stat1-7 for the code stay, not compared (docs/deviations.md)")
     cur("sounds", "Handle", "Sound", "recode", "row key: ESOUND_FOO -> foo")
     cur("states", "state", "state", "recode", "row key: STATE_FOO -> foo; every other states column is new (hardcoded in 1.09d)")
     cur("superuniques", "Class", "Class", "recode", "1.09d monstats row number -> monstats Id")

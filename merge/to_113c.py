@@ -104,7 +104,16 @@ class Hooks:
         if len(set(missile_by_record)) != len(missile_by_record):
             raise stage.MapError("1.13c missile names are not unique")
         self.missile_back = dict(zip(missile_by_record, (r[0] for r in m9.records())))  # 1.13c name -> 1.09d name
-        skill_names = names(t9["skills"], "skill")
+        sk9, sk13 = t9["skills"], t13["skills"]
+        # 1.09d skills records pair with 1.13c's by position (same Id); 1.10 renamed some (311 inferno sentry -> mon
+        # inferno sentry, 312 death sentry), so every reference by row or name takes 1.13c's name of the record
+        if names(sk9, "Id") != names(sk13, "Id")[:len(sk9.records())]:
+            raise stage.MapError("1.09d skills Ids do not pair with 1.13c's by position")
+        skill_names = names(sk13, "skill")[:len(sk9.records())]
+        if len(set(names(sk9, "skill"))) != len(skill_names) or len(set(skill_names)) != len(skill_names):
+            raise stage.MapError("skill names are not unique")
+        skill_rename = Lookup("skills name", dict(zip(names(sk9, "skill"), skill_names)))
+        self.skill_names = skill_names
         state_fwd, state_inv = strip("STATE_")
         states = [state_fwd(v) for v in names(t9["states"], "state")]
         stat_fwd, stat_inv = strip("STATS_")
@@ -186,7 +195,9 @@ class Hooks:
             lk(f"monstats.Skill{i}Seq", L["seq"], f"Sk{i}mode", keep=f"*Skill{i}Seq 1.09d")
         lk("skills.anim", L["anim"], keep="*anim 1.09d")
         lk("skills.monanim", L["monanim"], keep="*monanim 1.09d")
-        R["skills.reqskill1"] = (lambda v, row: v, lambda c, n: c["reqskill1"])
+        R["skills.skill"] = (lambda v, row: skill_rename.fwd(v), lambda c, n: skill_rename.inv(c["skill"]))
+        R["skills.reqskill1"] = (lambda v, row: skill_rename.fwd(v) if v else "",
+                                 lambda c, n: skill_rename.inv(c["reqskill1"]) if c["reqskill1"] else "")
         for i in (1, 2, 3):
             lk(f"skills.State{i}", L["state"])
         R["skills.SrcDam"] = (lambda v, row: times16(v), lambda c, n: by16(c["SrcDam"]))
@@ -209,9 +220,8 @@ class Hooks:
         # skilldesc row per 1.09d skills record: 1.13c's skilldesc for the skill (else the skill name, lower-case); a
         # name a previous record already took (monster copies such as DiabWall share firestorm) gets " #<Id>"
         desc_keys, taken = [], set()
-        sk9 = t9["skills"]
-        for r in sk9.records():
-            k = desc13.get(r[0].lower()) or r[0].lower()
+        for r, name in zip(sk9.records(), skill_names):
+            k = desc13.get(name.lower()) or name.lower()
             if k in taken:
                 k = f"{k} #{r[sk9.col('Id')]}"
             if k in taken:
