@@ -27,3 +27,21 @@ def colossal_portals(cubemain_text: str) -> list[str]:
     enabled, output = head.index("enabled"), head.index("output")
     return [r[0] for r in (line.split("\t") for line in lines[1:])
             if len(r) > output and f"lvl={COLOSSAL_SUMMIT}" in r[output] and r[enabled] == "1"]
+
+
+TERROR_PURPLE_MIN = 40  # purple samples that mean Terror Zone text; calibrated on 93847: 0 without it, 114+ with it
+
+
+def terror_purple(width: int, height: int, rgb: bytes, box: tuple[int, int, int, int] | None = None) -> int:
+    """Samples (every 2nd pixel each way) in the colour of the Terror Zone level names ("Corrupted tremors strike
+    <levels>", the overlay's terrorized line)."""
+    l, t, r, b = box or (0, 0, width, height)
+    n = 0
+    for y in range(t, b, 2):
+        row = (y * width) * 3
+        for x in range(l, r, 2):
+            i = row + x * 3
+            red, green, blue = rgb[i], rgb[i + 1], rgb[i + 2]
+            if blue >= 200 and 110 <= red <= 200 and blue - green >= 90 and red - green >= 20:
+                n += 1
+    return n

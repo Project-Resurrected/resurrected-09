@@ -2,7 +2,7 @@ import json
 import os
 import unittest
 
-from d2r_only import colossal_portals, zone_switches
+from d2r_only import colossal_portals, terror_purple, zone_switches
 
 PATCH = os.path.join(os.path.dirname(__file__), "..", "..", "patches", "24-d2r-only-content.json")
 MODES, DIFFICULTIES = ("expansion", "rotw"), ("normal", "nightmare", "hell")
@@ -47,6 +47,14 @@ class ColossalPortals(unittest.TestCase):
 
     def test_disabled_portal_ignored(self):
         self.assertEqual(colossal_portals(f"{self.HEAD}\nportal\t0\t100\tRed Portal,lvl=137,qty=1\n"), [])
+
+
+class TerrorPurple(unittest.TestCase):
+    def test_counts_only_terror_purple(self):
+        w, h = 4, 2
+        rgb = bytes([150, 90, 240] * 4 + [200, 200, 200] * 4)  # top row the level-name purple, bottom row grey
+        self.assertEqual(terror_purple(w, h, rgb), 2)  # every 2nd pixel of the purple row
+        self.assertEqual(terror_purple(w, h, rgb, (0, 1, 4, 2)), 0)
 
 
 if __name__ == "__main__":

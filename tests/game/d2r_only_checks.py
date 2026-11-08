@@ -17,12 +17,12 @@ import time
 import game_checks
 from game_checks import check
 
-from d2r_only import COLOSSAL_SUMMIT, colossal_portals, zone_switches
+from d2r_only import TERROR_PURPLE_MIN, colossal_portals, terror_purple, zone_switches
 from skeleton_checks import PLAY, _save, _save_and_exit
 
 MPQ_DATA = ("Resurrected09.mpq", "data")
 ZONES_JSON = "hd/global/excel/desecratedzones.json"
-ZOMBIE = 5  # monstats row of zombie1, the monster the Herald probe asks for
+ZOMBIE = 5  # monstats row of zombie1, for the positive control
 
 
 def _data(ctx, rel: str) -> str:
@@ -49,33 +49,38 @@ def terror_zones_config(ctx):
 
 @check("no-terror-zone-in-game", tags=["d2r-only", "game"])
 def no_terror_zone_in_game(ctx):
-    """An LoD character visits the first level of every scheduled Terror Zone: no Herald can be spawned there, each
-    level is screenshotted for the indicator, and the Colossal Summit cannot be reached."""
-    ctx.require_harness()
+    """An LoD character, minimap overlay open, goes to the first level of every scheduled Terror Zone: no Terror Zone
+    text (announcement or overlay line) shows anywhere. Then a positive control: `cheat heraldspawn` forces a level
+    terrorized, and the same detector must see it."""
     if not os.path.isfile(_save(ctx)):
         ctx.skip("no lodcheck character: run the skeleton checks first")
     with open(_data(ctx, ZONES_JSON), encoding="utf-8-sig") as f:
         zones = json.load(f)["desecrated_zones"][0]["zones"]
-    ctx.ensure_running()
+    ctx.ensure_running()  # before require_harness: a new run starts with the game closed
     ctx.require_harness()
     time.sleep(5)
     ctx.game.click(*PLAY)
     time.sleep(12)
     assert ctx.game.console("debug_mode"), "debug_mode not handled"
-    replies = []
+    ctx.game.key("tab")  # the minimap overlay, where a terrorized level shows its line
+    seen = {}
     for z in zones:
         level = z["levels"][0]["level_id"]
         ctx.game.console(f"cheat goto {level}")
         time.sleep(4)
         ctx.shot(f"zone-{level}")
-        reply = ctx.game.console_text(f"cheat heraldspawn {ZOMBIE}", settle=1.0).strip()
-        ctx.log(f"{z['id']} (level {level}): {reply!r}")
-        replies.append((z["id"], reply))
-    spawned = [(zid, r) for zid, r in replies if "spawn" in r.lower() and "fail" not in r.lower()
-               and "not" not in r.lower()]
-    assert not spawned, f"a Herald spawned: {spawned}"
-    ctx.game.console(f"cheat goto {COLOSSAL_SUMMIT}")
-    time.sleep(4)
-    ctx.shot("colossal-summit")
+        img = ctx.game.screenshot()
+        seen[z["id"]] = terror_purple(img.width, img.height, img.rgb, img.box(0, 0.04, 1, 0.8))
+    ctx.log(f"terror text samples per zone: {seen}")
+    lit = {k: v for k, v in seen.items() if v >= TERROR_PURPLE_MIN}
+    assert not lit, f"Terror Zone text in: {lit}"
+    # the debug cheat terrorizes the level it runs in, whatever desecratedzones.json says: proves the detector works
+    ctx.game.console(f"cheat heraldspawn {ZOMBIE}")
+    time.sleep(2)
+    ctx.shot("control-heraldspawn")
+    img = ctx.game.screenshot()
+    control = terror_purple(img.width, img.height, img.rgb, img.box(0, 0.04, 1, 0.8))
+    assert control >= TERROR_PURPLE_MIN, f"positive control: the forced Terror Zone text was not seen ({control})"
     _save_and_exit(ctx, "zones")
-    return f"{len(zones)} zones visited, no Herald spawned; screenshots zone-<level>.png and colossal-summit.png"
+    return (f"{len(zones)} zones visited, Terror Zone text samples max {max(seen.values())} (< {TERROR_PURPLE_MIN}); "
+            f"positive control {control}")
