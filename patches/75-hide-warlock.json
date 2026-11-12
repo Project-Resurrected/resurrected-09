@@ -1,5 +1,5 @@
 {
- "about": "#75: the Warlock is inert on the HD character create screen (widget and warlockNames kept; the class list is hardcoded in D2R.exe). The widget's hit box and model are moved out of view, controller focus goes Sorceress <-> Druid, and Druid takes the Warlock's old slot so the seven classes keep the even spacing with no gap. Legacy graphics, consoles and the version dropdown are untouched.",
+ "about": "#75: the Warlock is inert on the HD character create screen (widget and warlockNames kept; the class list is hardcoded in D2R.exe). The widget's hit box and model are moved out of view, controller focus goes Sorceress <-> Druid, and Druid takes the Warlock's old slot so the seven classes keep the even spacing with no gap. Note: the controller Druid op's occurrence 1 counts the Druid reference the Sorceress op adds, so it must run after the Sorceress op. Legacy graphics, consoles and the version dropdown are untouched.",
  "ops": [
   {
    "op": "layout",

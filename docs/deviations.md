@@ -7,6 +7,7 @@ Each row has a status:
 
 - **kept**: a D2R feature that stays on purpose.
 - **cut**: a D2R feature switched off, so the game plays as 1.09d.
+- **not a deviation**: looks like a change but matches 1.09d, so nothing to cut or keep.
 - **not yet**: known to differ from 1.09d, or not yet compared, and still D2R's; a build ticket removes the row.
 
 ## D2R conveniences
@@ -33,7 +34,7 @@ Decided on [#18](https://github.com/synpoox/resurrected-09/issues/18). None of t
 | Heralds, Sunder charms and Colossal Ancients | cut | content 1.09d does not have; off with the Terror Zones (`patches/24-d2r-only-content.json`, [#24](https://github.com/synpoox/resurrected-09/issues/24)) |
 | Arrow and bolt stacks of 500 | cut | the 1.09d `misc` table puts the old stack sizes back |
 | D2R's built-in Loot Filter and its profiles | cut | the Pyre loot filter ships as a companion plugin instead |
-| The Warlock on the character create screen | not a deviation | 1.09d has no Warlock, so hiding it restores 1.09d's class list. The HD layouts make its widget inert (`patches/75-hide-warlock.json`, [#75](https://github.com/synpoox/resurrected-09/issues/75)); the version dropdown is untouched |
+| The Warlock on the character create screen, on HD graphics (legacy graphics still show it) | not a deviation | 1.09d has no Warlock, so hiding it restores 1.09d's class list. The HD layouts make its widget inert (`patches/75-hide-warlock.json`, [#75](https://github.com/synpoox/resurrected-09/issues/75)); the version dropdown is untouched |
 
 ## Skill functions
 
