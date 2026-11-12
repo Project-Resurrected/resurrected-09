@@ -37,3 +37,13 @@ python merge/to_113c.py <out folder>
 No Blizzard patch from 1.10 to 1.14d ships these three `.txt` files. Every patch ships the same `.bin` (`automagic` record 132 to 144 bytes, the rare affixes 60 to 72). The 1.13c game reads the `.bin`, so the `.bin` is 1.13c's data. Each 1.13c record is the 1.09d record with the item-type slots (`itype1-7` plus the etypes) widened from bytes to words, an empty slot (0xFF) becoming 0xFFFF and `automagic` gaining one alignment byte. Every other byte is the same, in every row. So 1.13c's `.bin` was compiled from the data in 1.09d's `d2exp.mpq` `.txt`, and the map uses that file as 1.13c's `.txt` for these tables. `column_map.py` checks this on every run and stops if it ever stops holding. Limit: a `.bin` has no header, so this proves the data of every column the game reads, not the header names or columns the compiler skips (comments, `*eol`). 1.13c's `automagic` had no `etype4`/`etype5` column: a blank etype cell compiles to 0, as `etype1-3` show, and those two slots hold 0xFFFF.
 
 PD2's and D2R's copies are not 1.13c's. PD2's `automagic` has 58 rows to 1.13c's 36. Both add `etype4`/`etype5`, which 1.13c's `automagic.bin` leaves unset (0xFFFF) in every row, and D2R drops `add`/`multiply`/`divide`.
+
+## The 1.09d merge onto D2R (#56)
+
+`merge_109d.py` merges the 1.13c-shaped 1.09d tables onto D2R's through the rename map and writes the same files to `excel/base/` and `excel/` under `generated/data/global/` (gitignored; modkit's build layers it onto D2R). `ids-*.tsv` are the id lists of the tables D2R numbers by position (seeded once with `--seed-ids`). `placeholders-109d.tsv` is generated: every D2R row with no 1.09d counterpart (`placeholder`), every convenience row kept enabled (`kept`) and every treasure class slot blanked because it named a placeholder item (`cut`). `docs/deviations.md` links it.
+
+```
+python merge/merge_109d.py            # merge, write generated/data and the placeholders list
+python -m unittest discover -s merge  # the real-merge tests merge into a temp folder unless MERGE_109D_OUT is set
+modkit build .                        # then slot_install.py and tests/game/merge_checks.py (game_checks.py run merge --slot N)
+```

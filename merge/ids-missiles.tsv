@@ -1,0 +1,645 @@
+# source name	id	name (append-only)
+arrow	0	arrow
+javelin	1	javelin
+bighead1	2	bighead1
+bighead2	3	bighead2
+bighead3	4	bighead3
+bighead4	5	bighead4
+bighead5	6	bighead5
+spike1	7	spike1
+spike2	8	spike2
+spike3	9	spike3
+spike4	10	spike4
+spike5	11	spike5
+firearrow	12	firearrow
+cr_arrow1	13	cr_arrow1
+cr_arrow2	14	cr_arrow2
+cr_arrow3	15	cr_arrow3
+cr_arrow4	16	cr_arrow4
+cr_arrow5	17	cr_arrow5
+blood1	18	blood1
+blood2	19	blood2
+bigblood1	20	bigblood1
+bigblood2	21	bigblood2
+shafire1	22	shafire1
+shafire2	23	shafire2
+shafire3	24	shafire3
+shafire4	25	shafire4
+shafire5	26	shafire5
+magicarrow	27	magicarrow
+icearrow	28	icearrow
+fireexplode	29	fireexplode
+iceexplode	30	iceexplode
+bolt	31	bolt
+andarielspray	32	andarielspray
+bigheadexp	33	bigheadexp
+shamanexp	34	shamanexp
+throwaxe	35	throwaxe
+throwknife	36	throwknife
+glaive	37	glaive
+poisonjav	38	poisonjav
+poisonjavcloud	39	poisonjavcloud
+coldarrow	40	coldarrow
+explodingarrow	41	explodingarrow
+explodingarrowexp	42	explodingarrowexp
+plaguejavelin	43	plaguejavelin
+oilpotion	44	oilpotion
+explosivepotion	45	explosivepotion
+fulminatingpotion	46	fulminatingpotion
+rancidgasepotion	47	rancidgasepotion
+chokinggaspoition	48	chokinggaspoition
+stranglinggaspotion	49	stranglinggaspotion
+notused50	50	notused50
+explosivepotionexp	51	explosivepotionexp
+explosivepotiondebris1	52	explosivepotiondebris1
+explosivepotiondebris2	53	explosivepotiondebris2
+explosivepotiondebris3	54	explosivepotiondebris3
+holybolt	55	holybolt
+chargedbolt	56	chargedbolt
+sanctuarybolt	57	sanctuarybolt
+firebolt	58	firebolt
+icebolt	59	icebolt
+infernoflame1	60	infernoflame1
+infernoflame2	61	infernoflame2
+fireball	62	fireball
+mummy1	63	mummy1
+mummy2	64	mummy2
+mummy3	65	mummy3
+mummy4	66	mummy4
+blaze	67	blaze
+firewallmaker	68	firewallmaker
+firewall	69	firewall
+goospit1	70	goospit1
+goospit2	71	goospit2
+goospit3	72	goospit3
+goospit4	73	goospit4
+goospit5	74	goospit5
+goosplat	75	goosplat
+sand pile	76	sand pile
+unholybolt1	77	unholybolt1
+unholybolt2	78	unholybolt2
+unholybolt3	79	unholybolt3
+unholybolt4	80	unholybolt4
+sanctuarycenter	81	sanctuarycenter
+fireexplosion	82	fireexplosion
+stuckarrow	83	stuckarrow
+footprint	84	footprint
+immolationarrow	85	immolationarrow
+guidedarrow	86	guidedarrow
+freezingarrow	87	freezingarrow
+freezingarrowexp1	88	freezingarrowexp1
+freezingarrowexp2	89	freezingarrowexp2
+nova	90	nova
+iceblast	91	iceblast
+blessedhammer	92	blessedhammer
+chainlightning	93	chainlightning
+fistofares	94	fistofares
+chillblood	95	chillblood
+glacialspike	96	glacialspike
+teleport	97	teleport
+lightningbolt	98	lightningbolt
+lightninghit	99	lightninghit
+meteor	100	meteor
+meteorcenter	101	meteorcenter
+meteortail	102	meteortail
+meteorexplode	103	meteorexplode
+firesmall	104	firesmall
+firemedium	105	firemedium
+monblizcenter	106	monblizcenter
+monbliz1	107	monbliz1
+monbliz2	108	monbliz2
+monbliz3	109	monbliz3
+monbliz4	110	monbliz4
+monblizexplode1	111	monblizexplode1
+monblizexplode2	112	monblizexplode2
+monblizexplode3	113	monblizexplode3
+teeth	114	teeth
+corpseexplosion	115	corpseexplosion
+poisoncorpseexplosion	116	poisoncorpseexplosion
+monstercorpseexplode	117	monstercorpseexplode
+poisonnova	118	poisonnova
+frostnova	119	frostnova
+rogue1	120	rogue1
+rogue2	121	rogue2
+rogue3	122	rogue3
+bat lightning bolt	123	bat lightning bolt
+bat lightning trail	124	bat lightning trail
+skmage1	125	skmage1
+skmage2	126	skmage2
+skmage3	127	skmage3
+skmage4	128	skmage4
+vampirefireball	129	vampirefireball
+vampirefirewallmaker	130	vampirefirewallmaker
+vampirefirewall	131	vampirefirewall
+vampiremeteor	132	vampiremeteor
+vampiremeteorcenter	133	vampiremeteorcenter
+vampiremeteorexp	134	vampiremeteorexp
+raven1	135	raven1
+raven2	136	raven2
+amphibiangoo1	137	amphibiangoo1
+amphibiangoo2	138	amphibiangoo2
+tentaclegoo	139	tentaclegoo
+amphibianexplode	140	amphibianexplode
+poisonpuff	141	poisonpuff
+curseeffectred	142	curseeffectred
+spidergoolay	143	spidergoolay
+fetishinferno1	144	fetishinferno1
+fetishinferno2	145	fetishinferno2
+spidergoo	146	spidergoo
+cursecast	147	cursecast
+howl	148	howl
+shout	149	shout
+dust	150	dust
+redlightmissile	151	redlightmissile
+greenlightmissile	152	greenlightmissile
+bluelightmissile	153	bluelightmissile
+whitelightmissile	154	whitelightmissile
+corpsepoisoncloud	155	corpsepoisoncloud
+chillbloodcloud	156	chillbloodcloud
+chillbloodpuff	157	chillbloodpuff
+blizzardcenter	158	blizzardcenter
+blizzard1	159	blizzard1
+blizzard2	160	blizzard2
+blizzard3	161	blizzard3
+blizzard4	162	blizzard4
+blizzardexplode1	163	blizzardexplode1
+blizzardexplode2	164	blizzardexplode2
+blizzardexplode3	165	blizzardexplode3
+thunderstorm1	166	thunderstorm1
+thunderstorm2	167	thunderstorm2
+thunderstorm3	168	thunderstorm3
+thunderstorm4	169	thunderstorm4
+monsterlight	170	monsterlight
+poisonball	171	poisonball
+diablight	172	diablight
+redemption	173	redemption
+redemptionfail	174	redemptionfail
+handofgod	175	handofgod
+diabfire	176	diabfire
+fingermagespider	177	fingermagespider
+electric throwaxe	178	electric throwaxe
+diabwallmaker	179	diabwallmaker
+diabwall	180	diabwall
+curseamplifydamage	181	curseamplifydamage
+cursedimvision	182	cursedimvision
+curseweaken	183	curseweaken
+curseironmaiden	184	curseironmaiden
+curseterror	185	curseterror
+curseattract	186	curseattract
+cursereversevampire	187	cursereversevampire
+curseconfuse	188	curseconfuse
+cursedecrepify	189	cursedecrepify
+curselowerresist	190	curselowerresist
+cursecenter	191	cursecenter
+bonespear	192	bonespear
+bonespirit	193	bonespirit
+coldunique	194	coldunique
+lightunique	195	lightunique
+skbowarrow1	196	skbowarrow1
+skbowarrow2	197	skbowarrow2
+skbowarrow3	198	skbowarrow3
+skbowarrow4	199	skbowarrow4
+skbowarrow5	200	skbowarrow5
+nova1	201	nova1
+nova2	202	nova2
+andypoisonbolt	203	andypoisonbolt
+teethexplode	204	teethexplode
+lightningjavelin	205	lightningjavelin
+lightningfury	206	lightningfury
+bonewallmaker	207	bonewallmaker
+necromage1	208	necromage1
+necromage2	209	necromage2
+necromage3	210	necromage3
+necromage4	211	necromage4
+sparkle	212	sparkle
+multipleshotarrow	213	multipleshotarrow
+multipleshotbolt	214	multipleshotbolt
+chargedstrikebolt	215	chargedstrikebolt
+bonespearexplode	216	bonespearexplode
+poisonexplosioncloud	217	poisonexplosioncloud
+bonecast	218	bonecast
+battlecry	219	battlecry
+primepoisoncloud	220	primepoisoncloud
+plaguejavcloud	221	plaguejavcloud
+rancidgascloud	222	rancidgascloud
+chokinggascloud	223	chokinggascloud
+stranglinggascloud	224	stranglinggascloud
+buglightning	225	buglightning
+pantherjav1	226	pantherjav1
+pantherjav2	227	pantherjav2
+pantherjav3	228	pantherjav3
+pantherjav4	229	pantherjav4
+immolationfire	230	immolationfire
+furylightning	231	furylightning
+lightningstrike	232	lightningstrike
+fistoftheheavensdelay	233	fistoftheheavensdelay
+fistoftheheavensbolt	234	fistoftheheavensbolt
+warcry	235	warcry
+battlecommand	236	battlecommand
+battleorders	237	battleorders
+pantherpotorange	238	pantherpotorange
+pantherpotgreen	239	pantherpotgreen
+meteorfire	240	meteorfire
+trap spike right	241	trap spike right
+trap spike left	242	trap spike left
+trap cursed skull right	243	trap cursed skull right
+trap cursed skull left	244	trap cursed skull left
+trap poison ball right	245	trap poison ball right
+trap poison ball left	246	trap poison ball left
+hydra	247	hydra
+bonespeartrail	248	bonespeartrail
+grimwardsmallstart	249	grimwardsmallstart
+grimwardsmall	250	grimwardsmall
+grimwardsmallstop	251	grimwardsmallstop
+grimwardmediumstart	252	grimwardmediumstart
+grimwardmedium	253	grimwardmedium
+grimwardmediumstop	254	grimwardmediumstop
+grimwardlargestart	255	grimwardlargestart
+grimwardlarge	256	grimwardlarge
+grimwardlargestop	257	grimwardlargestop
+zakarumlight	258	zakarumlight
+grimwardscare	259	grimwardscare
+frozenorb	260	frozenorb
+frozenorbbolt	261	frozenorbbolt
+frozenorbnova	262	frozenorbnova
+frozenorbexplode	263	frozenorbexplode
+chillingarmorbolt	264	chillingarmorbolt
+fireexplosion2	265	fireexplosion2
+blowgun	266	blowgun
+chainlightning2	267	chainlightning2
+revivesmall	268	revivesmall
+revivemedium	269	revivemedium
+revivelarge	270	revivelarge
+monglacialspike	271	monglacialspike
+icebreaksmall	272	icebreaksmall
+icebreakmedium	273	icebreakmedium
+icebreaklarge	274	icebreaklarge
+icebreaksmoke	275	icebreaksmoke
+mephisto	276	mephisto
+firehead	277	firehead
+whilrwind	278	whilrwind
+arcanelightningbolt	279	arcanelightningbolt
+frogfire	280	frogfire
+frogcold	281	frogcold
+frogpois	282	frogpois
+desertfireball	283	desertfireball
+brdeathcontrol	284	brdeathcontrol
+brdeathlightningbolt	285	brdeathlightningbolt
+brdeathlightninghit	286	brdeathlightninghit
+denofevillight	287	denofevillight
+cairnstones	288	cairnstones
+cairnstonessky	289	cairnstonessky
+cairnstonesground	290	cairnstonesground
+towermist	291	towermist
+towermisttrail	292	towermisttrail
+brdeathsmokes1	293	brdeathsmokes1
+brdeathsmokenu	294	brdeathsmokenu
+brdeathsmokedt	295	brdeathsmokedt
+brdeathspirits1	296	brdeathspirits1
+brdeathspiritnu	297	brdeathspiritnu
+brdeathspiritdt	298	brdeathspiritdt
+mephistodeathcontrol	299	mephistodeathcontrol
+mephistofirewallmaker	300	mephistofirewallmaker
+mephistofirewall	301	mephistofirewall
+mephistoflyingrocksbig	302	mephistoflyingrocksbig
+mephistoexplosionbig	303	mephistoexplosionbig
+mephistoflyingrockssmall	304	mephistoflyingrockssmall
+mephistoexplosionsmall	305	mephistoexplosionsmall
+mephistodonotdraw	306	mephistodonotdraw
+andycontrol0	307	andycontrol0
+andyfirewallmaker	308	andyfirewallmaker
+andyfirewall	309	andyfirewall
+andycolumnfirebase	310	andycolumnfirebase
+andycolumnfire	311	andycolumnfire
+andyfallingdebris1	312	andyfallingdebris1
+andyfallingdebris2	313	andyfallingdebris2
+andyfallingdebris3	314	andyfallingdebris3
+andydebrisexplosion1	315	andydebrisexplosion1
+andydebrisexplosion2	316	andydebrisexplosion2
+andydebrisexplosion3	317	andydebrisexplosion3
+andydebrisexplosion4	318	andydebrisexplosion4
+andydebrisexplosion5	319	andydebrisexplosion5
+willowisplightningbolt	320	willowisplightningbolt
+queenpoisoncloud	321	queenpoisoncloud
+dirt pile	322	dirt pile
+undeadmissile1	323	undeadmissile1
+undeadmissile2	324	undeadmissile2
+undeadmissile3	325	undeadmissile3
+undeadmissile4	326	undeadmissile4
+bonespiritexplode	327	bonespiritexplode
+dopplezonexplode	328	dopplezonexplode
+monbonespirit	329	monbonespirit
+towermistfade	330	towermistfade
+countessfirewall	331	countessfirewall
+towerchestspawner	332	towerchestspawner
+hellmeteorlaunch1	333	hellmeteorlaunch1
+hellmeteorlaunch2	334	hellmeteorlaunch2
+hellmeteorup	335	hellmeteorup
+hellmeteordown	336	hellmeteordown
+hellmeteorball	337	hellmeteorball
+horadricstaff	338	horadricstaff
+horadriclightning	339	horadriclightning
+horadriclight	340	horadriclight
+regurgitatorcorpse	341	regurgitatorcorpse
+regurgitatorcorpseexpl	342	regurgitatorcorpseexpl
+highpriestlightning	343	highpriestlightning
+icebreaksmallmelt	344	icebreaksmallmelt
+icebreaklargemelt	345	icebreaklargemelt
+leapknockback	346	leapknockback
+radamentdeath	347	radamentdeath
+radamenthandofgod	348	radamenthandofgod
+radamentholybolt	349	radamentholybolt
+taintedsuncontrol	350	taintedsuncontrol
+taintedsunflash	351	taintedsunflash
+taintedsunball	352	taintedsunball
+queendeathcenter	353	queendeathcenter
+queendeathglob	354	queendeathglob
+queendeathsplat1	355	queendeathsplat1
+queendeathsplat2	356	queendeathsplat2
+healingbolt	357	healingbolt
+mephistoholedelay	358	mephistoholedelay
+mephistoholebirth	359	mephistoholebirth
+mephistoholeneutral	360	mephistoholeneutral
+mephistoholedeath	361	mephistoholedeath
+mephistoholedead	362	mephistoholedead
+durieldeathcontrol	363	durieldeathcontrol
+durieldeathrock	364	durieldeathrock
+durieldeathdebris	365	durieldeathdebris
+durieldeathsmoke	366	durieldeathsmoke
+mephistoexplosion	367	mephistoexplosion
+orbmist	368	orbmist
+orbmisttrail	369	orbmisttrail
+orbmistfade	370	orbmistfade
+pilum	371	pilum
+diablo appears	372	diablo appears
+hfcontrol	373	hfcontrol
+hffragment1	374	hffragment1
+hffragment2	375	hffragment2
+hffragment3	376	hffragment3
+hfspirit1	377	hfspirit1
+hfreserved3	378	hfreserved3
+izual control	379	izual control
+izual mist loop	380	izual mist loop
+izual mist fade	381	izual mist fade
+izual lightning	382	izual lightning
+izual lightning trail	383	izual lightning trail
+cairn stones bolt	384	cairn stones bolt
+bomb in air	385	bomb in air
+bomb on ground	386	bomb on ground
+bomb explosion	387	bomb explosion
+shock field in air	388	shock field in air
+shock field on ground	389	shock field on ground
+throwingstar	390	throwingstar
+acidspray	391	acidspray
+blade creeper	392	blade creeper
+distraction	393	distraction
+distraction fog	394	distraction fog
+distraction puff	395	distraction puff
+distraction start	396	distraction start
+distraction end	397	distraction end
+impinfernoflame1	398	impinfernoflame1
+impinfernoflame2	399	impinfernoflame2
+baallightningbolt	400	baallightningbolt
+baallightningtrail	401	baallightningtrail
+baallightningbolt2	402	baallightningbolt2
+baallightningtrail2	403	baallightningtrail2
+impfireball	404	impfireball
+impfireballexplode	405	impfireballexplode
+catapultchargedball on	406	catapultchargedball on
+catapultchargedball	407	catapultchargedball
+catapultchargedballbolt	408	catapultchargedballbolt
+imp spawn monsters	409	imp spawn monsters
+catapult spike ball on	410	catapult spike ball on
+catapult spike ball	411	catapult spike ball
+catapult spike in air	412	catapult spike in air
+catapult spike on ground	413	catapult spike on ground
+catapult spike explosion	414	catapult spike explosion
+catapult cold ball on	415	catapult cold ball on
+catapult cold ball	416	catapult cold ball
+catapult cold explosion	417	catapult cold explosion
+catapult plague ball on	418	catapult plague ball on
+catapult plague ball	419	catapult plague ball
+catapult plague cloud	420	catapult plague cloud
+catapult meteor ball on	421	catapult meteor ball on
+catapult meteor ball	422	catapult meteor ball
+catapult meteor fire	423	catapult meteor fire
+tower death	424	tower death
+healing vortex	425	healing vortex
+suicidecorpseexplode	426	suicidecorpseexplode
+suicidefireexplode	427	suicidefireexplode
+suicideiceexplode	428	suicideiceexplode
+explodingjavalin	429	explodingjavalin
+explodingjavalinexp	430	explodingjavalinexp
+lightingtrailingjavalin	431	lightingtrailingjavalin
+lightjavalintrail	432	lightjavalintrail
+lightjavalinexplosion	433	lightjavalinexplosion
+icejavalin	434	icejavalin
+icejavalinexplode	435	icejavalinexplode
+plaguejavelin2	436	plaguejavelin2
+plaguejavlinexplode	437	plaguejavlinexplode
+advlighttrailingjav	438	advlighttrailingjav
+advlighttrailingjav2	439	advlighttrailingjav2
+advlightjavexplode	440	advlightjavexplode
+sucfireball	441	sucfireball
+sucfireballexplode	442	sucfireballexplode
+sucfireballtrail	443	sucfireballtrail
+sucshockfieldmissile	444	sucshockfieldmissile
+sucshockfieldmissileexp	445	sucshockfieldmissileexp
+sucshockfield	446	sucshockfield
+hellfiremissile	447	hellfiremissile
+hellfireexa	448	hellfireexa
+hellfireexb	449	hellfireexb
+imp charged bolt	450	imp charged bolt
+imp teleport	451	imp teleport
+moltenboulder	452	moltenboulder
+moltenboulderemerge	453	moltenboulderemerge
+moltenboulderexplode	454	moltenboulderexplode
+moltenboulderfirepath	455	moltenboulderfirepath
+moltenboulder-flyingrocks	456	moltenboulder-flyingrocks
+firestorm	457	firestorm
+firestormmaker	458	firestormmaker
+arcticblast1	459	arcticblast1
+arcticblast2	460	arcticblast2
+erruption center	461	erruption center
+erruption crack 1	462	erruption crack 1
+erruption crack 2	463	erruption crack 2
+erruption smoke 1	464	erruption smoke 1
+erruption smoke 2	465	erruption smoke 2
+vine beast walk 1	466	vine beast walk 1
+vine beast walk 2	467	vine beast walk 2
+vine beast neutral	468	vine beast neutral
+vine beast attack	469	vine beast attack
+vine beast death	470	vine beast death
+vines	471	vines
+vines trail	472	vines trail
+vines wither	473	vines wither
+plague vines	474	plague vines
+plague vines trail	475	plague vines trail
+plague vines wither	476	plague vines wither
+twister	477	twister
+tornado	478	tornado
+volcano	479	volcano
+volcano overlay fire	480	volcano overlay fire
+volcano debris 2	481	volcano debris 2
+volcano explosion	482	volcano explosion
+volcano small fire	483	volcano small fire
+dragonbreath missile	484	dragonbreath missile
+lureprojectile	485	lureprojectile
+lurecenter	486	lurecenter
+lurecloud	487	lurecloud
+impmiss1	488	impmiss1
+impmiss2	489	impmiss2
+impmiss3	490	impmiss3
+impmiss4	491	impmiss4
+impmiss5	492	impmiss5
+frozenhorror arcticblast1	493	frozenhorror arcticblast1
+frozenhorror arcticblast2	494	frozenhorror arcticblast2
+sentrychargedbolt	495	sentrychargedbolt
+sentryspikeinair	496	sentryspikeinair
+sentryspikeonground	497	sentryspikeonground
+recycler delay	498	recycler delay
+recycler vine	499	recycler vine
+recycler fade	500	recycler fade
+recycler explosion	501	recycler explosion
+death mauler	502	death mauler
+death mauler trail	503	death mauler trail
+death mauler trail fade	504	death mauler trail fade
+bladefury1	505	bladefury1
+bladefragment1	506	bladefragment1
+bladefury2	507	bladefury2
+bladefragment2	508	bladefragment2
+bladefury3	509	bladefury3
+bladefragment3	510	bladefragment3
+shockwave	511	shockwave
+lightningtalons	512	lightningtalons
+lightningtalonstrail	513	lightningtalonstrail
+phoenixtrail	514	phoenixtrail
+rabiesplague	515	rabiesplague
+rabiescontagion	516	rabiescontagion
+wake of destruction maker	517	wake of destruction maker
+wake of destruction	518	wake of destruction
+deathsentryexplode	519	deathsentryexplode
+tigerfury	520	tigerfury
+tigerfurytrail	521	tigerfurytrail
+tigerfurytrail2	522	tigerfurytrail2
+inferno sentry 1	523	inferno sentry 1
+inferno sentry 2	524	inferno sentry 2
+ancient throwing axe	525	ancient throwing axe
+sentrylightningbolt	526	sentrylightningbolt
+sentrylightninghit	527	sentrylightninghit
+anya center	528	anya center
+anya icicle	529	anya icicle
+anya iceimpact	530	anya iceimpact
+anya icesteam	531	anya icesteam
+anya icemagic	532	anya icemagic
+dragontail missile	533	dragontail missile
+dragonflight	534	dragonflight
+dragonflightmaker	535	dragonflightmaker
+progressive radius damage	536	progressive radius damage
+vine beast walk 1 fade	537	vine beast walk 1 fade
+vine beast walk 2 fade	538	vine beast walk 2 fade
+vine beast neutral fade	539	vine beast neutral fade
+vine recycler delay	540	vine recycler delay
+ancient death center	541	ancient death center
+ancient death cloud	542	ancient death cloud
+lightning charge up nova	543	lightning charge up nova
+chainlightningcharge up	544	chainlightningcharge up
+pain worm appear	545	pain worm appear
+baal taunt control	546	baal taunt control
+baal taunt lightning	547	baal taunt lightning
+baal taunt lightning trail	548	baal taunt lightning trail
+baal taunt poison	549	baal taunt poison
+baal spawn monsters	550	baal spawn monsters
+mindblast hit	551	mindblast hit
+blade shield missile	552	blade shield missile
+blade shield attachment	553	blade shield attachment
+baal inferno	554	baal inferno
+baal nova	555	baal nova
+fistsoffireexplode	556	fistsoffireexplode
+fistsoffirefirewall	557	fistsoffirefirewall
+clawsofthunderbolt	558	clawsofthunderbolt
+clawsofthundernova	559	clawsofthundernova
+bladesoficeexplode	560	bladesoficeexplode
+bladesoficecubes	561	bladesoficecubes
+bladesoficecubesmelt	562	bladesoficecubesmelt
+royalstrikemeteor	563	royalstrikemeteor
+royalstrikemeteorcenter	564	royalstrikemeteorcenter
+royalstrikemeteortail	565	royalstrikemeteortail
+royalstrikemeteorexplode	566	royalstrikemeteorexplode
+royalstrikemeteorfire	567	royalstrikemeteorfire
+royalstrikechainlightning	568	royalstrikechainlightning
+royalstrikechaosice	569	royalstrikechaosice
+world stone chip 1	570	world stone chip 1
+world stone chip 2	571	world stone chip 2
+world stone chip 3	572	world stone chip 3
+world stone chip 4	573	world stone chip 4
+highpriestlightning2	574	highpriestlightning2
+infernoflame3	575	infernoflame3
+mindblast center	576	mindblast center
+armageddoncontrol	577	armageddoncontrol
+armageddonrock	578	armageddonrock
+armageddontail	579	armageddontail
+armageddonexplosion	580	armageddonexplosion
+hurricaneswoosh	581	hurricaneswoosh
+hurricanecart	582	hurricanecart
+hurricanerock	583	hurricanerock
+hurricanesack	584	hurricanesack
+hurricanetree	585	hurricanetree
+hurricanevase	586	hurricanevase
+baalcorpseexplodedelay	587	baalcorpseexplodedelay
+baalcorpseexplodeexpl	588	baalcorpseexplodeexpl
+baal cold maker	589	baal cold maker
+baal cold trail	590	baal cold trail
+baal spawn monsters exp	591	baal spawn monsters exp
+impmiss21	592	impmiss21
+impmiss22	593	impmiss22
+impmiss23	594	impmiss23
+impmiss24	595	impmiss24
+impmiss25	596	impmiss25
+anyasteam1	597	anyasteam1
+anyasteam2	598	anyasteam2
+ancientsguide	599	ancientsguide
+ancientsmarker	600	ancientsmarker
+ancientscontrol	601	ancientscontrol
+overseercontrol	602	overseercontrol
+nihlithak1	603	nihlithak1
+nihlithak2	604	nihlithak2
+nihlithak3	605	nihlithak3
+nehlithakcontrol	606	nihlathakcontrol
+nehlithakswoosh	607	nihlathakswoosh
+nehlithakdebris1	608	nihlathakdebris1
+nehlithakdebris2	609	nihlathakdebris2
+nehlithakdebris3	610	nihlathakdebris3
+nehlithakdebris4	611	nihlathakdebris4
+nehlithakglow	612	nihlathakglow
+baalteleport	613	baalteleport
+baalclonedeath	614	baalclonedeath
+anyasteamvent	615	anyasteamvent
+anyasteam	616	anyasteam
+nehlithakhole	617	nihlathakhole
+nehlithakholelight	618	nihlathakholelight
+volcanofiretrail	619	volcanofiretrail
+nehlithakglow2	620	nihlathakglow2
+nehlithakbonechips	621	nihlathakbonechips
+baalcorpseexplodefade	622	baalcorpseexplodefade
+armageddonfire	623	armageddonfire
+icesparkle	624	icesparkle
+baalfx control	625	baalfx control
+baalfx spirit 1	626	baalfx spirit 1
+baalfx spirit 2	627	baalfx spirit 2
+baalfx spirit 3	628	baalfx spirit 3
+baalfx spirit 4	629	baalfx spirit 4
+baalfx spirit 5	630	baalfx spirit 5
+baalfx baal head appear	631	baalfx baal head appear
+baalfx baal head 1	632	baalfx baal head 1
+baalfx baal head 2	633	baalfx baal head 2
+baalfx baal head 3	634	baalfx baal head 3
+baalfx tyreal debris 1	635	baalfx tyreal debris 1
+baalfx tyreal debris 2	636	baalfx tyreal debris 2
+baalfx tyreal debris 3	637	baalfx tyreal debris 3
+baalfx tyreal debris break	638	baalfx tyreal debris break
+worldstone shake	639	worldstone shake
+blessedhammerex	640	blessedhammerex
+sentrylightningbolt2	641	sentrylightningbolt2
+sentrylightninghit2	642	sentrylightninghit2
+lightningtowernova	643	lightningtowernova
