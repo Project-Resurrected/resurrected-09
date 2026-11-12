@@ -80,6 +80,12 @@ class RoundTripTests(unittest.TestCase):
         self.assertIn("Angelical Raiment", {r[0] for r in out["sets"].records()})
         skill = {r[sk.col("Id")]: r[0] for r in sk.records()}
         self.assertEqual([skill["311"], skill["312"]], ["mon inferno sentry", "mon death sentry"])  # 1.10's rename
+        # #188: skills.State1-3 are form codes (1 wolf, 2 bear), not states rows (1 freeze, 2 poison)
+        cell = lambda name, c: sk.get(sk.need(name, "skill"), c)  # noqa: E731
+        self.assertEqual([cell("Feral Rage", f"State{i}") for i in (1, 2, 3)], ["wolf", "", ""])
+        self.assertEqual([cell("Maul", f"State{i}") for i in (1, 2, 3)], ["bear", "", ""])
+        self.assertEqual([cell("Hunger", f"State{i}") for i in (1, 2, 3)], ["wolf", "bear", ""])
+        self.assertEqual([cell("Attack", f"State{i}") for i in (1, 2, 3)], ["", "wolf", "bear"])
         ms9 = t9["monstats"]
         sentry = ms9.find("Inferno Sentry")
         self.assertEqual(out["monstats"].get(out["monstats"].records()[ms9.records().index(sentry)], "Skill1"), "mon inferno sentry")

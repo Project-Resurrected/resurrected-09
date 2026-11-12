@@ -15919,21 +15919,21 @@
       "State1"
      ],
      "kind": "recode",
-     "transform": "1.09d states row number (0 = none) -> states name"
+     "transform": "1.09d form code (0 = none, 1 = wolf, 2 = bear), not a states row number -> the form's states name (#188)"
     },
     "State2": {
      "to": [
       "State2"
      ],
      "kind": "recode",
-     "transform": "1.09d states row number (0 = none) -> states name"
+     "transform": "1.09d form code (0 = none, 1 = wolf, 2 = bear), not a states row number -> the form's states name (#188)"
     },
     "State3": {
      "to": [
       "State3"
      ],
      "kind": "recode",
-     "transform": "1.09d states row number (0 = none) -> states name"
+     "transform": "1.09d form code (0 = none, 1 = wolf, 2 = bear), not a states row number -> the form's states name (#188)"
     },
     "Delay": {
      "to": [
