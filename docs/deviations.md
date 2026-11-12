@@ -44,7 +44,11 @@ Engine behaviour the tables cannot carry, built in the 09-rules plugin. Each rul
 
 | Deviation | Status | Why |
 |---|---|---|
-| Crushing blow: D2R's behaviour not yet compared with 1.09d | not yet | build ticket #28 |
+| Crushing blow on a boss took life / 8 (D2R doubles the divisor 4); now life / 10 as 1.09d (the same divisor as for a player or hireling) | cut | 09-rules `crushblow` hooks D2RCore.dll 0x3cec90, the sink every item crushing blow reaches (D2R 0x581bd0 only jumps there), and feeds it base 5 for a boss so its own doubling gives 10 |
+| Crushing blow on a monster in a game with 2 or more players takes less: D2R adds divisor * 50 * (players - 1) / 100 to the divisor, 1.09d has no player-count term | kept | not removable by the input: the sink reads the count itself and the divisor is rounded after the add. Single player (one player) is exactly 1.09d |
+| Crushing blow plays overlay 0x93 on the target; 1.09d plays none | kept | cosmetic only |
+| Crushing blow roll (rand(100) < chance with the attacker's seed), 4 / 10 / ranged x2 divisors for normal monsters, players and hirelings, resist reduction and the kill flag | not a deviation | same in D2R's body (0x581bda..0x581ec6, mirrored in D2RCore 0x3cec90) and 1.09d 0x6fce44f0 |
+| Which monsters count as a boss: D2R's `0x3aeff0` / `0x38e870` set against 1.09d's `0x6fc617d0` / `0x6fc61810` set | kept | assumed the same set (the monstats boss flag and the champion/unique/boss monster type); not proven for every monster |
 
 ### Corpse experience ([#41](https://github.com/synpoox/resurrected-09/issues/41))
 
