@@ -54,6 +54,7 @@ void InstallUmodTimer(const D2RL::PluginContext* context, char* report, size_t s
 void InstallColdMasteryPct(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cold_mastery_pct.cpp (#172)
 void InstallEvade(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // evade.cpp (#37)
 void InstallInterruptGate(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // interrupt_gate.cpp (#37)
+void InstallInterruptWrapperTrace(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // interrupt_gate.cpp (#37)
 void InstallKnockbackGate(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // knockback_gate.cpp (#37)
 void InstallCurseImmune(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // curse_immune.cpp (#33)
 void InstallReduceDefense(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // reduce_defense.cpp (#35)
@@ -111,6 +112,7 @@ Part g_parts[] = {
 	{"coldmastery", true, InstallColdMasteryPct, ""},  // #172
 	{"evade", true, InstallEvade, ""},  // #37
 	{"intgate", true, InstallInterruptGate, ""},  // #37
+	{"intwrap", true, InstallInterruptWrapperTrace, ""},  // #37: a trace, idle unless the word wraptrace is in the off-file
 	{"knockback", true, InstallKnockbackGate, ""},  // #37
 	{"curseimmune", true, InstallCurseImmune, ""},  // #33
 	{"reducedef", true, InstallReduceDefense, ""},  // #35

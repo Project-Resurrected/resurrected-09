@@ -108,19 +108,26 @@ auto Gate(void* game, uint8_t* unit, int32_t requested, void* skill, int32_t for
 	return g_original(game, unit, requested, skill, forced);
 }
 
-// Trace only ("inttrace"): every request a player makes to the start wrapper 0x42bfb0 (current mode, requested mode, forced),
-// whether or not it goes on to the takeover gate. It changes nothing: it calls D2R's wrapper with the same arguments.
+// Trace only (the word "wraptrace", part `intwrap`): every request a player makes to the start wrapper 0x42bfb0, with D2R's
+// answer. It is its own part, so it also runs with `intgate` in the off-file (the control run). It changes nothing: it calls
+// D2R's wrapper with the same arguments. Per request: the current mode before, the class, the requested mode, the current skill
+// (read for mode 0x12 only), forced, the return value (1 = refused, 0 = accepted) and the mode after.
 TakeoverFn g_wrapperOriginal = nullptr;
 constexpr uint64_t StartWrapper = 0x42bfb0;
 // mov [rsp+8],rbx / mov [rsp+0x10],rbp / mov [rsp+0x18],rsi
 constexpr uint8_t StartWrapperEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x08, 0x48, 0x89, 0x6c, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18};
 
 auto Wrapper(void* game, uint8_t* unit, int32_t requested, void* skill, int32_t forced) noexcept -> int32_t {
-	if (unit != nullptr && d2r::At<int32_t>(unit, d2r::rva::UnitType) == 0) {
-		plog::Info("interrupt: wrapper mode 0x%x requested 0x%x forced %d", d2r::At<int32_t>(unit, d2r::rva::UnitMode), requested,
-		           forced);
+	if (unit == nullptr || d2r::At<int32_t>(unit, d2r::rva::UnitType) != 0) {
+		return g_wrapperOriginal(game, unit, requested, skill, forced);
 	}
-	return g_wrapperOriginal(game, unit, requested, skill, forced);
+	const int32_t before = d2r::At<int32_t>(unit, d2r::rva::UnitMode);
+	const int32_t classId = d2r::At<int32_t>(unit, UnitClassOffset);
+	const int32_t current = before == interrupt_gate::ModeSequence ? CurrentSkillId(unit) : -1;
+	const int32_t result = g_wrapperOriginal(game, unit, requested, skill, forced);
+	plog::Info("interrupt: wrapper mode 0x%x class %d requested 0x%x skill %d forced %d -> ret %d mode after 0x%x", before, classId,
+	           requested, current, forced, result, d2r::At<int32_t>(unit, d2r::rva::UnitMode));
+	return result;
 }
 
 }  // namespace
@@ -128,12 +135,19 @@ auto Wrapper(void* game, uint8_t* unit, int32_t requested, void* skill, int32_t 
 void InstallInterruptGate(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
 	g_trace = off_switch::Off("inttrace");
 	const bool ok = context->InstallInlineHook(Takeover, TakeoverEntry, sizeof(TakeoverEntry), Gate, &g_original);
-	if (ok && g_trace &&
-	    !context->InstallInlineHook(StartWrapper, StartWrapperEntry, sizeof(StartWrapperEntry), Wrapper, &g_wrapperOriginal)) {
-		plog::Info("interrupt: the wrapper trace at 0x%llx could not be installed", static_cast<unsigned long long>(StartWrapper));
-	}
 	std::snprintf(report, size,
 	              ok ? "on: a hit does not interrupt a kick, a sequence skill or an Amazon's Dodge animation (0x%llx)%s"
 	                 : "FAILED: bytes differ at 0x%llx, the takeover gate stays D2R's%s",
 	              static_cast<unsigned long long>(Takeover), g_trace ? ", tracing requests" : "");
+}
+
+// The trace of the start wrapper's answers: idle unless the word wraptrace is in the off-file; independent of `intgate`.
+void InstallInterruptWrapperTrace(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
+	if (!off_switch::Off("wraptrace")) {
+		std::snprintf(report, size, "idle: the word wraptrace in the off-file turns the trace of the start wrapper's answers on");
+		return;
+	}
+	const bool ok = context->InstallInlineHook(StartWrapper, StartWrapperEntry, sizeof(StartWrapperEntry), Wrapper, &g_wrapperOriginal);
+	std::snprintf(report, size, ok ? "on: tracing the start wrapper's answers (0x%llx)" : "FAILED: bytes differ at 0x%llx, no trace",
+	              static_cast<unsigned long long>(StartWrapper));
 }
