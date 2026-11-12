@@ -19,8 +19,8 @@ a unique blow (bit 8 set, bits 2 and 4 clear, life / 10). The type flags are tes
 by the console carries 1|8, a champion 1|4|8. The hook queries D2R's 0x38e870 once per flag, and it answers a bool; a run
 where no champion or no unique was hit fails.
 A plain Defiler blow (class 546-550, no type flags: life / 4, not flagged by 1.09d) and a Maggot Queen blow (class 284-288:
-life / 10, fed base 10) are required too. A queen spawned with no type flags also proves the class rule; one that came out
-typed only proves the divisor, which the failure message says. An act boss is not fought. The check also reads the running process instead (as dr_cap_checks.py does): D2RCore's stamp,
+life / 10, fed base 10) are required too. The console spawns the queen with type flag 8, so her blow proves the divisor and
+the fed base, not the class rule, which only the C++ unit test covers. An act boss is not fought. The check also reads the running process instead (as dr_cap_checks.py does): D2RCore's stamp,
 the `ff 25` jump at the sink's entry into the 09-rules DLL, the three D2RCore import slots the sink calls its boss
 predicates through (they must be the D2R functions the hook calls), the boss doubling `add ebx, ebx` and the player
 count term's imm8 (0).
@@ -300,9 +300,7 @@ def _run(ctx):
         f"(classes seen: {sorted({b[1] for b in blows})}): the NotBoss direction is not shown")
     assert count["queen"] >= WANT_TYPED, (
         f"no blow on a Maggot Queen (class 284-288) of {len(blows)} logged (classes seen: {sorted({b[1] for b in blows})})")
-    assert count["queen_plain"] >= WANT_TYPED, (
-        f"the Maggot Queen blows ({count['queen']}) all carried type flags: they prove the divisor, not the class rule")
     assert count["normal"] >= WANT_NORMAL, f"{count['normal']} normal-monster blows of {len(blows)} logged, want {WANT_NORMAL}"
     return (f"{len(blows)} blows logged: {count['normal']} normal monster blows all life/4 less resist, "
             f"{count['champion']} champion blows and {count['unique']} unique blows all life/10, {count['super']} super unique "
-            f"(life/10), {count['class']} class-corrected blows (classes {sorted({b[1] for b in blows} & set(CLASS_BOSS))}: {count['defiler']} plain Defiler, {count['queen_plain']} plain Maggot Queen of {count['queen']}), {count['minion']} minion (life/4); type flags seen {[hex(k) for k in kinds]}; {patch}")
+            f"(life/10), {count['class']} class-corrected blows (classes {sorted({b[1] for b in blows} & set(CLASS_BOSS))}: {count['defiler']} plain Defiler, {count['queen']} Maggot Queen), {count['minion']} minion (life/4); boss-by-class not shown in game, unit test only; type flags seen {[hex(k) for k in kinds]}; {patch}")
