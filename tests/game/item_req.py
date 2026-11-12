@@ -1,51 +1,83 @@
-"""Parsing and judging the 09-rules trace of the item level requirement (the `itemreqlog` part with the `itemreqtrace`
-word, #45); no game needed.
+"""Parsing and judging the 09-rules `itemreq-probe` output (the `itemreqlog` part with the `itemreqtrace` word, #45); no game needed.
 
-The trace hooks D2RCore 0x3d4170 (item, player -> level requirement) and logs each distinct (item, result) once:
-`itemreq: item 0x.. class N quality Q level requirement V`. Quality 8 is crafted. D2R computes a crafted item's requirement as
-min(98, affixMax + 10 + 3n); 1.09d has no cap. The `itemreq` part removes the cap.
+`itemreq-probe` walks the local player's inventory and, for each item, reads the six affix ids, works out n (affixes present) and
+top (the highest affix level requirement for the wearer), sets the quality to 8 (crafted), calls D2RCore 0x3d4170 and logs
+`itemreq-probe: item 0x.. quality Q affixes a b c d e f n N top T crafted V`. D2R computes a crafted item's requirement as
+min(98, top + 10 + 3n); 1.09d has no cap. The `itemreq` part removes the cap.
 """
 import re
 
-LINE = re.compile(r"itemreq: item (?:0x)?([0-9a-fA-F]+) class (\d+) quality (\d+) level requirement (-?\d+)")
-CRAFTED = 8
+PROBE = re.compile(r"itemreq-probe: item (?:0x)?([0-9a-fA-F]+) quality (\d+) affixes (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) "
+                   r"n (\d+) top (\d+) crafted (-?\d+)")
 CAP = 98  # experience.txt MaxLvl 99, minus 1
-MIN_CRAFTED = 20  # crafted items the judge wants to have seen
+CLIP_TOP = 86  # the forced affix (of Freezing Arrows) needs 86 for the Barbarian: a single such affix already clips
 
 
-class Item:
+class Probe:
     def __init__(self, m: re.Match):
-        self.ptr, self.cls, self.quality, self.req = int(m[1], 16), int(m[2]), int(m[3]), int(m[4])
+        self.ptr, self.quality = int(m[1], 16), int(m[2])
+        self.affixes = [int(m[i]) for i in range(3, 9)]
+        self.n, self.top, self.v = int(m[9]), int(m[10]), int(m[11])
+
+    @property
+    def raw(self) -> int:
+        """What the crafted rule gives without the cap."""
+        return self.top + 10 + 3 * self.n
 
     def __repr__(self) -> str:
-        return f"<class {self.cls} quality {self.quality} requirement {self.req}>"
+        return f"<n {self.n} top {self.top} raw {self.raw} crafted {self.v}>"
 
 
-def items(log: str) -> list[Item]:
-    return [Item(m) for m in LINE.finditer(log)]
+def probes(log: str) -> list[Probe]:
+    """Distinct probed items (a probe repeated in the log counts each pointer once, the last answer)."""
+    last = {}
+    for m in PROBE.finditer(log):
+        p = Probe(m)
+        last[p.ptr] = p
+    return list(last.values())
 
 
-def crafted(log: str) -> list[Item]:
-    return [i for i in items(log) if i.quality == CRAFTED]
+TRACE = re.compile(r"itemreq: item (\S+) class \d+ quality (\d+) level requirement (-?\d+)")
+
+
+def trace_repeats(log: str) -> list[str]:
+    """Trace lines (`itemreq: item ...`) that appear more than once: the dedup of the hook must log each (item, result) once
+    (run pr45 logged the same ten items about 400 times each)."""
+    seen, dup = set(), []
+    for m in TRACE.finditer(log):
+        key = m.groups()
+        if key in seen:
+            dup.append(m[0])
+        seen.add(key)
+    return dup
 
 
 def judge(log: str, patched: bool) -> str:
-    """Raise AssertionError unless `log` (the plugin log of the run) shows enough crafted items and:
-    - patched (the `itemreq` part on): at least one crafted item needs more than 98, which is the cap D2R would apply;
-    - not patched (the `itemreq` word in the off-file, D2R as shipped, the baseline): no crafted item needs more than 98 and
-      at least one needs exactly 98, the clipped value.
+    """Raise AssertionError unless the probe lines of `log` show:
+    - clipping candidates: at least one item with top >= 86 and raw (top + 10 + 3n) >= 99, so a natural 98 cannot pass;
+    - a control: at least one item with raw < 98 (the probe is not constant);
+    - patched (the `itemreq` part on): every item's v == raw, so the candidates are >= 99;
+    - not patched (`itemreq` in the off-file, D2R as shipped): every candidate's v == 98 and every other item's v == raw.
     Returns the summary line."""
-    every = items(log)
-    assert every, "no itemreq line in the log: the hook on D2RCore 0x3d4170 never fired (itemreqtrace not on, or no item was shown)"
-    mine = crafted(log)
-    assert len(mine) >= MIN_CRAFTED, (f"{len(mine)} crafted items seen, want {MIN_CRAFTED}; qualities seen "
-                                      f"{sorted({i.quality for i in every})}")
-    top = max(i.req for i in mine)
-    over = [i for i in mine if i.req > CAP]
-    at = [i for i in mine if i.req == CAP]
+    got = probes(log)
+    assert got, "no itemreq-probe line in the log: the command did not run (itemreqtrace not on, or no item in the inventory)"
+    bad = [p for p in got if p.n == 0]
+    assert not bad, f"probed items without affixes (not identified, or not magic/rare): {bad[:3]}"
+    cand = [p for p in got if p.raw > CAP]  # everything the cap would clip
+    forced = [p for p in cand if p.top >= CLIP_TOP]
+    control = [p for p in got if p.raw < CAP]
+    assert forced, f"no item with top >= {CLIP_TOP} and top + 10 + 3n > {CAP} among {len(got)}: the forced affix is missing: {got[:6]}"
+    assert control, f"no control item with top + 10 + 3n < {CAP} among {len(got)}: {got[:6]}"
+    off = [p for p in got if p.v != p.raw] if patched else [p for p in control if p.v != p.raw]
+    assert not off, f"{'patched' if patched else 'baseline'}: crafted value differs from top + 10 + 3n: {off[:3]}"
+    repeats = trace_repeats(log)
+    assert not repeats, f"the trace logged {len(repeats)} repeated lines, e.g. {repeats[:2]}: the dedup does not work"
+    summary = (f"{len(got)} items, {len(cand)} clipping candidates (top {sorted({p.top for p in cand})}, "
+               f"raw {sorted({p.raw for p in cand})})")
     if patched:
-        assert over, f"no crafted item needs more than {CAP} among {len(mine)} (highest {top}): the cap is still on, or none clipped"
-        return f"{len(mine)} crafted items, {len(over)} need more than {CAP} (highest {top}), {len(at)} exactly {CAP}"
-    assert not over, f"{len(over)} crafted items need more than {CAP} with the cap on (D2R as shipped): {over[:3]}"
-    assert at, f"no crafted item needs exactly {CAP} among {len(mine)} (highest {top}): nothing was seen clipped"
-    return f"{len(mine)} crafted items, highest {top}, {len(at)} clipped at {CAP}, none above"
+        low = [p for p in cand if p.v < CAP + 1]
+        assert not low, f"candidates still at or under {CAP}: {low[:3]}"
+        return f"{summary}: crafted {sorted({p.v for p in cand})} (uncapped), control {sorted({p.v for p in control})}"
+    wrong = [p for p in cand if p.v != CAP]
+    assert not wrong, f"candidates not clipped at exactly {CAP}: {wrong[:3]}"
+    return f"{summary}: all clipped at {CAP}, control {sorted({p.v for p in control})} unclipped"

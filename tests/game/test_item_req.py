@@ -3,58 +3,94 @@ import unittest
 import item_req as r
 
 
-def line(req, quality=8, ptr=0x1000, cls=100):
-    return f"itemreq: item 0x{ptr:x} class {cls} quality {quality} level requirement {req}"
+def line(n, top, v, ptr=0x1000, aff=(1, 2, 0, 0, 0, 0)):
+    a = " ".join(str(x) for x in aff)
+    return f"itemreq-probe: item 0x{ptr:x} quality 6 affixes {a} n {n} top {top} crafted {v}"
 
 
-def log(reqs, quality=8):
-    return "\n".join(line(v, quality, 0x1000 + 16 * n) for n, v in enumerate(reqs))
+def log(*rows):
+    return "\n".join(line(*row, ptr=0x1000 + 16 * k) for k, row in enumerate(rows))
+
+
+# a forced Freezing Arrows rare (n=5, top 86: raw 111) and a low control (n=3, top 20: raw 39)
+PATCHED = log((5, 86, 111), (3, 20, 39))
+BASELINE = log((5, 86, 98), (3, 20, 39))
 
 
 class ParseTest(unittest.TestCase):
     def test_reads_a_line(self):
-        [i] = r.items("09-rules: " + line(108, 8, 0xabc, 7))
-        self.assertEqual((i.ptr, i.cls, i.quality, i.req), (0xabc, 7, 8, 108))
+        [p] = r.probes("09-rules: " + line(5, 86, 111, 0xabc, (495, 1, 2, 3, 4, 5)))
+        self.assertEqual((p.ptr, p.n, p.top, p.v, p.raw, p.affixes), (0xabc, 5, 86, 111, 111, [495, 1, 2, 3, 4, 5]))
 
-    def test_only_crafted_counts(self):
-        self.assertEqual(len(r.crafted(log([50, 60]) + "\n" + log([70], quality=6))), 2)
+    def test_a_repeated_pointer_counts_once(self):
+        self.assertEqual(len(r.probes(PATCHED + "\n" + PATCHED)), 2)
 
 
 class PatchedTest(unittest.TestCase):
-    def test_passes_when_a_crafted_item_is_above_the_cap(self):
-        self.assertIn("highest 108", r.judge(log([60] * 20 + [108]), True))
+    def test_passes(self):
+        self.assertIn("uncapped", r.judge(PATCHED, True))
 
-    def test_fails_when_nothing_is_above_the_cap(self):
+    def test_fails_on_the_clipped_value(self):
         with self.assertRaises(AssertionError):
-            r.judge(log([60] * 19 + [98]), True)
+            r.judge(BASELINE, True)
 
-    def test_a_rare_above_the_cap_does_not_count(self):
-        with self.assertRaises(AssertionError):
-            r.judge(log([60] * 20) + "\n" + log([120], quality=6), True)
-
-    def test_fails_without_enough_crafted_items(self):
+    def test_fails_without_a_candidate(self):
         with self.assertRaises(AssertionError) as e:
-            r.judge(log([108] * 5), True)
-        self.assertIn("5 crafted", str(e.exception))
+            r.judge(log((3, 20, 39), (2, 10, 26)), True)
+        self.assertIn("forced affix is missing", str(e.exception))
+
+    def test_fails_without_a_control(self):
+        with self.assertRaises(AssertionError) as e:
+            r.judge(log((5, 86, 111)), True)
+        self.assertIn("control", str(e.exception))
 
     def test_fails_on_an_empty_log(self):
         with self.assertRaises(AssertionError) as e:
             r.judge("", True)
-        self.assertIn("never fired", str(e.exception))
+        self.assertIn("did not run", str(e.exception))
+
+    def test_unidentified_items_fail(self):
+        with self.assertRaises(AssertionError):
+            r.judge(PATCHED + "\n" + line(0, 0, 10, 0x9000), True)
+
+
+class DedupTest(unittest.TestCase):
+    ROW = "itemreq: item 0x9 class 334 quality 6 level requirement 5"
+
+    def test_repeated_trace_lines_fail(self):
+        self.assertEqual(r.trace_repeats(self.ROW + "\n" + self.ROW), [self.ROW])
+        with self.assertRaises(AssertionError) as e:
+            r.judge(PATCHED + "\n" + self.ROW + "\n" + self.ROW, True)
+        self.assertIn("dedup", str(e.exception))
+
+    def test_distinct_results_of_one_item_are_not_repeats(self):
+        other = self.ROW.replace("requirement 5", "requirement 0")
+        self.assertEqual(r.trace_repeats(self.ROW + "\n" + other), [])
 
 
 class BaselineTest(unittest.TestCase):
-    def test_passes_when_clipped_at_98_and_none_above(self):
-        self.assertIn("clipped at 98", r.judge(log([60] * 19 + [98, 98]), False))
+    def test_passes_when_clipped_at_98(self):
+        self.assertIn("clipped at 98", r.judge(BASELINE, False))
 
-    def test_fails_when_one_is_above_the_cap(self):
+    def test_fails_when_not_clipped(self):
         with self.assertRaises(AssertionError) as e:
-            r.judge(log([60] * 19 + [98, 99]), False)
-        self.assertIn("cap on", str(e.exception))
+            r.judge(PATCHED, False)
+        self.assertIn("not clipped", str(e.exception))
 
-    def test_fails_when_none_was_clipped(self):
+    def test_a_natural_98_cannot_pass(self):
+        # top 80 with n=2: raw 96, the control; and no candidate whose raw is above 98
+        with self.assertRaises(AssertionError) as e:
+            r.judge(log((2, 82, 98), (3, 20, 39)), False)
+        self.assertIn("forced affix is missing", str(e.exception))
+
+    def test_a_second_clipped_item_must_be_clipped_too(self):
         with self.assertRaises(AssertionError):
-            r.judge(log([60] * 25), False)
+            r.judge(log((5, 86, 98), (6, 82, 110), (3, 20, 39)), False)
+        self.assertIn("clipped at 98", r.judge(log((5, 86, 98), (6, 82, 98), (3, 20, 39)), False))
+
+    def test_a_changing_control_fails(self):
+        with self.assertRaises(AssertionError):
+            r.judge(log((5, 86, 98), (3, 20, 50)), False)
 
 
 if __name__ == "__main__":

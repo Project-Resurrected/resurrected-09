@@ -81,6 +81,8 @@ int main() {
 		Check(!Matches(blank.data()), "an image without the code is refused");
 	}
 
+	// ARITHMETIC ONLY: the checks below test this file's own Shipped and Patched helpers (the formulas read from the code), not the patched bytes
+	// (the real patch is exercised by the byte checks above and by the game check item-req, whose itemreq-probe runs the patched code).
 	// The clip thresholds of the review of #45: a crafted item clips from a top affix level requirement of 86, 83, 80, 77 for
 	// n = 1..4 (89 - 3n); one below, shipped and patched agree
 	const int threshold[5] = {0, 86, 83, 80, 77};
