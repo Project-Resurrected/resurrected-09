@@ -5,7 +5,7 @@ The domain language of Resurrected 09.
 ## Language
 
 **Resurrected 09**:
-A D2R mod reproducing Lord of Destruction 1.09d single-player gameplay as close to 1:1 as the engine allows, with D2R's graphics, audio and UI.
+A D2R mod reproducing Diablo II 1.09d single-player gameplay (the Lord of Destruction era) as close to 1:1 as the engine allows, with D2R's graphics, audio and UI. It supports every version on the game version dropdown: Classic, Expansion (Lord of Destruction) and Reign of the Warlock.
 _Avoid_: Project 09, project-09
 
 **Reference install**:
