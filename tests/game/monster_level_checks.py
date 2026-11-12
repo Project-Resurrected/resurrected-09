@@ -67,11 +67,12 @@ def _inits(ctx, mark: int) -> list[tuple[int, ...]]:
     return out  # class, difficulty, pet, flags, l0, l1, l2, d2r, want, now, init, moved
 
 
-def _enter_hell(ctx, words=("mltrace",)):
+def _enter_hell(ctx, words=("mltrace",), monlevel=True):
     ctx.game.stop()
     off = Path(ctx.cfg.mod_dir(ctx.slot)) / "d2rloader" / "plugins" / f"{PLUGIN}-off.txt"
     before = off.read_text(encoding="utf-8") if off.is_file() else None
-    off.write_text((before or "") + "".join(f" {w}" for w in words), encoding="utf-8")
+    have = (before or "").split()
+    off.write_text((before or "") + "".join(f" {w}" for w in words if w not in have), encoding="utf-8")  # no word twice
     _unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
@@ -83,8 +84,9 @@ def _enter_hell(ctx, words=("mltrace",)):
     time.sleep(16)
     ctx.shot("entered")
     log = _plugin_log(ctx)
-    assert f"{PLUGIN}: monlevel on" in log, "09-rules' monlevel part is not on (off-file or image?)"
-    assert "tracing inits" in log, "09-rules did not read mltrace from its off-file"
+    if monlevel:
+        assert f"{PLUGIN}: monlevel on" in log, "09-rules' monlevel part is not on (off-file or image?)"
+        assert "tracing inits" in log or "mltrace" not in words, "09-rules did not read mltrace from its off-file"
     for cmd in ("debug_mode", "cheat invincible 0", "cheat goto 2"):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(0.5)
