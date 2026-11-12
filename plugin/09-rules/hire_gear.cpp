@@ -28,6 +28,9 @@
 // (what the slot chooser 0x36e360 reads), then for every item in the local player's inventory it asks the type test 0x373890
 // (item, type), the call the chooser makes at 0x36e572 and 0x36e592, for each of the two types, and logs the item's class and the
 // two answers. It reads the merged itemtypes Equiv closure the way the equip path does (#42: the Act 2 mercenary's `sppl`).
+// `hirearm-probe <class> <type> <type> ...` (up to four more itemtypes record numbers) adds a third answer, `body`: 1 when the type
+// test passes for any of those types. The item placement checks 0x472b10 and 0x159e60 pass body armor and helms that way (the game
+// check names `tors` and `helm`).
 #include <D2RLPlugin/api.h>
 
 #include "log.h"
@@ -211,7 +214,7 @@ auto TryTypeTest(uint64_t target, void* item, int32_t type, uint64_t& answer) no
 
 // `hirearm-probe <class>`: the log lines are
 //   hirearm: class <c> right <r> left <l>                  the arm types (-1: none), itemtypes record numbers
-//   hirearm: item class <i> right <0|1> left <0|1>         one per inventory item
+//   hirearm: item class <i> right <0|1> left <0|1> body <0|1>   one per inventory item (body only with extra types)
 //   hirearm: class <c> probed <n> items
 auto ArmProbeCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContext* command, void* userData) noexcept
 	-> D2RL::ConsoleCommandResult {
@@ -224,6 +227,28 @@ auto ArmProbeCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContex
 	const long cls = std::strtol(command->args, &end, 10);
 	if (end == command->args || cls < 0 || cls > 0xffff) {
 		return D2RL::ConsoleCommandResult::InvalidArguments;
+	}
+	int32_t extra[4] = {};
+	size_t extras = 0;
+	const char* at = end;
+	for (; extras < 4;) {
+		char* next = nullptr;
+		const long v = std::strtol(at, &next, 10);
+		if (next == at) {
+			break;
+		}
+		if (v < 0 || v > 0xffff) {
+			return D2RL::ConsoleCommandResult::InvalidArguments;
+		}
+		extra[extras++] = static_cast<int32_t>(v);
+		at = next;
+	}
+	if (extras == 4) {  // a fifth type would be dropped silently: refuse it
+		char* more = nullptr;
+		(void)std::strtol(at, &more, 10);
+		if (more != at) {
+			return D2RL::ConsoleCommandResult::InvalidArguments;
+		}
 	}
 	if (std::memcmp(image + ArmTypesRva, ArmTypesEntry, sizeof(ArmTypesEntry)) != 0 ||
 	    std::memcmp(image + TypeTestRva, TypeTestEntry, sizeof(TypeTestEntry)) != 0) {
@@ -277,7 +302,20 @@ auto ArmProbeCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContex
 			plog::Info("hirearm: item class %u faulted in the type test", itemClass);
 			return D2RL::ConsoleCommandResult::Failed;
 		}
-		plog::Info("hirearm: item class %u right %d left %d", itemClass, onRight != 0 ? 1 : 0, onLeft != 0 ? 1 : 0);
+		if (extras == 0) {
+			plog::Info("hirearm: item class %u right %d left %d", itemClass, onRight != 0 ? 1 : 0, onLeft != 0 ? 1 : 0);
+		} else {
+			int body = 0;
+			for (size_t e = 0; e < extras; ++e) {
+				uint64_t answer = 0;
+				if (!TryTypeTest(base + TypeTestRva, items[k], extra[e], answer)) {
+					plog::Info("hirearm: item class %u faulted in the type test", itemClass);
+					return D2RL::ConsoleCommandResult::Failed;
+				}
+				body |= answer != 0 ? 1 : 0;
+			}
+			plog::Info("hirearm: item class %u right %d left %d body %d", itemClass, onRight != 0 ? 1 : 0, onLeft != 0 ? 1 : 0, body);
+		}
 		++probed;
 	}
 	plog::Info("hirearm: class %ld probed %zu items", cls, probed);
