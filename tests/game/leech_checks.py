@@ -5,7 +5,7 @@ Run after the skeleton checks, which make the character `lodcheck` (README.md "G
   python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module leech_checks run leech --slot N
 
 The check closes the game, unlocks Hell on `lodcheck` (save progression byte 0x15, difficulty bytes 0x98-0x9a), enters
-Hell, sets life steal and mana steal 5% and a big max life/mana with the cheats, spawns zombies in the Blood Moor and
+Hell, sets life steal and mana steal 5%, a big max life and a small max mana (30; lowering max mana empties the pool, raising it fills it) with the cheats, spawns zombies in the Blood Moor and
 shift-attacks around the character. 09-rules' leech part logs each hit: the steal percents, the difficulty divisors,
 the target's Drain, the hit's damage and the attacker's life and mana around D2R's leech. Every hit whose add is not
 capped must add exactly leech.classic(), 1.09d's amount, and some of them must differ from stock D2R's (leech.d2r()).
@@ -34,7 +34,10 @@ HELL = (0.5, 0.542)  # in the Select Difficulty dialog after Play
 PLAYER = (0.5, 0.45)  # the character on screen
 STEAL = 5
 LOW_STEAL = 2  # below Hell's divisor 3
-MAX_LIFE, LIFE, MAX_MANA, MANA = 100000, 50000, 400000, 1  # MANA low (depletemana): room for an uncapped add
+# A small max mana is the way to an uncapped mana add (#133). Raising max mana (`stat maxmana,400000`) fills the pool, and
+# `depletemana N` and `stat mana,N` left it full at every logged hit (#94, #133: mana == max at every hit). Lowering max
+# mana empties the pool: it stays far enough below max for a steal of a few raw units to be added.
+MAX_LIFE, LIFE, MAX_MANA, RAISED_MANA = 100000, 50000, 30, 40
 WANT_HITS = 8
 LINE = re.compile(r"leech: attacker 0 target (\d+) difficulty (\d+) divisors (-?\d+)/(-?\d+) drain (-?\d+) "
                   r"steal (\d+)/(\d+) fed -?\d+/-?\d+ left (-?\d+)/(-?\d+) damage (-?\d+) target life (-?\d+) "
@@ -122,17 +125,18 @@ def _leech_rounding(ctx):
     assert f"{PLUGIN}: leech on" in log, "09-rules' leech part is not on (off-file or image?)"
     assert "tracing hits" in log, "09-rules did not read leechtrace from its off-file"
     for cmd in ("debug_mode", "cheat invincible 0", "cheat goto 2", f"cheat stat maxhp,{MAX_LIFE}",
-                f"cheat stat maxmana,{MAX_MANA}", f"cheat stat lifedrainmindam,{STEAL}",
+                f"cheat stat lifedrainmindam,{STEAL}",
                 f"cheat stat manadrainmindam,{STEAL}"):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(0.5)
     time.sleep(3)
     for _ in range(12):
-        for cmd in (f"cheat stat hitpoints,{LIFE}", f"cheat depletemana {MANA}", "cheat mspawn zombie1,6"):
+        # raise, then lower max mana: the lowering empties the pool
+        for cmd in (f"cheat stat hitpoints,{LIFE}", f"cheat stat maxmana,{RAISED_MANA}", f"cheat stat maxmana,{MAX_MANA}",
+                    "cheat mspawn zombie1,6"):
             ctx.game.console(cmd)
         time.sleep(3)
         _attack_round(ctx)
-        ctx.game.console(f"cheat depletemana {MANA}")  # `stat mana` left mana full; so did this (run 2 of #94): mana is full again at the hit
         _attack_round(ctx)
         counts = _verify(_hits(ctx, mark))
         if counts[0] >= WANT_HITS and counts[1] >= 1:
