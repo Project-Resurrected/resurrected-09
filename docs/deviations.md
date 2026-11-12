@@ -119,6 +119,16 @@ Engine behaviour the tables cannot carry, built in the 09-rules plugin. Each rul
 | Item "-% enemy cold resistance" (`pierce-cold`) is the same stat 335 in D2R, so it takes the percent too | kept | 1.09d has no item pierce; no merged item carries the property |
 | A hireling at 100 or more cold resist is pierced (1.09d skips it, unit type 1); the state's entries count at 1/5 when the defender's base resist is 100 or more (practically unreachable) | not yet | accepted in the #34 research (rows 1 and 3), no patch |
 
+### Block lock ([#36](https://github.com/synpoox/resurrected-09/issues/36))
+
+| Deviation | Status | Why |
+|---|---|---|
+| A player blocked at most once per `15 + trunc(rawFBR / 8)` frames (more block speed, a longer cooldown), and not within 10 frames of leaving a get-hit or block (`0x44ae9f`, `0x44ae4c` in the hit reaction `0x44a9b0`); now a block starts whenever the roll says so and the unit is not in a mode that refuses it, as 1.09d, which has no cooldown | cut | 09-rules `blocklock` NOPs the cooldown jump `0x44ae9f` and overwrites the 17 bytes `0x44ae49..0x44ae5a` (the ready jump `0x44ae4c` and the keyframe jump `0x44ae54` included) with a jump to a code cave. All three jumps and the 17 bytes are compared with the dump's before anything is written; any difference leaves the part off. Game check `block-lock`: the gap between two block starts is under 16 frames with the part, at least 16 in D2R |
+| A block never started while an action keyframe was pending (D2R: a block does not interrupt an attack or a cast); now it can interrupt the modes 7, 8, 10 and 11 as 1.09d does (D2R's takeover test `0x42d840` and the skill's `interrupt` column decide), but is refused in kick (0xc), in a sequence (0x12) except Inferno, Arctic Blast and Blade Fury, in skill-1 (0xd) for an Amazon and in skill-3 (0xf) for a Druid, as 1.09d's gate `FUN_6fc74c90` | cut | the cave calls `BlockLockRefused(unit)`, which reads the unit's mode (`[unit+0xc]`), class (`[unit+4]`) and current skill id (`[[unit+0x100]]`) and answers true for those modes; true jumps to `0x44b27d` (no block), false to `0x44ae5a` (the `0x4000` test goes on). The mode refusals are not game-checked (the check covers the cooldown only) |
+| Get-hit (flag 4) keeps D2R's `ready` test (10 frames after a recovery); only the block branch loses it | not yet | outside #36, a hit recovery question; the block branch alone is patched |
+| 1.09d refuses a block while an item is on the cursor; D2R's counterpart was not traced | not yet | listed under "Not settled" in `docs/research/block-lock-36.md` |
+| The monster block path and the delay table behind the 10-frame default | not yet | not read in the research |
+
 ### Town portal ([#47](https://github.com/synpoox/resurrected-09/issues/47))
 
 | Deviation | Status | Why |
