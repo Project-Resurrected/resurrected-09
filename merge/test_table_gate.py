@@ -315,6 +315,8 @@ class RealTables(unittest.TestCase):
         ("monstats", "Id", "skeleton1", "Drain", lambda v: "100"),
         ("monstats", "Id", "skeleton1", "Drain(H)", lambda v: "100"),
         ("itemstatcost", "Stat", "item_healafterkill", "itemevent1", lambda v: "kill"),
+        # #124: the appended armor row holds those columns blank until its values are decided
+        ("armor", "code", "nec", "reqdex", lambda v: "5"),
     ]
 
     def test_each_wrong_value_in_a_recoded_or_listed_column_fails(self):
