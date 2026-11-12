@@ -10,22 +10,21 @@ Run in a slot you locked (README.md "Game checks"), after the skeleton checks:
 Both checks make three Lord of Destruction characters like pets_checks and interrupt_checks (#37) do: a new character through
 the create screen, the game closed, the save edited (class skills at SKILL_LEVEL, F-keys on them, Hell open):
   Assassin `blkassa`  F1 Dragon Talon (255, a kick: mode 0xc), F2 Blade Fury (266, a sequence skill: mode 0x12, an exception)
-  Amazon   `blkama`   F1 Jab (10, a sequence skill), Dodge, Avoid and Evade (13 to 15: Dodge is the Amazon's skill-1 mode 0xd)
+  Amazon   `blkama`   Dodge, Avoid and Evade (13 to 15, passive: Dodge is the Amazon's skill-1 mode 0xd). Jab is not tried: every
+                      spear is two-handed (weapons.txt), so no Amazon can jab with a shield and block
   Druid    `blkdru`   F1 Arctic Blast (230, a sequence skill, an exception), F2 Wearwolf (223), F3 Rabies (238, skill-3: mode 0xf)
 Each fights in Hell: `cheat goto 2`, a batch of plain zombies a round, `invincible` with life topped up, a block chance of
-75 and a tower shield (a player has no block chance without a type 0x33 item, D2R 0x347da0 via 0x385be0; the Amazon also gets
-a spear in the left hand, which Jab needs), and shift plus the right button held with the cursor going round the character.
+75 and a tower shield (a player has no block chance without a type 0x33 item, D2R 0x347da0 via 0x385be0), and shift plus the right button held with the cursor going round the character.
 
 The verdict is read from the part's own trace (word `bltrace`): every hit roll that came out blocked (flag 0x10) logs the unit's
 mode before and after D2R's hit reaction and its current skill. A block that cut the action short leaves the unit in block
 mode (9); a refused one leaves the mode as it was.
-  block-modes          `blocklock` on. At least NEED blocked rolls for the Assassin in mode 0xc and for the Amazon in mode
-                       0x12 on Jab, none of them cut short; at least NEED for the Assassin in mode 0x12 on Blade Fury, all
+  block-modes          `blocklock` on. At least NEED blocked rolls for the Assassin in mode 0xc, none of them cut short; at least NEED for the Assassin in mode 0x12 on Blade Fury, all
                        cut short (the exception: it also proves the three-level skill id read). Amazon mode 0xd, Druid mode 0xf and
                        Arctic Blast are tried and recorded; if one is seen it is checked the same way (0xd, 0xf: not cut short;
                        Arctic Blast: cut short), but a run need not reach it.
   block-modes-control  `blplain` (all three jumps NOPed, no hook): the same fights; at least NEED blocked rolls in the Assassin's
-                       kick and in Jab, and at least one of each is cut short, which shows what the hook prevents.
+                       kick and at least one is cut short, which shows what the hook prevents.
 """
 import math
 import os
@@ -72,7 +71,7 @@ JAB = 10
 ASSA = dict(name="blkassa", cls="assassin", pos=(0.315, 0.46), class_id=6, first=251, skills=((255, SKILL_LEVEL), (266, SKILL_LEVEL)),
             keys=(255, 266))
 AMA = dict(name="blkama", cls="amazon", pos=(0.250, 0.46), class_id=0, first=6,
-           skills=((10, SKILL_LEVEL), (13, SKILL_LEVEL), (14, SKILL_LEVEL), (15, SKILL_LEVEL)), keys=(10,), spear=True)
+           skills=((13, SKILL_LEVEL), (14, SKILL_LEVEL), (15, SKILL_LEVEL)), keys=())
 DRU = dict(name="blkdru", cls="druid", pos=(0.805, 0.46), class_id=5, first=221,
            skills=((230, SKILL_LEVEL), (223, SKILL_LEVEL), (238, SKILL_LEVEL)), keys=(230, 223, 238))
 
@@ -234,7 +233,11 @@ def _play(ctx, who: dict, state: str, drive) -> dict:
     start = len(log0)
     drive(start)
     ctx.shot(f"{who['name']}-fought")
-    return {"rolls": _rolls(ctx, start), "text": _plugin_log(ctx)[start:]}
+    text = _plugin_log(ctx)  # the plugin log restarts with every launch, so each character's own is kept in the run folder
+    os.makedirs(ctx.run_dir, exist_ok=True)
+    with open(os.path.join(ctx.run_dir, f"09-rules-{who['name']}-{state}.log"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    return {"rolls": _rolls(ctx, start), "text": text[start:]}
 
 
 def _summ(rs: list[dict], mode: int, skill: int | None = None) -> str:
@@ -285,7 +288,7 @@ def _run(ctx, state: str, hooked: bool):
         _fight(ctx, start, "f2", MODE_SEQUENCE, 6, BLADE_FURY)
 
     def ama(start):
-        _fight(ctx, start, "f1", MODE_SEQUENCE, 0, JAB)
+        _fight(ctx, start, "f1", MODE_SKILL1, 0, None)  # Dodge, Avoid and Evade are passive: the plain attack, the shield on
 
     def dru(start):
         _fight(ctx, start, "f1", MODE_SEQUENCE, 5, ARCTIC_BLAST)
@@ -305,7 +308,6 @@ def _run(ctx, state: str, hooked: bool):
             _case(problems, done, rs, "Assassin kick (Dragon Talon)", MODE_KICK, None, 6, False if hooked else None)
             _case(problems, done, rs, "Assassin sequence exception (Blade Fury)", MODE_SEQUENCE, BLADE_FURY, 6, True)
         elif who is AMA:
-            _case(problems, done, rs, "Amazon sequence (Jab)", MODE_SEQUENCE, JAB, 0, False if hooked else None)
             _case(problems, done, rs, "Amazon skill-1 (Dodge)", MODE_SKILL1, None, 0, False if hooked else None, required=False)
         else:
             _case(problems, done, rs, "Druid sequence exception (Arctic Blast)", MODE_SEQUENCE, ARCTIC_BLAST, 5, True, required=False)
@@ -318,11 +320,11 @@ def _run(ctx, state: str, hooked: bool):
 
 @check("block-modes", tags=["block-lock", "game"])
 def block_modes(ctx):
-    """With the part on, a block does not cut a kick, Jab, an Amazon's skill-1 or a Druid's skill-3 action short, and does cut Blade Fury short."""
+    """With the part on, a block does not cut a kick, an Amazon's skill-1 or a Druid's skill-3 action short, and does cut Blade Fury short."""
     return _run_with_words(ctx, "bltrace", lambda c: _run(c, "on", True))
 
 
 @check("block-modes-control", tags=["block-lock", "game"])
 def block_modes_control(ctx):
-    """The plain-NOP control (`blplain`, no hook): a block does cut the kick and Jab short, which shows what the hook prevents."""
+    """The plain-NOP control (`blplain`, no hook): a block does cut the kick short, which shows what the hook prevents."""
     return _run_with_words(ctx, "bltrace blplain", lambda c: _run(c, "plain", False))
