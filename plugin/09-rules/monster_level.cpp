@@ -51,6 +51,8 @@
 #define NOMINMAX
 #include <windows.h>
 
+#include <intrin.h>
+
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
@@ -148,6 +150,18 @@ constexpr uint64_t MonsterStats = 0x3a26c0;
 constexpr int ElementMin[3] = {0x160, 0x166, 0x16c};  // int16 [difficulty]: ElNMinD
 constexpr int ElementMax[3] = {0x172, 0x178, 0x17e};  // int16 [difficulty]: ElNMaxD
 constexpr uint32_t ElementMask[3] = {0x40, 0x80, 0x100};
+
+// Trace only ("tctrace" in 09-rules-off.txt, #46): the TC record lookup 0x397290 (dataFlag, tc id, level) -> record.
+// With level > 0 D2R walks forward through the rows of the TC's group to the last whose level is at or below it; the
+// monster drop passes level 0 when noRatio is set on the monster's record (the gate this part relies on). The hook logs
+// the TC id asked for, the level, and which row came back (row 0 = the TC itself, row n = n rows further on).
+constexpr uint64_t TcLookup = 0x397290;
+// mov [rsp+8],rbx / push rbp / push rsi / push rdi / sub rsp,0x30 / mov ebx,r8d
+constexpr uint8_t TcLookupEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x08, 0x55, 0x56, 0x57, 0x48, 0x83, 0xec, 0x30, 0x41, 0x8b, 0xd8};
+constexpr int TcRecordSize = 0x150;
+using TcFn = uint8_t* (*)(uint32_t dataFlag, uint32_t tcId, int32_t level) noexcept;
+TcFn g_tcOriginal = nullptr;
+std::atomic<uint32_t> g_tcLines {0};
 
 InitFn g_original = nullptr;
 std::atomic<bool> g_enabled {false};  // the elemental patch is in: only then is noRatio set
@@ -369,6 +383,25 @@ void Hooked(Game* game, uint64_t room, Unit* monster, uint32_t classId, uint16_t
 	}
 }
 
+uint8_t* TcHooked(uint32_t dataFlag, uint32_t tcId, int32_t level) noexcept {
+	const uint64_t caller = reinterpret_cast<uint64_t>(_ReturnAddress()) - reinterpret_cast<uint64_t>(GetModuleHandleW(nullptr));
+	uint8_t* record = g_tcOriginal(dataFlag, tcId, level);
+	if (record == nullptr || g_tcLines.load() > 20000) {
+		return record;
+	}
+	const uint8_t* base = level > 0 ? g_tcOriginal(dataFlag, tcId, 0) : record;  // the TC itself, with no upgrade
+	const uint8_t* top = g_tcOriginal(dataFlag, tcId, 255);                       // where the group ends
+	if (base == nullptr || top == nullptr) {
+		return record;
+	}
+	++g_tcLines;
+	plog::Info("monlevel: tc %u level %d -> row +%d (group %u, row level %u); the group would end at row +%d; from 0x%llx", tcId,
+	           level,
+	           static_cast<int>((record - base) / TcRecordSize), At<uint16_t>(record, 0), At<uint16_t>(record, 2),
+	           static_cast<int>((top - base) / TcRecordSize), static_cast<unsigned long long>(caller));
+	return record;
+}
+
 // Patches the six element stores of 0x3a26c0's noRatio branch; all or none (an earlier store is put back when a later
 // one does not match). `bad` is the index of the store that did not match.
 auto PatchElementalStores(const D2RL::PluginContext* context, int* bad) noexcept -> bool {
@@ -412,8 +445,12 @@ void InstallMonsterLevel(const D2RL::PluginContext* context, char* report, size_
 	if (thread != nullptr) {
 		CloseHandle(thread);
 	}
+	const bool tcTrace = off_switch::Off("tctrace") &&
+	                     context->InstallInlineHook(TcLookup, TcLookupEntry, sizeof(TcLookupEntry), TcHooked,
+	                                                reinterpret_cast<void**>(&g_tcOriginal));
 	std::snprintf(report, size,
 	              "on: 1.09d monster level and absolute stats (0x%llx; noRatio on every monstats record, 6 element stores "
-	              "of 0x3a26c0 fixed)%s",
-	              static_cast<unsigned long long>(MonsterInit), g_trace ? ", tracing inits" : "");
+	              "of 0x3a26c0 fixed)%s%s",
+	              static_cast<unsigned long long>(MonsterInit), g_trace ? ", tracing inits" : "",
+	              tcTrace ? ", tracing TC lookups" : "");
 }

@@ -67,11 +67,11 @@ def _inits(ctx, mark: int) -> list[tuple[int, ...]]:
     return out  # class, difficulty, pet, flags, l0, l1, l2, d2r, want, now, init, moved
 
 
-def _enter_hell(ctx):
+def _enter_hell(ctx, words=("mltrace",)):
     ctx.game.stop()
     off = Path(ctx.cfg.mod_dir(ctx.slot)) / "d2rloader" / "plugins" / f"{PLUGIN}-off.txt"
     before = off.read_text(encoding="utf-8") if off.is_file() else None
-    off.write_text((before or "") + " mltrace", encoding="utf-8")
+    off.write_text((before or "") + "".join(f" {w}" for w in words), encoding="utf-8")
     _unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
