@@ -146,6 +146,7 @@ Engine behaviour the tables cannot carry, built in the 09-rules plugin. Each rul
 | The Druid's mode 0xf (1.09d refuses for classId 5) and other classes' mode 0xd (1.09d allows): D2R's own gate decides | not yet | not compared in the #37 research; no patch |
 | D2R's walk and run refusal returns 4 (windowed) where 1.09d returns 0; the hook returns 1 | not yet | whether D2R queues the refused command or drops it was not checked in game; see the PR |
 | Whether 1.09d's takeover `0x6fc72bb0` masks the mode-0x13 difference in play | not yet | its register parameters did not decompile (#37 research); the knockback part follows the request gate |
+| The takeover hook 0x42d840 and the mode-0x13 knockback answer are not exercised in play | not yet | Game check `interrupt` (Slot9, runs pr198f-h): the hook is installed and byte-checked, and the 0x34ce40 caller test works (0x44adfb seen), but a Barbarian in the zombie fight never made a request to 0x42d840 and no unit was knocked back. A trace of the start wrapper 0x42bfb0 (`inttrace`) shows why: the player's requests arrive with current modes 0, 1, 2, 4 and 5 only; the gate is reached only for current modes 7, 8, 0xa to 0x10 and 0x12, which needs a skill with a long recovery (kick, sequence, Dodge) the harness cannot select |
 
 ### Unique mod timers ([#40](https://github.com/synpoox/resurrected-09/issues/40))
 
