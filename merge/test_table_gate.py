@@ -517,6 +517,9 @@ class RealTables(unittest.TestCase):
         ("skills", "skill", "Cold Mastery", "passivecalc1", lambda v: "ln12"),
         ("skills", "skill", "Cold Mastery", "calc1", lambda v: "ln12"),
         ("skilldesc", "skilldesc", "cold mastery", "desccalca1", lambda v: "ln12"),
+        # #32: shapeshift switching goes through human form
+        ("skills", "skill", "Wearwolf", "Param12", lambda v: "1"),
+        ("skills", "skill", "Wearbear", "Param12", lambda v: "1"),
         # #44: the trap sentries' copied passives
         ("skills", "skill", "Charged Bolt Sentry", "passivestat3", lambda v: "passive_ltng_mastery"),
         ("skills", "skill", "Wake of Fire Sentry", "passivecalc1", lambda v: "stat('item_pierce_fire_immunity'.accr)"),
