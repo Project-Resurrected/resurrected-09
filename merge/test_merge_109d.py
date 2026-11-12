@@ -23,6 +23,23 @@ def table(header, rows, key=0):
     return Table.of(header, rows, "\r\n", key)
 
 
+def item_type_descendants(t: Table) -> dict[str, set[str]]:
+    """Each itemtypes code -> the codes under it through Equiv1 / Equiv2, itself included."""
+    jc, e1, e2 = (t.header.index(c) for c in ("Code", "Equiv1", "Equiv2"))
+    parents = {r[jc]: {r[e1], r[e2]} - {""} for r in t.rows if r[jc]}
+    out = {c: {c} for c in parents}
+    for c in parents:
+        seen, todo = set(), [c]
+        while todo:
+            for p in parents.get(todo.pop(), ()):
+                if p not in seen:
+                    seen.add(p)
+                    todo.append(p)
+        for p in seen:
+            out.setdefault(p, {p}).add(c)
+    return out
+
+
 class Synthetic(unittest.TestCase):
     def setUp(self):
         self.res = MG.Result()
@@ -213,6 +230,28 @@ class DescriptionSynergies(unittest.TestCase):
         self.assertEqual(desc.rows[1][1], "skill('Dodge'.blvl) + skill('Evade'.blvl)")  # shared passives stay
 
 
+class ItemTypeParents(unittest.TestCase):
+    def test_d2r_parents_go_back_and_the_rest_of_the_row_stays(self):
+        head = ["ItemType", "Code", "Equiv1", "Equiv2"]
+        res = MG.Result()
+        res.tables["itemtypes"] = table(head, [["Spear", "spea", "mele", ""], ["Pole", "pole", "mele", ""],
+                                               ["Sword", "swor", "mele", ""], ["Knife", "knif", "mele", ""],
+                                               ["Bow Quiver", "bowq", "misl", ""], ["Xbow Quiver", "xboq", "misl", ""],
+                                               ["Axe", "axe", "mele", ""]], key=1)
+        MG.keep_d2r_item_type_parents(res)
+        got = {r[1]: r[2:] for r in res.tables["itemtypes"].rows}
+        self.assertEqual([got[c] for c in ("spea", "pole")], [["sppl", ""]] * 2)
+        self.assertEqual([got[c] for c in ("swor", "knif")], [["blde", ""]] * 2)
+        self.assertEqual([got[c] for c in ("bowq", "xboq")], [["misl", "seco"]] * 2)
+        self.assertEqual(got["axe"], ["mele", ""])
+
+    def test_a_missing_row_stops_the_merge(self):
+        res = MG.Result()
+        res.tables["itemtypes"] = table(["ItemType", "Code", "Equiv1", "Equiv2"], [["Axe", "axe", "mele", ""]], key=1)
+        with self.assertRaises(SystemExit):
+            MG.keep_d2r_item_type_parents(res)
+
+
 @unittest.skipUnless(M.installs_present(),
                      "needs the 1.09d and 1.13c installs and D2R's data")
 class RealMerge(unittest.TestCase):
@@ -270,6 +309,49 @@ class RealMerge(unittest.TestCase):
         self.assertLessEqual(states, {"", "wolf", "bear"})
         d2r_states = {r[0] for r in Table(ids.excel(self.d2r) / "states.txt").rows}
         self.assertTrue({"wolf", "bear"} <= d2r_states)
+
+    def test_act2_mercenary_arm_type_reaches_spear_and_polearm(self):
+        """#42: D2R's equip test follows the Equiv closure from the mercenary's arm type. Merged `act2hire` has `sppl`;
+        `spea` and `pole` must be under it, and a sword must not."""
+        ms = self.t("monstats")
+        row = next(r for r in ms.rows if r[0] == "act2hire")
+        arm = row[ms.header.index("rightArmItemType")]
+        self.assertEqual(arm, "sppl")
+        reach = item_type_descendants(self.t("itemtypes"))
+        self.assertLessEqual({"spea", "pole"}, reach[arm])
+        self.assertNotIn("swor", reach[arm])
+
+    def test_sword_mastery_is_swords_only_as_1_09d(self):
+        """1.09d's D2Common table at 0x6fddd968 pairs skill 127 (Sword Mastery) with item type `swor`; main kept D2R's
+        `blde`, which had no children, so it did nothing. Row 127 ends up `swor`, and `swor` has no knife below it."""
+        sk = self.t("skills")
+        row = sk.rows[sk.records()[127]]
+        self.assertEqual(row[sk.header.index("passiveitype")], "swor")
+        self.assertNotIn("knif", item_type_descendants(self.t("itemtypes"))["swor"])
+
+    def test_every_item_type_d2r_names_still_reaches_its_d2r_descendants(self):
+        """The merge replaces D2R's Equiv1 / Equiv2 with 1.09d's, and an item type loses the D2R-only ancestor its
+        code or data names (sppl for spear / polearm, blde, seco: #42). For every type named by monstats' arm types and
+        skills' passiveitype / itypea* / itypeb*, each D2R descendant must still be one in the merged closure."""
+        named = set()
+        ms, sk = Table(ids.excel(self.d2r) / "monstats.txt"), Table(ids.excel(self.d2r) / "skills.txt")
+        for t, pattern in ((ms, r"(right|left)ArmItemType"), (sk, r"passiveitype|itype[ab]\d")):
+            for j in MG.cols_like(t, pattern):
+                for r in t.rows:
+                    if r[j] and r[j] != "none":
+                        named.add(r[j])
+        self.assertGreater(len(named), 10)
+        self.assertLessEqual({"sppl", "blde"}, named)
+        named.add("seco")  # named by code only: the exe's slot test 0x36e360 (0x36e631) tests type 0x36
+        theirs = item_type_descendants(Table(ids.excel(self.d2r) / "itemtypes.txt"))
+        ours = item_type_descendants(self.t("itemtypes"))
+        lost = {(n, c) for n in named if n in theirs for c in sorted(theirs[n] - ours.get(n, set()))}
+        # D2R changed the rule for Blade Mastery (swords and knives); 1.09d's Sword Mastery is swords only, so the merge
+        # writes `swor` on skills row 127 (docs/deviations.md). Only then may the knife types be missing under `blde`.
+        sk_m = self.t("skills")
+        if sk_m.rows[sk_m.records()[127]][sk_m.header.index("passiveitype")] == "swor":
+            lost -= {("blde", "knif"), ("blde", "tkni")}
+        self.assertEqual(lost, set(), "item types that no longer reach a type D2R puts under a named type")
 
     def test_committed_placeholders_list_is_not_stale(self):
         if not self.fresh:

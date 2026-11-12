@@ -3,17 +3,27 @@
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
   python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hire_checks run hire-rules --slot N
   python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hire_checks run hire-rules-baseline --slot N
+  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hire_checks run hire-act2-weapons --slot N
 
 The Kashya dialog is not needed: 09-rules' test word `hiretrace` (09-rules-off.txt) hooks the hire list builder 0x3c17b0 so it logs
 every hireling it makes (row id, level, the player's level) and adds two console commands:
   hirelevel-probe <version> <seeds>  asks the builder for hirelings of every type and difficulty for the local player;
   hiregear-probe <class>             asks the gear class check (the call at 0x36c247) about a fake monster unit of that class.
+  hirearm-probe <class>              reads the monstats arm item types of a monster class (0x3aeb70) and asks the equip type test
+                                     (0x373890, the call the slot chooser 0x36e360 makes) about every item in the inventory.
 The check enters Hell, raises the character to a high level, probes both Versions and checks every hireling's level against the
 exact 1.09d window for its Act and difficulty (hire.FIRST_LEVEL: Act 2 Nightmare 31..35, ...; hire.verify_levels), then probes the
 classes 560, 561 (Act 5 Barbarian) and 559, 562, 271, 338, 359, 0 (hire.verify_gear). The fake unit carries the hireling flag 0x200.
 `hire-rules-baseline` adds `hirebaseline` (neither part writes its patch) and checks D2R as shipped: levels within diff of the
 player's, and the hireling row's class (4 for 560 and 561, ama = 0 for the Rogue 271, 8 for the rest). The same probes fail the
 other rule, so each check passes with only its own build.
+
+`hire-act2-weapons` (#42) is the weapon half of the Act 2 mercenary's equip test on the merged data. D2R's slot chooser 0x36e360 reads
+the mercenary's arm types from monstats (act2hire: `sppl`, none) and takes a hand item only when 0x373890 finds the item's type under
+one of them in the Equiv closure. The check spawns a spear (`spr`), a polearm (`bar`, Bardiche) and a sword (`lsd`) into a cleared
+inventory and runs `hirearm-probe 338`: the right arm type must be the itemtypes record of `sppl` and the left the `none` type, the spear and the
+polearm must pass the right-arm test and the sword must not (1.09d, D2Game 0x4ca34: `spea` and `pole` for class 338, no sword). It runs
+the game's own functions on real items and a fake monster unit of the class; it does not hire a mercenary or drag an item.
 """
 import os
 import re
@@ -48,13 +58,19 @@ def hire_rules_baseline(ctx):
     return _with_words(ctx, "hiretrace hirebaseline", patched=False)
 
 
-def _with_words(ctx, words: str, patched: bool):
+@check("hire-act2-weapons", tags=["hiregear", "game"])
+def hire_act2_weapons(ctx):
+    """The Act 2 Desert Mercenary's arm type reaches a spear and a polearm in the running game, and not a sword."""
+    return _with_words(ctx, "hiretrace", patched=True, run=_run_arm)
+
+
+def _with_words(ctx, words: str, patched: bool, run=None):
     ctx.game.stop()
     off = Path(ctx.cfg.mod_dir(ctx.slot)) / "d2rloader" / "plugins" / f"{PLUGIN}-off.txt"
     before = off.read_text(encoding="utf-8") if off.is_file() else None
     off.write_text((before or "") + " " + words, encoding="utf-8")
     try:
-        return _run(ctx, patched)
+        return (run or _run)(ctx, patched)
     finally:
         if before is None:
             off.unlink()
@@ -107,3 +123,37 @@ def _run(ctx, patched: bool):
             f"{sorted({a for c, (a, _) in answers.items() if c not in hire.BARBARIAN_CLASSES})} for the other {gear['classes'] - 2} classes; "
             f"{level['hirings']} hirelings at player level {level['player']}, levels {level['min']}..{level['max']}, "
             f"{level['d2r_range']} of them inside D2R's window")
+
+
+EXCEL = Path(__file__).resolve().parents[2] / "generated" / "data" / "global" / "excel" / "base"
+
+
+def _run_arm(ctx, patched: bool):
+    _unlock_hell(ctx)
+    ctx.ensure_running()
+    ctx.require_harness()
+    time.sleep(15)
+    ctx.game.click(*PLAY)
+    time.sleep(4)
+    ctx.game.click(*HELL)
+    time.sleep(16)
+    ctx.shot("entered")
+    log = _plugin_log(ctx)
+    lines = re.findall(rf"{PLUGIN}: hiregear [^\n]*", log)
+    assert any("hirearm-probe registered" in ln for ln in lines), f"hirearm-probe is not registered: {lines}"
+    assert ctx.game.console("debug_mode"), "console refused debug_mode"
+    time.sleep(1)
+    classes = hire.item_classes(str(EXCEL))
+    for cmd in ("cheat clearinventory", "cheat itemspawnlevel 1", *(f"cheat spawn {code},inv 0" for code in hire.ACT2_TAKES)):
+        assert ctx.game.console(cmd), f"console refused {cmd!r}"
+        time.sleep(1)
+    mark = len(_plugin_log(ctx))
+    assert ctx.game.console(f"hirearm-probe {hire.ACT2_CLASS}"), "console refused hirearm-probe"
+    time.sleep(3)
+    ctx.shot("probed")
+    tail = _plugin_log(ctx)[mark:]
+    assert "hirearm:" in tail, "no hirearm line in the log:\n" + "\n".join(re.findall(r"hire[a-z]*: [^\n]*", _plugin_log(ctx))[-20:])
+    got = hire.verify_arm(tail, classes, hire.ACT2_CLASS, hire.type_record(str(EXCEL), "sppl"),
+                          hire.type_record(str(EXCEL), "none"))
+    return (f"class {hire.ACT2_CLASS} arm types right {got['right']} (sppl) left {got['left']}; right-arm type test "
+            f"{ {c: r for c, (r, _) in got['items'].items()} }")

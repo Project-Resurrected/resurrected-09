@@ -5,6 +5,11 @@
 #include <cstring>
 #include <vector>
 
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+
 namespace block_lock {
 constexpr uint64_t ReadyRva = 0x44ae4c, KeyframeRva = 0x44ae54, CooldownRva = 0x44ae9f, HookRva = 0x44ae49;
 constexpr uint64_t ResumeRva = 0x44ae5a, RefuseRva = 0x44b27d;
@@ -20,6 +25,7 @@ auto CurrentSkillId(const uint8_t* unit, bool& hasSkill) noexcept -> int32_t;
 void BuildEntry(uint8_t (&out)[HookSize], const void* cave) noexcept;
 void BuildCave(uint8_t (&out)[CaveBytes], uint64_t hook, uint64_t resume, uint64_t refuse) noexcept;
 auto SitesMatch(const uint8_t* image) noexcept -> bool;
+auto PatchNops(uint8_t* image, char* detail, size_t size) noexcept -> bool;
 }  // namespace block_lock
 
 namespace {
@@ -152,6 +158,39 @@ int main() {
 		std::memcpy(unit + 0x100, &none, sizeof(none));
 		Check(CurrentSkillId(unit, has) == -1 && !has, "null skill list at unit+0x100: no skill");
 		Check(CurrentSkillId(nullptr, has) == -1 && !has, "null unit: no skill");
+	}
+
+	// PatchNops (the `blplain` variant): the three jumps become the 6-byte NOP, nothing around them changes, and the page's
+	// protection is back as it was. A VirtualAlloc'd image stands in for the game's.
+	{
+		const size_t imageSize = 0x450000;
+		auto* img = static_cast<uint8_t*>(VirtualAlloc(nullptr, imageSize, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
+		Check(img != nullptr, "an image buffer for PatchNops");
+		if (img != nullptr) {
+			std::memset(img, 0xcc, imageSize);
+			std::memcpy(img + HookRva, HookRange, sizeof(HookRange));
+			std::memcpy(img + CooldownRva, CooldownJump, 6);
+			std::vector<uint8_t> before(img, img + imageSize);
+			char detail[160] = "";
+			const bool ok = PatchNops(img, detail, sizeof(detail));
+			Check(ok, "PatchNops succeeds on a shipped image");
+			Check(Same(img + ReadyRva, Nop6, 6) && Same(img + KeyframeRva, Nop6, 6) && Same(img + CooldownRva, Nop6, 6),
+			      "PatchNops writes the 6-byte NOP at the ready, keyframe and cooldown jumps");
+			bool rest = true;
+			for (size_t i = 0; i < imageSize; ++i) {
+				const bool site = (i >= ReadyRva && i < ReadyRva + 6) || (i >= KeyframeRva && i < KeyframeRva + 6) ||
+				                  (i >= CooldownRva && i < CooldownRva + 6);
+				rest = rest && (site || img[i] == before[i]);
+			}
+			Check(rest, "PatchNops changes no other byte (the bytes between the jumps stay)");
+			MEMORY_BASIC_INFORMATION mbi{};
+			VirtualQuery(img + ReadyRva, &mbi, sizeof(mbi));
+			Check(mbi.Protect == PAGE_READWRITE, "PatchNops restores the page's protection");
+			VirtualFree(img, 0, MEM_RELEASE);
+			char bad[160] = "";
+			Check(!PatchNops(img, bad, sizeof(bad)) && std::strstr(bad, "VirtualProtect failed") != nullptr,
+			      "PatchNops reports a failed VirtualProtect and returns false (a freed image)");
+		}
 	}
 
 	std::printf("%s\n", g_failures == 0 ? "all passed" : "FAILED");
