@@ -79,7 +79,7 @@ def _record_path() -> Path:
 
 def _dll_sha256(ctx) -> str:
     """sha256 of the 09-rules.dll installed in the slot."""
-    dll = Path(ctx.cfg.plugins_dir(ctx.slot)) / f"{PLUGIN}.dll"
+    dll = Path(ctx.cfg.mod_dir(ctx.slot)) / "d2rloader" / "plugins" / f"{PLUGIN}.dll"  # the mod-scoped plugin, as _plugin_log's log
     assert dll.is_file(), f"no {dll}: install the mod into the slot first"
     return hashlib.sha256(dll.read_bytes()).hexdigest()
 
