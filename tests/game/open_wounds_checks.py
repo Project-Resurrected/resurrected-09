@@ -10,9 +10,14 @@ The check closes the game, turns on `owtrace` in the 09-rules off-file, enters H
 stat. Every logged wound is checked exactly against the model. The check also reads the running process: D2RCore's stamp
 and the patched curve (D2R's own event 15 at 0x584170 is dead code in this install: D2RCore runs its own copy).
 
-Boss case (optional): after the zombies the check turns minions off, spawns a unique with `cheat monster player unique:N`
-(docs/research/test-spawns.md; untested in game when written) and attacks it. If no boss wound is logged the case is
-skipped and said so; the halving itself is also in the C++ unit test.
+Boss case: after the zombies the check turns minions off, spawns a unique with `cheat nominions 1` / `cheat monster player
+unique:N` (docs/research/test-spawns.md) and attacks it. The trace logs the monster's type flags; the check tests the bits
+(2 / 4 / 8, never an equality: a unique also carries bit 1, and may roll a champion bit 4) and asserts that a monster with
+one of them is a boss and takes the halved amount, and one without is not. No boss wound logged fails the check.
+
+Duration (100 frames, D2R 200): the check cannot read the timed stat's end frame (the trace logs the amount, and the stat
+block is built on D2RCore's stack), so it asserts the running process holds the patched bytes, which include the store of 100
+over the block's duration, and that the .rdata block it overrides is untouched.
 """
 import ctypes
 import math
@@ -41,8 +46,10 @@ MAX_SECONDS = 540  # hard wall-clock cap for the fights
 MAX_ROUNDS = 4
 ZOMBIE_ROW = 5  # monstats row of zombie1 (a plain land monster) for unique:<row>
 CORE_STAMP = 0x6ab37824  # D2RCore.dll of D2RLoader 1.3.1
-BODY, CURVE, SLOT = 0x3ce6c0, 0x3ce753, 0x3ce878
-LINE = re.compile(r"openwounds: level (\d+) target (-?\d+) boss (\d) amount (-?\d+) ")
+BODY, CURVE, NEG, RESUME, SLOT, BLOCK = 0x3ce6c0, 0x3ce753, 0x3ce7ea, 0x3ce802, 0x3ce878, 0x630160
+FRAMES = 100  # 1.09d's duration; D2R's block says 200
+BOSS_BITS = 0x2 | 0x4 | 0x8  # Super Unique, Champion, Unique
+LINE = re.compile(r"openwounds: level (\d+) target (-?\d+) boss (\d) types (\d+) amount (-?\d+) ")
 
 
 def _wounds(ctx, mark: int) -> list[tuple[int, ...]]:
@@ -59,6 +66,22 @@ def _attack_round(ctx) -> None:
     hn.set_mods([])
 
 
+def expected_patch() -> bytes:
+    """The 50 bytes at CURVE, built from the disassembly (not from the plugin's code)."""
+    def rel(target: int, at: int, length: int) -> bytes:
+        return struct.pack("<i", target - (at + length))
+
+    out = bytes.fromhex("89c1" "4889fa" "ff15") + rel(SLOT, CURVE + 5, 6)  # mov ecx,eax / mov rdx,rdi / call [slot]
+    out += bytes.fromhex("89c3" "f7db")  # mov ebx,eax / neg ebx
+    out += bytes.fromhex("4889742420" "48897c2428")  # mov [rsp+0x20],rsi / mov [rsp+0x28],rdi
+    out += bytes.fromhex("0f2805") + rel(BLOCK, CURVE + len(out), 7)  # movaps xmm0,[block]
+    out += bytes.fromhex("0f11442430")  # movups [rsp+0x30],xmm0
+    out += bytes.fromhex("c7442438") + struct.pack("<i", FRAMES)  # mov dword [rsp+0x38],100
+    out += b"\xe9" + rel(RESUME, CURVE + len(out), 5)  # jmp 0x3ce802
+    assert len(out) == 50
+    return out
+
+
 def _check_patch(ctx) -> str:
     """The running process holds the patched body where D2RCore's event 15 reads it."""
     h = k32.OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, False, ctx.game.pids()[0])
@@ -70,24 +93,30 @@ def _check_patch(ctx) -> str:
         head = read(h, core, 0x400)
         stamp = struct.unpack_from("<I", head, struct.unpack_from("<I", head, 0x3C)[0] + 8)[0]
         assert stamp == CORE_STAMP, f"D2RCore stamp 0x{stamp:x}, expected 0x{CORE_STAMP:x}"
-        code = read(h, core + CURVE, 18)
-        assert code[:7] == bytes.fromhex("89c14889faff15") and code[11:14] == bytes.fromhex("89c3e9"), (
-            f"curve code is {code.hex()}, not mov ecx,eax / mov rdx,rdi / call [slot] / mov ebx,eax / jmp")
-        disp = struct.unpack_from("<i", code, 7)[0]
-        assert CURVE + 11 + disp == SLOT, f"the call reads 0x{CURVE + 11 + disp:x}, not the slot 0x{SLOT:x}"
+        want = expected_patch()
+        code = read(h, core + CURVE, len(want) + 16)
+        assert code[:len(want)] == want, f"patch is {code[:len(want)].hex()}, expected {want.hex()}"
+        assert set(code[len(want):]) == {0x90}, f"bytes behind the patch are {code[len(want):].hex()}, not nop"
+        assert read(h, core + NEG, 2) == b"\xf7\xdb", "the kept code at 0x3ce7ea is gone"
+        assert read(h, core + BLOCK, 16) == struct.pack("<4I", 0, 1, 200, 74), ".rdata block was written"
         target = struct.unpack("<Q", read(h, core + SLOT, 8))[0]
         assert rules <= target < rules + rules_size, f"slot holds 0x{target:x}, outside 09-rules.dll"
-        return f"D2RCore stamp ok, curve 0x{CURVE:x} calls into 09-rules through the slot at 0x{SLOT:x}"
+        return (f"D2RCore stamp ok, 50-byte patch at 0x{CURVE:x} as disassembled (calls 09-rules through the slot at "
+                f"0x{SLOT:x}, stores {FRAMES} at [rsp+0x38], jmp 0x{RESUME:x}), .rdata block untouched")
     finally:
         k32.CloseHandle(h)
 
 
 def _verify(wounds) -> tuple[int, int]:
-    """Asserts each wound on a monster is 1.09d's. Returns (normal wounds, boss wounds)."""
+    """Asserts each wound on a monster is 1.09d's. Returns (normal wounds, boss wounds).
+
+    The boss flag must agree with the type bits (tested, not compared: a unique is 1 | 8, a champion 1 | 4 | 8), and the
+    test monsters (zombie rows) are not bosses otherwise."""
     normal = boss = 0
-    for level, target, is_boss, amount in wounds:
+    for level, target, is_boss, types, amount in wounds:
         if target != 1:
             continue
+        assert bool(is_boss) == bool(types & BOSS_BITS), f"level {level}: boss {is_boss} with type bits 0x{types:x}"
         want = open_wounds.classic(level, boss=bool(is_boss))
         stock = open_wounds.d2r(level, champion_or_unique=bool(is_boss))
         assert amount == want, f"level {level} boss {is_boss}: wound {amount}, 1.09d gives {want}, stock D2R {stock}"
@@ -149,13 +178,18 @@ def _run(ctx):
     assert wounds, "no wound logged by 09-rules' openwounds part"
     normal, _ = _verify(wounds)
     assert normal >= WANT_NORMAL, f"{normal} normal-monster wounds of {len(wounds)} logged, want {WANT_NORMAL}"
-    # boss case: a unique (bit 8), no minions
-    ctx.game.console("cheat nominions 1")
-    _fight(ctx, mark, f"cheat monster player unique:{ZOMBIE_ROW}", lambda n, b: b >= 1, start)
-    ctx.game.console("cheat resetnominions")
+    # boss case: a unique (bits 1 | 8, maybe a champion's 4), no minions
+    assert ctx.game.console("cheat nominions 1"), "console refused nominions"
+    try:
+        _fight(ctx, mark, f"cheat monster player unique:{ZOMBIE_ROW}", lambda n, b: b >= 1, start)
+    finally:
+        ctx.game.console("cheat resetnominions")
     ctx.shot("fought")
     wounds = _wounds(ctx, mark)
     normal, boss = _verify(wounds)
-    note = (f"{boss} boss wounds all halved" if boss
-            else "boss case skipped: no unique spawned or hit (spawn method untested in game)")
-    return f"{len(wounds)} wounds logged: {normal} normal-monster wounds all -(9*clvl+40), {note}; {patch}"
+    assert boss >= 1, (f"no boss wound in {len(wounds)} logged ({normal} normal): the unique from `cheat monster player "
+                       f"unique:{ZOMBIE_ROW}` was not spawned or never hit")
+    flagged = sorted({types for _, t, _, types, _ in wounds if t == 1 and types & BOSS_BITS})
+    return (f"{len(wounds)} wounds logged: {normal} normal-monster wounds all -(9*clvl+40), {boss} boss wounds all halved "
+            f"(type bits seen {', '.join(f'0x{t:x}' for t in flagged)}, tested with & 0x{BOSS_BITS:x}); {patch}; the "
+            f"duration is read from the patched bytes, not from the stat's end frame")
