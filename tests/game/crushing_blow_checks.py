@@ -8,7 +8,7 @@ Run after the skeleton checks, which make the character `lodcheck` (README.md "G
 The check closes the game, unlocks Hell on `lodcheck`, enters Hell, sets crushing blow 100% (the roll is D2R's own and
 untouched, so a certain proc makes every hit a sample) and a big max life, hits plain zombies (no boss fight, no Andariel: at most 3 rounds of 8 swings, 9 minutes), then with `cheat nominions 1` toggles
 `cheat champions` and spawns `cheat monster player unique:5` for a champion, toggles it again for a unique (respawning when the
-other kind comes out), each hit with shift-attacks, and `cheat resetnominions`. 09-rules' crushing_blow part logs each blow (cbtrace in the off-file): target type, pet, boss, the monster
+other kind comes out), each hit with shift-attacks, and `cheat resetnominions`. 09-rules' crushing_blow part logs each blow (cbtrace in the off-file): target type, class id, pet, boss, the monster
 type flags (2 super unique, 4 champion, 8 unique, 0x10 minion), the base fed to D2R's code, the life around it and the target's resist. Every logged blow is checked exactly against the model.
 
 Required, each exactly on the model: normal-monster blows (type flags 0, life / 4), a champion blow (bit 4 set, life / 10) and
@@ -52,10 +52,18 @@ MAX_SECONDS = 540  # hard wall-clock cap from the start of the run (the whole ch
 MAX_ROUNDS = 3  # 8 attacks each: at most 24 swings
 TYPE_SUPER, TYPE_CHAMPION, TYPE_UNIQUE = 0x2, 0x4, 0x8  # D2R monster type flags (0x38e870); 0x10 is a minion
 TYPE_BOSS = TYPE_SUPER | TYPE_CHAMPION | TYPE_UNIQUE
+# Class ids (#139) where 1.09d's boss set and the monstats boss flag differ, with 1.09d's answer for a monster without type
+# flags. 1.09d D2Game 0x6fc5f9b0 flags 284, 366, 402 and 540-542 (life / 10); the merged boss flag also marks the rest (life / 4 in 1.09d).
+CLASS_BOSS = {284: True, 366: True, 402: True, 540: True, 541: True, 542: True,
+              333: False, 543: False, 546: False, 547: False, 548: False, 549: False, 550: False, 559: False, 570: False}
+# `cheat mspawn <row>`: the Putrid Defiler (class 546-550, boss flag set but not flagged by 1.09d: /4, no type flags, so the
+# only thing that can tell its class apart) and the Maggot Queen (class 284: 1.09d flags her, the merged boss flag does not; the
+# console spawns her with type flag 8, which the sink does not double). Rows 547.. are class + 1 (the Expansion separator row).
+SPAWN_ROWS = (547, 284)
 CORE_STAMP = 0x6ab37824  # D2RCore.dll of D2RLoader 1.3.1
 SINK, BOSS_DOUBLE, PLAYER_TERM = 0x3cec90, 0x3ced0e, 0x3ced39
 SLOTS = ((0x707ff8, 0x38e870), (0x7080d0, 0x3af240), (0x7080e8, 0x3aeff0))  # D2RCore import slot -> D2R function RVA
-LINE = re.compile(r"crushblow: target (-?\d+) pet (\d) boss (\d) types (\d+) base (-?\d+) -> (-?\d+) player (-?\d+) pet divisor "
+LINE = re.compile(r"crushblow: target (-?\d+) class (-?\d+) pet (\d) boss (\d) types (\d+) base (-?\d+) -> (-?\d+) player (-?\d+) pet divisor "
                   r"(-?\d+) missile (-?\d+) players (-?\d+) resist (-?\d+) life (-?\d+) -> (-?\d+) result (-?\d+)")
 
 
@@ -144,13 +152,17 @@ def _kind(types: int) -> str:
 def _verify(blows) -> dict[str, int]:
     """Asserts each monster blow is 1.09d's: life / 10 for a champion, unique or super unique, life / 4 for a normal
     monster or minion. Returns the number of checked blows by kind (normal, champion, unique, super, minion)."""
-    count = dict.fromkeys(("normal", "champion", "unique", "super", "minion"), 0)
-    for target, pet, is_boss, types, base, fed, player, petdiv, missile, players, resist, l0, l1, result in blows:
+    count = dict.fromkeys(("normal", "champion", "unique", "super", "minion", "class"), 0)
+    for target, cls, pet, is_boss, types, base, fed, player, petdiv, missile, players, resist, l0, l1, result in blows:
         if target != 1 or pet or l0 <= 0 or players != 1:
             continue
         kind = _kind(types)
         assert bool(is_boss) or not types & TYPE_BOSS, f"type flags {types:#x} but boss {is_boss}: the hook missed a boss kind"
-        assert not (kind == "normal" and is_boss), f"a normal monster (types 0) took the boss divisor (boss {is_boss})"
+        assert not (kind == "normal" and is_boss and not CLASS_BOSS.get(cls)), (
+            f"a normal monster (types 0, class {cls}) took the boss divisor (boss {is_boss})")
+        if not types & TYPE_BOSS and cls in CLASS_BOSS:
+            assert bool(is_boss) == CLASS_BOSS[cls], f"class {cls} (types {types:#x}): boss {is_boss}, 1.09d has {CLASS_BOSS[cls]}"
+            count["class"] += 1
         want = crushing_blow.classic(l0, resist, boss=bool(is_boss), missile=missile)
         stock = crushing_blow.d2r(l0, resist, boss=bool(is_boss), missile=missile)
         assert l1 == want, (f"{kind} types {types:#x} boss {is_boss} life {l0} resist {resist} missile {missile}: life became "
@@ -223,7 +235,15 @@ def _run(ctx):
         _attack_round(ctx)
         if _verify(_blows(ctx, mark))["normal"] >= WANT_NORMAL:
             break
-    ctx.game.console("cheat nominions 1")  # no minions or pack mates around the typed monster
+    ctx.game.console("cheat nominions 1")  # no minions or pack mates around the queen, the defiler or the typed monster
+    for row in SPAWN_ROWS:  # classes where 1.09d's boss set differs from the boss flag
+        for _ in range(2):
+            if time.time() - begin > MAX_SECONDS or any(b[1] in (row - 1, row) for b in _blows(ctx, mark)):
+                break
+            for cmd in (f"cheat stat hitpoints,{LIFE}", f"cheat mspawn {row},1"):
+                ctx.game.console(cmd)
+            time.sleep(3)
+            _attack_round(ctx)
     try:
         if time.time() - begin < MAX_SECONDS:
             _fight_typed(ctx, mark, "champion", toggle=True)  # forced champion roll on
@@ -240,7 +260,10 @@ def _run(ctx):
         f"no champion blow (bit 4) of {len(blows)} logged (type flags seen: {[hex(k) for k in kinds]}): the widened boss set is not shown")
     assert count["unique"] >= WANT_TYPED, (
         f"no unique blow (bit 8, bits 2 and 4 clear) of {len(blows)} logged (type flags seen: {[hex(k) for k in kinds]})")
+    assert count["class"] >= WANT_TYPED, (
+        f"no blow on a class where 1.09d's boss set differs (284, 366, 402, 540-542, 333, 543, 546-550, 559, 570) of {len(blows)} logged "
+        f"(classes seen: {sorted({b[1] for b in blows})})")
     assert count["normal"] >= WANT_NORMAL, f"{count['normal']} normal-monster blows of {len(blows)} logged, want {WANT_NORMAL}"
     return (f"{len(blows)} blows logged: {count['normal']} normal monster blows all life/4 less resist, "
             f"{count['champion']} champion blows and {count['unique']} unique blows all life/10, {count['super']} super unique "
-            f"(life/10), {count['minion']} minion (life/4); type flags seen {[hex(k) for k in kinds]}; {patch}")
+            f"(life/10), {count['class']} class-corrected blows (classes {sorted({b[1] for b in blows} & set(CLASS_BOSS))}), {count['minion']} minion (life/4); type flags seen {[hex(k) for k in kinds]}; {patch}")

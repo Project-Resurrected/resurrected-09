@@ -16,7 +16,7 @@
 //    boss set is the monstats boss flag (record +0x3c & 0x40, D2R 0x3aeff0(0, monster)) plus monster type flag 2, Super
 //    Unique (0x38e870(monster, 2), a bool in AL); champions and plain uniques take the plain divisor. (A pet, D2R 0x3af240, gets the
 //    params' pet divisor first: as 1.09d.) The hook widens the set to 1.09d's: the boss flag or the type flags 2 Super
-//    Unique, 4 Champion, 8 Unique; a Minion (0x10) stays out. A Herald is spawned through 0x49e980, carries 1|8|0x200 and would take /10 (Heralds are off in this mod, #24).
+//    Unique, 4 Champion, 8 Unique; a Minion (0x10) stays out. The boss flag is corrected by class id to 1.09d's set (ClassRule). A Herald is spawned through 0x49e980, carries 1|8|0x200 and would take /10 (Heralds are off in this mod, #24).
 //  - a monster divisor grows with the players in the game: + divisor * 50 * (players - 1) / 100 (0 for one player, one
 //    step less for 9+ players) before the ranged doubling. 1.09d has no such term.
 //  - the blow plays overlay 0x93 (cosmetic).
@@ -68,13 +68,37 @@ inline auto TypeHas(TypeQuery query, void* monster, uint16_t mask) noexcept -> b
 	return (query(monster, mask) & 0xff) != 0;
 }
 
+// Class ids (the monstats rows with the "Expansion" separator row not counted, 1.09d's own numbering) where the monstats
+// boss flag and 1.09d's boss set (#139) differ. 1.09d D2Game 0x6fc5f9b0 flags a monster's spawn record through
+// 0x6fc64e60(.., 0x16, 1) for: Andariel 156, Duriel 211, Mephisto 242 (via 0x6fc600f3), Diablo 243, Izual 256,
+// Bloodraven 267, Maggot Queen 284, Compelling Orb 366, The Smith 402, Nihlathak 526, the Ancients 540-542 and Baal 544
+// (via 0x6fc60291). The merge maps 1.09d's eBoss onto the boss flag, which also marks 333, Baal Throne 543, the Putrid
+// Defilers 546-550, 559 and 570 (not flagged in 1.09d: /4) and misses 284, 366, 402 and 540-542 (flagged: /10).
+enum class ClassRule : uint8_t { Default, Boss, NotBoss };
+
+auto RuleForClass(int classId) noexcept -> ClassRule {
+	switch (classId) {
+		case 284: case 366: case 402: case 540: case 541: case 542:
+			return ClassRule::Boss;
+		case 333: case 543: case 546: case 547: case 548: case 549: case 550: case 559: case 570:
+			return ClassRule::NotBoss;
+		default:
+			return ClassRule::Default;
+	}
+}
+
+// The monstats boss flag as 1.09d has it: the class rule wins over the flag. The type flags are separate (Classify).
+auto BossFlagFor(ClassRule rule, bool monstatsFlag) noexcept -> bool {
+	return rule == ClassRule::Boss || (rule == ClassRule::Default && monstatsFlag);
+}
+
 struct Kind {
-	bool boss;         // takes the boss divisor: the monstats boss flag or any of BossTypeFlags
-	bool sinkDoubles;  // D2R's own sink doubles the divisor for it: the boss flag or Super Unique
+	bool boss;         // takes the boss divisor: the (class-corrected) boss flag or any of BossTypeFlags
+	bool sinkDoubles;  // D2R's own sink doubles the divisor for it: its own boss flag (the monstats one, uncorrected) or Super Unique
 };
 
-auto Classify(bool bossFlag, void* monster, TypeQuery query) noexcept -> Kind {
-	return {bossFlag || TypeHas(query, monster, BossTypeFlags), bossFlag || TypeHas(query, monster, TypeSuper)};
+auto Classify(bool bossFlag, bool sinkFlag, void* monster, TypeQuery query) noexcept -> Kind {
+	return {bossFlag || TypeHas(query, monster, BossTypeFlags), sinkFlag || TypeHas(query, monster, TypeSuper)};
 }
 
 // The type flags (2, 4, 8, 0x10) a monster has, for the trace: one question per bit.
@@ -88,9 +112,16 @@ auto TypeBits(void* monster, TypeQuery query) noexcept -> int {
 
 // The base to hand the sink so that it ends at the divisor 1.09d uses for a boss (the same 10 as for a hireling). Where
 // the sink doubles the base (Kind::sinkDoubles) the base is half the divisor; for a champion or a unique, which the sink does
-// not double, it is the divisor itself. Any other target keeps the base unchanged.
+// not double, it is the divisor itself. A monster the sink doubles but 1.09d does not count as a boss (the Putrid Defilers...)
+// is fed half the base so the doubling ends at it. Any other target keeps the base unchanged.
 auto BossBase(int targetType, bool pet, bool boss, bool sinkDoubles, int32_t base, int32_t bossDivisor) noexcept -> int32_t {
-	if (targetType != 1 || pet || !boss || bossDivisor < 1) {
+	if (targetType != 1 || pet) {
+		return base;
+	}
+	if (!boss) {
+		return sinkDoubles && base % 2 == 0 ? base / 2 : base;
+	}
+	if (bossDivisor < 1) {
 		return base;
 	}
 	if (!sinkDoubles) {
@@ -122,6 +153,7 @@ constexpr uint8_t PlayerTerm[] = {0x6b, 0xca, 0x32};
 // D2R main module: the predicates the sink calls (entry bytes in the comments at the call, checked by the image stamp)
 constexpr uint64_t MonsterFlag = 0x3aeff0;  // (statsRecord or 0, monster) -> monstats flag & mask
 constexpr uint64_t MonsterType = 0x38e870;  // (monster, mask) -> bool in AL: any of the mask's bits set
+constexpr uint64_t UnitClassId = 0x349860;  // (unit, file, line) -> class id (the assert pair is only used on a bad unit)
 constexpr uint64_t IsPet = 0x3af240;        // (monster) -> non-zero for a pet or hireling
 constexpr int StatLife = 6;
 constexpr int StatDamageResist = 36;
@@ -130,6 +162,7 @@ constexpr int StatPlayerCount = 100;
 using SinkFn = int32_t (*)(void* gameRef, Unit* attacker, Unit* target, Params* params) noexcept;
 using MonsterFlagFn = uint64_t (*)(const void* record, Unit* monster) noexcept;
 using MonsterTypeFn = uint64_t (*)(Unit* monster, uint16_t mask) noexcept;
+using UnitClassFn = int32_t (*)(Unit* unit, const char* file, int line) noexcept;
 using IsPetFn = int32_t (*)(Unit* monster) noexcept;
 
 SinkFn g_original = nullptr;
@@ -154,8 +187,10 @@ auto Hooked(void* gameRef, Unit* attacker, Unit* target, Params* params) noexcep
 	const int targetType = At<int32_t>(target, d2r::rva::UnitType);
 	const bool pet = targetType == 1 && d2r::Engine<IsPetFn>(IsPet)(target) != 0;
 	const bool monster = targetType == 1 && !pet;
-	const bool flag = monster && BossFlag(target);
-	const crushing_blow::Kind kind = monster ? crushing_blow::Classify(flag, target, QueryType)
+	const int classId = monster ? d2r::Engine<UnitClassFn>(UnitClassId)(target, "crushing_blow.cpp", 0) : -1;
+	const bool sinkFlag = monster && BossFlag(target);
+	const bool flag = monster && crushing_blow::BossFlagFor(crushing_blow::RuleForClass(classId), sinkFlag);
+	const crushing_blow::Kind kind = monster ? crushing_blow::Classify(flag, sinkFlag, target, QueryType)
 	                                              : crushing_blow::Kind {false, false};
 	const bool boss = kind.boss;
 	Params own = *params;
@@ -165,9 +200,9 @@ auto Hooked(void* gameRef, Unit* attacker, Unit* target, Params* params) noexcep
 	if (g_trace) {
 		const uint32_t n = ++g_calls;
 		const int types = monster ? crushing_blow::TypeBits(target, QueryType) : 0;
-		plog::Info("crushblow: target %d pet %d boss %d types %d base %d -> %d player %d pet divisor %d missile %d players %d "
+		plog::Info("crushblow: target %d class %d pet %d boss %d types %d base %d -> %d player %d pet divisor %d missile %d players %d "
 		           "resist %d life %d -> %d result %d (blow %u)",
-		           targetType, pet, boss, types, params->base, own.base, params->player, params->pet, params->missile,
+		           targetType, classId, pet, boss, types, params->base, own.base, params->player, params->pet, params->missile,
 		           d2r::api.unitStat(target, StatPlayerCount, 0), d2r::api.unitStat(target, StatDamageResist, 0),
 		           lifeBefore, d2r::api.unitStat(target, StatLife, 0), result, n);
 	}
