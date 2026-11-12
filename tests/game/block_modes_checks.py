@@ -23,7 +23,8 @@ mode (9); a refused one leaves the mode as it was.
                        cut short (the exception: it also proves the three-level skill id read). Amazon mode 0xd, Druid mode 0xf and
                        Arctic Blast are tried and recorded; if one is seen it is checked the same way (0xd, 0xf: not cut short;
                        Arctic Blast: cut short), but a run need not reach it.
-  block-modes-control  `blplain` (all three jumps NOPed, no hook): the same fights; at least NEED blocked rolls in the Assassin's
+  block-modes-control  `blplain intgate` (all three jumps NOPed, no hook; `intgate`, #37's hook at 0x42d840, is switched off too:
+                       on main it refuses the same blocks in 0xc, 0x12 and 0xd, so the control would see no block cut short): the same fights; at least NEED blocked rolls in the Assassin's
                        kick and at least one is cut short, which shows what the hook prevents.
 """
 import math
@@ -205,6 +206,8 @@ def _fight(ctx, start: int, key: str, mode: int, cls: int, skill: int | None, sh
         time.sleep(0.5)
         _hold_round(ctx, ROUND_SECONDS, shift)
         rs = _rolls(ctx, start)
+        if rnd == 0 and not any(r["flags"] & 0x10 for r in rs):  # no roll came out blocked at all: a setup fault (pr204h: no shield), one round
+            raise AssertionError(f"no hit roll came out blocked in round 1 ({len(rs)} rolls): the shield or the block chance did not take")
         got = [r for r in block_lock.block_rolls(rs, mode, skill) if r["cls"] == cls]
         ctx.log(f"{key} round {rnd + 1}: {len(rs)} rolls, {len(got)} blocked in mode 0x{mode:x}"
                 f"{'' if skill is None else f' on skill {skill}'}, cut short {sum(block_lock.interrupted(r) for r in got)}")
@@ -292,6 +295,8 @@ def _run(ctx, state: str, hooked: bool):
     def ama(start):
         _fight(ctx, start, "f1", MODE_SKILL1, 0, None)  # Dodge, Avoid and Evade are passive: the plain attack, the shield on
 
+    wolf = {"on": False}
+
     def dru(start):
         _fight(ctx, start, "f1", MODE_SEQUENCE, 5, ARCTIC_BLAST)
         # the wolf form: Wearwolf (F2) on the ground, then Rabies (F3), a skill-3 action
@@ -299,6 +304,9 @@ def _run(ctx, state: str, hooked: bool):
         time.sleep(0.5)
         ctx.game.click(0.56, 0.5, button="right")
         time.sleep(4)
+        seen = _modes_seen(_rolls(ctx, start))
+        wolf["on"] = any(r["skill"] == WEARWOLF for r in _rolls(ctx, start))
+        ctx.log(f"Druid after Wearwolf: form cast seen {wolf['on']}; blocked rolls so far (mode/skill: count) {seen}")
         _fight(ctx, start, "f3", MODE_SKILL3, 5, RABIES)
 
     for who, drive in ((ASSA, assa), (AMA, ama), (DRU, dru)):
@@ -313,7 +321,8 @@ def _run(ctx, state: str, hooked: bool):
             _case(problems, done, rs, "Amazon skill-1 (Dodge)", MODE_SKILL1, None, 0, False if hooked else None, required=False)
         else:
             _case(problems, done, rs, "Druid sequence exception (Arctic Blast)", MODE_SEQUENCE, ARCTIC_BLAST, 5, True, required=False)
-            _case(problems, done, rs, "Druid skill-3 (Rabies)", MODE_SKILL3, None, 5, False if hooked else None, required=False)
+            _case(problems, done, rs, f"Druid skill-3 (Rabies; the Wearwolf cast {'was' if wolf['on'] else 'was NOT'} seen in a block roll)", MODE_SKILL3, None, 5,
+                  False if hooked else None, required=False)
     summary = f"{stamp}; " + "; ".join(done)
     ctx.log(summary)
     assert not problems, " | ".join(problems) + " || " + summary
@@ -329,4 +338,4 @@ def block_modes(ctx):
 @check("block-modes-control", tags=["block-lock", "game"])
 def block_modes_control(ctx):
     """The plain-NOP control (`blplain`, no hook): a block does cut the kick short, which shows what the hook prevents."""
-    return _run_with_words(ctx, "bltrace blplain", lambda c: _run(c, "plain", False))
+    return _run_with_words(ctx, "bltrace blplain intgate", lambda c: _run(c, "plain", False))

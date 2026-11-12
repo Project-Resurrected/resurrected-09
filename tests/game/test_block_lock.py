@@ -36,9 +36,9 @@ class BlockLockTest(unittest.TestCase):
         self.assertEqual([r["after"] for r in rs], [9, 1, 9, 12, 9, 9])
         self.assertEqual(rs[3]["skill"], 255)
 
-    def test_a_start_needs_block_mode_after_and_no_knockback(self):
-        # the roll at 101 ended in mode 1 (a refused request, the stat moved anyway) and the one at 110 began in knockback (0x13)
-        self.assertEqual(bl.starts(bl.rolls(TEXT2)), [100, 130, 140])
+    def test_a_start_needs_block_mode_after(self):
+        # the roll at 101 ended in mode 1 (a refused request, the stat moved anyway) and the one at 110 began in knockback (0x13), which counts: since #37 it is a real start
+        self.assertEqual(bl.starts(bl.rolls(TEXT2)), [100, 110, 130, 140])
 
     def test_block_rolls_and_interrupted(self):
         rs = bl.rolls(TEXT2)

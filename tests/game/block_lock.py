@@ -6,7 +6,7 @@ holds a second block back.
 """
 import re
 
-MODE_BLOCK, MODE_KNOCKBACK = 9, 0x13
+MODE_BLOCK = 9
 LINE = re.compile(r"blocklock: roll frame (\d+) mode (-?\d+) class (-?\d+) flags ([0-9a-f]+) started (\d) last (\d+) fbr (-?\d+)(?: after (-?\d+) skill (-?\d+))?")
 
 
@@ -38,14 +38,14 @@ def starts(rs: list[dict]) -> list[int]:
     animation it was in (run pr197f: "starts" one or two frames apart, all in mode 9), so it is no new block; the blocks
     that count start from a unit that had left the animation, which is what chaining means. A roll also needs the unit in
     block mode (9) after the call when the log has that mode: a start is read directly, not inferred from the stat, and a
-    roll that ended in another mode (a refused request, knockback 0x13) is no start."""
+    roll that ended in another mode (a refused request) is no start. (Knockback 0x13 is not left out: since #37 a block from it is a real start, as in 1.09d.)"""
     return [r["last"] for r in real_starts(rs)]
 
 
 def real_starts(rs: list[dict]) -> list[dict]:
-    """The rolls behind starts(): a block began and the unit was not in get-hit, block or knockback."""
+    """The rolls behind starts(): a block began and the unit was not in get-hit or block."""
     return [r for r in rs
-            if r["started"] and r["mode"] not in (4, 9, MODE_KNOCKBACK) and r.get("after") in (None, MODE_BLOCK)]
+            if r["started"] and r["mode"] not in (4, 9) and r.get("after") in (None, MODE_BLOCK)]
 
 
 def block_rolls(rs: list[dict], mode: int, skill: int | None = None) -> list[dict]:

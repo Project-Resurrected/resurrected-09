@@ -30,7 +30,6 @@
 // call (9 is a block that started: the direct evidence) and its current skill id are logged as well.
 // Test words in the off-file (all need "bltrace" to log anything; they exist so the game checks can tell builds apart):
 //   "blbase"   leaves the patches out (the D2R baseline); alone the part reports "off".
-//   "blready"  NOPs only the cooldown jump: D2R's ready test and keyframe test stay (a build that kept the ready test).
 //   "blplain"  NOPs all three jumps, with no mode hook (the plain-NOP control: kick and sequence skills get cut short).
 #include <D2RLPlugin/api.h>
 
@@ -83,8 +82,8 @@ constexpr int32_t SkillArcticBlast = 230;
 constexpr int32_t SkillBladeFury = 266;
 
 // True when 1.09d's gate (FUN_6fc74c90) refuses a requested block for a unit in `mode`, of class `classId`, whose current
-// skill is `skillId` (`hasSkill` false: it has none). Other modes are left to D2R (4, 9 and 0x13 reach 0x42d700, which
-// refuses; the rest go to the takeover test).
+// skill is `skillId` (`hasSkill` false: it has none). Other modes are left to D2R (4 and 9 reach 0x42d700, which
+// refuses; 0x13 skips it since #37's knockback part; the rest go to the takeover test).
 auto Refuses(int32_t mode, int32_t classId, bool hasSkill, int32_t skillId) noexcept -> bool {
 	switch (mode) {
 	case ModeKick:
@@ -193,7 +192,6 @@ constexpr uint8_t HitEntry[] = {0x40, 0x53, 0x55, 0x57, 0x41, 0x56, 0x48, 0x81, 
 
 bool g_trace = false;  // "bltrace" in 09-rules-off.txt: log every block roll on a player and every refusal
 bool g_base = false;   // "blbase": leave the patches out
-bool g_ready = false;  // "blready": NOP the cooldown jump only
 bool g_plain = false;  // "blplain": NOP all three jumps, no hook
 
 using HitFn = uint64_t (*)(Game* game, void* arg2, Unit* unit, uint8_t* damage) noexcept;
@@ -286,8 +284,8 @@ auto Patch(uint8_t* image, char* detail, size_t size) noexcept -> bool {
 	return true;
 }
 
-// The test variants: NOP the cooldown jump (and the ready and keyframe jumps too when `all`) with no cave and no hook.
-auto PatchNops(uint8_t* image, bool all, char* detail, size_t size) noexcept -> bool {
+// The "blplain" test variant: NOP the cooldown, ready and keyframe jumps with no cave and no hook.
+auto PatchNops(uint8_t* image, char* detail, size_t size) noexcept -> bool {
 	using namespace block_lock;
 	uint8_t* first = image + ReadyRva;
 	const size_t span = static_cast<size_t>(image + CooldownRva + sizeof(CooldownJump) - first);
@@ -296,10 +294,8 @@ auto PatchNops(uint8_t* image, bool all, char* detail, size_t size) noexcept -> 
 		std::snprintf(detail, size, "VirtualProtect failed (%lu), left unpatched", GetLastError());
 		return false;
 	}
-	if (all) {
-		std::memcpy(image + ReadyRva, Nop6, sizeof(Nop6));
-		std::memcpy(image + KeyframeRva, Nop6, sizeof(Nop6));
-	}
+	std::memcpy(image + ReadyRva, Nop6, sizeof(Nop6));
+	std::memcpy(image + KeyframeRva, Nop6, sizeof(Nop6));
 	std::memcpy(image + CooldownRva, Nop6, sizeof(Nop6));
 	VirtualProtect(first, span, old, &ignored);
 	FlushInstructionCache(GetCurrentProcess(), first, span);
@@ -311,7 +307,6 @@ auto PatchNops(uint8_t* image, bool all, char* detail, size_t size) noexcept -> 
 void InstallBlockLock(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
 	g_trace = off_switch::Off("bltrace");
 	g_base = off_switch::Off("blbase");
-	g_ready = off_switch::Off("blready");
 	g_plain = off_switch::Off("blplain");
 	if (d2r::imageBase == 0) {
 		std::snprintf(report, size, "failed: the game image is not the build this was made for");
@@ -329,7 +324,7 @@ void InstallBlockLock(const D2RL::PluginContext* context, char* report, size_t s
 			return;
 		}
 		char detail[160] = "";
-		const bool ok = (g_ready || g_plain) ? PatchNops(image, g_plain, detail, sizeof(detail)) : Patch(image, detail, sizeof(detail));
+		const bool ok = g_plain ? PatchNops(image, detail, sizeof(detail)) : Patch(image, detail, sizeof(detail));
 		if (!ok) {
 			std::snprintf(report, size, "failed: %s", detail);
 			return;
@@ -342,8 +337,6 @@ void InstallBlockLock(const D2RL::PluginContext* context, char* report, size_t s
 	const char* state = "on: no block cooldown, no ready test, 1.09d's mode refusals in place of the keyframe test (0x44a9b0)";
 	if (g_base) {
 		state = "off: D2R's block lock kept (blbase)";
-	} else if (g_ready) {
-		state = "ready: test build, only the cooldown jump NOPed (blready)";
 	} else if (g_plain) {
 		state = "plain: test build, all three jumps NOPed, no mode hook (blplain)";
 	}

@@ -2,19 +2,19 @@
 blocking as soon as the block animation has ended; D2R makes the block wait for frame - lastblockframe > 15 + trunc(fbr / 8)
 (so two block starts are at least 16 + trunc(fbr / 8) frames apart) and for 10 frames after leaving a get-hit or block.
 
-Three checks, one game run each, the same setup (docs/research/block-lock-36.md, runtime steps 1 to 3):
+Two checks, one game run each, the same setup (docs/research/block-lock-36.md, runtime steps 1 to 3):
   block-lock           09-rules' `blocklock` part on: the gap between two block starts must fall below D2R's floor, and at
-                       least MIN_TIGHT gaps must fall below TIGHT (16, the least gap a kept ready test allows: the block
-                       animation plus 10 frames)
+                       least MIN_TIGHT gaps must fall below TIGHT (16: the block animation plus the 10-frame ready lockout).
+                       On main #37's table patch already sets the ready lockout's buffer (PlayerHitReactBufferVSPlayer and
+                       VSMonster, read at 0x44ade9 and 0x44adef) to 0, so this does NOT tell a kept ready jump (0x44ae4c)
+                       from a removed one; it tells the cooldown jump (0x44ae9f) kept from removed, which is the floor test
   block-lock-baseline  the part's patches left out (`blbase`): every gap must be at or above D2R's floor
-  block-lock-ready     a build that NOPs only the cooldown (`blready`: D2R's ready test stays): it has gaps under D2R's
-                       floor, and the `block-lock` assertions must reject it (fewer than MIN_TIGHT gaps under TIGHT)
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
   python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module block_lock_checks run block-lock --slot N
 
 A block start is read directly: the unit's mode after the original call is 9 (the part logs it), and a roll that began in
-get-hit (4), block (9) or knockback (0x13) is no start.
+get-hit (4) or block (9) is no start (knockback 0x13 is one: since #37 a block from it is real, as in 1.09d).
 
 The check closes the game, writes `bltrace` (and `blbase` for the baseline) into the 09-rules off-file, enters Hell on
 `lodcheck`, sets a high block chance and some block speed (`cheat stat toblock`, `item_fasterblockrate`), and equips a
@@ -27,7 +27,8 @@ the stat there too without a new block) and the frame gaps between them.
 
 Asserts, never relaxed: at least MIN_STARTS block starts were logged; with the part, at least MIN_SHORT gaps under D2R's floor
 (16 + trunc(fbr / 8) at the block speed of the later start) and at least MIN_TIGHT under TIGHT; in the baseline, no gap under
-the floor; with the ready test kept, MIN_TIGHT gaps under TIGHT are not there (so the `block-lock` assertion fails on it).
+the floor. There is no check for a kept ready jump: with #37's buffer of 0 a build that keeps only that jump gives the same gaps
+as the part, so none could fail it (review of #220, B1); #204's "fails on a ready-test-kept build" is not reachable on main.
 """
 import time
 from pathlib import Path
@@ -47,7 +48,7 @@ DEXTERITY = 1000  # the dexterity term of the block chance (if the game version 
 INVENTORY_SHIELD = (1318 / 1920, 600 / 1080)  # the first inventory cell, where the spawned shield lands (1920x1080 client)
 RIGHT_HAND = (1700 / 1920, 320 / 1080)         # the right-hand weapon slot, the shield's
 MIN_STARTS, MIN_SHORT = 30, 3
-TIGHT, MIN_TIGHT = 16, 3  # a kept ready test (10 frames after the unit left block) allows no gap under 6 + 10 = 16
+TIGHT, MIN_TIGHT = 16, 3  # with the table default (10 frames after the unit left block) no gap under 6 + 10 = 16; #37 sets the buffer to 0 on main
 MAX_ROUNDS, ROUND_SECONDS = 6, 25
 
 
@@ -170,7 +171,7 @@ def _on_verdict(pairs) -> list[str]:
     if len(short) < MIN_SHORT:
         out.append(f"{len(short)} gaps under D2R's floor, want {MIN_SHORT}: the block lock is still there")
     if len(tight) < MIN_TIGHT:
-        out.append(f"{len(tight)} gaps under {TIGHT}, want {MIN_TIGHT}: D2R's ready test is still there")
+        out.append(f"{len(tight)} gaps under {TIGHT}, want {MIN_TIGHT}: the 10-frame lockout (D2R's table default) is still there")
     return out
 
 
@@ -185,25 +186,6 @@ def _on(ctx):
     tight = [g for g, _ in pairs if g < TIGHT]
     return (f"{build_stamp.stamp(ctx)}; block lock gone: {len(short)} of {len(pairs)} gaps under D2R's floor, "
             f"{len(tight)} under {TIGHT}. {_summary(rs, pairs)}")
-
-
-@check("block-lock-ready", tags=["block-lock", "game"])
-def block_lock_ready(ctx):
-    """A build that keeps D2R's ready test (only the cooldown NOPed) fails the `block-lock` assertions: the check discriminates."""
-    return _run_with_words(ctx, "bltrace blready", _ready)
-
-
-def _ready(ctx):
-    _setup(ctx, "ready", "tracing block rolls")
-    rs = _collect(ctx)
-    pairs = _gaps(rs)
-    _need_blocks(ctx, rs, pairs)
-    failed = _on_verdict(pairs)
-    assert failed, f"the ready-test build passes the block-lock assertions, so they do not tell it apart. {_summary(rs, pairs)}"
-    assert any("ready test" in f for f in failed), f"the tight assertion did not reject it: {failed}. {_summary(rs, pairs)}"
-    short = [(g, f) for g, f in pairs if g < f]
-    return (f"{build_stamp.stamp(ctx)}; ready test kept: the block-lock assertions reject it ({'; '.join(failed)}); {len(short)} of {len(pairs)} gaps "
-            f"under D2R's floor, {len([g for g, _ in pairs if g < TIGHT])} under {TIGHT}. {_summary(rs, pairs)}")
 
 
 @check("block-lock-baseline", tags=["block-lock", "game"])
