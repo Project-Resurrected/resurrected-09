@@ -4,7 +4,7 @@ Research for [#52](https://github.com/synpoox/resurrected-09/issues/52) (parent 
 
 ## Verdict
 
-**Code, not data.** Both builds compute the cap in a small function, not in a table; D2R's is the constant 2,500,000. The fix is one function in D2R (RVA `0x34b310`) replaced by the 1.09d formula, in a new `plugin/09-rules` part. Two things stay "not settled" and need the runtime test at the end: whether D2R's shared stash load shares this function's cap (it does at one call site), and the hook library's minimum entry size.
+**Code, not data.** Both builds compute the cap in a small function, not in a table; D2R's is the constant 2,500,000. The fix is one function in D2R (RVA `0x34b310`) replaced by the 1.09d formula, in a new `plugin/09-rules` part. One thing stays "not settled" and needs the runtime test at the end: the hook library's minimum entry size. D2R's shared stash load shares this function's cap at one call site, and that call must be patched (step 4, required).
 
 How this was read: both builds were decompiled by hand in a private copy of the Ghidra projects (1.09d `D2-109d`: D2Common, D2Game, D2Client; D2R build 93847, dump stamp `0x6ab3782c`). No sub-agent was used. Every address below was read in a decompile and, where marked "asm", in the disassembly. Addresses are RVAs; 1.09d VA = RVA + `0x6fc30000` (D2Game) or `+ 0x6fd40000` (D2Common); D2R VA = RVA + `0x140000000`.
 
@@ -12,9 +12,10 @@ How this was read: both builds were decompiled by hand in a private copy of the 
 
 ### The formula (D2Common `0x724e0`, export ordinal 10339)
 
-Asm, read: `stat = GetUnitStat(unit, 0xc)` (D2Common `0x67ec0`, ordinal 10519; stat 12 is the character level, the same read the inventory cap uses), then:
+Asm, read twice (the second time in a private Ghidra copy): `stat = GetUnitStat(unit, 0xc)` (D2Common `0x67ec0`, ordinal 10519; stat 12 is the character level, the same read the inventory cap uses), then:
 
 ```
+(asm: cmp ecx,0x1e; jle -> the level <= 30 branch, so level 30 takes it)
 if level <= 30:  cap = (level / 10 + 1) * 50000      (integer division)
 else:            cap = (level / 2  + 1) * 50000
 ```
@@ -23,7 +24,8 @@ else:            cap = (level / 2  + 1) * 50000
 |---|---|
 | 1 to 9 | 50,000 |
 | 10 to 19 | 100,000 |
-| 20 to 30 | 150,000 |
+| 20 to 29 | 150,000 |
+| 30 | 200,000 |
 | 31 | 800,000 |
 | 32, 33 | 850,000 |
 | each next pair of levels | +50,000 |
@@ -86,16 +88,24 @@ D2R's code is the same code as 1.09d with the unit type test spelled `0x34b9d0(u
 | `0x5416d0` | clamp helper (only the comparison read) |
 | `0x14f5330`, `0x14f5610`, `0x23afe0` | client UI: free room, and the `GoldMax` text of the stash panel, so the panel shows the new cap by itself |
 
-### The shared-stash coupling (not settled)
+### The shared-stash coupling (settled by review: patch required)
 
 Two places check a stash-tab gold field against 2.5M:
 
-- `0x52fdb0` (`PlrSave2.cpp`, call at **`0x530012`**, `E8 F9 B2 E1 FF`): builds a unit from a 64-byte record and sets stat 0xf from the record's gold, first rejecting the record if `gold > 0x34b310(player)`. The record layout (a version dword of 0 to 2, size word at +0x10 of at least 0x40) is the one the client parses at `0x133610`, which sits next to the strings `SharedStashSoftCoreV2` and `ModernSharedStashHardCoreV2`. That points to the shared-stash tab records, but it was not proven from a running game.
-- `0x133962`: client, a literal `cmp eax, 2500000` on the same field.
+- `0x52fdb0` (`PlrSave2.cpp`, call at **`0x530012`**, `E8 F9 B2 E1 FF`): the **shared-stash load**. It builds a unit per page from a record and sets stat 0xf from the record's gold, first rejecting the record if `gold > 0x34b310(player)`. Evidence, from the PR review (re-read there):
+  - each record must start with `0xAA55AA55`, the `.d2i` shared-stash page magic (a personal stash lives in `.d2s` stats and has no such header);
+  - after the loop it tops up missing tabs to `FUN_140388c70(player)`, the same tab-count function `0x34b2f0` multiplies by 2.5M;
+  - it sets stat 0xb8 on each page unit;
+  - it is reached only through data pointers (`0x142134048`, `0x14213405c`, `0x143c50b04`).
+  The call passes `param_3`, the player, so the non-player type guard in the hook does not help.
+  Record layout: the section size returned by `FUN_140485070` must be at least `0x40` (that is the size check, not a word at +0x10). Gold is the dword at +0xc. The dword at +4 is a version (0 to 2, normalized to 2). The u16 at +0x12 becomes stat 0xb8. The byte at +0x14 selects the tab kind. The client parses the same layout at `0x133610`, next to `SharedStashSoftCoreV2` and `ModernSharedStashHardCoreV2`.
+- `0x133962`: client, a literal `cmp eax, 2500000` on the same field. Not a personal-cap check; left alone.
 
-If `0x52fdb0` does read shared tabs, a level-based `0x34b310` would make a level 1 character reject any shared tab holding more than 50,000 gold, which breaks the kept shared stash (#18). So the replacement must give 2,500,000 for that call: either return a flat cap when the caller is not about the player's own stat, or leave that one call site on the old constant (below).
+**Failure mode if left on the level cap.** The reject path is `goto LAB_1405304c0`, which skips **every remaining page and the empty-tab top-up**, not just the one tab. A level 1 character loading a shared file with more than 50,000 gold on any tab would lose the rest of the shared stash for that session. If the game then saves, the shared file may be rewritten without those tabs (save-back not verified). That breaks the kept shared stash (#18), so the patch below is required.
 
-Also, the stash-tab units themselves are items: `0x4ba580` calls `0x34b310(local_a8)` right after reading stat 0xf of `local_a8`, which may be a tab item and not a player. The old function ignored the argument; the new one must not read a level off an item.
+Also, the stash-tab units themselves are items: `0x4ba580` (call `0x4bb11b`, no type guard), `0x4d95c0` and client `0x14f5330` can pass a shared tab item, not the player. The old function ignored the argument; the new one must not read a level off an item (the hook's `*(uint32_t*)unit != 0` guard covers this; `0x34b9d0` returns exactly that dword).
+
+`FUN_140530590` (the non-magic record path) also uses the tab count but never calls `0x34b310`; it needs nothing.
 
 ## Patch plan (`plugin/09-rules`, new part, e.g. `stash_gold.cpp`)
 
@@ -108,15 +118,26 @@ Also, the stash-tab units themselves are items: `0x4ba580` calls `0x34b310(local
    ```
    Keep the part in the 1.09d-only mode set like the other rules, with a switch on `plugin.cpp` like `drcap`.
 3. If the hook library cannot steal fewer than its jump size from a 6-byte function: write the 14-byte absolute jump `FF 25 00 00 00 00 <abs64>` over the 16-byte slot with `PatchBytes` (the Patched array built at install). Nothing else lives in the slot (it ends at the `0x34b320` function start).
-4. Only if the runtime test shows `0x52fdb0` rejects shared tabs: also patch the call at `0x530012` (`E8 F9 B2 E1 FF`) to a second tiny function returning 2500000 (new rel32 to a stub), leaving every other site on the level cap.
+4. **Required.** Overwrite the 5-byte call at `0x530012` (`E8 F9 B2 E1 FF`) with `B8 A0 25 26 00` (`mov eax,2500000`), via `PatchBytes` with an expected-bytes check. Safe because: same length; the next instruction is `3B 45 CC` (`cmp eax,[rbp-0x34]`), so only `eax` is consumed; the call clobbered more registers than the `mov` does; and there is no rel32 call to a stub that may not reach the plugin DLL within +/-2 GB. Every other site stays on the level cap. (Alternative: a `_ReturnAddress() == base+0x530017` test inside the hook.)
 5. The inventory cap needs nothing: `0x34b320` already is `level * 10000`.
-6. `docs/deviations.md` has no stash cap row today; add none, or remove the row the issue's acceptance mentions once the game check passes. Note the 1.09d load clamp zeroes an over-cap value (both builds do): a D2R save with more than the level cap in the stash loses it. That is 1.09d's behaviour and is listed here so nobody is surprised.
+6. `docs/deviations.md` has no stash cap row today; add none, or remove the row the issue's acceptance mentions once the game check passes. The load-clamp risk is its own section below.
+7. Client: `0x23afe0` and `0x14f5610` read the local player's level (stat 0xc), which is replicated, so the stash panel's `GoldMax` follows the new cap with no client patch.
+
+## Load-clamp risk: OWNER DECISION
+
+Neither build clamps an over-cap balance on load: both set it to **0**. In D2R that is `0x5311f0` (player enter) and `0x420280` (save load), both `setstat(unit, 0xf, 0)`; in 1.09d `0x526c0` and `0x4fd40`. (The stat-add clamp `0x5281b0` also zeroes on overflow, but the deposit paths pre-check, so in play only the load matters.)
+
+**Who is hit.** An existing D2R character whose personal stash holds more than its new level cap. On the first load with the rule on, it loses its **whole stash balance, not the excess**. Examples: level 30 with 250,000 (cap 200,000) keeps 0; level 60 with 2,000,000 (cap 1,550,000) keeps 0. It becomes **permanent at the next save**, and turning the rule off afterwards does not bring the gold back. This cannot happen in real 1.09d, where the cap only rises and saves start under it; it is new exposure from existing D2R saves.
+
+**Options** (not chosen here):
+- **Accept 1.09d's zeroing.** No extra patch. Matches 1.09d; players with over-cap balances lose them.
+- **Clamp to the cap on load.** A small deviation from 1.09d. It needs a second patch at the `setstat(..., 0xf, 0)` calls in `0x5311f0` and `0x420280` so the value becomes the cap instead of 0 (and the same for 1.09d-mode consistency if wanted).
+- **Warn players to withdraw first.** No code; the notice must reach players before the rule is switched on.
 
 ## Not settled
 
 | Item | Why open |
 |---|---|
-| What the `0x52fdb0` record is (shared tab or personal stash) | read from decompiles and nearby strings only; decides step 4 |
 | D2Client in 1.09d | not read in full; no hard-coded cap found by scalar search |
 | Hook library minimum entry size | not read; step 3 covers it |
 | Hireling and NPC paths | only the cap comparison was read, not the rest of each handler |
@@ -125,11 +146,11 @@ Also, the stash-tab units themselves are items: `0x4ba580` calls `0x34b310(local
 
 Build the plugin, then, on a free slot with a Reign of the Warlock character and a Lord of Destruction character:
 
-1. **Cap by level, load clamp.** Edit a level 1 character's stash gold (stat 15) to 50,000, save, load it: gold stays 50,000. Set 50,001: it loads as 0. Repeat at level 10 (100,000 / 100,001), level 31 (800,000 / 800,001) and level 99 (2,500,000 / 2,500,001).
+1. **Cap by level, load clamp.** Edit a level 1 character's stash gold (stat 15) to 50,000, save, load it: gold stays 50,000. Set 50,001: it loads as 0. Repeat at level 10 (100,000 / 100,001), level 30 (200,000 / 200,001), level 31 (800,000 / 800,001) and level 99 (2,500,000 / 2,500,001). Also level 29 (150,000 / 150,001) and the 30 to 31 step: a character at level 30 with 200,000 must keep it, and after leveling to 31 the cap reads 800,000.
 2. **Deposit.** Level 1 character, stash 45,000, inventory 10,000: deposit 10,000. Stash should become 50,000 and inventory 5,000 (partial fill).
 3. **Panel text.** The stash panel's gold maximum reads the new cap at each of those levels, and after a level-up the text changes.
 4. **Inventory cap.** Unchanged: level times 10000 (level 1 holds 10,000).
-5. **Shared stash (decides step 4).** Put 2,500,000 gold into one shared tab (or the largest the shared file allows), then load a level 1 character. The shared gold must still be there and all five tabs must still load. If the tab or its items are missing, `0x52fdb0` is the shared load and step 4 is needed.
+5. **Shared stash (checks step 4).** First **back up the shared stash `.d2i` files** (both softcore and hardcore) and restore them afterwards. Put 2,500,000 gold into one shared tab (or the largest the shared file allows), then load a level 1 character. The shared gold must still be there and all five tabs must still load. Also run it once with step 4 left out on a copy: the remaining tabs should go missing, confirming the failure mode.
 6. **Shared gold flow.** Deposit and withdraw shared gold on the level 1 character; the 12.5M total and per-tab caps are as before the plugin.
 
 A `tests/game/` check is possible for 2 and 3 (read stat 15 and the panel text); 1 needs a save edit helper.
