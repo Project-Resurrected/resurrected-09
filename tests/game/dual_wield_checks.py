@@ -313,13 +313,6 @@ def _setup(ctx) -> None:
 def _control(ctx):
     _setup(ctx)
     assert ctx.game.console("dw-baseline 1"), "console refused dw-baseline"
-    # Run dw211-ctl1 went straight from the setup to a right-button hold and the Barbarian only walked (into the Den of Evil): no attack
-    # line in round 1. Every run that cast had a left-button hold first, so one uncounted round of plain Attack goes first.
-    for cmd in (f"cheat stat hitpoints,{MAX_LIFE}", "cheat setmana 1000"):
-        ctx.game.console(cmd)
-    time.sleep(2)
-    _swing(ctx, "left")
-    ctx.shot("warm-up")
     ctx.game.key("f1")
     time.sleep(1)
     swings = _stage(ctx, "double-swing-control", "right", (SEQUENCE_MODE,), (WEAPSEL,), want=CONTROL_SWINGS, skill_key="f1")
