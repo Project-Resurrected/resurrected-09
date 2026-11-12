@@ -17,7 +17,7 @@ The test fails when the committed map is not what the installs build. Background
 python merge/to_113c.py <out folder>
 ```
 
-- A blank cell means 1.09d has no value there; the merge keeps D2R's.
+- A blank cell in the 1.13c-shaped table is a value: on a row the merge pairs with a D2R row it overwrites D2R's cell (`setitems.invtransform` goes blank on 113 rows; the 79 uniques and 63 runewords 1.09d lists by name only end fully blank, listed as `blank` in `placeholders-109d.tsv`). Only columns 1.09d has no cell for (D2R-only columns) keep D2R's value, and rows with no 1.09d row stay as disabled placeholders.
 - References by row number become the referenced row's name: monsters by 1.13c `Id` and missiles by 1.13c name, both paired by record position.
 - Where several 1.09d values share one 1.13c value (`skills.anim`/`monanim`, `monstats.Skill1Seq-5Seq`), or 1.09d holds a value 1.13c has no cell for (an `M` slot past `Mtot`, a missile number past the last missile), the 1.09d value also goes to a `*... 1.09d` comment column. The game skips `*` columns.
 - A name 1.09d repeats in one header (`armor` `mindam`/`maxdam`, `automap` `Type2`, `chartemplate` `SkillName` x9) is one map entry, and the stage reads only its first copy. 1.13c repeats the same names in the same places, so every later copy is written as another copy of its target, after the column it follows in 1.09d.
@@ -37,3 +37,15 @@ python merge/to_113c.py <out folder>
 No Blizzard patch from 1.10 to 1.14d ships these three `.txt` files. Every patch ships the same `.bin` (`automagic` record 132 to 144 bytes, the rare affixes 60 to 72). The 1.13c game reads the `.bin`, so the `.bin` is 1.13c's data. Each 1.13c record is the 1.09d record with the item-type slots (`itype1-7` plus the etypes) widened from bytes to words, an empty slot (0xFF) becoming 0xFFFF and `automagic` gaining one alignment byte. Every other byte is the same, in every row. So 1.13c's `.bin` was compiled from the data in 1.09d's `d2exp.mpq` `.txt`, and the map uses that file as 1.13c's `.txt` for these tables. `column_map.py` checks this on every run and stops if it ever stops holding. Limit: a `.bin` has no header, so this proves the data of every column the game reads, not the header names or columns the compiler skips (comments, `*eol`). 1.13c's `automagic` had no `etype4`/`etype5` column: a blank etype cell compiles to 0, as `etype1-3` show, and those two slots hold 0xFFFF.
 
 PD2's and D2R's copies are not 1.13c's. PD2's `automagic` has 58 rows to 1.13c's 36. Both add `etype4`/`etype5`, which 1.13c's `automagic.bin` leaves unset (0xFFFF) in every row, and D2R drops `add`/`multiply`/`divide`.
+
+## The 1.09d merge onto D2R (#56)
+
+`merge_109d.py` merges the 1.13c-shaped 1.09d tables onto D2R's through the rename map and writes the same files to `excel/base/` and `excel/` under `generated/data/global/` (gitignored; modkit's build layers it onto D2R). `ids-*.tsv` are the id lists of the tables D2R numbers by position (seeded once with `--seed-ids`). `placeholders-109d.tsv` is generated: every D2R row with no 1.09d counterpart (`placeholder`), every convenience row kept enabled (`kept`) and every treasure class slot blanked because it named a placeholder item (`cut`). `docs/deviations.md` links it.
+
+```
+python merge/merge_109d.py            # merge, write generated/data and the placeholders list
+python -m unittest discover -s merge  # the real-merge tests merge into a temp folder unless MERGE_109D_OUT is set
+modkit build .                        # then slot_install.py and tests/game/merge_checks.py (game_checks.py run merge --slot N)
+```
+
+`ids-itemstatcost.tsv` is hand-curated, no longer purely seeded: 1.09d's split stats `item_skillonattack1-3`, `item_skillonhit1-3`, `item_skillongethit1-3` and `item_charged_skill0-9` are collapsed onto D2R's `item_skillonattack` (195), `item_skillonhit` (198), `item_skillongethit` (201) and `item_charged_skill` (204), the other lines of each group being `-`. Re-seeding the list (`--seed-ids` on an empty folder) would give them new rows again and strip D2R's item events from those stats; the tests fail if that happens.

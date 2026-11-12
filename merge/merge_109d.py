@@ -1,0 +1,546 @@
+"""The merge stage (#56): the 1.13c-shaped 1.09d tables (to_113c.py) merged onto D2R's, written to both table sets.
+
+    python merge/merge_109d.py [--out generated/data] [--d2r <D2R data root>] [--seed-ids]
+
+Both table sets get the same files: global/excel/ (read by Reign of the Warlock characters) and global/excel/base/
+(read by Expansion and Classic characters). D2R's excel/ is the superset of base/, so every merge starts from the
+excel/ table and its result is written to both; a table this stage does not touch is copied to each set from that set.
+Output is game data: it lives under generated/ (git-ignored) and is never committed.
+
+How a table merges (the toolkit's shared/classic_import, as pd2-resurrected uses it):
+  ID_TABLES    tables D2R, saves or other tables number by row: merge/ids-<table>.tsv lists each 1.09d row's id
+               (append-only; --seed-ids adds lines for rows a list lacks). objtype follows objects row for row.
+  everything else in the column map: merged by row key (ROWS says which), 1.09d rows with no D2R row append.
+  SHIP_D2R     presentation tables 1.09d has no gameplay in (sounds, colors, ...): D2R's own.
+  cubemain, gamble, hireling: custom (see their functions).
+
+D2R rows with no 1.09d counterpart are never deleted. Each becomes a placeholder row, disabled at its number through
+the table's disable column (DISABLE) where D2R has one. These are the Warlock rows and everything D2R added after
+1.09d. KEPT rows stay enabled for a convenience (the Token of Absolution, the four essences, their cube recipe).
+Both lists are written to merge/placeholders-109d.tsv for the table-diff gate.
+
+Columns 1.09d hard-coded in code get 1.09d's values: no synergy calcs, damage bracket 3 copied into 4 and 5,
+ExpRatio 1024, Drain from CanStealFrom, gamble odds 8000/10/1, every itemratio *Min 0, itemstatcost item events only
+on rows 1.09d has.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import shutil
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import column_map as M  # noqa: E402
+import to_113c as T  # noqa: E402
+
+sys.path.insert(0, str(M.require_toolkit()))
+from shared.classic_import import ids, tables as TB  # noqa: E402
+from shared.classic_import.ids import Table  # noqa: E402
+
+PLACEHOLDERS = HERE / "placeholders-109d.tsv"
+
+# id-listed tables -> the count of leading rows both games keep from vanilla (ids.seed: same id below it)
+ID_TABLES = {
+    "skills": 319, "states": 160, "missiles": 644, "itemstatcost": 0, "itemtypes": 0, "uniqueitems": 286,
+    "setitems": 35, "runes": 0, "magicprefix": 667, "magicsuffix": 741, "automagic": 36, "rareprefix": 46,
+    "raresuffix": 155, "levels": 133, "lvlprest": 1090, "lvlwarp": 88, "objects": 573, "objgroup": 133,
+}
+FOLLOWS = {"objtype": "objects"}  # table -> the id-listed table it follows row for row
+# tables with presentation data only (sound, art, UI layout): D2R's own, so the game keeps working
+SHIP_D2R = {"sounds", "soundenviron", "automap", "overlay", "inventory", "storepage", "composit", "colors", "plrmode",
+            "monmode", "objmode", "plrtype", "playerclass", "hitclass", "armtype", "bodylocs", "elemtypes", "cubemod",
+            "properties"}
+CUSTOM = {"cubemain", "gamble"}
+# how name-merged tables pair rows (default: by the first column)
+ROWS = {"weapons": ["code"], "armor": ["code"], "misc": ["code"], "monstats": "position", "shrines": "position",
+        "hireling": ["Version", "Id"], "qualityitems": "position", "books": "position",
+        "gems": "position", "npc": "position", "superuniques": "position"}
+# the cells that turn a row off: the column and the value that does
+DISABLE = {
+    "weapons": {"spawnable": "0"}, "armor": {"spawnable": "0"}, "misc": {"spawnable": "0"},
+    "uniqueitems": {"spawnable": "0", "disabled": "1"}, "setitems": {"spawnable": "0", "disabled": "1"},
+    "magicprefix": {"spawnable": "0"}, "magicsuffix": {"spawnable": "0"}, "automagic": {"spawnable": "0"},
+    "monstats": {"enabled": "0"}, "cubemain": {"enabled": "0"}, "runes": {"complete": "0"},
+}
+# D2R rows kept enabled for a convenience (deviations.md): table -> {row key (lower case): why}
+KEPT = {
+    "misc": {c: "Token of Absolution and its essences (respec convenience)" for c in ("toa", "tes", "ceh", "bet", "fed")},
+}
+ESSENCES = ("tes", "ceh", "bet", "fed", "toa")
+# itemstatcost columns D2R runs item events from; 1.09d dispatched them from code
+EVENT_COLS = ("itemevent1", "itemeventfunc1", "itemevent2", "itemeventfunc2")
+# columns where D2R's value stays on a merged row: strings (hireling descriptions, monster names) D2R's tables lack
+# 1.09d's keys for
+KEEP_D2R = {"hireling": ("HireDesc",), "monstats": ("NameStr",)}
+SYNERGY_COLS = ("DmgSymPerCalc", "EDmgSymPerCalc", "ELenSymPerCalc")
+BLVL_TERM = re.compile(r"skill\(\s*'([^']+)'\s*\.blvl\s*\)", re.I)
+# Amazon passives the Valkyrie shares with the player (sumsk1-5 calc, her attack rating): 1.09d has these, they are not
+# synergies. Anything else read by .blvl in another skill's cell is a 1.10+ synergy.
+SHARED_PASSIVES = ("dodge", "avoid", "evade", "criticalstrike", "penetrate")
+
+
+def norm_skill(name: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+GAMBLE = {"GambleRare": "8000", "GambleSet": "10", "GambleUnique": "1"}
+
+
+def col(t: Table, name: str) -> int | None:
+    for i, c in enumerate(t.header):
+        if c.lower() == name.lower():
+            return i
+    return None
+
+
+def cols_like(t: Table, pattern: str) -> list[int]:
+    rx = re.compile(pattern, re.I)
+    return [i for i, c in enumerate(t.header) if rx.fullmatch(c)]
+
+
+def load_dir(root: Path, names: list[str] | None = None) -> dict[str, Table]:
+    out = {}
+    for p in sorted(root.glob("*.txt")):
+        if names is None or p.stem in names:
+            out[p.stem] = Table(p, ids.KEY.get(p.stem))
+    return out
+
+
+def find_d2r() -> Path:
+    found = sorted((M.require_toolkit() / "d2r-data").glob("*/data/global/excel"))
+    if not found:
+        sys.exit("no D2R data under the toolkit's d2r-data: run `modkit fetch` or pass --d2r")
+    return found[-1].parent.parent
+
+
+# --------------------------------------------------------------------------------------------- source tables
+
+def source_tables(tmp: Path) -> tuple[Path, dict]:
+    """Write the 1.13c-shaped 1.09d tables under tmp/global/excel (id keys trimmed of stray spaces, as 1.09d's
+    'Immortal King's Soul Cage ' has one) and return (that data root, the raw 1.09d tables)."""
+    ex = M.extract()
+    t9 = T.tables(ex["y109"])
+    t13 = T.forward(t9, T.tables(ex["y113"]))
+    dest = tmp / "global" / "excel"
+    dest.mkdir(parents=True)
+    for name, t in t13.items():
+        if not t.header:
+            continue
+        text = t.text()
+        if name in ids.DISPLAY_KEYS | {"uniqueitems"}:
+            lines = text.split("\r\n")
+            lines = [lines[0]] + [("\t".join([c.rstrip(), *r.split("\t")[1:]]) if (c := r.split("\t")[0]) else r)
+                                  for r in lines[1:]]
+            text = "\r\n".join(lines)
+        (dest / f"{name}.txt").write_bytes(text.encode("latin-1"))
+    return tmp, t9
+
+
+# ---------------------------------------------------------------------------------------------- the merge
+
+class Result:
+    def __init__(self):
+        self.tables: dict[str, Table] = {}
+        self.placeholders: list[tuple[str, int, str, str, str]] = []  # table, row number, key, status, why
+        self.stats: dict[str, str] = {}
+
+
+def records(t: Table) -> list[int]:
+    return t.records()
+
+
+def mark(res: Result, name: str, t: Table, rows: list[int], why: str) -> None:
+    """Disable the D2R-only record numbers `rows` of t, and list them (kept ones stay enabled and are listed)."""
+    recs = records(t)
+    flags = {col(t, c): v for c, v in DISABLE.get(name, {}).items() if col(t, c) is not None}
+    kept = KEPT.get(name, {})
+    for n in rows:
+        r = t.rows[recs[n]]
+        key = r[t.header.index(ids.KEY[name])] if name in ids.KEY else r[t.key]
+        if key.lower() in kept:
+            res.placeholders.append((name, n, key, "kept", kept[key.lower()]))
+            continue
+        for j, v in flags.items():
+            r[j] = v
+        how = ", ".join(f"{c}={v}" for c, v in DISABLE.get(name, {}).items()) or "no disable column: row stays as D2R's"
+        res.placeholders.append((name, n, key, "placeholder", f"{why}; {how}"))
+
+
+def merge_ids(res: Result, src_data: Path, d2r_data: Path, merge_dir: Path, d2r_files: dict[str, Table]) -> None:
+    names = list(ID_TABLES)
+    lists = ids.lists_for(merge_dir, names, src_data, d2r_data, seed_hint="run merge_109d.py --seed-ids")
+    ren = ids.renames(lists)
+    nums = {t for refs in ids.NUM_REFS.values() for t in refs.values()}
+    nid = ids_of(lists, src_data, nums)
+    for name in names:
+        d2r = d2r_files[name]
+        merged, dropped = ids.merge_table(
+            name, ids.load(src_data, name), d2r, lists[name], ren, nid,
+            d2r_columns=EVENT_COLS if name == "itemstatcost" else (), source="1.09d's")
+        covered = {i for _, i, _ in lists[name] if i != ids.LEFT_OUT}
+        only = [n for n in range(len(d2r.records())) if n not in covered]
+        mark(res, name, merged, only, "no 1.09d row")
+        if name == "itemstatcost":  # 1.09d has no item events: D2R-only stats lose theirs
+            for n in only:
+                for c in EVENT_COLS:
+                    if (j := col(merged, c)) is not None:
+                        merged.rows[records(merged)[n]][j] = ""
+        res.tables[name] = merged
+        res.stats[name] = (f"ids: {len(lists[name])} source rows, {sum(1 for _, i, _ in lists[name] if i >= len(d2r.records()))} "
+                           f"appended, {len(only)} D2R-only")
+    for follower, leader in FOLLOWS.items():
+        src_t, d2r = ids.load(src_data, follower), d2r_files[follower]
+        lead_src = ids.load(src_data, leader).names()
+        lines = ids.follow(lists[leader], lead_src, d2r.names(), src_t.names())
+        merged, _ = ids.merge_table(follower, src_t, d2r, lines, ren, nid, source="1.09d's")
+        covered = {i for _, i, _ in lines if i != ids.LEFT_OUT}
+        only = [n for n in range(len(d2r.records())) if n not in covered]
+        mark(res, follower, merged, only, "no 1.09d row")
+        res.tables[follower] = merged
+        res.stats[follower] = f"follows {leader}: {len(lines)} source rows, {len(only)} D2R-only"
+
+
+def ids_of(lists, src_data: Path, nums: set[str]) -> dict[str, dict[str, str]]:
+    return ids.ids_of(lists, {t: ids.load(src_data, t).names() for t in nums if t in lists})
+
+
+def merge_named(res: Result, src_data: Path, d2r_files: dict[str, Table], lists_for_ren) -> None:
+    for p in sorted(ids.excel(src_data).glob("*.txt")):
+        name = p.stem
+        if name in ID_TABLES or name in FOLLOWS or name in SHIP_D2R or name in CUSTOM or name not in d2r_files:
+            continue
+        rows = ROWS.get(name, "name")
+        src, d2r = ids.load(src_data, name), d2r_files[name]
+        if name == "hireling":  # D2R reads Version 0 (Classic/LoD) and Version 100 (RotW): 1.09d's rows feed both
+            hv = col(src, "Version")
+            src = Table.of(src.header, src.rows + [r[:hv] + ["0"] + r[hv + 1:] for r in src.rows if r[hv] == "100"],
+                           src.newline)
+        sk = {k.lower() for k in TB.row_keys(src, rows)}
+        dk = TB.row_keys(d2r, rows)
+        merged = TB.merge_table(name, src, d2r, lists_for_ren, rows=rows, d2r_columns=KEEP_D2R.get(name, ()))
+        if rows == "position":  # the key is a label here, and D2R's other files name the row by D2R's
+            for mine, theirs in zip(merged.rows, d2r.rows):
+                mine[0] = theirs[0]
+        # D2R-only rows: record numbers whose key the source lacks (Expansion rows are not records)
+        recs = records(d2r)
+        only = [n for n, i in enumerate(recs) if dk[i].lower() not in sk]
+        mark(res, name, merged, only, "no 1.09d row")
+        res.tables[name] = merged
+        res.stats[name] = (f"by {rows}: {len(src.rows)} source rows, "
+                           f"{sum(1 for k in sk if k not in {x.lower() for x in dk})} appended, {len(only)} D2R-only")
+
+
+def merge_cubemain(res: Result, src_data: Path, d2r: Table) -> None:
+    """Every D2R recipe is a placeholder (disabled) except the Token recipe; 1.09d's recipes append."""
+    src = ids.load(src_data, "cubemain")
+    out_col = col(d2r, "output")
+    en = col(d2r, "enabled")
+    merged = Table.of(d2r.header, [list(r) for r in d2r.rows], d2r.newline)
+    cmap = ids.source_columns("cubemain", src.header, d2r.header)
+    n_d2r = len(merged.rows)
+    for r in src.rows:
+        row = [""] * len(d2r.header)
+        for j, k in enumerate(cmap):
+            if k is not None and not d2r.header[j].startswith("*"):
+                row[j] = ids.spell("cubemain", d2r.header[j], r[k], {})
+        merged.rows.append(row)
+    for i in range(n_d2r):
+        row = merged.rows[i]
+        key = row[col(d2r, "description")]
+        if row[out_col] == "toa":
+            res.placeholders.append(("cubemain", i, key, "kept", "the Token of Absolution recipe (respec convenience)"))
+            row[en] = "1"
+            continue
+        row[en] = "0"
+        res.placeholders.append(("cubemain", i, key, "placeholder",
+                                 "D2R recipe, 1.09d has no recipe at this number; enabled=0"))
+    res.tables["cubemain"] = merged
+    res.stats["cubemain"] = f"{n_d2r} D2R recipes disabled but the Token's, {len(src.rows)} 1.09d recipes appended"
+
+
+def merge_gamble(res: Result, src_data: Path, d2r: Table) -> None:
+    """1.09d's gamble list, on D2R's row layout; D2R-only codes (added after 1.09d) leave the pool."""
+    src = ids.load(src_data, "gamble")
+    sk = {r[src.key].lower() for r in src.rows if r[0] != "Expansion"}
+    kept = [r for r in d2r.rows if r[0] == "Expansion" or r[d2r.key].lower() in sk]
+    dropped = [r[d2r.key] for r in d2r.rows if r[0] != "Expansion" and r[d2r.key].lower() not in sk]
+    have = {r[d2r.key].lower() for r in kept}
+    absent = [r for r in src.rows if r[0] != "Expansion" and r[src.key].lower() not in have]
+    cmap = ids.source_columns("gamble", src.header, d2r.header)
+    for r in absent:  # codes D2R 3.0 took out of the pool (daggers): 1.09d gambles them
+        kept.append([ids.spell("gamble", d2r.header[j], r[k], {}) if k is not None else "" for j, k in enumerate(cmap)])
+    absent = [r[src.key] for r in absent]
+    merged = Table.of(d2r.header, kept, d2r.newline, d2r.key)
+    res.tables["gamble"] = merged
+    res.stats["gamble"] = f"{len(dropped)} D2R-only codes left out ({', '.join(dropped[:6])}...); {len(absent)} 1.09d codes added back ({', '.join(absent)})"
+    for c in dropped:
+        res.placeholders.append(("gamble", -1, c, "left out", "D2R gamble code with no 1.09d row; not in the pool"))
+
+
+# ------------------------------------------------------------------------------------- hard-coded values
+
+def hardcoded(res: Result, t9) -> None:
+    T_ = res.tables
+    # no synergies: 1.09d has none. The damage synergy columns are blanked in skills and missiles, and a term that
+    # reads another skill's base level (skill('X'.blvl)) in any other skills or missiles cell is replaced by 0, which
+    # leaves the skill's own formula (ln34 + (0*par8) is ln34).
+    for name in ("skills", "missiles"):
+        t = T_[name]
+        for c in SYNERGY_COLS:
+            if (j := col(t, c)) is not None:
+                for r in t.rows:
+                    r[j] = ""
+        for r in t.rows:
+            own = norm_skill(r[0] if name == "skills" else r[col(t, "Skill") or 0])
+            for j, v in enumerate(r):
+                if "blvl" in v:
+                    r[j] = BLVL_TERM.sub(lambda m: m.group(0) if norm_skill(m.group(1)) in (own, *SHARED_PASSIVES)
+                                         else "0", v)
+    # 3 damage brackets in 1.09d: bracket 3 fills 4 and 5, skills and missiles
+    for name in ("skills", "missiles"):
+        t = T_[name]
+        for base in ("MinLevDam", "MaxLevDam", "EMinLev", "EMaxLev"):
+            j3 = col(t, f"{base}3")
+            if j3 is None:
+                continue
+            for k in (4, 5):
+                if (jk := col(t, f"{base}{k}")) is not None:
+                    for r in t.rows:
+                        r[jk] = r[j3]
+    # experience penalty from level 70 does not exist
+    ex = T_["experience"]
+    jr, jl = col(ex, "ExpRatio"), col(ex, "Level")
+    for r in ex.rows:
+        if r[jl].isdigit():
+            r[jr] = "1024"
+    # leech: Drain from the monster's CanStealFrom, in order (monstats rows pair by position)
+    ms = T_["monstats"]
+    raw = t9["monstats"]
+    steal = [raw.get(r, "CanStealFrom") for r in raw.records()]
+    mrecs = records(ms)
+    for n, v in enumerate(steal):
+        d = "100" if v.strip() in ("1", "TRUE", "true") else "0"
+        for c in ("Drain", "Drain(N)", "Drain(H)"):
+            if (j := col(ms, c)) is not None:
+                ms.rows[mrecs[n]][j] = d
+    # gamble odds
+    dl = T_["difficultylevels"]
+    for r in dl.rows:
+        for c, v in GAMBLE.items():
+            if (j := col(dl, c)) is not None:
+                r[j] = v
+    # item generation ignores the *Min columns
+    ir = T_["itemratio"]
+    for j in cols_like(ir, r"(Unique|Rare|Set|Magic)Min"):
+        for r in ir.rows:
+            r[j] = "0"
+
+
+def recode(t: Table, name: str, fix) -> int:
+    """Apply fix(value) to every cell of column `name` (case aside); the count of cells changed."""
+    j, n = col(t, name), 0
+    if j is None:
+        return 0
+    for r in t.rows:
+        new = fix(r[j])
+        if new != r[j]:
+            r[j], n = new, n + 1
+    return n
+
+
+def schema(res: Result, d2r_files: dict[str, Table]) -> None:
+    """1.09d spellings D2R's loader rejects (the build's validation names them): numbers where D2R wants a code,
+    '0' where it wants a blank. Each fix is exact for the values 1.09d has; an unknown value is left for the
+    validation to name."""
+    T_ = res.tables
+    modes = [r[col(d2r_files["monmode"], "code")] for r in d2r_files["monmode"].rows]
+    elems = [r[col(d2r_files["elemtypes"], "Code")] for r in d2r_files["elemtypes"].rows]
+    ms = T_["monstats"]
+    for k in (1, 2, 3):
+        recode(ms, f"El{k}Mode", lambda v: (modes[int(v)] if int(v) else "") if v.isdigit() else v)
+        recode(ms, f"El{k}Type", lambda v: (elems[int(v)] if int(v) else "") if v.isdigit() else v)
+    recode(T_["missiles"], "EType", lambda v: "" if v.strip() in ("", "0") else v)
+    for c in ("ScrollSkill", "BookSkill"):
+        recode(T_["books"], c, lambda v: "" if v == "0" else v)
+    sk = T_["skills"]
+    recode(sk, "seqnum", lambda v: "" if v == "0" else v)
+    recode(sk, "range", lambda v: "rng" if v == "range" else v)
+    recode(sk, "passive", lambda v: "1" if v == "2" else v)
+    recode(T_["itemstatcost"], "Encode", lambda v: "" if v == "5" else v)
+    recode(T_["monstats2"], "A2mv", lambda v: v if v in ("", "0", "1") else "")
+    props = {r[col(d2r_files["properties"], "code")].lower(): r[col(d2r_files["properties"], "code")]
+             for r in d2r_files["properties"].rows}
+    for name in ("uniqueitems", "setitems"):  # '*code' is a property 1.09d switched off; a code in another letter case
+        t = T_[name]
+        for j in cols_like(t, r"a?prop\d+[ab]?"):
+            for r in t.rows:
+                v = r[j]
+                if v.startswith("*"):
+                    r[j] = ""
+                elif v.lower() in props and props[v.lower()] != v:
+                    r[j] = props[v.lower()]
+    for name, t in T_.items():  # a cell Excel broke in 1.09d's own file
+        d = d2r_files[name]
+        for r in t.rows:
+            for j, v in enumerate(r):
+                if v == "#REF!":
+                    same = [x for x in d.rows if x[d.key] == r[d.key]]
+                    r[j] = same[0][j] if same and j < len(same[0]) else ""
+
+
+def keep_essence_drops(res: Result, d2r_files: dict[str, Table]) -> None:
+    """1.09d's treasure classes replace D2R's, and with them the slots that drop the four essences: put each back in
+    its boss's treasure class, in the first free Item slot, with D2R's chance."""
+    d2r, out = d2r_files["treasureclassex"], res.tables["treasureclassex"]
+    mine = {r[0].lower(): r for r in out.rows}
+    items = [j for j, c in enumerate(d2r.header) if re.fullmatch(r"Item\d+", c)]
+    n_fixed = 0
+    for r in d2r.rows:
+        for j in items:
+            if r[j] in ESSENCES and r[0].lower() in mine and "desecrated" not in r[0].lower():
+                target = mine[r[0].lower()]
+                if r[j] in [target[k] for k in items]:
+                    continue
+                free = [k for k in items if not target[k]]
+                if not free:
+                    raise SystemExit(f"treasureclassex '{r[0]}' has no free Item slot for {r[j]}")
+                target[free[0]], target[free[0] + 1] = r[j], r[j + 1]
+                n_fixed += 1
+    res.stats["treasureclassex"] += f"; {n_fixed} essence slots restored"
+
+
+BLANKED = {"uniqueitems": "code", "runes": "Rune1"}  # table -> the column that is empty on a name-only 1.09d row
+
+
+def list_blanked(res: Result, d2r_files: dict[str, Table]) -> None:
+    """1.09d lists some uniques and runewords by name only. A blank 1.09d cell overwrites D2R's, so such a row ends up
+    with no base item (unique) or no runes (runeword) where D2R had one: effectively disabled. List them."""
+    for name, column in BLANKED.items():
+        out, d2r = res.tables[name], d2r_files[name]
+        jo, jd = out.header.index(column), d2r.header.index(column)
+        listed = {(p[0], p[2]) for p in res.placeholders}
+        ro, rd = records(out), records(d2r)
+        for n in range(min(len(ro), len(rd))):
+            r = out.rows[ro[n]]
+            key = r[out.header.index(ids.KEY[name])] if name in ids.KEY else r[out.key]
+            if not r[jo] and d2r.rows[rd[n]][jd] and (name, key) not in listed:
+                res.placeholders.append((name, n, key, "blank", f"1.09d lists the name only; {column} is blank, so it "
+                                         "never drops or completes"))
+
+
+def cut_placeholder_drops(res: Result) -> None:
+    """A treasure class names its items directly, and 1.09d drops a named item whatever its spawnable flag says: blank
+    every Item slot (and its chance) that names a placeholder weapon, armor or misc code, and list the slot."""
+    dead = {p[2].lower() for p in res.placeholders if p[0] in ("weapons", "armor", "misc") and p[3] == "placeholder"}
+    out = res.tables["treasureclassex"]
+    items = [j for j, c in enumerate(out.header) if re.fullmatch(r"Item\d+", c)]
+    recs = records(out)
+    n_cut = 0
+    for n, i in enumerate(recs):
+        r = out.rows[i]
+        for j in items:
+            if r[j] and r[j].lower() in dead:
+                res.placeholders.append(("treasureclassex", n, f"{r[0]}: {out.header[j]}={r[j]}", "cut",
+                                         "item slot names a placeholder item; slot and chance blanked"))
+                r[j], r[j + 1] = "", ""
+                n_cut += 1
+    res.stats["treasureclassex"] += f"; {n_cut} slots naming placeholder items blanked"
+
+
+# ---------------------------------------------------------------------------------------------- the driver
+
+def write_sets(res: Result, d2r_root: Path, out: Path) -> None:
+    """Every table to both sets, the same bytes: the merged table, or D2R's excel/ table (the superset of base/) for a
+    table this stage leaves alone. The two sets hold the same file names, so no file is read from one set only."""
+    ex_in, base_in = ids.excel(d2r_root), ids.excel(d2r_root) / "base"
+    ex_out, base_out = ids.excel(out), ids.excel(out) / "base"
+    for d in (ex_out, base_out):
+        if d.exists():
+            shutil.rmtree(d)
+        d.mkdir(parents=True)
+    for p in sorted(ex_in.glob("*.txt")):
+        data = res.tables[p.stem].text().encode("latin-1") if p.stem in res.tables else p.read_bytes()
+        (ex_out / p.name).write_bytes(data)
+        if (base_in / p.name).exists():
+            (base_out / p.name).write_bytes(data)
+    for p in sorted(base_in.glob("*.txt")):  # a table only base/ has (none today) stays base's own
+        if not (ex_in / p.name).exists():
+            shutil.copyfile(p, base_out / p.name)
+
+
+def base_covered(d2r_root: Path, out: Path) -> list[str]:
+    """Tables where a row D2R's base set has is missing from what both sets now hold (the merge must cover base)."""
+    bad = []
+    for p in sorted((ids.excel(d2r_root) / "base").glob("*.txt")):
+        k = ids.KEY.get(p.stem)
+        b, o = Table(p, k), Table(ids.excel(out) / p.name, k)
+        if p.stem in ids.DISPLAY_KEYS or not b.rows or "Expansion" in b.names():  # numbered rows: count them
+            miss = len(b.records()) - len(o.records())
+            if miss > 0:
+                bad.append(f"{p.stem}: {miss} base rows missing")
+            continue
+        have = {n.lower() for n in o.names()}
+        miss = [n for n in b.names() if n.lower() not in have]
+        if miss:
+            bad.append(f"{p.stem}: {len(miss)} base rows missing, e.g. {miss[:3]}")
+    return bad
+
+
+def write_placeholders(res: Result, path: Path) -> None:
+    lines = ["# table\trow\tkey\tstatus\twhy (generated by merge_109d.py; the table-diff gate reads this)"]
+    for t, n, k, s, w in sorted(res.placeholders, key=lambda x: (x[0], x[1], x[2])):
+        lines.append(f"{t}\t{n}\t{k}\t{s}\t{w}")
+    path.write_text("\n".join(lines) + "\n", "utf-8", newline="\n")
+
+
+def build(d2r_root: Path, src_root: Path, t9, merge_dir: Path = HERE) -> Result:
+    res = Result()
+    d2r_files = load_dir(ids.excel(d2r_root))
+    merge_ids(res, src_root, d2r_root, merge_dir, d2r_files)
+    ren = ids.renames({t: ids.read_list(ids.list_path(merge_dir, t)) for t in ID_TABLES})
+    merge_named(res, src_root, d2r_files, ren)
+    merge_cubemain(res, src_root, d2r_files["cubemain"])
+    merge_gamble(res, src_root, d2r_files["gamble"])
+    hardcoded(res, t9)
+    schema(res, d2r_files)
+    keep_essence_drops(res, d2r_files)
+    cut_placeholder_drops(res)
+    list_blanked(res, d2r_files)
+    return res
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", type=Path, default=HERE.parent / "generated" / "data")
+    ap.add_argument("--d2r", type=Path, default=None, help="D2R data root (the folder holding global/)")
+    ap.add_argument("--seed-ids", action="store_true", help="add id-list lines for 1.09d rows the lists lack")
+    ap.add_argument("--placeholders", type=Path, default=PLACEHOLDERS)
+    a = ap.parse_args()
+    if not M.installs_present():
+        sys.exit(f"needs {M.I109}, {M.I113} and {M.MPQ_READER}")
+    d2r_root = a.d2r or find_d2r()
+    t0 = time.process_time()
+    with tempfile.TemporaryDirectory() as tmp:
+        src_root, t9 = source_tables(Path(tmp))
+        if a.seed_ids:
+            added = ids.seed_lists(HERE, list(ID_TABLES), src_root, d2r_root, ID_TABLES, "_09")
+            print("seeded:", {k: v for k, v in added.items() if v})
+        res = build(d2r_root, src_root, t9)
+    write_sets(res, d2r_root, a.out)
+    bad = base_covered(d2r_root, a.out)
+    write_placeholders(res, a.placeholders)
+    for name in sorted(res.stats):
+        print(f"{name:16} {res.stats[name]}")
+    for b in bad:
+        print("BASE NOT COVERED:", b)
+    print(f"{len(res.tables)} tables merged, {len(res.placeholders)} placeholder/kept rows -> {a.out} "
+          f"({time.process_time() - t0:.1f}s cpu)")
+
+
+if __name__ == "__main__":
+    main()
