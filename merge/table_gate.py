@@ -249,6 +249,7 @@ SKILL_CELLS = {
     ("valkyrie", "aurastat2"): "item_tohit_percent", ("valkyrie", "aurastatcalc2"): "par4 * (lvl - 1)",
     **{("valkyrie", f"{k}{n}"): "" for n in (3, 4, 5, 6) for k in ("aurastat", "aurastatcalc")},
     ("valkyrie", "passivestat2"): "", ("valkyrie", "passivecalc2"): "",
+    ("valkyrie", "passivestat1"): "skill_armor_percent",  # #151: Param3 * (level-1) to stat 171, as 1.09d
 }
 # The skill tab's Energy Shield absorbed percent reads the skill's calc1 (D2R's min(edmn,95) reads EMin, 0 here)
 DESC_CELLS = {("energy shield", "desccalca2"): "clc1", ("cold mastery", "desccalca1"): "clc1"}  # and Cold Mastery's percent (D2R's ln12 is the flat value)

@@ -300,12 +300,13 @@ ES_MANA_UNIT = 4  # 1.09d's Param5 is mana per damage in fourths (8 = 2 mana); D
 # item_tohit_percent (119), and Param1 * (level-1) percent to her hit points. Nothing else: no resists (her monstats
 # row sets them, 0), no strength, dexterity or flat attack rating. D2R's row feeds Param2 and Param4 to strength and
 # dexterity (`aurastat1/2`), adds its own flat attack rating (`passivestat2`, ToHitCalc), and gives resists
-# (`aurastat3-6`). Here Param2 and Param4 go to the two percent stats 1.09d uses, and the rest is blank.
+# (`aurastat3-6`). Param3 goes to stat 171 in `passivestat1`. Here Param2 and Param4 go to the two percent stats 1.09d uses, and the rest is blank.
 VALKYRIE_CELLS = {
     "aurastat1": "damagepercent", "aurastatcalc1": "par2 * (lvl - 1)",
     "aurastat2": "item_tohit_percent", "aurastatcalc2": "par4 * (lvl - 1)",
     **{f"{k}{n}": "" for n in (3, 4, 5, 6) for k in ("aurastat", "aurastatcalc")},
     "passivestat2": "", "passivecalc2": "",
+    "passivestat1": "skill_armor_percent",  # Param3 * (level-1) goes to stat 171, not item_armor_percent (16) (#151)
 }
 ES_DESC = "clc1"  # the skill tab's absorbed percent: skills.txt calc1 (D2R's skilldesc had min(edmn,95), EMin is 0 here)
 # Cold Mastery's percent in 1.09d (D2Common Ordinal 11034, which D2Game's resist loop 0x6fcae350 calls with the skill's
