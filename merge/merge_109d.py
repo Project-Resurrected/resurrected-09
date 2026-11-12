@@ -509,6 +509,17 @@ def keep_d2r_item_type_parents(res: Result) -> None:
         rows[0][col(t, column)] = parent
 
 
+def sword_mastery_item_type(res: Result) -> None:
+    """Skills row 127 is 1.09d's Sword Mastery (paired with D2R's Blade Mastery). 1.09d hard-codes its item type: the
+    D2Common table at 0x6fddd968 holds (state 74, skill 127, type `swor`), so daggers and throwing knives get nothing.
+    `passiveitype` has no 1.09d column, so the merge kept D2R's `blde` (swords and knives); write `swor` (#42)."""
+    t = res.tables["skills"]
+    row = t.rows[t.records()[127]]
+    if row[0].lower() != "blade mastery":
+        raise SystemExit(f"skills row 127 is {row[0]!r}, wanted Blade Mastery (1.09d's Sword Mastery)")
+    row[col(t, "passiveitype")] = "swor"
+
+
 def recode(t: Table, name: str, fix) -> int:
     """Apply fix(value) to every cell of column `name` (case aside); the count of cells changed."""
     j, n = col(t, name), 0
@@ -676,6 +687,7 @@ def build(d2r_root: Path, src_root: Path, t9, merge_dir: Path = HERE) -> Result:
     merge_gamble(res, src_root, d2r_files["gamble"])
     hardcoded(res, t9)
     keep_d2r_item_type_parents(res)
+    sword_mastery_item_type(res)
     schema(res, d2r_files)
     keep_essence_drops(res, d2r_files)
     cut_placeholder_drops(res)

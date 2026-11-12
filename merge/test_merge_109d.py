@@ -321,6 +321,14 @@ class RealMerge(unittest.TestCase):
         self.assertLessEqual({"spea", "pole"}, reach[arm])
         self.assertNotIn("swor", reach[arm])
 
+    def test_sword_mastery_is_swords_only_as_1_09d(self):
+        """1.09d's D2Common table at 0x6fddd968 pairs skill 127 (Sword Mastery) with item type `swor`; main kept D2R's
+        `blde`, which had no children, so it did nothing. Row 127 ends up `swor`, and `swor` has no knife below it."""
+        sk = self.t("skills")
+        row = sk.rows[sk.records()[127]]
+        self.assertEqual(row[sk.header.index("passiveitype")], "swor")
+        self.assertNotIn("knif", item_type_descendants(self.t("itemtypes"))["swor"])
+
     def test_every_item_type_d2r_names_still_reaches_its_d2r_descendants(self):
         """The merge replaces D2R's Equiv1 / Equiv2 with 1.09d's, and an item type loses the D2R-only ancestor its
         code or data names (sppl for spear / polearm, blde, seco: #42). For every type named by monstats' arm types and
@@ -338,6 +346,11 @@ class RealMerge(unittest.TestCase):
         theirs = item_type_descendants(Table(ids.excel(self.d2r) / "itemtypes.txt"))
         ours = item_type_descendants(self.t("itemtypes"))
         lost = {(n, c) for n in named if n in theirs for c in sorted(theirs[n] - ours.get(n, set()))}
+        # D2R changed the rule for Blade Mastery (swords and knives); 1.09d's Sword Mastery is swords only, so the merge
+        # writes `swor` on skills row 127 (docs/deviations.md). Only then may the knife types be missing under `blde`.
+        sk_m = self.t("skills")
+        if sk_m.rows[sk_m.records()[127]][sk_m.header.index("passiveitype")] == "swor":
+            lost -= {("blde", "knif"), ("blde", "tkni")}
         self.assertEqual(lost, set(), "item types that no longer reach a type D2R puts under a named type")
 
     def test_committed_placeholders_list_is_not_stale(self):

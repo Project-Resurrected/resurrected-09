@@ -283,6 +283,8 @@ SKILL_CELLS = {
     **{("blade sentinel", f"{k}{i}"): "" for i in range(1, 15) for k in ("passivestat", "passivecalc")},
     # #32: Param12 0 (D2R's remove-only branch) so a form-to-form cast removes the form and a second cast morphs, as 1.09d
     ("wearwolf", "param12"): "0", ("wearbear", "param12"): "0",
+    # #42: Sword Mastery (row 127) is 1.09d's `swor` only (D2Common 0x6fddd968: state 74, skill 127, type swor), not D2R's `blde`
+    ("blade mastery", "passiveitype"): "swor",
     # #33: Conviction's resist amounts without D2R's 150 cap, and Lower Resist's magic resist (1.09d lowers stat 0x25 too)
     **{("conviction", f"aurastatcalc{n}"): "-ln34" for n in (2, 3, 4)},
     ("lower resist", "aurastat5"): "magicresist", ("lower resist", "aurastatcalc5"): "-dm56",
