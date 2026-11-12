@@ -11,27 +11,36 @@
 //   0x3513ff  8b 45 d0 03 45 d4 99 2b c2 d1 f8 44 8b f8   mov eax,[rbp-0x30] / add eax,[rbp-0x2c] / cdq / sub eax,edx /
 //                                                          sar eax,1 / mov r15d,eax
 //
-// become `jmp cave / 9 nops`. The cave (33 bytes) passes rsi (the unit), rdi (the first-hand item, inventory slot 5), rbx (the
-// second-hand item, slot 6) and &v2 (v1 follows it) to Rate(), moves the result into r15d and jumps back to 0x35140d, the
+// become `jmp cave / 9 nops`. The cave (38 bytes) passes rsi (the unit), rdi (the first-hand item, inventory slot 5), rbx (the
+// second-hand item, slot 6), &v2 (v1 follows it) and r15d (D2R's own rate before the step, in the 5th argument slot at [rsp+0x20],
+// the function's outgoing-argument area) to Hook(), moves the result into r15d and jumps back to 0x35140d, the
 // code that restores the current weapon and goes on to stat 213, the sequence step, the clamp and the scale. Rate() works out:
 //   - the swinging hand: the item D2R's own restore picks (0x34b000, called at 0x34bf60), compared to the two hand items;
 //   - A and B: GetStat(item, 0x44) of the first and the second hand item. Which hand is the right one (1.09d's slot 4) is the
 //     "first" slot: D2R slots 5 and 6 are read as right and left, the game check proves it against the equipped weapons;
 //   - the result v_swing - A + trunc(s / 2).
 // Null guard: rdi and rbx are item pointers and either can be null on the monster path (the gate at 0x3513e2 lets a monster
-// through with an empty hand). 1.09d skips the step unless both hands are valid melee weapons; here a null hand, or a swing hand
-// that is neither item, keeps D2R's own average, unchanged. Whirlwind's estimator (0x568f40 and the helper 0x34a5c0) and the 250
+// through with an empty hand). 1.09d skips the step unless both hands are valid melee weapons, which leaves the rate unchanged
+// (r15d); here a null hand returns r15d. A swing item of null (weapsel 4, the kicks and dragon skills: D2R's getter returns null)
+// is the first hand, as 1.09d's chooser defaults to the right hand; a non-null swing item that is neither hand keeps D2R's average. Whirlwind's estimator (0x568f40 and the helper 0x34a5c0) and the 250
 // cap (0x351466, 0x34a5eb) are not touched: the estimator is a kept deviation (owner decision #53), the cap is #31's.
 //
+// The gate: D2R sends only skills whose skills.txt weapsel byte ([skill+0x208]) is above 1 to the dual-wield step
+// (`cmp byte [rbx+0x208],1 / ja` at 0x35129c); 1.09d applies the step to every attack. The `ja` (77 1f at 0x3512a3) becomes
+// `jmp` (eb 1f), so plain Attack, Bash, Concentrate and the rest go through it too. A unit holding one weapon still skips the
+// step at 0x3513e2. dwbaseline (D2R's own value) therefore returns r15d for weapsel 0 and 1, the average above that.
+//
 // Install order: allocate the cave within 2 GB of the exe, write it, make it executable, register its unwind data (chained to
-// the function's), and only then write the jump. If the jump is refused the cave is freed. Fail closed: the 14 bytes and the
+// the function's), then write the jump, and only then open the gate (if that is refused the jump is put back and the cave
+// freed). Fail closed: the 14 bytes and the
 // code around them (the slot fetch, both rate stores, the gate, the return point) and the two helpers' entries are byte-checked
 // first, and PatchBytes checks the 14 again.
 //
 // Test words in 09-rules-off.txt (the game check turns them on):
-//   dwtrace     logs every dual-wield rate (the unit, the swinging hand, A, B, v1, v2, D2R's average, the result, the final
+//   dwtrace     logs every dual-wield rate (the unit, the swinging hand, the skill's weapsel, A, B, v1, v2, D2R's average, the
+//               rate before the step (base), the result, the final
 //               stored rate [unit+0x54]) and hooks the function's body for the last
-//   dwbaseline  with dwtrace: the cave runs but returns D2R's own average, to compare
+//   dwbaseline  with dwtrace: the cave runs but returns D2R's own value (base for weapsel 0 and 1, the average above), to compare
 #include <D2RLPlugin/api.h>
 
 #include "log.h"
@@ -50,9 +59,12 @@ constexpr uint64_t SiteRva = 0x3513ff;  // the 14 bytes that average the two han
 constexpr uint64_t BackRva = 0x35140d;  // the first instruction after them
 constexpr uint64_t SwingRva = 0x34b000;  // D2R's "current weapon" getter: the item the unit swings with
 constexpr uint64_t GetStatRva = 0x2f5020;  // GetStat(unit, stat, layer)
+constexpr uint64_t GateRva = 0x35129c;  // cmp byte [rbx+0x208],1 / ja: the weapsel gate
+constexpr uint64_t GateJaRva = 0x3512a3;  // its `ja 0x3512c4`: 77 1f, becomes jmp (eb 1f)
+constexpr uint64_t WeapselOffset = 0x208;  // skills.txt weapsel byte in the skill record
 constexpr uint64_t RateBodyRva = 0x350b49;  // after `test rcx,rcx / je`: the body of the rate function, for the trace
 constexpr int32_t AttackRateStat = 0x44;
-constexpr size_t CaveSize = 33;
+constexpr size_t CaveSize = 38;
 constexpr size_t SiteSize = 14;
 
 struct Site {
@@ -73,7 +85,10 @@ extern const uint8_t ReturnPoint[8];
 extern const uint8_t SwingEntry[16];
 extern const uint8_t GetStatThunk[2];
 extern const uint8_t RateBody[9];
-extern const Site Sites[10];
+extern const uint8_t WeapselGate[9];
+extern const uint8_t GateJa[2];
+extern const uint8_t GateJmp[2];
+extern const Site Sites[11];
 
 // mov dl,5 / mov rcx,rax / mov rbx,rax / call / mov dl,6 / mov rcx,rbx / mov rdi,rax / call / mov rcx,rdi: rdi = slot 5, rbx = slot 6
 const uint8_t SlotFetch[29] = {0xb2, 0x05, 0x48, 0x8b, 0xc8, 0x48, 0x8b, 0xd8, 0xe8, 0xfe, 0x72, 0x03, 0x00, 0xb2, 0x06,
@@ -90,7 +105,10 @@ const uint8_t ReturnPoint[8] = {0x48, 0x8b, 0xce, 0xe8, 0x4b, 0xab, 0xff, 0xff};
 const uint8_t SwingEntry[16] = {0x40, 0x53, 0x55, 0x56, 0x57, 0x41, 0x56, 0x41, 0x57, 0x48, 0x83, 0xec, 0x38, 0x48, 0x8b, 0xf9};
 const uint8_t GetStatThunk[2] = {0xff, 0x25};  // jmp [rip+rel32]
 const uint8_t RateBody[9] = {0x55, 0x56, 0x48, 0x8b, 0xec, 0x48, 0x83, 0xec, 0x68};  // push rbp / push rsi / mov rbp,rsp / sub rsp,0x68
-const Site Sites[10] = {
+const uint8_t WeapselGate[9] = {0x80, 0xbb, 0x08, 0x02, 0x00, 0x00, 0x01, 0x77, 0x1f};  // cmp byte [rbx+0x208],1 / ja +0x1f
+const uint8_t GateJa[2] = {0x77, 0x1f};
+const uint8_t GateJmp[2] = {0xeb, 0x1f};
+const Site Sites[11] = {
 	{0x3512d5, SlotFetch, sizeof(SlotFetch), "the fetch of the two hand items"},
 	{0x351373, FirstStore, sizeof(FirstStore), "the store of v1"},
 	{0x351380, FirstAdd, sizeof(FirstAdd), "the add into v1"},
@@ -101,11 +119,12 @@ const Site Sites[10] = {
 	{BackRva, ReturnPoint, sizeof(ReturnPoint), "the return point"},
 	{SwingRva, SwingEntry, sizeof(SwingEntry), "the current-weapon getter"},
 	{GetStatRva, GetStatThunk, sizeof(GetStatThunk), "the GetStat thunk"},
+	{GateRva, WeapselGate, sizeof(WeapselGate), "the weapsel gate"},
 };
 
 // Which check failed: the index into Sites; -1 when all hold. `image` is the loaded exe.
 auto ImageMatches(const uint8_t* image, int* bad) noexcept -> bool {
-	for (int i = 0; i < 10; ++i) {
+	for (int i = 0; i < 11; ++i) {
 		if (std::memcmp(image + Sites[i].rva, Sites[i].bytes, Sites[i].size) != 0) {
 			*bad = i;
 			return false;
@@ -144,6 +163,12 @@ auto Rate(Hand swing, int32_t v1, int32_t v2, int32_t a, int32_t b) noexcept -> 
 	return D2rAverage(v1, v2);
 }
 
+// D2R's own value for dwbaseline: for a skill with weapsel 0 or 1 D2R skips the step, so the rate stays `base`; above that it
+// averages. A weapsel that could not be read (-1) is taken to average.
+auto D2rValue(int32_t weapsel, int32_t base, int32_t avg) noexcept -> int32_t {
+	return weapsel >= 0 && weapsel <= 1 ? base : avg;
+}
+
 // --- the cave -----------------------------------------------------------------------------------------------------------
 
 // A rel32 from the end of an instruction at `next` to `target`, false when it does not fit.
@@ -163,18 +188,19 @@ auto BuildCave(uint8_t (&out)[CaveSize], uint64_t cave, uint64_t image, uint64_t
 		0x48, 0x89, 0xfa,                                            // +03 mov rdx, rdi        the first-hand item
 		0x49, 0x89, 0xd8,                                            // +06 mov r8, rbx         the second-hand item
 		0x4c, 0x8d, 0x4d, 0xd0,                                      // +09 lea r9, [rbp-0x30]  &v2, v1 follows
-		0x48, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0,                          // +0d mov rax, fn (imm64, filled in)
-		0xff, 0xd0,                                                  // +17 call rax
-		0x44, 0x8b, 0xf8,                                            // +19 mov r15d, eax
-		0xe9, 0, 0, 0, 0,                                            // +1c jmp BackRva (rel32)
+		0x44, 0x89, 0x7c, 0x24, 0x20,                                // +0d mov [rsp+0x20], r15d  5th argument: the rate before the step
+		0x48, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0,                          // +12 mov rax, fn (imm64, filled in)
+		0xff, 0xd0,                                                  // +1c call rax
+		0x44, 0x8b, 0xf8,                                            // +1e mov r15d, eax
+		0xe9, 0, 0, 0, 0,                                            // +21 jmp BackRva (rel32)
 	};
 	std::memcpy(out, Template, CaveSize);
-	std::memcpy(out + 0x0f, &fn, sizeof(fn));
+	std::memcpy(out + 0x14, &fn, sizeof(fn));
 	int32_t rel = 0;
 	if (!Rel32(cave + CaveSize, image + BackRva, &rel)) {
 		return false;
 	}
-	std::memcpy(out + 0x1d, &rel, sizeof(rel));
+	std::memcpy(out + 0x22, &rel, sizeof(rel));
 	return true;
 }
 
@@ -224,31 +250,60 @@ using GetStatFn = int32_t (*)(void* unit, int32_t stat, int32_t layer) noexcept;
 using SwingFn = void* (*)(void* unit) noexcept;
 GetStatFn g_getStat = nullptr;
 SwingFn g_swing = nullptr;
+uintptr_t g_exe = 0;  // trace diagnostics only
 volatile LONG g_baseline = 0;  // dwbaseline, or `dw-baseline 1` under dwtrace: D2R's own average
 bool g_trace = false;  // dwtrace
 bool g_bodyHooked = false;
 thread_local char t_line[300] = "";  // the trace line waiting for the final rate, when the body hook is in
 
-// Called by the cave with the unit, the two hand items and &v2 (v1 follows it). Never null-dereferences an item.
-auto Hook(void* unit, void* first, void* second, const int32_t* v) noexcept -> int32_t {
+using SkillFn = void (*)(void* unit, int32_t* weapsel, int32_t* id) noexcept;
+
+// The used skill: unit+0x100 -> skill list, +0x18 -> the used skill, [0] -> its skills.txt record: weapsel is the byte at +0x208, the
+// skill id (for the trace only) the word at +0. Both -1 when any link is null.
+void UsedSkill(void* unit, int32_t* weapsel, int32_t* id) noexcept {
+	const auto at = [](const void* p, uint64_t off) { return *reinterpret_cast<void* const*>(static_cast<const uint8_t*>(p) + off); };
+	void* list = unit != nullptr ? at(unit, 0x100) : nullptr;
+	void* skill = list != nullptr ? at(list, 0x18) : nullptr;
+	void* record = skill != nullptr ? at(skill, 0) : nullptr;
+	*weapsel = record != nullptr ? *(static_cast<const uint8_t*>(record) + WeapselOffset) : -1;
+	*id = record != nullptr ? *reinterpret_cast<const uint16_t*>(record) : -1;
+}
+SkillFn g_skill = UsedSkill;
+
+// Called by the cave with the unit, the two hand items, &v2 (v1 follows it) and the rate before the step. Never null-dereferences an item.
+auto Hook(void* unit, void* first, void* second, const int32_t* v, int32_t base) noexcept -> int32_t {
 	const int32_t v2 = v[0];
 	const int32_t v1 = v[1];
 	const int32_t avg = D2rAverage(v1, v2);
+	const bool baseline = g_baseline != 0;
 	if (unit == nullptr || first == nullptr || second == nullptr || g_getStat == nullptr || g_swing == nullptr) {
-		return avg;  // the null guard: a monster with an empty hand keeps D2R's average
+		// the null guard: a monster with an empty hand. 1.09d skips the step, so the rate stays `base`; D2R averages.
+		if (g_trace && unit != nullptr) {
+			plog::Info("dualwield: empty hand: unit=%p type=%d mode=%d first=%p second=%p base=%d", unit, *reinterpret_cast<const int32_t*>(unit),
+			           *reinterpret_cast<const int32_t*>(static_cast<const uint8_t*>(unit) + 0xc), first, second, base);
+		}
+		return baseline ? avg : base;
+	}
+	int32_t weapsel = -1;
+	int32_t skillId = -1;
+	if (g_skill != nullptr) {
+		g_skill(unit, &weapsel, &skillId);
 	}
 	const void* swinging = g_swing(unit);
-	const Hand swing = swinging == first ? Hand::First : swinging == second ? Hand::Second : Hand::None;
+	// null: weapsel 4 (the kicks, the dragon skills), where D2R's getter has no item and 1.09d takes the right hand
+	const Hand swing = swinging == nullptr || swinging == first ? Hand::First : swinging == second ? Hand::Second : Hand::None;
 	const int32_t a = g_getStat(first, AttackRateStat, 0);
 	const int32_t b = g_getStat(second, AttackRateStat, 0);
-	const bool baseline = g_baseline != 0;
-	const int32_t out = baseline ? avg : Rate(swing, v1, v2, a, b);
+	const int32_t out = baseline ? D2rValue(weapsel, base, avg) : Rate(swing, v1, v2, a, b);
+	if (g_trace) {
+		plog::Info("dualwield: durability first=%d second=%d", g_getStat(first, 72, 0), g_getStat(second, 72, 0));
+	}
 	if (g_trace) {
 		const int32_t type = *reinterpret_cast<const int32_t*>(unit);
 		const int32_t mode = *reinterpret_cast<const int32_t*>(static_cast<const uint8_t*>(unit) + 0xc);
-		std::snprintf(t_line, sizeof(t_line), "dualwield: unit=%p type=%d mode=%d swing=%s A=%d B=%d v1=%d v2=%d avg=%d out=%d%s", unit, type,
-		              mode, swing == Hand::First ? "first" : swing == Hand::Second ? "second" : "none", a, b, v1, v2, avg, out,
-		              baseline ? " baseline" : "");
+		std::snprintf(t_line, sizeof(t_line), "dualwield: unit=%p type=%d mode=%d swing=%s ws=%d sk=%d A=%d B=%d v1=%d v2=%d avg=%d base=%d out=%d%s", unit,
+		              type, mode, swing == Hand::First ? "first" : swing == Hand::Second ? "second" : "none", weapsel, skillId, a, b, v1, v2, avg,
+		              base, out, baseline ? " baseline" : "");
 		if (!g_bodyHooked) {
 			plog::Info("%s final=?", t_line);
 			t_line[0] = '\0';
@@ -272,14 +327,38 @@ auto TraceBody(void* unit, void* a2, uint64_t a3) noexcept -> uint64_t {
 		const int32_t type = *reinterpret_cast<const int32_t*>(unit);
 		const int32_t mode = *reinterpret_cast<const int32_t*>(static_cast<const uint8_t*>(unit) + 0xc);
 		if (type == 0 && (mode == 7 || mode == 8 || mode == 11 || mode == 12 || mode == 0x12)) {
-			plog::Info("dualwield: no averaging step: unit=%p type=%d mode=%d final=%d", unit, type, mode,
+			int32_t ws = -1;
+			int32_t sk = -1;
+			if (g_skill != nullptr) {
+				g_skill(unit, &ws, &sk);
+			}
+			// why: the conditions in front of the step (0x3484e0: dual-wield class and no shifted state; 0x336250: the state test), the
+			// swinging item and whether the item tests at 0x36ad20 / 0x373890(item, 0x2d) pass
+			int32_t canDual = -1;
+			int32_t stateHit = -1;
+			int32_t itemOk = -1;
+			int32_t itemTyp = -1;
+			int32_t dur = -1;
+			const void* item = nullptr;
+			if (g_exe != 0) {
+				canDual = reinterpret_cast<uint8_t (*)(void*)>(g_exe + 0x3484e0)(unit);
+				stateHit = reinterpret_cast<int32_t (*)(void*)>(g_exe + 0x336250)(unit);
+				item = g_swing != nullptr ? g_swing(unit) : nullptr;
+				if (item != nullptr) {
+					itemOk = reinterpret_cast<int32_t (*)(const void*)>(g_exe + 0x36ad20)(item);
+					itemTyp = reinterpret_cast<int32_t (*)(const void*, int32_t)>(g_exe + 0x373890)(item, 0x2d);
+					dur = g_getStat(const_cast<void*>(item), 72, 0);
+				}
+			}
+			plog::Info("dualwield: no averaging step: unit=%p type=%d mode=%d ws=%d sk=%d dual=%d state=%d item=%p ok=%d t2d=%d dur=%d final=%d", unit, type, mode,
+			           ws, sk, canDual, stateHit, item, itemOk, itemTyp, dur,
 			           *reinterpret_cast<const int32_t*>(static_cast<const uint8_t*>(unit) + 0x54));
 		}
 	}
 	return r;
 }
 
-// `dw-baseline 0|1` (dwtrace only): switches the cave between 1.09d's rule and D2R's own average while the game runs, so one
+// `dw-baseline 0|1` (dwtrace only): switches the cave between 1.09d's rule and D2R's own value while the game runs, so one
 // session measures both with the same character and weapons.
 auto BaselineCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContext* command, void* userData) noexcept
 	-> D2RL::ConsoleCommandResult {
@@ -289,7 +368,7 @@ auto BaselineCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContex
 		return D2RL::ConsoleCommandResult::InvalidArguments;
 	}
 	InterlockedExchange(&g_baseline, std::strtol(command->args, nullptr, 10) != 0 ? 1 : 0);
-	plog::Info("dualwield: dw-baseline %s", g_baseline != 0 ? "on (D2R's average)" : "off (1.09d's rule)");
+	plog::Info("dualwield: dw-baseline %s", g_baseline != 0 ? "on (D2R's own value)" : "off (1.09d's rule)");
 	return D2RL::ConsoleCommandResult::Handled;
 }
 
@@ -311,6 +390,7 @@ void InstallDualWield(const D2RL::PluginContext* context, char* report, size_t s
 	}
 	g_getStat = reinterpret_cast<GetStatFn>(exe + GetStatRva);
 	g_swing = reinterpret_cast<SwingFn>(exe + SwingRva);
+	g_exe = exe;
 	g_trace = off_switch::Off("dwtrace");
 	g_baseline = off_switch::Off("dwbaseline") ? 1 : 0;
 	uint8_t* page = AllocateNear(exe);
@@ -364,12 +444,24 @@ void InstallDualWield(const D2RL::PluginContext* context, char* report, size_t s
 		              static_cast<unsigned long long>(SiteRva));
 		return;
 	}
+	// open the gate last: with the jump in, every skill that reaches the step goes through the cave
+	if (!context->PatchBytes(GateJaRva, GateJa, sizeof(GateJa), GateJmp, sizeof(GateJmp))) {
+		if (context->PatchBytes(SiteRva, jump, sizeof(jump), Average, sizeof(Average))) {
+			release(table);
+			std::snprintf(report, size, "FAILED: could not open the weapsel gate at exe+0x%llx, jump put back, cave freed, left unpatched",
+			              static_cast<unsigned long long>(GateJaRva));
+		} else {
+			std::snprintf(report, size, "FAILED: could not open the weapsel gate at exe+0x%llx and could not put the jump back; the cave stays",
+			              static_cast<unsigned long long>(GateJaRva));
+		}
+		return;
+	}
 	if (g_trace) {
 		g_bodyHooked = context->InstallInlineHook(RateBodyRva, RateBody, sizeof(RateBody), TraceBody, &g_originalBody);
-		const bool command = context->RegisterConsoleCommand("dw-baseline", BaselineCommand, "Test only: dw-baseline 0|1 switches the dual-wield rate between 1.09d's rule (0) and D2R's average (1) (dwtrace).");
+		const bool command = context->RegisterConsoleCommand("dw-baseline", BaselineCommand, "Test only: dw-baseline 0|1 switches the dual-wield rate between 1.09d's rule (0) and D2R's own value (1) (dwtrace).");
 		plog::Info("dualwield: trace on, body hook %s, dw-baseline %s", g_bodyHooked ? "in" : "FAILED (final rate not logged)", command ? "registered" : "FAILED");
 	}
-	std::snprintf(report, size, "on: the dual-wield rate is v_swing - A + trunc(s/2) as 1.09d%s (cave %p, jump at exe+0x%llx, unwind %s)%s",
-	              g_baseline != 0 ? " [dwbaseline: D2R's average, for comparison]" : "", static_cast<void*>(page),
-	              static_cast<unsigned long long>(SiteRva), table != nullptr ? "registered" : "none", g_trace ? ", tracing" : "");
+	std::snprintf(report, size, "on: the dual-wield rate is v_swing - A + trunc(s/2) as 1.09d for every attack%s (cave %p, jump at exe+0x%llx, gate opened at exe+0x%llx, unwind %s)%s",
+	              g_baseline != 0 ? " [dwbaseline: D2R's own value, for comparison]" : "", static_cast<void*>(page),
+	              static_cast<unsigned long long>(SiteRva), static_cast<unsigned long long>(GateJaRva), table != nullptr ? "registered" : "none", g_trace ? ", tracing" : "");
 }

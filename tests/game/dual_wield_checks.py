@@ -1,0 +1,256 @@
+"""Game check for the dual-wield attack rate (#30): a Barbarian with a Hand Axe in the right hand (speed 0) and a Club (speed -10) in
+the left gets 1.09d's rate on every attack, not only on the skills D2R sends to its dual-wield step.
+
+1.09d: every attack of a unit holding two weapons runs `v_swing - A + trunc((A + B) / 2)` (A, B the right and left weapon's stat 0x44).
+D2R only reaches that step for skills whose weapsel byte (skills.txt, [skill+0x208]) is above 1 (Double Swing, Frenzy, ...); a plain
+Attack (weapsel 0) kept its single-hand rate. 09-rules' dualwield part opens that gate (`ja` -> `jmp` at 0x3512a3) and replaces the
+average at 0x3513ff.
+
+Run in a slot you locked (README.md "Game checks"):
+  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module dual_wield_checks run dual-wield --slot N
+
+The check closes the game, turns on `dwtrace` in the 09-rules off-file, makes a new Lord of Destruction Barbarian `dwcheck`, closes the
+game and edits the save (one point in Double Swing and Frenzy, F1 and F2 on them), enters the Blood Moor in Normal, raises level and
+stats with the console, puts a Club in the left hand in place of the shield (inventory clicks) and spawns a zombie
+(`cheat mspawn zombie1,1`). God mode keeps the Barbarian alive. 09-rules logs every dual-wield rate: the swinging hand, the used
+skill's weapsel and id, A, B, v1, v2, D2R's average, the rate before the step (base), the result and the rate stored in the unit.
+  1. plain Attack (left button, shift-click): Attack (mode 7/8, weapsel 0) and Left Hand Swing (mode 15, weapsel 1) lines, each
+     `out = v_swing - A + trunc((A + B) / 2)`, and `out` differs from D2R's (`base`) because A and B differ.
+  2. `dw-baseline 1`, plain Attack: `out == base == v_swing`, D2R's unchanged rate.
+  3. Double Swing (F1, right button, shift-click), baseline: `out == trunc((v1 + v2) / 2)`, D2R's average.
+  4. `dw-baseline 0`, Double Swing: mode 18 lines, each the 1.09d rule. No mode 18 line means the skill was not cast.
+  5. Frenzy (F2): the same, in its own window.
+Both runs are judged by dual_wield.verify, and dual_wield.final_is_function_of_out runs over all lines together: the same (mode, out)
+must store the same final rate whether the rule or the baseline made it. The stored rate for plain Attack must be higher under the
+rule (the Club is the faster weapon) than in the baseline.
+"""
+import math
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+import game_checks
+from game_checks import check
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
+from modkit import saves  # noqa: E402
+from modkit.tsv import Table  # noqa: E402
+
+import dual_wield as dw  # noqa: E402
+import lod_checks  # noqa: E402
+from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
+
+CHAR = "dwcheck"  # letters only; deleted and made again on every run
+BARBARIAN = 4  # the class byte of the save (0x18)
+FIRST_BARBARIAN_SKILL = 126  # class skill slot = skill id - 126 (Bash is 126)
+HOTKEYS = 0x28  # F1-F16 in the save: u32 skill ids
+DOUBLE_SWING, FRENZY = 133, 147
+WEAPSEL = 3  # skills.txt weapsel of both
+PLAYER = (0.5, 0.45)  # the character on screen
+# the inventory (1920x1080, measured on D2R 3.3): the shield in the left hand slot, the first free cell, a free spot for the shield
+LEFT_HAND = (0.885, 0.30)
+FIRST_CELL = (0.673, 0.60)
+SHIELD_SPOT = (0.74, 0.64)
+MAX_LIFE = 100000
+WANT = 6  # trace lines wanted per stage
+MAX_ROUNDS = 8
+# A plain Attack alternates two skills: Attack (skill 0, weapsel 0, mode 7/8, right hand) and Left Hand Swing (skill 5, weapsel 1,
+# mode 15, left hand). D2R's gate (weapsel above 1) kept both out of the dual-wield step.
+ATTACK_MODES = (7, 8, 15)
+ATTACK_WEAPSEL = (0, 1)
+SEQUENCE_MODE = 18
+# stat 0x44 of the weapons as the trace reports them: the Hand Axe 0, the Club +10 (the faster weapon)
+A_STAT, B_STAT = 0, 10
+NO_STEP = re.compile(r"dualwield: no averaging step: unit=(\S+)")
+
+
+def _give_skills(ctx) -> None:
+    """With the game closed: one point in Double Swing and Frenzy, F1 and F2 on them."""
+    path = Path(ctx.cfg.save_dir(ctx.slot)) / f"{CHAR}.d2s"
+    excel = Path(ctx.cfg.mod_dir(ctx.slot)) / "Resurrected09.mpq" / "data" / "global" / "excel"
+    isc = Table.parse("itemstatcost", (excel / "itemstatcost.txt").read_text("latin-1"))
+    s = saves.Save(path, saves.stat_bits(isc), 16)  # an extended save: 16-bit stat ids
+    assert s.data[0x18] == BARBARIAN, f"{CHAR} is class {s.data[0x18]}, want a Barbarian ({BARBARIAN})"
+    for i, skill in enumerate((DOUBLE_SWING, FRENZY)):
+        s.set_class_skill(skill - FIRST_BARBARIAN_SKILL, 1)
+        s.data[HOTKEYS + 4 * i:HOTKEYS + 4 * i + 4] = skill.to_bytes(4, "little")
+    s.save()
+    got = s.class_skills()
+    assert all(got[skill - FIRST_BARBARIAN_SKILL] == 1 for skill in (DOUBLE_SWING, FRENZY)), got.hex()
+
+
+def _equip_club(ctx) -> None:
+    """A Club in the left hand in place of the starting shield. The Barbarian already holds a Hand Axe in the right hand."""
+    for cmd in ("cheat stat level,60", "cheat stat strength,150", "cheat stat dexterity,150", "cheat spawn clb,typ m,inv 0"):
+        assert ctx.game.console(cmd), f"console refused {cmd!r}"
+        time.sleep(0.8)
+    time.sleep(1.5)
+    for _ in range(2):
+        ctx.game.console("cheat idall")  # an unidentified item cannot be equipped ("I can't use this yet")
+        time.sleep(1)
+    ctx.game.console("cheat durability 999")  # clamped to the item's maximum: a broken weapon is no weapon to the rate function
+    time.sleep(1)
+    ctx.game.key("i")
+    time.sleep(1.5)
+    ctx.shot("inventory-before")
+    ctx.game.click(*LEFT_HAND)  # the shield onto the cursor
+    time.sleep(0.8)
+    ctx.game.click(*SHIELD_SPOT)  # down into the inventory
+    time.sleep(0.8)
+    ctx.game.click(*FIRST_CELL)  # the club onto the cursor
+    time.sleep(0.8)
+    ctx.game.click(*LEFT_HAND)  # into the left hand
+    time.sleep(1)
+    ctx.shot("inventory-after")
+    ctx.game.key("i")
+    time.sleep(1)
+
+
+def _swing(ctx, button: str) -> None:
+    """One round of shift-clicks in a ring around the character (an attack in place, a swing at a zombie or at the air)."""
+    hn = ctx.game.need_harness()
+    hn.set_mods(["shift"])
+    for k in range(8):
+        a = k * math.pi / 4
+        ctx.game.click(PLAYER[0] + 0.045 * math.cos(a), PLAYER[1] + 0.07 * math.sin(a), button=button)
+        time.sleep(0.7)
+    hn.set_mods([])
+
+
+def _lines(ctx, mark: int) -> list[dict]:
+    return [e for e in dw.events(_plugin_log(ctx)[mark:]) if e["type"] == 0]
+
+
+def _stage(ctx, name: str, button: str, modes: tuple[int, ...], wss: tuple[int, ...]) -> list[dict]:
+    """Swings until WANT trace lines of the player with one of `modes` and a weapsel in `wss` are logged; returns those lines."""
+    mark = len(_plugin_log(ctx))
+    evs: list[dict] = []
+    for _ in range(MAX_ROUNDS):
+        for cmd in (f"cheat stat hitpoints,{MAX_LIFE}", "cheat setmana 1000", "cheat mspawn zombie1,1"):
+            ctx.game.console(cmd)
+        time.sleep(2)
+        _swing(ctx, button)
+        evs = _lines(ctx, mark)
+        if len([e for e in evs if e["mode"] in modes and e["ws"] in wss]) >= WANT:
+            break
+    ctx.shot(name)
+    got = [e for e in evs if e["mode"] in modes and e["ws"] in wss]
+    modes_seen = sorted({(e["mode"], e["ws"]) for e in evs})
+    assert len(got) >= WANT, (f"{name}: {len(got)} dualwield lines with mode {modes} and weapsel {wss} after {MAX_ROUNDS} rounds "
+                             f"(want {WANT}); (mode, weapsel) seen: {modes_seen}; the skill was probably not cast")
+    # The character is two type 0 units in the game; the one that carries nearly every swing is the one judged. A swing of that unit
+    # that skipped the step ('no averaging step') is a miss.
+    counts: dict[str, int] = {}
+    for e in got:
+        counts[e["unit"]] = counts.get(e["unit"], 0) + 1
+    unit = max(counts, key=counts.get)
+    got = [e for e in got if e["unit"] == unit]
+    assert len(got) >= WANT, f"{name}: only {len(got)} lines for the main unit {unit} (units {counts})"
+    skipped = [u for u in NO_STEP.findall(_plugin_log(ctx)[mark:]) if u == unit]
+    assert not skipped, f"{name}: {len(skipped)} swings of unit {unit} skipped the dual-wield step ('no averaging step')"
+    return got
+
+
+def _the_weapons(name: str, evs: list[dict]) -> None:
+    for e in evs:
+        assert (e["A"], e["B"]) == (A_STAT, B_STAT), (
+            f"{name}: line {e['n']} has A={e['A']} B={e['B']}, want the Hand Axe ({A_STAT}) and the Club ({B_STAT}): "
+            f"was the club equipped?")
+
+
+@check("dual-wield", tags=["dual-wield", "game"])
+def dual_wield_rate(ctx):
+    """Every attack of a dual-wielding Barbarian runs 1.09d's rate (plain Attack, Double Swing, Frenzy); the baseline is D2R's."""
+    ctx.game.stop()
+    off = Path(ctx.cfg.mod_dir(ctx.slot)) / "d2rloader" / "plugins" / f"{PLUGIN}-off.txt"
+    before = off.read_text(encoding="utf-8") if off.is_file() else None
+    off.write_text((before or "") + " dwtrace", encoding="utf-8")
+    try:
+        return _run(ctx)
+    finally:
+        ctx.game.stop()
+        if before is None:
+            off.unlink()
+        else:
+            off.write_text(before, encoding="utf-8")
+
+
+def _run(ctx):
+    ctx.ensure_running()
+    made = lod_checks.create_save_reload(ctx, CHAR, "barbarian")
+    ctx.log(made)
+    ctx.game.stop()
+    _give_skills(ctx)
+    ctx.ensure_running()
+    ctx.require_harness()
+    time.sleep(5)
+    ctx.game.click(*PLAY)
+    time.sleep(14)
+    log = _plugin_log(ctx)
+    assert "dualwield: trace on" in log, "09-rules' dualwield part did not read dwtrace from its off-file"
+    assert "dualwield on:" in log, "09-rules' dualwield part is not on (image or bytes?)"
+    assert "gate opened at exe+0x3512a3" in log, "09-rules did not open the weapsel gate"
+    for cmd in ("debug_mode", "cheat god 1", f"cheat stat maxhp,{MAX_LIFE}", "cheat setmaxmana 1000", "cheat goto 2"):
+        assert ctx.game.console(cmd), f"console refused {cmd!r}"
+        time.sleep(1)
+    time.sleep(4)  # the Blood Moor: attacks are not allowed in town
+    _equip_club(ctx)
+    ctx.shot("armed")
+
+    assert ctx.game.console("dw-baseline 0"), "console refused dw-baseline"
+    plain = _stage(ctx, "plain-attack", "left", ATTACK_MODES, ATTACK_WEAPSEL)
+    _the_weapons("plain Attack", plain)
+    dw.verify(plain, True)
+    hand = {0: "first", 1: "second"}  # Attack swings the right hand, Left Hand Swing the left
+    assert all(e["swing"] == hand[e["ws"]] for e in plain), (
+        f"plain Attack: hands {sorted({(e['ws'], e['swing']) for e in plain})}, want weapsel 0 -> first, weapsel 1 -> second")
+    assert all(e["base"] == (e["v1"] if e["swing"] == "first" else e["v2"]) for e in plain), (
+        "plain Attack: the rate before the step is not the swinging hand's v (is r15d passed?)")
+    assert any(e["ws"] == 0 for e in plain), "plain Attack: no Attack (weapsel 0) line, only Left Hand Swing"
+    assert all(e["out"] != e["base"] for e in plain), "plain Attack under the rule must differ from D2R's unchanged rate (A != B)"
+
+    assert ctx.game.console("dw-baseline 1"), "console refused dw-baseline"
+    plain_base = _stage(ctx, "plain-attack-baseline", "left", ATTACK_MODES, ATTACK_WEAPSEL)
+    _the_weapons("plain Attack baseline", plain_base)
+    dw.verify(plain_base, False)
+    assert all(e["out"] == e["base"] == (e["v1"] if e["swing"] == "first" else e["v2"]) for e in plain_base), (
+        "baseline plain Attack: D2R's own value is its unchanged rate, the swinging hand's v")
+
+    ctx.game.key("f1")
+    time.sleep(1)
+    swing_base = _stage(ctx, "double-swing-baseline", "right", (SEQUENCE_MODE,), (WEAPSEL,))
+    _the_weapons("Double Swing baseline", swing_base)
+    dw.verify(swing_base, False)
+    assert all(e["out"] == e["avg"] for e in swing_base), "baseline Double Swing: D2R's average"
+
+    assert ctx.game.console("dw-baseline 0"), "console refused dw-baseline"
+    swing = _stage(ctx, "double-swing", "right", (SEQUENCE_MODE,), (WEAPSEL,))
+    _the_weapons("Double Swing", swing)
+    dw.verify(swing, True)
+
+    ctx.game.key("f2")
+    time.sleep(1)
+    frenzy = _stage(ctx, "frenzy", "right", (SEQUENCE_MODE,), (WEAPSEL,))
+    _the_weapons("Frenzy", frenzy)
+    dw.verify(frenzy, True)
+
+    everything = plain + plain_base + swing_base + swing + frenzy
+    dw.final_is_function_of_out(everything)
+    # the rule and D2R's unchanged rate differ by trunc(s/2) - A (+5) for the right hand; the stored rate follows out
+    final = {k: [e["final"] for e in v if e["final"] is not None and e["ws"] == 0] for k, v in (("rule", plain), ("baseline", plain_base))}
+    assert final["rule"] and final["baseline"], f"no final rate logged for plain Attack: {final}"
+    assert {e["v1"] for e in plain} == {e["v1"] for e in plain_base}, "plain Attack: v1 differs between the two runs"
+    step = dw.trunc_half(A_STAT + B_STAT) - A_STAT
+    assert step > 0 and min(final["rule"]) > max(final["baseline"]), (
+        f"plain Attack: the stored rate under the rule {sorted(set(final['rule']))} must be above the baseline's "
+        f"{sorted(set(final['baseline']))} for the same v1 (out is {step} higher)")
+    ids = {"plain Attack": {e["skill"] for e in plain}, "Double Swing": {e["skill"] for e in swing},
+           "Frenzy": {e["skill"] for e in frenzy}}
+    assert ids["Double Swing"] == {DOUBLE_SWING} and ids["Frenzy"] == {FRENZY} and ids["plain Attack"] == {0, 5}, f"used skill ids: {ids}"
+    a, b = A_STAT, B_STAT
+    sample = next(e for e in plain if e["ws"] == 0)
+    return (f"A={a} B={b}; plain Attack {len(plain)} lines out = v1 - A + trunc(s/2) (v1 {sample['v1']} -> {sample['out']}, final "
+            f"{sorted(set(final['rule']))}), baseline {len(plain_base)} lines out == v1 (final {sorted(set(final['baseline']))}); "
+            f"Double Swing {len(swing)} lines (baseline {len(swing_base)} = average); Frenzy {len(frenzy)} lines; skill ids {ids}")
