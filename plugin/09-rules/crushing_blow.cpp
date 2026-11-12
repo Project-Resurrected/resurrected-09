@@ -133,7 +133,6 @@ auto Hooked(void* gameRef, Unit* attacker, Unit* target, Params* params) noexcep
 // copied to a trampoline that jumps back behind them, and the entry becomes an absolute jump to Hooked. The player
 // count term's imm8 becomes 0. All bytes are checked before any is written; fails closed. Runs at plugin load, before
 // any game exists, which is why the 14-byte write need not be atomic.
-// TODO: free the trampoline when VirtualProtect fails (09-rules is pinned, so the patch is never undone).
 auto PatchSink(char* detail, size_t size) noexcept -> bool {
 	HMODULE core = GetModuleHandleW(L"D2RCore.dll");
 	if (core == nullptr) {
@@ -178,25 +177,21 @@ auto PatchSink(char* detail, size_t size) noexcept -> bool {
 	}
 	std::memcpy(trampoline, entry, StolenBytes);
 	jump(trampoline + StolenBytes, entry + StolenBytes);
-	DWORD old = 0, oldTerm = 0, ignored = 0;
+	// One range covers the entry and the term (both on D2RCore's page 0x3ce000), so the page is restored once
+	const size_t span = static_cast<size_t>((term + sizeof(PlayerTerm)) - entry);
+	DWORD old = 0, ignored = 0;
 	if (!VirtualProtect(trampoline, 64, PAGE_EXECUTE_READ, &ignored) ||
-	    !VirtualProtect(entry, StolenBytes, PAGE_EXECUTE_READWRITE, &old)) {
+	    !VirtualProtect(entry, span, PAGE_EXECUTE_READWRITE, &old)) {
 		std::snprintf(detail, size, "VirtualProtect failed (%lu), left unpatched", GetLastError());
-		return false;
-	}
-	if (!VirtualProtect(term, sizeof(PlayerTerm), PAGE_EXECUTE_READWRITE, &oldTerm)) {
-		std::snprintf(detail, size, "VirtualProtect failed (%lu), left unpatched", GetLastError());
-		VirtualProtect(entry, StolenBytes, old, &ignored);
+		VirtualFree(trampoline, 0, MEM_RELEASE);
 		return false;
 	}
 	g_original = reinterpret_cast<SinkFn>(trampoline);
 	term[2] = 0;  // imul ecx, edx, 0: no extra divisor for the players in the game
 	jump(entry, reinterpret_cast<const void*>(&Hooked));
 	std::memset(entry + 14, 0x90, StolenBytes - 14);
-	VirtualProtect(entry, StolenBytes, old, &ignored);
-	VirtualProtect(term, sizeof(PlayerTerm), oldTerm, &ignored);
-	FlushInstructionCache(GetCurrentProcess(), entry, StolenBytes);
-	FlushInstructionCache(GetCurrentProcess(), term, sizeof(PlayerTerm));
+	VirtualProtect(entry, span, old, &ignored);
+	FlushInstructionCache(GetCurrentProcess(), entry, span);
 	return true;
 }
 
