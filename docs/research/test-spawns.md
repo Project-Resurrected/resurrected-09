@@ -25,6 +25,68 @@ Evidence:
 
 So phase 2 (the `09-rules spawn` fallback below) is **not needed**. The fallback sketch is kept as a record only.
 
+## A plain monster by class (no type flags)
+
+Answers the plain-spawn half of the test-spawn problem found on PR #146: a Putrid Defiler (class 547) and a Maggot Queen (class 284) in front of the character. Read in a private copy of the Ghidra project (`0x409ad0` mspawn, `0x40d2c0` monster, `0x492cf0`/`0x493cc0` create, `0x494a60` class finish), then run twice in game on Slot10 (run `spawnroute`, game 93847, 09-rules with the `mltrace` word, Hell, Blood Moor via `cheat goto 2`).
+
+### Commands that work
+
+```
+cheat monster player 547        # plain Putrid Defiler (putriddefiler2), next to the character
+cheat mspawn 547,1              # same class, by number
+cheat mspawn putriddefiler2,1   # same class, by Id
+cheat monster player !284       # Maggot Queen (see the catch below)
+cheat mspawn 284,1              # Maggot Queen
+cheat mspawn maggotqueen1,1     # Maggot Queen, by Id
+```
+
+`cheat monster player 284` (no `!`) spawns **nothing**, see "Why 284 needs `!`".
+
+### What the argument means
+
+The number is the index into D2R's in-memory monstats array, which is the monster **class id** (the `*hcIdx` column). It is **not** the data row of `monstats.txt`. D2R's table leaves out the `Expansion` separator row (data row 410), so for every class after it the class is the data row minus one. The class is what the create call stores in `unit+4`. `monster unique:<n>` passes its `atoi` result to the same create call (code reading), so `<n>` there is a class too; `fetish1` is 141 in both numberings because 141 is before the separator.
+
+| Form | Meaning | Proof |
+|---|---|---|
+| `cheat mspawn <number>[,count[,ai]]` | class id | `mspawn 547,1` created class 547 (trace line `monlevel: class 547`) |
+| `cheat mspawn <Id>[,count[,ai]]` | the `Id` column of `monstats.txt`, found through a hash table by name (`0x409ad0` calls `0xa121f0`; a first character that is a digit selects the number form) | `mspawn putriddefiler2,1` created class 547; `maggotqueen1` created class 284 |
+| `cheat monster [player] <number>` | class id, checked against the monstats count | `monster player 547` created class 547; `monster player 548` created class 548 (putriddefiler3, data row 549) |
+| `cheat monster [player] !<number>` | same, with the `isSpawn` check skipped | `monster player !284` created class 284 |
+
+Names: 547 is `putriddefiler2` (data row 548; the Defilers are 546-550), 284 is `maggotqueen1` (data row 284), 285-288 are `maggotqueen2` to `5`. `mspawn` has no `unique:`, `super:` or `!` form and no type argument.
+
+PR #146 reported that `cheat monster player 548` made class 551 (a Painworm). That was **not reproduced**: here 548 gave class 548. What produced 551 there is not known.
+
+### Why 284 needs `!`
+
+`monster <n>` (not `unique:`, `super:` or `form:`) only spawns a record whose flag byte at `+0x3c` has bit 1 (`DAT_141d996d0` is 1; the table at `0x1d996d0` reads 1, 2, 4, 8), or any record when the argument starts with `!`. That flag is the monstats `isSpawn` column (inferred from the data, not read from code): in the 93847 `monstats.txt` it is 1 for zombie1, fetish1, the Putrid Defilers and the Painworms, and blank for all five Maggot Queens. In game, `monster player 284` printed `handled` and made no unit; `monster player !284` made one. `mspawn` has no such check, so `mspawn 284,1` works too.
+
+### The catch: no plain Maggot Queen exists
+
+Every spawn through `0x493cc0` ends with the class finisher `0x494a60`. It switches on the head of the class's BaseId run (the `0x6fc5f9b0` finding on PR #146; the lookup function itself was not read) and, for 284's run (`case 0x11c`), calls `0x4995e0(game, unit, 0x16, 1)`. A non-zero last argument makes `0x4995e0` call `0x49eed0`, which sets **type bit 8** (unique). So the queen is born with bit 8 whichever command made her, as the other `(0x16,1)` classes are. In game (flags read at the next monster init, the `late` trace line): `mspawn 284,1` gave `late class 284 type flags 0x8` (twice) and `monster player !284` the same. A class 68 (`sandmaggot1`, her `spawn` column) is created at the next init. No command line gives a queen with flags 0.
+
+The Defiler is the plain case: `0x494a60` has no case for its run head 546, and `late class 547 type flags 0x0` was read for three spawns.
+
+For a check: the Defiler proves the flag-0 class path; the Queen can only be the class rule plus bit 8. The `Boss`-by-class direction cannot be seen with flags 0 from the console. Classes 285-288 share the 284 run and should behave the same (not run).
+
+### Where it lands
+
+- `cheat monster player ...`: next to the character. The handler puts the spot at the character's x + 5 and looks for a free spot around it (`0x418d00(room, pos, 5, 0x100)`). In the screenshot after `monster player 547` the Defiler stands to the east of the character, inside the view. No room found: it returns with no message and no unit. Without `player` it uses the last cheat location; avoid that.
+- `cheat mspawn ...`: at the cheat location `DAT_142aa6054/58`, searched with radius 3 (`0x418d00(room, pos, 3, 0x581)`). By code the location is the first player's position plus (5, 5) when a cheat runs game-side (`0x687760`), and the `@ <x>,<y>` suffix from the toolkit's command list overwrites it through the console packet's tail (`0x4ad650`). Observed: after `cheat goto 2` the monsters appeared near the character, and six `mspawn` calls in a row each made a unit. The `@` form was **not run**. A failure prints `Error: Not enough room for spawn` in the game chat; the harness console file says only `handled` either way.
+- One failure seen and not isolated: right after `monster player !284` (queen at the spot), a second `monster player 547` made no unit. Spawn one at a time, find the class in the trace, and if nothing came, repeat `cheat goto 2` and spawn again.
+
+### What a check reads
+
+The 09-rules trace (`mltrace` word) logs `monlevel: class <n> ... type flags 0x<f>` at each monster init (the flags are still 0 then) and `monlevel: late class <n> type flags 0x<f>` at the **next** init, for the previous monster. Natural area monsters (classes 19, 68, 180, 190 in the Blood Moor) are logged too, so find a class by number, not by position in the log, and test flags by single bits as above.
+
+### Evidence
+
+Slot10, run `spawnroute`, game 93847, 09-rules sha256 `b8486c458154...`, two runs. Run 1, seven commands: `monster player 547` class 547; `monster player 548` class 548; `monster player 284` no unit; `mspawn 547,1` and `mspawn putriddefiler2,1` class 547 each; `mspawn 284,1` and `mspawn maggotqueen1,1` class 284 each, flags 0x8. Run 2, two commands: `monster player !284` class 284, flags 0x8; the following `monster player 547` made no unit. The class-547 spawns read back flags 0x0 and level 81 (Hell).
+
+Independent result from the PR #146 cycle 2 review run (Slot9, run `rev146b`, `C:\D2RTestSlots\runs\rev146b\results.json`, reported by the coordinator, not re-read here): `cheat mspawn putriddefilerN,2` spawned a plain Putrid Defiler (class 547, type flags 0), and `maggotqueen1` spawned class 284 but always with type flag 8. This agrees with the Slot10 runs above.
+
+**No route that spawns a Maggot Queen without type flag 8 was found.** Code explains why (the class finisher sets bit 8 on every creation of her run), and every console form tried (`mspawn` by number and by Id, `monster player !284`) gave bit 8.
+
 ## Result
 
 **A console form exists (and works in game).** The `monster` cheat has a `unique:<monstats row>` argument, and the `champions` cheat is a toggle that forces the champion roll. Together they give both types from the console; no plugin code is needed to *try* it. Three things in the code explain why the three earlier attempts got `types 0`, and the third makes a clean unique a roll from the console unless `champions` is off:
@@ -89,7 +151,7 @@ All are found in code; the sequence under "Tried in game" was confirmed in game.
 
 ### Other forms (no typed monster)
 
-- `cheat monster [player] [dead] <id>` and `!<id>`: `0x492cf0` plain spawn, no type bit.
+- `cheat monster [player] [dead] <id>` and `!<id>`: `0x492cf0` plain spawn, no type bit from this path (the class finisher can still add one, see "A plain monster by class").
 - `cheat monster form:<n>`: `0x493760`, only acts for class `0x154`.
 - `cheat mspawn <row|name>[,count[,ai]]`: `0x492cf0` plain spawn at the last cheat location. The optional third word is looked up in a 13-entry list at `0x141d14e20` starting with `regular`; only the `7` and `0xc` entries do anything extra (set mode 2 and link to the player). Not a type argument. **There is no champion or unique argument on `mspawn`.**
 - `cheat nominions <n>` (nonzero) sets `DAT_142aaf4ac`: no minions around uniques, no champion pack mates. Useful to keep a check clean. `cheat resetnominions` restores only an on/off value (`old != 0`, a bool), not the exact earlier value.
