@@ -292,6 +292,21 @@ class PatchedTables(unittest.TestCase):
         with self.assertRaisesRegex(diff.GateError, "next_modkit_op op is not modelled"):
             self.second_pass()
 
+    def test_a_copy_onto_an_excel_table_is_not_skipped(self):  # finish() writes blobs after the tables
+        self.patch({"op": "copy", "from": "assets/lvlmaze.txt", "to": "data/global/excel/lvlmaze.txt"})
+        with self.assertRaisesRegex(diff.GateError, "copy op is not modelled.*--built"):
+            self.second_pass()
+
+    def test_a_layout_aimed_at_an_excel_table_is_not_skipped(self):  # `file` under data/ is used as given
+        self.patch({"op": "layout", "file": "data/global/excel/lvlmaze.txt", "replace": [["Blood Moor	2", "Blood Moor	99"]]})
+        with self.assertRaisesRegex(diff.GateError, "layout op is not modelled.*--built"):
+            self.second_pass()
+
+    def test_a_copy_and_a_layout_off_the_tables_are_skipped(self):
+        self.patch({"op": "copy", "from": "assets/x.flac", "to": "data/hd/global/sfx/x.flac"},
+                   {"op": "layout", "file": "bankexpansionlayouthd.json", "replace": [["a", "b"]]})
+        self.assertEqual(self.second_pass().open, [])
+
     def test_the_skill_op_is_gated_through_the_build_output(self):
         built = self.root / "built"
         shutil.copytree(self.excel, built)
