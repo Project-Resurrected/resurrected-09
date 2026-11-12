@@ -6,7 +6,8 @@ holds a second block back.
 """
 import re
 
-LINE = re.compile(r"blocklock: roll frame (\d+) mode (-?\d+) class (-?\d+) flags ([0-9a-f]+) started (\d) last (\d+) fbr (-?\d+)")
+MODE_BLOCK = 9
+LINE = re.compile(r"blocklock: roll frame (\d+) mode (-?\d+) class (-?\d+) flags ([0-9a-f]+) started (\d) last (\d+) fbr (-?\d+)(?: after (-?\d+) skill (-?\d+))?")
 
 
 HIT = re.compile(r"blocklock: hit frame (\d+) call (\d+) mode (-?\d+) flags ([0-9a-f]+)")
@@ -23,7 +24,11 @@ def rolls(text: str) -> list[dict]:
     out = []
     for m in LINE.finditer(text):
         v = m.groups()
-        out.append(dict(zip(keys, (int(v[0]), int(v[1]), int(v[2]), int(v[3], 16), int(v[4]), int(v[5]), int(v[6])))))
+        r = dict(zip(keys, (int(v[0]), int(v[1]), int(v[2]), int(v[3], 16), int(v[4]), int(v[5]), int(v[6]))))
+        # the unit's mode after the original call and its current skill id (None in a log from before they were traced)
+        r["after"] = int(v[7]) if v[7] is not None else None
+        r["skill"] = int(v[8]) if v[8] is not None else None
+        out.append(r)
     return out
 
 
@@ -31,13 +36,26 @@ def starts(rs: list[dict]) -> list[int]:
     """The frame of each block start (the unit's last-block frame when it changed), in order. A roll made while the unit is
     in get-hit (4) or block (9) is left out: the hit reaction writes the stat there too, but the unit is still in the
     animation it was in (run pr197f: "starts" one or two frames apart, all in mode 9), so it is no new block; the blocks
-    that count start from a unit that had left the animation, which is what chaining means."""
+    that count start from a unit that had left the animation, which is what chaining means. A roll also needs the unit in
+    block mode (9) after the call when the log has that mode: a start is read directly, not inferred from the stat, and a
+    roll that ended in another mode (a refused request) is no start. (Knockback 0x13 is not left out: since #37 a block from it is a real start, as in 1.09d.)"""
     return [r["last"] for r in real_starts(rs)]
 
 
 def real_starts(rs: list[dict]) -> list[dict]:
     """The rolls behind starts(): a block began and the unit was not in get-hit or block."""
-    return [r for r in rs if r["started"] and r["mode"] not in (4, 9)]
+    return [r for r in rs
+            if r["started"] and r["mode"] not in (4, 9) and r.get("after") in (None, MODE_BLOCK)]
+
+
+def block_rolls(rs: list[dict], mode: int, skill: int | None = None) -> list[dict]:
+    """The rolls that came out "blocked" (hit flag 0x10) for a unit that was in `mode` (and on `skill` when given)."""
+    return [r for r in rs if r["flags"] & 0x10 and r["mode"] == mode and (skill is None or r["skill"] == skill)]
+
+
+def interrupted(r: dict) -> bool:
+    """True when the roll left the unit in block mode although it was in another mode: the block cut the action short."""
+    return r["after"] == MODE_BLOCK and r["mode"] != MODE_BLOCK
 
 
 def gaps(frames: list[int]) -> list[int]:
