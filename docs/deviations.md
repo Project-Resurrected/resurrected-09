@@ -73,6 +73,12 @@ Engine behaviour the tables cannot carry, built in the 09-rules plugin. Each rul
 |---|---|---|
 | Atma heals on talk (D2R) | cut | 1.09d heals only for classes 148, 178, 255, 405, 513 (D2Game 0x6fcb8d60); 09-rules' atma part clears Atma's heal flag in D2R's built-in NPC table (0x237eb46) |
 
+### Ancients experience ([#51](https://github.com/synpoox/resurrected-09/issues/51))
+
+| Deviation | Status | Why |
+|---|---|---|
+| Ancients experience: D2R clamps the grant to one level's worth of experience (the next level's threshold minus this level's); 1.09d spends the whole difficulty budget (1.4M Normal, 20M Nightmare, 40M Hell) across as many levels as it reaches | cut | 1.09d D2Game 0x6fca7530 and D2R 0x550c20 run the same loop; D2R clamps its budget once before it (`0x550cdb` CMP ESI,EBX / CMOVLE EBX,ESI = min(budget, one level)). 09-rules' ancientsxp part makes that `MOV EBX,ESI` / NOP x3, so the loop starts from the budget as in 1.09d. Both builds hand read |
+
 ### Open wounds ([#27](https://github.com/synpoox/resurrected-09/issues/27))
 
 | Deviation | Status | Why |
