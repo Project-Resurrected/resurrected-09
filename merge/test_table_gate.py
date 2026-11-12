@@ -109,6 +109,39 @@ class Synthetic(unittest.TestCase):
         self.write("mod", "cubemain", "description | enabled", "a -> b | 0", "a -> b | 0")
         self.assertEqual(self.gate().open(), [("cubemain.a -> b.enabled", "1", "0")])
 
+    def test_a_column_1_09d_lacks_must_hold_d2rs_cell(self):
+        for side in ("mod", "d2r"):
+            self.write(side, "lvlmaze", "Name | MonLvl | NumMon", "Rogue Encampment | 1 | 3", "Blood Moor | 2 | 4")
+        self.write("src", "lvlmaze", "Name | MonLvl", "Rogue Encampment | 1", "Blood Moor | 2")
+        self.assertTrue(self.gate().ok, self.gate().open())
+        self.write("mod", "lvlmaze", "Name | MonLvl | NumMon", "Rogue Encampment | 1 | 3", "Blood Moor | 2 | 9")
+        self.assertEqual(self.gate().open(), [("lvlmaze.blood moor.NumMon", "4", "9")])
+
+    def test_a_row_only_1_09d_has_holds_blanks_in_a_column_it_lacks(self):
+        self.write("src", "lvlmaze", "Name | MonLvl", "Rogue Encampment | 1", "Blood Moor | 2")
+        self.write("d2r", "lvlmaze", "Name | MonLvl | NumMon", "Rogue Encampment | 1 | 3")
+        self.write("mod", "lvlmaze", "Name | MonLvl | NumMon", "Rogue Encampment | 1 | 3", "Blood Moor | 2 | ")
+        self.assertTrue(self.gate().ok, self.gate().open())
+        self.write("mod", "lvlmaze", "Name | MonLvl | NumMon", "Rogue Encampment | 1 | 3", "Blood Moor | 2 | 5")
+        self.assertEqual(self.gate().open(), [("lvlmaze.blood moor.NumMon", "", "5")])
+
+    def test_a_placeholder_row_must_hold_its_disable_flag(self):
+        self.write("src", "monstats", "Id | enabled", "rat | 1")
+        self.write("d2r", "monstats", "Id | enabled", "rat | 1", "ghost | 1")
+        self.write("mod", "monstats", "Id | enabled", "rat | 1", "ghost | 0")
+        self.placeholders("monstats\t1\tghost\tplaceholder\tno 1.09d row; enabled=0\n")
+        self.assertTrue(self.gate().ok, self.gate().open())
+        self.write("mod", "monstats", "Id | enabled", "rat | 1", "ghost | 1")
+        self.assertEqual(self.gate().open(), [("monstats.ghost.enabled", "0", "1")])
+
+    def test_a_table_the_merge_leaves_as_d2rs_must_hold_d2rs_cells(self):
+        self.same_tables()
+        self.write("d2r", "properties", "code | set1 | val1", "nec | 1 | 2")
+        self.write("mod", "properties", "code | set1 | val1", "nec | 1 | 2")
+        self.assertTrue(self.gate().ok, self.gate().open())
+        self.write("mod", "properties", "code | set1 | val1", "nec | 1 | 9")
+        self.assertIn(("properties.nec.val1", "2", "9"), self.gate().open())
+
     def test_the_two_table_sets_must_hold_the_same_bytes(self):
         out = self.root / "out"
         for sub in ("global/excel", "global/excel/base"):
@@ -120,7 +153,7 @@ class Synthetic(unittest.TestCase):
 
 
 class StatedValues(unittest.TestCase):
-    """The checks that state their expected values in the gate: charms (#61) and the skill formulas."""
+    """The charm check (#61), which states its expected values in the gate."""
 
     def check(self, fn, **tables):
         with tempfile.TemporaryDirectory() as tmp:
@@ -142,16 +175,6 @@ class StatedValues(unittest.TestCase):
     def test_a_set_item_on_a_charm_fails(self):
         got = self.check(G.check_charms, setitems=("index | item", "Odd | cm2"))
         self.assertEqual([k for k, *_ in got], ["setitems.odd.item"])
-
-    def test_skill_formulas(self):
-        head = "skill | calc1 | calc2 | aurastat3 | aurastatcalc3 | aurastat4 | aurastatcalc4 | aurastat5 | " \
-               "aurastatcalc5 | aurastat6 | aurastatcalc6"
-        es = "Energy Shield | " + G.SKILL_CELLS[("energy shield", "calc1")] + " | par5 | | | | | | | |"
-        val = "Valkyrie | | | | | | | | | |"
-        self.assertEqual(self.check(G.check_skill_cells, skills=(head, es, val)), [])
-        bad = (head, es.replace("par5 ", "par5-0 "), val.replace("Valkyrie |", "Valkyrie | | | fireresist |", 1))
-        got = [k for k, *_ in self.check(G.check_skill_cells, skills=bad)]
-        self.assertIn("skills.energy shield.calc2", got)
 
 
 class Install(unittest.TestCase):
@@ -257,7 +280,7 @@ class RealTables(unittest.TestCase):
             t.rows.append(list(t.rows[-1]))
             path.write_bytes(t.text().encode("latin-1"))
         rep = G.run(copy, self.d2r, G.PLACEHOLDERS, None, self.prepared)
-        self.assertEqual([k for k, *_ in rep.open()], ["misc.*.+rows"])
+        self.assertIn("misc.*.+rows", [k for k, *_ in rep.open()])
 
     def test_a_table_set_that_differs_fails(self):
         copy = Path(self._tmp.name) / "sets"
@@ -285,12 +308,58 @@ class RealTables(unittest.TestCase):
         ("itemstatcost", "Stat", "item_skillonhit", "Save Bits", lambda v: str(int(v) + 1)),
         ("itemstatcost", "Stat", "item_skillongethit", "Save Bits", lambda v: str(int(v) + 1)),
         ("itemstatcost", "Stat", "item_charged_skill", "Save Bits", lambda v: str(int(v) + 1)),
+        ("properties", "code", "fire-min", "stat1", lambda v: "coldmindam"),
+        ("monstats2", "Id", "cain2", "A2mv", lambda v: "31"),
+        # #119: the 13 gameplay changes in columns 1.09d has no column for that #115's review found passing
+        ("itemstatcost", "Stat", "item_extra_charges", "Save Bits", lambda v: "13"),
+        ("itemstatcost", "Stat", "item_thorns_perlevel", "Save Bits", lambda v: "12"),
+        ("itemstatcost", "Stat", "item_damage_demon_perlevel", "op base", lambda v: "strength"),
+        ("properties", "code", "nec", "val1", lambda v: "9"),
+        ("properties", "code", "ass", "val1", lambda v: "13"),
+        ("properties", "code", "color", "set1", lambda v: "8"),
+        ("skills", "skill", "Dopplezon", "srvdofunc", lambda v: "22"),
+        ("skills", "skill", "Summon Fenris", "passivestat1", lambda v: "strength"),
+        ("missiles", "Missile", "vines trail", "pSrvHitFunc", lambda v: "23"),
+        ("missiles", "Missile", "moltenboulder", "SubMissile1", lambda v: "firebolt"),
+        ("monstats", "Id", "turret2", "AI", lambda v: "Zombie"),
+        ("monstats", "Id", "tentaclehead3", "minion1", lambda v: "skeleton1"),
+        ("levels", "Name", "Act 2 - Sewer 1 B", "NumMon", lambda v: "10"),
+        # #119: the flag that makes a placeholder row a placeholder
+        ("runes", "Name", "Runeword174", "complete", lambda v: "1"),
+        ("uniqueitems", "index", "Cranebeak", "spawnable", lambda v: "1"),
+        ("uniqueitems", "index", "Cranebeak", "disabled", lambda v: "0"),
+        ("setitems", "index", "Warlord's Conquest", "disabled", lambda v: "0"),
+        ("monstats", "Id", "batdemon6", "enabled", lambda v: "1"),
+        # #119: the merge's deliberate writes in those columns
+        ("skills", "skill", "Fire Bolt", "DmgSymPerCalc", lambda v: "skill('Fire Ball'.blvl)"),
+        ("skills", "skill", "Guided Arrow", "calc1", lambda v: "ln34 + (skill('Multiple Shot'.blvl)*par8)"),
+        ("missiles", "Missile", "immolationfire", "EDmgSymPerCalc", lambda v: "5"),
+        ("experience", "Level", "70", "ExpRatio", lambda v: "976"),
+        ("difficultylevels", None, None, "GambleRare", lambda v: "10000"),
+        ("difficultylevels", None, None, "GambleUnique", lambda v: "50"),
+        ("monstats", "Id", "skeleton1", "Drain", lambda v: "100"),
+        ("monstats", "Id", "skeleton1", "Drain(H)", lambda v: "100"),
+        ("itemstatcost", "Stat", "item_healafterkill", "itemevent1", lambda v: "kill"),
+        # #114: the skill cells the gate states itself, and the stats collapsed onto D2R's
+        ("skills", "skill", "Energy Shield", "calc1", lambda v: "min(edmn,95)"),
+        ("skills", "skill", "Energy Shield", "calc2", lambda v: "par5-skill('Telekinesis'.blvl)"),
+        ("skills", "skill", "Energy Shield", "Param5", lambda v: "8"),
+        ("skills", "skill", "Valkyrie", "aurastat1", lambda v: "strength"),
+        ("skills", "skill", "Valkyrie", "aurastatcalc1", lambda v: "lvl * par2"),
+        ("skills", "skill", "Valkyrie", "aurastat2", lambda v: "dexterity"),
+        ("skills", "skill", "Valkyrie", "aurastatcalc2", lambda v: "lvl * par4"),
+        ("skills", "skill", "Valkyrie", "passivestat2", lambda v: "tohit"),
+        ("skills", "skill", "Valkyrie", "passivecalc2", lambda v: "toht"),
+        ("skills", "skill", "Valkyrie", "aurastat3", lambda v: "fireresist"),
+        ("skills", "skill", "Valkyrie", "aurastatcalc6", lambda v: "min(lvl*2,85)"),
+        ("skilldesc", "skilldesc", "energy shield", "desccalca2", lambda v: "min(edmn,95)"),
+        ("skilldesc", "skilldesc", "bone armor", "desccalca2", lambda v: "(ln12 + (skill('Bone Wall'.blvl) + 0) * par8)"),
         ("itemstatcost", "Stat", "item_addclassskills", "Save Bits", lambda v: str(int(v) + 1)),
         ("itemstatcost", "Stat", "item_singleskill", "Save Param Bits", lambda v: str(int(v) + 1)),
         ("itemstatcost", "Stat", "item_elemskill", "Save Bits", lambda v: str(int(v) + 1)),
         ("itemstatcost", "Stat", "item_addskill_tab", "Save Param Bits", lambda v: str(int(v) + 1)),
-        ("properties", "code", "fire-min", "stat1", lambda v: "coldmindam"),
-        ("monstats2", "Id", "cain2", "A2mv", lambda v: "31"),
+        # #124: the appended armor row holds those columns blank until its values are decided
+        ("armor", "code", "nec", "reqdex", lambda v: "5"),
     ]
 
     def test_each_wrong_value_in_a_recoded_or_listed_column_fails(self):
@@ -311,18 +380,88 @@ class RealTables(unittest.TestCase):
                 self.assertNotEqual(old, row[j])
                 path.write_bytes(t.text().encode("latin-1"))
                 try:
-                    src_root, lists, id_map = self.prepared
+                    src_root, lists, id_map, steal = self.prepared
                     rep = G.gate(ids.excel(src_root), ids.excel(copy), ids.excel(self.d2r), G.DEVIATIONS, lists=lists,
-                                 id_map=id_map, select=lambda x: x == table_name)
+                                 id_map=id_map, steal=steal, select=lambda x: x == table_name)
                 finally:
                     path.write_bytes(original)
                 self.assertFalse(rep.ok, f"{table_name}.{row_key}.{column} {old!r} -> {row[j]!r} passed")
                 self.assertTrue(any(k.lower().endswith("." + column.lower()) and k.lower().startswith(table_name + ".")
                                     for k, *_ in rep.open()), rep.open())
 
+    def test_a_change_in_a_column_1_09d_lacks_fails_in_every_merged_table(self):
+        """One cell of an unmapped column, on a row D2R also has, in each merged table that has such a column."""
+        src_root, lists, id_map, steal = self.prepared
+        copy = Path(self._tmp.name) / "unmapped"
+        shutil.copytree(self.out, copy)
+        placeholder_rows = {(t, n) for t, n, _, s in G.read_placeholders(G.PLACEHOLDERS) if s == "placeholder"}
+        covered = set()
+        for p in sorted(ids.excel(self.out).glob("*.txt")):
+            name = p.stem
+            if name in MG.SHIP_D2R or name == "gamble" or not (ids.excel(src_root) / p.name).is_file():
+                continue
+            st, dt = Table(ids.excel(src_root) / p.name, ids.KEY.get(name)), Table(ids.excel(self.d2r) / p.name, ids.KEY.get(name))
+            path = ids.excel(copy) / p.name
+            original = path.read_bytes()
+            mt = Table(path, ids.KEY.get(name))
+            cmap = ids.source_columns(name, st.header, mt.header)
+            cols = [j for j, k in enumerate(cmap) if k is None and mt.header[j] and not mt.header[j].startswith("*")]
+            if not cols:
+                continue
+            row = next(r for r, theirs, n in G.paired(name, mt, dt) if theirs is not None and (name, n) not in placeholder_rows)
+            j = cols[0]
+            old, row[j] = row[j], row[j] + "7"
+            with self.subTest(f"{name}.{mt.header[j]}"):
+                path.write_bytes(mt.text().encode("latin-1"))
+                try:
+                    rep = G.gate(ids.excel(src_root), ids.excel(copy), ids.excel(self.d2r), G.DEVIATIONS, lists=lists,
+                                 id_map=id_map, steal=steal, select=lambda x: x == name)
+                finally:
+                    path.write_bytes(original)
+                self.assertIn((f"{name}.{G.label(mt, row)}.{mt.header[j]}", old, row[j]), rep.open())
+            covered.add(name)
+        self.assertGreaterEqual(len(covered), 30)
+        self.assertLessEqual({"skills", "missiles", "monstats", "itemstatcost", "levels", "hireling", "uniqueitems",
+                              "setitems", "experience", "difficultylevels", "cubemain"}, covered)
+
+    def test_a_1_09d_only_item_row_with_a_blank_name_string_fails(self):
+        """armor.nec (Hellspawn Skull) is a droppable item only 1.09d has: its namestr is its code, never blank (#119)."""
+        src_root, lists, id_map, steal = self.prepared
+        copy = Path(self._tmp.name) / "namestr"
+        shutil.copytree(self.out, copy)
+        for name in ("armor", "weapons", "misc"):  # the merge fills it on each appended row; a blank is the bug
+            path = ids.excel(copy) / f"{name}.txt"
+            original = path.read_bytes()
+            mt = Table(path, ids.KEY.get(name))
+            dt = Table(ids.excel(self.d2r) / f"{name}.txt", ids.KEY.get(name))
+            jn, jc = mt.header.index("namestr"), mt.header.index("code")
+            rows = [r for r, theirs, _ in G.paired(name, mt, dt) if theirs is None]
+            if name == "armor":
+                self.assertIn("nec", [r[jc] for r in rows])
+            for row in rows:
+                with self.subTest(f"{name}.{row[jc]}"):
+                    self.assertEqual(row[jn], row[jc])
+                    row[jn] = ""
+                    path.write_bytes(mt.text().encode("latin-1"))
+                    try:
+                        rep = G.gate(ids.excel(src_root), ids.excel(copy), ids.excel(self.d2r), G.DEVIATIONS,
+                                     lists=lists, id_map=id_map, steal=steal, select=lambda x: x == name)
+                    finally:
+                        path.write_bytes(original)
+                    self.assertFalse(rep.ok)
+                    self.assertIn((f"{name}.{row[jc]}.namestr", row[jc], ""), rep.open())
+
+    def test_every_listed_placeholder_row_is_checked_for_its_flag(self):
+        listed = G.read_placeholders(G.PLACEHOLDERS)
+        flagged = [(t, n) for t, n, _, s in listed if s == "placeholder" and t in G.DISABLED]
+        self.assertGreater(len(flagged), 500)
+        self.assertEqual(G.check_flags(ids.excel(self.out), listed), [])
+        for table_name in ("uniqueitems", "monstats", "runes", "cubemain", "armor"):
+            self.assertTrue(any(t == table_name for t, _ in flagged), table_name)
+
     def test_the_gate_states_the_collapsed_stats_itself(self):
         # the gate's own COLLAPSED groups, not the merge's list, say where each 1.09d split stat goes
-        src_root, lists, id_map = self.prepared
+        src_root, lists, id_map, steal = self.prepared
         d2r = ids.excel(self.d2r)
         self.assertEqual(G.check_collapsed(lists, d2r), [])
         lines = lists["itemstatcost"]
@@ -347,7 +486,7 @@ class RealTables(unittest.TestCase):
     def test_a_table_star_star_pattern_on_a_gameplay_table_is_refused(self):
         dev = Path(self._tmp.name) / "star.md"
         dev.write_text("| Deviation | Status | Gate | Why |\n|---|---|---|---|\n| x | kept | `weapons.*.*` | x |\n", "utf-8")
-        src_root, lists, id_map = self.prepared
+        src_root, lists, id_map, _ = self.prepared
         with self.assertRaisesRegex(diff.GateError, r"weapons\.\*\.\*"):
             G.gate(ids.excel(src_root), ids.excel(self.out), ids.excel(self.d2r), dev, lists=lists, id_map=id_map,
                    select=lambda x: x == "weapons")

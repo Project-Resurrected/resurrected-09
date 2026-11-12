@@ -60,6 +60,7 @@ CUSTOM = {"cubemain", "gamble"}
 ROWS = {"weapons": ["code"], "armor": ["code"], "misc": ["code"], "monstats": "position", "shrines": "position",
         "hireling": ["Version", "Id"], "qualityitems": "position", "books": "position",
         "gems": "position", "npc": "position", "superuniques": "position"}
+NAMESTR_TABLES = ("weapons", "armor", "misc")  # item tables: D2R keys an item's name string by its code
 # the cells that turn a row off: the column and the value that does
 DISABLE = {
     "weapons": {"spawnable": "0"}, "armor": {"spawnable": "0"}, "misc": {"spawnable": "0"},
@@ -230,6 +231,11 @@ def merge_named(res: Result, src_data: Path, d2r_files: dict[str, Table], lists_
         recs = records(d2r)
         only = [n for n, i in enumerate(recs) if dk[i].lower() not in sk]
         mark(res, name, merged, only, "no 1.09d row")
+        if name in NAMESTR_TABLES and (jn := col(merged, "namestr")) is not None:
+            dset = {k.lower() for k in dk}  # an appended 1.09d item: D2R's name string key is its code (D2R's own rows)
+            for k, r in zip(TB.row_keys(merged, rows), merged.rows):
+                if k.lower() not in dset and not r[jn]:
+                    r[jn] = k
         res.tables[name] = merged
         res.stats[name] = (f"by {rows}: {len(src.rows)} source rows, "
                            f"{sum(1 for k in sk if k not in {x.lower() for x in dk})} appended, {len(only)} D2R-only")
@@ -289,12 +295,24 @@ def merge_gamble(res: Result, src_data: Path, d2r: Table) -> None:
 # skills use. D2R reads it from EMin and the EMinLev brackets, which 1.09d's table does not have.
 ES_ABSORB = "min(par3+((110*lvl)/(lvl+6)*(par4-par3)/100),par4)"
 ES_MANA_UNIT = 4  # 1.09d's Param5 is mana per damage in fourths (8 = 2 mana); D2R's is in sixteenths (32)
-VALKYRIE_RESISTS = [f"{k}{n}" for n in (3, 4, 5, 6) for k in ("aurastat", "aurastatcalc")]
+# The Valkyrie in 1.09d (D2Game 0x6fcd6e70, the summon handler): for a skill level above 1 it adds Param2 * (level-1) to
+# her damage percent (stat 25), Param3 * (level-1) to skill_armor_percent (171) and Param4 * (level-1) to
+# item_tohit_percent (119), and Param1 * (level-1) percent to her hit points. Nothing else: no resists (her monstats
+# row sets them, 0), no strength, dexterity or flat attack rating. D2R's row feeds Param2 and Param4 to strength and
+# dexterity (`aurastat1/2`), adds its own flat attack rating (`passivestat2`, ToHitCalc), and gives resists
+# (`aurastat3-6`). Here Param2 and Param4 go to the two percent stats 1.09d uses, and the rest is blank.
+VALKYRIE_CELLS = {
+    "aurastat1": "damagepercent", "aurastatcalc1": "par2 * (lvl - 1)",
+    "aurastat2": "item_tohit_percent", "aurastatcalc2": "par4 * (lvl - 1)",
+    **{f"{k}{n}": "" for n in (3, 4, 5, 6) for k in ("aurastat", "aurastatcalc")},
+    "passivestat2": "", "passivecalc2": "",
+}
+ES_DESC = "clc1"  # the skill tab's absorbed percent: skills.txt calc1 (D2R's skilldesc had min(edmn,95), EMin is 0 here)
 
 
 def skill_formulas(t: Table) -> None:
-    """The skills D2R computes differently from 1.09d's code: Energy Shield's absorption and mana cost, and the Valkyrie's
-    resists (1.09d has none: she gets hit points, damage, defence and attack rating per level, and item resists only)."""
+    """The skills D2R computes differently from 1.09d's code: Energy Shield's absorption and mana cost, and the
+    Valkyrie's per-level strength, dexterity, attack rating and resists (VALKYRIE_CELLS)."""
     for r in t.rows:
         if r[0] == "Energy Shield":
             r[col(t, "calc1")] = ES_ABSORB
@@ -302,8 +320,8 @@ def skill_formulas(t: Table) -> None:
             j = col(t, "Param5")
             r[j] = str(int(r[j]) * ES_MANA_UNIT)
         elif r[0] == "Valkyrie":
-            for c in VALKYRIE_RESISTS:
-                r[col(t, c)] = ""
+            for c, v in VALKYRIE_CELLS.items():
+                r[col(t, c)] = v
 
 
 def drop_description_synergies(skills: Table, desc: Table) -> None:
@@ -320,6 +338,8 @@ def drop_description_synergies(skills: Table, desc: Table) -> None:
             if "blvl" in v:
                 r[j] = BLVL_TERM.sub(lambda m: m.group(0) if norm_skill(m.group(1)) in (*own, *SHARED_PASSIVES)
                                      else "0", v)
+        if r[jd].lower() == "energy shield":
+            r[col(desc, "desccalca2")] = ES_DESC
 
 
 def hardcoded(res: Result, t9) -> None:

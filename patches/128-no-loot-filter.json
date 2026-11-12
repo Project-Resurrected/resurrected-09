@@ -1,0 +1,35 @@
+{
+ "about": "#128: D2R's built-in Loot Filter is off. Its pause-menu button is removed from the HD pause layout (pauselayoutgardenhd.json: the Row Loot Filter table row, so Chronicle takes its slot) and from the controller one (controller/pauselayoutgardenhd.json: the LootFilter button; Chronicle moves up into its place), so nothing sends PausePanelMessage:OpenLootFilter. The Pyre loot filter ships separately.",
+ "ops": [
+  {
+   "op": "layout",
+   "file": "pauselayoutgardenhd.json",
+   "replace": [
+    [
+     "                 {\n                    \"type\": \"TableRowWidget\", \"name\": \"Row Loot Filter\",\n                    \"children\": [\n                        {\n                            \"type\": \"ButtonWidget\", \"name\": \"LootFilter\",\n                            \"fields\": {\n                                \"filename\": \"PauseMenu\\\\PauseButton\",\n                                \"hoveredFrame\": 3,\n                                \"textString\": \"@LootFilter\",\n                                \"onClickMessage\": \"PausePanelMessage:OpenLootFilter\",\n                                \"textColor\": \"$LightButtonTextColor\",\n                                \"text/style\": \"$StyleFEButtonText\",\n                                \"acceptsReturnKey\": true,\n                                \"focusOnMouseOver\": true,\n                                \"sound\": \"select\",\n                            }\n                        }\n                    ]\n                },",
+     ""
+    ]
+   ]
+  },
+  {
+   "op": "layout",
+   "file": "controller/pauselayoutgardenhd.json",
+   "replace": [
+    [
+     "        {\n            \"type\": \"ButtonWidget\", \"name\": \"LootFilter\",\n            \"fields\": {\n                \"rect\": { \"x\": 564, \"y\": 878},\n                \"anchor\": { \"x\": 0.5, \"y\":0.5 },\n                \"filename\": \"Controller/Panel/EscapeMenu/EscapeOptions_Button\",\n                \"textString\": \"@LootFilter\",\n                \"onClickMessage\": \"PausePanelMessage:OpenLootFilter\",\n                \"focusIndicatorFilename\": \"Controller/HoverImages/EscapeOptionsButton_Hover\",\n                \"focusIndicatorOffset\": { \"x\": -3, \"y\": 0 },\n                \"pointSize\": \"$MediumLargeFontSize\",\n                \"textColor\": \"$LightButtonTextColor\",\n                \"text/style\": \"$StyleFEButtonText\",\n                \"hoveredFrame\": 3,\n                \"disabledFrame\": 2,\n                \"sound\": \"cursor_select\",\n            }\n        },",
+     ""
+    ]
+   ]
+  },
+  {
+   "op": "layout",
+   "file": "controller/pauselayoutgardenhd.json",
+   "widget": "Chronicle",
+   "field": "rect",
+   "value": {
+    "x": 564,
+    "y": 878
+   }
+  }
+ ]
+}

@@ -5,10 +5,12 @@ Run after the skeleton checks, which make the character `lodcheck` (README.md "G
   python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module leech_checks run leech --slot N
 
 The check closes the game, unlocks Hell on `lodcheck` (save progression byte 0x15, difficulty bytes 0x98-0x9a), enters
-Hell, sets life steal and mana steal 5% and a big max life/mana with the cheats, spawns zombies in the Blood Moor and
-shift-attacks around the character. 09-rules' leech part logs each hit: the steal percents, the difficulty divisors,
-the target's Drain, the hit's damage and the attacker's life and mana around D2R's leech. Every hit whose add is not
-capped must add exactly leech.classic(), 1.09d's amount, and some of them must differ from stock D2R's (leech.d2r()).
+Hell, sets life steal and mana steal 5%, a big max life and a small max mana (30; lowering max mana empties the pool,
+raising it fills it) with the cheats, spawns zombies in the Blood Moor and shift-attacks around the character.
+09-rules' leech part logs each hit: the steal percents, the difficulty divisors, the target's Drain, the hit's damage
+and the attacker's life and mana around D2R's leech. Every hit whose add is not capped must add exactly
+leech.classic(), 1.09d's amount, and some of them must differ from stock D2R's (leech.d2r()). The cap is the
+attacker's max life / max mana that the leech part logs for the hit, not an assumed cheat value.
 Leech is not random: each hit is checked exactly, so stats.py is not needed.
 """
 import math
@@ -32,11 +34,14 @@ HELL = (0.5, 0.542)  # in the Select Difficulty dialog after Play
 PLAYER = (0.5, 0.45)  # the character on screen
 STEAL = 5
 LOW_STEAL = 2  # below Hell's divisor 3
-MAX_LIFE, LIFE, MAX_MANA, MANA = 100000, 50000, 400000, 100
+# A small max mana is the way to an uncapped mana add (#133). Raising max mana (`stat maxmana,400000`) fills the pool, and
+# `depletemana N` and `stat mana,N` left it full at every logged hit (#94, #133: mana == max at every hit). Lowering max
+# mana empties the pool: it stays far enough below max for a steal of a few raw units to be added.
+MAX_LIFE, LIFE, MAX_MANA, RAISED_MANA = 100000, 50000, 30, 40
 WANT_HITS = 8
 LINE = re.compile(r"leech: attacker 0 target (\d+) difficulty (\d+) divisors (-?\d+)/(-?\d+) drain (-?\d+) "
                   r"steal (\d+)/(\d+) fed -?\d+/-?\d+ left (-?\d+)/(-?\d+) damage (-?\d+) target life (-?\d+) "
-                  r"life (-?\d+) -> (-?\d+) mana (-?\d+) -> (-?\d+)")
+                  r"life (-?\d+) -> (-?\d+) mana (-?\d+) -> (-?\d+) max (-?\d+)/(-?\d+)")
 
 
 def _unlock_hell(ctx) -> None:
@@ -65,17 +70,17 @@ def _attack_round(ctx) -> None:
 
 
 def _verify(hits) -> tuple[int, int, int, int]:
-    """Asserts every uncapped add is 1.09d's. Returns (life hits, mana hits, life differing from D2R, mana differing)."""
+    """Asserts every uncapped add is 1.09d's. Returns (life hits, mana hits, life differing from D2R, mana differing).
+    An add is capped when the attacker's logged max life / max mana would stop it."""
     counts = [0, 0, 0, 0]
-    for target, difficulty, ldiv, mdiv, drain, lsteal, msteal, lleft, mleft, damage, tlife, l0, l1, m0, m1 in hits:
+    for target, difficulty, ldiv, mdiv, drain, lsteal, msteal, lleft, mleft, damage, tlife, l0, l1, m0, m1, lmax, mmax in hits:
         if target != 1 or drain <= 0 or damage <= 0:
             continue
         # D2R's caller drains the target's mana by the mana field after the leech: it must be what stock D2R leaves
         assert (lleft, mleft) == ((lsteal << 6) // ldiv, (msteal << 6) // mdiv), (
             f"steal fields left {lleft}/{mleft}, stock D2R leaves {(lsteal << 6) // ldiv}/{(msteal << 6) // mdiv}")
         hit = min(damage, tlife)
-        for i, (pct, div, before, after, top) in enumerate(((lsteal, ldiv, l0, l1, MAX_LIFE << 8),
-                                                            (msteal, mdiv, m0, m1, MAX_MANA << 8))):
+        for i, (pct, div, before, after, top) in enumerate(((lsteal, ldiv, l0, l1, lmax), (msteal, mdiv, m0, m1, mmax))):
             want, stock = leech.classic(pct, div, hit, drain), leech.d2r(pct, div, hit, drain)
             if before + max(want, stock) >= top:
                 continue  # capped at max: says nothing about the rounding
@@ -120,18 +125,21 @@ def _leech_rounding(ctx):
     assert f"{PLUGIN}: leech on" in log, "09-rules' leech part is not on (off-file or image?)"
     assert "tracing hits" in log, "09-rules did not read leechtrace from its off-file"
     for cmd in ("debug_mode", "cheat invincible 0", "cheat goto 2", f"cheat stat maxhp,{MAX_LIFE}",
-                f"cheat stat maxmana,{MAX_MANA}", f"cheat stat lifedrainmindam,{STEAL}",
+                f"cheat stat lifedrainmindam,{STEAL}",
                 f"cheat stat manadrainmindam,{STEAL}"):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(0.5)
     time.sleep(3)
     for _ in range(12):
-        for cmd in (f"cheat stat hitpoints,{LIFE}", f"cheat stat mana,{MANA}", "cheat mspawn zombie1,6"):
+        # raise, then lower max mana: the lowering empties the pool
+        for cmd in (f"cheat stat hitpoints,{LIFE}", f"cheat stat maxmana,{RAISED_MANA}", f"cheat stat maxmana,{MAX_MANA}",
+                    "cheat mspawn zombie1,6"):
             ctx.game.console(cmd)
         time.sleep(3)
         _attack_round(ctx)
         _attack_round(ctx)
-        if _verify(_hits(ctx, mark))[0] >= WANT_HITS:
+        counts = _verify(_hits(ctx, mark))
+        if counts[0] >= WANT_HITS and counts[1] >= 1:
             break
     ctx.shot("fought")
     hits = _hits(ctx, mark)
@@ -140,6 +148,8 @@ def _leech_rounding(ctx):
     life, mana, life_diff, mana_diff = _verify(hits)
     assert life >= WANT_HITS, f"{life} uncapped life steals of {len(hits)} hits logged, want {WANT_HITS}"
     assert life_diff >= 1, "no life steal where 1.09d and stock D2R differ: the check proved nothing"
+    assert mana >= 1, f"{mana} uncapped mana steals of {len(hits)} hits logged, want at least 1"
+    assert mana_diff >= 1, "no mana steal where 1.09d and stock D2R differ: the check proved nothing"
 
     # Steal below the divisor: 1.09d steals nothing, and D2R, fed 0/0, stops at its entry check; the fields must still
     # be left as stock D2R leaves them (_verify asserts it)
@@ -157,5 +167,6 @@ def _leech_rounding(ctx):
     _verify(hits)
     assert low, f"no hit logged with {LOW_STEAL}% steal on a monster with Drain"
     return (f"{len(hits)} hits in Hell (divisors {hits[0][2]}/{hits[0][3]}, steal {STEAL}%): {life} life adds all "
-            f"1.09d's ({life_diff} differ from stock D2R), {mana} uncapped mana adds all 1.09d's ({mana_diff} differ); "
+            f"1.09d's ({life_diff} differ from stock D2R), {mana} uncapped mana adds all 1.09d's "
+            f"({mana_diff} differ); "
             f"{len(low)} hits at {LOW_STEAL}% left the steal fields at stock's {low[0][7]}/{low[0][8]}")

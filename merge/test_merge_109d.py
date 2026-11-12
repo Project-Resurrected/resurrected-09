@@ -104,13 +104,23 @@ class Synthetic(unittest.TestCase):
 
 class SkillFormulas(unittest.TestCase):
     def test_energy_shield_and_valkyrie(self):
-        head = ["skill", "calc1", "calc2", "Param5"] + [f"{k}{n}" for n in (3, 4, 5, 6) for k in ("aurastat", "aurastatcalc")]
-        t = Table.of(head, [["Energy Shield", "min(edmn,95)", "par5-0", "8"] + [""] * 8,
-                            ["Valkyrie", "", "", ""] + ["fireresist", "min(lvl,85)"] * 4], "\r\n")
+        head = ["skill", "calc1", "calc2", "Param5"] + [f"{k}{n}" for n in range(1, 7) for k in ("aurastat", "aurastatcalc")] \
+            + ["passivestat2", "passivecalc2"]
+        t = Table.of(head, [["Energy Shield", "min(edmn,95)", "par5-0", "8"] + [""] * 14,
+                            ["Valkyrie", "", "", ""] + ["strength", "lvl * par2", "dexterity", "lvl * par4"]
+                            + ["fireresist", "min(lvl,85)"] * 4 + ["tohit", "toht"]], "\r\n")
         MG.skill_formulas(t)
         es, val = t.rows
         self.assertEqual(es[1:4], [MG.ES_ABSORB, "par5", "32"])
-        self.assertEqual(val[4:], [""] * 8)
+        # 1.09d: Param2 and Param4 are percent damage and to-hit per level above 1; no resists, no flat attack rating
+        self.assertEqual(val[4:], ["damagepercent", "par2 * (lvl - 1)", "item_tohit_percent", "par4 * (lvl - 1)"]
+                         + [""] * 8 + ["", ""])
+
+    def test_energy_shield_tooltip_reads_calc1(self):
+        skills = Table.of(["skill", "skilldesc"], [["Energy Shield", "energy shield"]], "\r\n")
+        desc = Table.of(["skilldesc", "desccalca2"], [["energy shield", "min(edmn,95)"], ["other", "min(edmn,95)"]], "\r\n")
+        MG.drop_description_synergies(skills, desc)
+        self.assertEqual([r[1] for r in desc.rows], ["clc1", "min(edmn,95)"])
 
 
 class DescriptionSynergies(unittest.TestCase):
