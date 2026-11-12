@@ -29,10 +29,10 @@ from skeleton_checks import PLAY  # noqa: E402
 from charm_roll import HIGH, read_drops, tally  # noqa: E402
 
 ANDARIEL = 156  # monstats class id (the data row; it sits before the Expansion separator row)
-DROPS = 1000  # monster kills per testtreasure call
+DROPS = 1000  # treasure-class runs (kills) per testtreasure call; each run drops several items
 MAX_CALLS = 8
-MIN_CHARMS = 100  # charms to see before the result counts (about 4 in 100 Andariel drops by the table)
-MIN_OTHER_HIGH = 20  # non-charm items of quality rare, set or unique: shows the high rolls ran
+MIN_CHARMS = 100  # charms to see before the result counts (about 4 in 100 kills by the table, about 0.8 in 100 items)
+MIN_OTHER_HIGH = 200  # non-charm items of quality rare, set or unique: shows the high rolls ran (the run saw 1408)
 WAIT = 90.0  # seconds for one call to write its file
 
 
@@ -52,7 +52,7 @@ def _wait_file(path: Path, since: float) -> bool:
 
 @check("charm-roll", tags=["charm-roll", "game"])
 def charm_roll(ctx):
-    """Every charm dropped by a Hell Andariel treasure test is magic."""
+    """One monster (Andariel), its Hell treasure class run n times: every charm that drops is magic."""
     ctx.game.stop()
     _unlock_hell(ctx)
     ctx.ensure_running()
@@ -68,7 +68,7 @@ def charm_roll(ctx):
         time.sleep(0.5)
     time.sleep(3)
     charms, other, names = Counter(), Counter(), Counter()
-    calls = 0
+    calls = items = 0
     while calls < MAX_CALLS and sum(charms.values()) < MIN_CHARMS:
         calls += 1
         out = Path(ctx.run_dir) / f"testtreasure-{calls}.txt"
@@ -79,8 +79,12 @@ def charm_roll(ctx):
         if not _wait_file(out, since):
             ctx.shot("no-file")
             ctx.fail(f"{out} was not written within {WAIT:.0f} s by {line!r}")
-        drops = read_drops(out.read_text("latin-1"))
-        ctx.log(f"call {calls}: {len(drops)} drops")
+        try:
+            drops = read_drops(out.read_text("latin-1"))
+        except ValueError as e:
+            ctx.fail(f"{out}: {e}")
+        items += len(drops)
+        ctx.log(f"call {calls}: {DROPS} treasure-class runs, {len(drops)} items")
         c, o, n = tally(drops)
         charms.update(c)
         other.update(o)
@@ -89,7 +93,7 @@ def charm_roll(ctx):
     total = sum(charms.values())
     ctx.log(f"charm names {dict(names.most_common(12))}; charm qualities {dict(charms)}; other qualities {dict(other)}")
     if total < MIN_CHARMS:
-        ctx.fail(f"only {total} charms in {calls * DROPS} drops (want {MIN_CHARMS}); qualities {dict(charms)}, "
+        ctx.fail(f"only {total} charms among {items} items from {calls * DROPS} treasure-class runs (want {MIN_CHARMS}); qualities {dict(charms)}, "
                  f"other items {dict(other)}")
     high = sum(n for q, n in other.items() if q in HIGH)
     if high < MIN_OTHER_HIGH:
@@ -98,5 +102,5 @@ def charm_roll(ctx):
     bad = {q: n for q, n in charms.items() if q != "mag"}
     if bad:
         ctx.fail(f"charms that are not magic: {bad} of {total} (charm names {dict(names.most_common(12))})")
-    return (f"{total} charms in {calls * DROPS} Hell Andariel drops, all magic; {high} rare, set or unique items of "
-            f"other types in the same drops")
+    return (f"{total} charms among {items} items from {calls * DROPS} Hell Andariel treasure-class runs, all magic; "
+            f"{high} rare, set or unique items of other types among them")

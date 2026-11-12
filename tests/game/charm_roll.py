@@ -13,12 +13,19 @@ HIGH = frozenset({"rar", "set", "uni", "cra"})
 
 
 def read_drops(text: str) -> list[tuple[str, str]]:
-    """(name, quality) of every item line; the header and short lines are skipped."""
-    out = []
+    """(name, quality) of every item line after the header. Blank lines are ignored; any other line with fewer than 4
+    fields is counted and makes the read fail (ValueError), so a truncated or garbled file cannot pass quietly."""
+    out, bad = [], 0
     for line in text.splitlines()[1:]:
+        if not line.strip():
+            continue
         f = line.split("\t")
         if len(f) >= 4:
             out.append((f[1].strip(), f[3].strip().lower()))
+        else:
+            bad += 1
+    if bad:
+        raise ValueError(f"{bad} line(s) with fewer than 4 fields")
     return out
 
 
