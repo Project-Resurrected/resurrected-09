@@ -4,9 +4,10 @@
 Chronicle, where the Loot Filter button used to push Chronicle down to, is empty. The screenshot `<name>-pause` shows it.
 
 `loot-filter-hotkey` (#134): D2R lists "Loot Filter Screen" in Options > Controls, unbound by default. The check binds
-it to K in the character's .key file, presses K in game and asserts the panel appears (the scene changes), then presses
-Esc and asserts the scene comes back (the panel closed; it did not open the pause menu). The .key file is backed up in
-the run folder and put back as it was.
+it to K in the character's .key file, presses K in game and asserts the panel does NOT appear (the 09-rules `lootfilter`
+part swallows the action: the scene stays as it was and the plugin logs it), then presses Esc and asserts the pause menu
+opens (the game still takes input; nothing modal is left open). The .key file is backed up in the run folder and put
+back as it was.
 
 Run in a slot you locked (README.md "Game checks"):
   python <toolkit>/testing/game_checks.py --path <this repo>/tests/game --module loot_filter_checks run loot-filter --slot N
@@ -20,7 +21,7 @@ import game_checks
 from game_checks import check
 from game_ctl import signature_distance
 
-from skeleton_checks import PLAY  # noqa: E402  (also puts the toolkit on sys.path)
+from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402  (also puts the toolkit on sys.path)
 
 CHAR = "rotwchk"
 ROW_X = 0.89
@@ -83,8 +84,7 @@ KEY_SIZE = 1382  # D2R 3.3 .key file
 KEY_OFFSET = 1366  # "Loot Filter Screen" key 1, a 16-bit key code, 0xFFFF unbound
 KEY_K = (0x4B, 0x00)
 UNBOUND = (0xFF, 0xFF)
-PANEL_MIN_DISTANCE = 2.0  # in-game vs after K: the open panel dims the scene and draws a frame
-BACK_MAX_DISTANCE = 2.0  # in-game vs after Esc: the scene is back, so Esc closed the panel
+SAME_MAX_DISTANCE = 2.0  # in-game vs after K: the scene is as it was, so no panel opened (an open panel measured 16.9)
 PANEL_FRAC = (480 / 1920, 70 / 1080, 1440 / 1920, 880 / 1080)  # where the panel's frame is
 
 
@@ -99,8 +99,8 @@ def _stop_and_confirm(ctx):
 
 @check("loot-filter-hotkey", tags=["loot-filter", "game"])
 def hotkey(ctx):
-    """RotW character with the Loot Filter Screen bound to K (#134, option b: the filter stays visible): K opens D2R's
-    panel (the scene changes), Esc closes it (the scene comes back; it does not open the pause menu)."""
+    """RotW character with the Loot Filter Screen bound to K (#134, plugin route): K opens nothing (the scene is as it
+    was and the part logged the swallowed action), and Esc still opens the pause menu (no modal is stuck open)."""
     if not _stop_and_confirm(ctx):
         ctx.fail("the game is still running: not touching the .key file")
     keyfile = _save(ctx)[:-4] + ".key"
@@ -137,6 +137,7 @@ def hotkey(ctx):
             time.sleep(2)
             ctx.shot("hotkey-after-k")
             after_k = ctx.game.screenshot()
+            log = _plugin_log(ctx)
             ctx.game.key("esc")
             time.sleep(2)
             ctx.shot("hotkey-after-esc")
@@ -160,12 +161,21 @@ def hotkey(ctx):
     box = scene.box(*PANEL_FRAC)
     opened = signature_distance(scene.signature(), after_k.signature())
     opened_box = signature_distance(scene.signature(box), after_k.signature(box))
-    back = signature_distance(scene.signature(), after_esc.signature())
-    ctx.log(f"in-game vs after K: {opened:.2f} (panel area {opened_box:.2f}); vs after Esc: {back:.2f}")
-    if opened < PANEL_MIN_DISTANCE or opened_box < PANEL_MIN_DISTANCE:
-        ctx.fail(f"pressing K did not change the screen (distance {opened:.1f}, panel area {opened_box:.1f}): the "
-                 "panel did not open, so the binding or the offset is wrong")
-    if back > BACK_MAX_DISTANCE:
-        ctx.fail(f"after Esc the screen is {back:.1f} from the in-game one: Esc did not close the panel (a pause menu "
-                 "would be over 4 away)")
-    return f"K opens the panel (distance {opened:.2f}, panel area {opened_box:.2f}); Esc closes it ({back:.2f})"
+    paused = signature_distance(scene.signature(), after_esc.signature())
+    lines = [ln for ln in log.splitlines() if f"{PLUGIN}: lootfilter " in ln]
+    swallowed = "lootfilter: Loot Filter Screen hotkey swallowed" in log
+    ctx.log(f"in-game vs after K: {opened:.2f} (panel area {opened_box:.2f}); vs after Esc: {paused:.2f}; "
+            f"swallowed logged: {swallowed}; part: {lines[-1] if lines else 'no status line'}")
+    if not lines or ": lootfilter on" not in lines[-1]:
+        ctx.fail(f"09-rules' lootfilter part is not on ({lines[-1] if lines else 'no status line'}): this check tests it")
+    if opened > SAME_MAX_DISTANCE or opened_box > SAME_MAX_DISTANCE:
+        ctx.fail(f"pressing K changed the screen (distance {opened:.1f}, panel area {opened_box:.1f}): the Loot Filter "
+                 "panel (or something) opened")
+    if not swallowed:
+        ctx.fail("the screen did not change but the plugin did not log the swallowed action: K never reached the Loot "
+                 "Filter Screen binding, so this run proves nothing")
+    if paused < PAUSE_MIN_DISTANCE:
+        ctx.fail(f"after Esc the screen is only {paused:.1f} from the in-game one: the pause menu did not open (the "
+                 "game is stuck, or a modal is open)")
+    return (f"K opens nothing (distance {opened:.2f}, panel area {opened_box:.2f}; the part logged the swallowed "
+            f"action); Esc opens the pause menu (distance {paused:.2f})")

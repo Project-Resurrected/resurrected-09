@@ -47,6 +47,7 @@ void InstallMonsterLevel(const D2RL::PluginContext* context, char* report, size_
 void InstallMonsterHp(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // monster_hp.cpp (#60)
 void InstallCharmRoll(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // charm_roll.cpp (#61)
 void InstallAncientsXp(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ancients_xp.cpp (#51)
+void InstallLootFilter(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // loot_filter.cpp (#134)
 
 namespace {
 
@@ -95,6 +96,7 @@ Part g_parts[] = {
 	{"monhp", true, InstallMonsterHp, ""},  // #60
 	{"charmroll", true, InstallCharmRoll, ""},  // #61
 	{"ancientsxp", true, InstallAncientsXp, ""},  // #51
+	{"lootfilter", true, InstallLootFilter, ""},  // #134
 };
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {
