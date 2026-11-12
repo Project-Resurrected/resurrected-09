@@ -4,10 +4,11 @@ Run after the skeleton checks, which make the character `lodcheck` (README.md "G
   python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module monster_hp_checks run monster-hp --slot N
 
 The check closes the game, unlocks Hell on `lodcheck`, enters Hell with the monhp part's `hptrace` word on and, for 1, 3 and
-8 players (`/players N` typed into the chat), spawns zombies (fetish1) in the Blood Moor. The part logs the init struct D2R's
-builder filled (its player count, D2R's own life percent, the percent it stored) and, after D2R's init, the monster's max
+8 players (the part's test-only console command `monhp-players N`, which calls D2R's server-side players setter 0x425a60),
+spawns zombies (fetish1, `cheat monster player 141`) in the Blood Moor. The part logs the init struct D2R's
+builder filled (its player count, the game's player count 0x4251e0, D2R's own life percent, the percent it stored) and, after D2R's init, the monster's max
 life stat. Per player count, each logged monster must have
-  - a struct player count and a stat 100 equal to the `players` setting,
+  - a struct player count, a game player count and a stat 100 equal to the `players` setting,
   - the life percent monster_hp.percent() gives (0, 200, 525),
   - a max life in the set monster_hp.possible() builds from the monstats MinHP(H)..MaxHP(H) of fetish1 (read from the
     slot's compiled monstats.txt; the one-player lives must lie inside that range, which proves the columns are the roll).
@@ -35,7 +36,7 @@ HELL = (0.5, 0.542)  # in the Select Difficulty dialog after Play
 ZOMBIE = "fetish1"
 PLAYERS = (1, 3, 8)
 WANT = 10  # monsters per player count
-STRUCT = re.compile(r"monhp: struct players (-?\d+) life percent (-?\d+) -> (-?\d+) experience percent (-?\d+) level (\d+)")
+STRUCT = re.compile(r"monhp: struct players (-?\d+) game players (-?\d+) life percent (-?\d+) -> (-?\d+) experience percent (-?\d+) level (\d+)")
 LIFE = re.compile(r"monhp: life class (\d+) players (-?\d+) life percent (-?\d+) stat100 (-?\d+) max life (-?\d+) \(x256\) = (-?\d+)")
 
 
@@ -65,16 +66,11 @@ def _unlock_hell(ctx) -> None:
 
 
 def _set_players(ctx, n: int) -> None:
-    """`/players n` typed into the in-game chat (D2R handles it as a chat command, not a console command)."""
-    ctx.game.key("enter")
-    time.sleep(0.5)
-    for ch in f"/players {n}":  # a character per few frames: the chat box drops a fast burst after the "/"
-        ctx.game.type_text(ch)
-        time.sleep(0.25)
-    time.sleep(0.3)
-    ctx.shot(f"chat{n}")
-    ctx.game.key("enter")
+    """The players setting through the monhp part's test command (only registered under hptrace)."""
+    mark = len(_plugin_log(ctx))
+    assert ctx.game.console(f"monhp-players {n}"), f"console refused monhp-players {n}"
     time.sleep(1)
+    assert f"monhp: players setting {n}" in _plugin_log(ctx)[mark:], f"monhp-players {n} did not reach the part (not registered?)"
 
 
 def _lives(ctx, mark: int) -> list[tuple[int, ...]]:
@@ -114,9 +110,11 @@ def monster_hp_by_players(ctx):
         for players in PLAYERS:
             _set_players(ctx, players)
             mark = len(_plugin_log(ctx))
-            for _ in range(5):
+            for _ in range(6):
                 ctx.game.console("cheat stat hitpoints,50000")
-                ctx.game.console(f"cheat mspawn {ZOMBIE},6")
+                for _ in range(6):  # `monster player <row>` spawns one at the character (docs/research/test-spawns.md)
+                    ctx.game.console(f"cheat monster player {cls_id}")
+                    time.sleep(1.0)
                 time.sleep(3)
                 if len([x for x in _lives(ctx, mark) if x[0] == cls_id]) >= WANT:
                     break
@@ -138,7 +136,9 @@ def monster_hp_by_players(ctx):
             allowed = monster_hp.possible(low, high, players)
             bad = [p for p in points if p not in allowed]
             assert not bad, f"{players} players: lives {bad} are not 1.09d's (roll {low}..{high} + {want_pct}%): {points}"
-            was = sorted({s[1] for s in structs})
+            assert all(s[1] == players for s in structs), (
+                f"{players} players: D2R's count 0x4251e0 says {sorted({s[1] for s in structs})} (the game type byte +0x101 not 1..3?)")
+            was = sorted({s[2] for s in structs})
             report.append(f"{players} players: {len(lives)} monsters, lives {points[0]}..{points[-1]} all in the 1.09d set, "
                           f"percent {want_pct} (D2R's was {was})")
         _set_players(ctx, 1)

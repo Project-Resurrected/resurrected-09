@@ -16,7 +16,12 @@ extern const Site Sites[5];
 auto HpPercent(int players) noexcept -> int32_t;
 auto ScaledHp(int32_t hp, int32_t pct) noexcept -> int32_t;
 auto SitesMatch(const uint8_t* image, int* bad) noexcept -> bool;
-auto BlockPercent(int32_t players, int32_t was) noexcept -> int32_t;
+auto BlockPercent(int32_t helper, int32_t count, int32_t was) noexcept -> int32_t;
+auto BytesAt(const uint8_t* image, uint64_t rva, const uint8_t* bytes, size_t size) noexcept -> bool;
+extern const uint8_t CountBytes[78];
+extern const uint8_t SetPlayersBytes[19];
+constexpr uint64_t CountRva = 0x4251e0;
+constexpr uint64_t SetPlayersRva = 0x425a60;
 }  // namespace monster_hp
 
 namespace {
@@ -53,11 +58,33 @@ int main() {
 	Check(ScaledHp(0x7ffffff0, 100) == 0x7fffffff, "the sum is capped at 0x7fffffff");
 	Check(ScaledHp(5, 100) == 10 && ScaledHp(1, 50) == 1, "small values truncate the added part");
 
-	// BlockPercent: the helper's block
-	Check(BlockPercent(3, 123) == 200, "the helper wrote a count of 3: 1.09d's 200 replaces D2R's percent");
-	Check(BlockPercent(1, 55) == 0, "a count of 1: no bonus");
-	Check(BlockPercent(0, 77) == 77, "a block the helper did not fill (count 0) is left alone");
-	Check(BlockPercent(-1, 77) == 77, "a negative count is left alone");
+	// BlockPercent: (helper's +0x34, players in the game, D2R's percent)
+	Check(BlockPercent(3, 3, 123) == 200, "the helper ran, 3 players: 1.09d's 200 replaces D2R's percent");
+	Check(BlockPercent(1, 8, 0) == 525,
+	      "an Align monster (the helper wrote 1): the game's 8 players give 525, not the helper's 1");
+	Check(BlockPercent(1, 1, 55) == 0, "1 player: no bonus");
+	Check(BlockPercent(0, 5, 77) == 77, "a block the helper did not fill (count 0) is left alone");
+	Check(BlockPercent(-1, 5, 77) == 77, "a negative helper count is left alone");
+
+	// the whole-function checks of D2R's count and setter
+	std::vector<uint8_t> code(0x500000, 0xcc);
+	std::memcpy(code.data() + CountRva, CountBytes, sizeof(CountBytes));
+	std::memcpy(code.data() + SetPlayersRva, SetPlayersBytes, sizeof(SetPlayersBytes));
+	Check(BytesAt(code.data(), CountRva, CountBytes, sizeof(CountBytes)) && sizeof(CountBytes) == 78, "the 78 bytes of 0x4251e0 match");
+	Check(BytesAt(code.data(), SetPlayersRva, SetPlayersBytes, sizeof(SetPlayersBytes)) && sizeof(SetPlayersBytes) == 19,
+	      "the 19 bytes of the setter 0x425a60 match");
+	bool changed = true;
+	for (size_t b = 0; b < sizeof(CountBytes); ++b) {
+		code[CountRva + b] ^= 0xff;
+		changed = changed && !BytesAt(code.data(), CountRva, CountBytes, sizeof(CountBytes));
+		code[CountRva + b] ^= 0xff;
+	}
+	for (size_t b = 0; b < sizeof(SetPlayersBytes); ++b) {
+		code[SetPlayersRva + b] ^= 0xff;
+		changed = changed && !BytesAt(code.data(), SetPlayersRva, SetPlayersBytes, sizeof(SetPlayersBytes));
+		code[SetPlayersRva + b] ^= 0xff;
+	}
+	Check(changed, "a changed byte in 0x4251e0 or 0x425a60 is refused");
 
 	// byte checks: all pass on the right bytes, each single-byte change fails closed and names its site
 	std::vector<uint8_t> image(0x600000, 0xcc);
