@@ -7,25 +7,29 @@ Run in a slot you locked (README.md "Game checks"), after the skeleton checks:
   python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module block_modes_checks run block-modes --slot N
   python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module block_modes_checks run block-modes-control --slot N
 
-Both checks make three Lord of Destruction characters like pets_checks and interrupt_checks (#37) do: a new character through
+Both checks make five Lord of Destruction characters like pets_checks and interrupt_checks (#37) do: a new character through
 the create screen, the game closed, the save edited (class skills at SKILL_LEVEL, F-keys on them, Hell open):
-  Assassin `blkassa`  F1 Dragon Talon (255, a kick: mode 0xc), F2 Blade Fury (266, a sequence skill: mode 0x12, an exception)
-  Amazon   `blkama`   Dodge, Avoid and Evade (13 to 15, passive: Dodge is the Amazon's skill-1 mode 0xd). Jab is not tried: every
-                      spear is two-handed (weapons.txt), so no Amazon can jab with a shield and block
-  Druid    `blkdru`   F1 Arctic Blast (230, a sequence skill, an exception), F2 Wearwolf (223), F3 Rabies (238, skill-3: mode 0xf)
+  Assassin   `blkassa` F1 Dragon Talon (255, a kick: mode 0xc), F2 Blade Fury (266, a sequence skill: mode 0x12, an exception)
+  Amazon     `blkama`  Dodge, Avoid and Evade (13 to 15, passive: Dodge is the Amazon's skill-1 mode 0xd), no weapon
+  Amazon     `blkjav`  F1 Jab (10, a sequence skill: mode 0x12, not an exception) with a one-handed javelin (`jav`: type `jave`, Equiv2
+                       `spea`, so Jab works; weapons.txt gives it no 2handed) and a tower shield
+  Sorceress  `blksor`  F1 Lightning (49, a sequence skill, not an exception), F2 Inferno (41, a sequence skill, an exception)
+  Druid      `blkdru`  F1 Arctic Blast (230, a sequence skill, an exception), F2 Wearwolf (223), F3 Rabies (238, skill-3: mode 0xf);
+                       Shape Shifting (224) at SKILL_LEVEL so the form outlasts the rounds. The wolf form is read from the client's
+                       state bits (state 0x8b, shapeshift.WOLF) before the Rabies rounds, not inferred from a blocked roll.
 Each fights in Hell: `cheat goto 2`, a batch of plain zombies a round, `invincible` with life topped up, a block chance of
 75 and a tower shield (a player has no block chance without a type 0x33 item, D2R 0x347da0 via 0x385be0), and shift plus the right button held with the cursor going round the character.
 
 The verdict is read from the part's own trace (word `bltrace`): every hit roll that came out blocked (flag 0x10) logs the unit's
 mode before and after D2R's hit reaction and its current skill. A block that cut the action short leaves the unit in block
-mode (9); a refused one leaves the mode as it was.
-  block-modes          `blocklock` on. At least NEED blocked rolls for the Assassin in mode 0xc, none of them cut short; at least NEED for the Assassin in mode 0x12 on Blade Fury, all
-                       cut short (the exception: it also proves the three-level skill id read). Amazon mode 0xd, Druid mode 0xf and
-                       Arctic Blast are tried and recorded; if one is seen it is checked the same way (0xd, 0xf: not cut short;
-                       Arctic Blast: cut short), but a run need not reach it.
+mode (9); a refused one leaves the mode as it was. `started` is 0 when the part's cave refused the block before D2R's stat write
+(block_lock itself; a later gate, such as #37's `intgate`, leaves it 1), so each case also reports how many of its rolls are `started 0`.
+  block-modes          `blocklock` on. At least NEED blocked rolls on every required arm. Not cut short: Assassin kick 0xc, Amazon Jab 0x12,
+                       Sorceress Lightning 0x12, Amazon Dodge 0xd, and Druid Rabies 0xf when the wolf form (state 0x8b) was confirmed
+                       (otherwise the Rabies row says `not yet` and why). Cut short: Blade Fury, Arctic Blast, Inferno.
   block-modes-control  `blplain intgate` (all three jumps NOPed, no hook; `intgate`, #37's hook at 0x42d840, is switched off too:
                        on main it refuses the same blocks in 0xc, 0x12 and 0xd, so the control would see no block cut short): the same fights; at least NEED blocked rolls in the Assassin's
-                       kick and at least one is cut short, which shows what the hook prevents.
+                       kick and at least one is cut short, and the same for Jab or Lightning (at least one of them cut short), which shows what the hook prevents.
 """
 import math
 import os
@@ -48,7 +52,9 @@ import block_lock  # noqa: E402
 import build_stamp  # noqa: E402
 from block_lock_checks import _run_with_words  # noqa: E402
 from crushing_blow_checks import HELL, PLAYER  # noqa: E402
+from shapeshift_checks import LOCAL_ID, _players  # noqa: E402
 from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
+from unit_probe import UnitProbe  # noqa: E402
 
 HOTKEYS = 0x28  # F1-F16 in the save: u32 skill ids
 SKILL_LEVEL = 20
@@ -61,20 +67,26 @@ TOPUP = 0.4   # seconds between life and mana top-ups
 BLOCK_CHANCE, STRENGTH, DEXTERITY = 75, 300, 1000
 INVENTORY_CELL = (1318 / 1920, 600 / 1080)  # the first inventory cell, where a spawned item lands (1920x1080 client)
 SHIELD_SLOT = (1700 / 1920, 320 / 1080)     # the right-hand weapon slot, the shield's
-WEAPON_SLOT = (1325 / 1920, 320 / 1080)     # the left-hand weapon slot, the spear's
+WEAPON_SLOT = (1325 / 1920, 320 / 1080)     # the left-hand weapon slot, the javelin's
 
 MODE_KICK, MODE_SKILL1, MODE_SKILL3, MODE_SEQUENCE = 0xc, 0xd, 0xf, 0x12
 BLADE_FURY, ARCTIC_BLAST, RABIES, WEARWOLF = 266, 230, 238, 223
-JAB = 10
+JAB, LIGHTNING, INFERNO, SHAPE_SHIFTING = 10, 49, 41, 224
+
+SORC_PORTRAIT = (0.700, 0.46)  # the sixth portrait on the create screen (pets_checks lists the order); measure it before trusting it
 
 # name, class name, portrait on the create screen (pets_checks, interrupt_checks), class byte, first class skill id,
 # [(skill id, level)], [F1, F2, ...]
+CLS_AMA, CLS_SOR, CLS_DRU, CLS_ASSA = 0, 1, 5, 6
 ASSA = dict(name="blkassa", cls="assassin", pos=(0.315, 0.46), class_id=6, first=251, skills=((255, SKILL_LEVEL), (266, SKILL_LEVEL)),
             keys=(255, 266))
 AMA = dict(name="blkama", cls="amazon", pos=(0.250, 0.46), class_id=0, first=6,
            skills=((13, SKILL_LEVEL), (14, SKILL_LEVEL), (15, SKILL_LEVEL)), keys=())
+JAV = dict(name="blkjav", cls="amazon", pos=(0.250, 0.46), class_id=0, first=6, skills=((JAB, SKILL_LEVEL),), keys=(JAB,), weapon="jav")
+SORC = dict(name="blksor", cls="sorceress", pos=SORC_PORTRAIT, class_id=1, first=36, skills=((LIGHTNING, SKILL_LEVEL), (INFERNO, SKILL_LEVEL)),
+            keys=(LIGHTNING, INFERNO))
 DRU = dict(name="blkdru", cls="druid", pos=(0.805, 0.46), class_id=5, first=221,
-           skills=((230, SKILL_LEVEL), (223, SKILL_LEVEL), (238, SKILL_LEVEL)), keys=(230, 223, 238))
+           skills=((230, SKILL_LEVEL), (223, SKILL_LEVEL), (238, SKILL_LEVEL), (SHAPE_SHIFTING, SKILL_LEVEL)), keys=(230, 223, 238))
 
 
 def _give_skills(ctx, who: dict) -> None:
@@ -159,8 +171,8 @@ def _enter(ctx) -> None:
 
 def _equip(ctx, who: dict) -> None:
     """Clear the inventory (the equipped items too), spawn a plain level-1 tower shield at full durability and put it in the
-    right hand with the cursor; the Amazon then gets a spear in the left hand (the spawned item lands in the first free cell,
-    which the shield has just left)."""
+    right hand with the cursor; a character with a `weapon` code (the javelin) then gets it in the left hand (the spawned item
+    lands in the first free cell, which the shield has just left)."""
     for cmd in (f"cheat stat strength,{STRENGTH}", f"cheat stat dexterity,{DEXTERITY}"):  # first, with time to land: run pr204h's
         assert ctx.game.console(cmd), f"console refused {cmd!r}"  # Assassin got "I can't use this yet" for the shield otherwise
         time.sleep(2)
@@ -173,8 +185,8 @@ def _equip(ctx, who: dict) -> None:
     time.sleep(1)
     ctx.game.click(*SHIELD_SLOT)
     time.sleep(1)
-    if who.get("spear"):
-        for cmd in ("cheat spawn spr,inv 0", "cheat idall", "cheat durability 999"):
+    if who.get("weapon"):
+        for cmd in (f"cheat spawn {who['weapon']},inv 0", "cheat idall", "cheat durability 999"):
             assert ctx.game.console(cmd), f"console refused {cmd!r}"
             time.sleep(1)
         ctx.game.click(*INVENTORY_CELL)
@@ -206,8 +218,8 @@ def _fight(ctx, start: int, key: str, mode: int, cls: int, skill: int | None, sh
         time.sleep(0.5)
         _hold_round(ctx, ROUND_SECONDS, shift)
         rs = _rolls(ctx, start)
-        if rnd == 0 and not any(r["flags"] & 0x10 for r in rs):  # no roll came out blocked at all: a setup fault (pr204h: no shield), one round
-            raise AssertionError(f"no hit roll came out blocked in round 1 ({len(rs)} rolls): the shield or the block chance did not take")
+        if rnd == 0 and not any(r["flags"] & 0x10 for r in rs):  # no roll line at all (the trace logs only hits that rolled 0x8010): a setup fault (pr204h: no shield), one round
+            raise AssertionError(f"no block-roll line in round 1 ({len(rs)} rolls logged): the shield or the block chance did not take")
         got = [r for r in block_lock.block_rolls(rs, mode, skill) if r["cls"] == cls]
         ctx.log(f"{key} round {rnd + 1}: {len(rs)} rolls, {len(got)} blocked in mode 0x{mode:x}"
                 f"{'' if skill is None else f' on skill {skill}'}, cut short {sum(block_lock.interrupted(r) for r in got)}")
@@ -262,9 +274,11 @@ def _modes_seen(rs: list[dict]) -> str:
 def _case(problems: list[str], done: list[str], rs, label: str, mode: int, skill: int | None, cls: int, cut: bool | None,
           required: bool = True) -> None:
     """One case: `cut` True wants every blocked roll cut short, False none of them, None at least one (the control). A required
-    case also needs NEED rolls; an optional one is checked only when it was seen."""
+    case also needs NEED rolls; an optional one is checked only when it was seen. The result says how many rolls are `started 0`
+    (the part's cave refused before D2R's stat write) next to those cut short."""
     got = [r for r in block_lock.block_rolls(rs, mode, skill) if r["cls"] == cls]
     n_cut = sum(block_lock.interrupted(r) for r in got)
+    n0 = sum(1 for r in got if not r["started"])
     text = f"{label} ({_summ(rs, mode, skill)})"
     if len(got) < (NEED if required else 1):
         if required:
@@ -279,7 +293,20 @@ def _case(problems: list[str], done: list[str], rs, label: str, mode: int, skill
         problems.append(f"{text}: {'cut short' if cut is False else 'not cut short'} was needed: {bad[:2]}")
         done.append(f"{label}: FAILED")
     else:
-        done.append(f"{label}: {len(got)} blocked rolls, {n_cut} cut short" + ("" if required else " (optional, seen)"))
+        done.append(f"{label}: {len(got)} blocked rolls, {n_cut} cut short, {n0} started 0" + ("" if required else " (optional, seen)"))
+
+
+def _cut(rs: list[dict], mode: int, skill: int, cls: int) -> tuple[int, int]:
+    """(blocked rolls, of them cut short) for a skill's mode."""
+    got = [r for r in block_lock.block_rolls(rs, mode, skill) if r["cls"] == cls]
+    return len(got), sum(block_lock.interrupted(r) for r in got)
+
+
+def _form(probe) -> str:
+    """The local Druid's form from the client's state bits (state 0x8b is `wolf`, shapeshift.WOLF): 'wolf', 'bear' or 'human'."""
+    me = [u for u in _players(probe) if u["id"] == LOCAL_ID and u["class"] == CLS_DRU]
+    assert len(me) == 1, f"want one local Druid unit on the client: {_players(probe)}"
+    return me[0]["form"]
 
 
 def _run(ctx, state: str, hooked: bool):
@@ -287,42 +314,76 @@ def _run(ctx, state: str, hooked: bool):
     ctx.log(stamp)
     problems: list[str] = []
     done: list[str] = []
+    seq: dict[str, tuple[int, int]] = {}  # the control: Jab and Lightning, (blocked, cut short)
+    wolf = {"form": "?"}
 
     def assa(start):
-        _fight(ctx, start, "f1", MODE_KICK, 6, None)
-        _fight(ctx, start, "f2", MODE_SEQUENCE, 6, BLADE_FURY)
+        _fight(ctx, start, "f1", MODE_KICK, CLS_ASSA, None)
+        _fight(ctx, start, "f2", MODE_SEQUENCE, CLS_ASSA, BLADE_FURY)
 
     def ama(start):
-        _fight(ctx, start, "f1", MODE_SKILL1, 0, None)  # Dodge, Avoid and Evade are passive: the plain attack, the shield on
+        _fight(ctx, start, "f1", MODE_SKILL1, CLS_AMA, None)  # Dodge, Avoid and Evade are passive: the plain attack, the shield on
 
-    wolf = {"on": False}
+    def jav(start):
+        _fight(ctx, start, "f1", MODE_SEQUENCE, CLS_AMA, JAB)
+
+    def sor(start):
+        _fight(ctx, start, "f1", MODE_SEQUENCE, CLS_SOR, LIGHTNING)
+        _fight(ctx, start, "f2", MODE_SEQUENCE, CLS_SOR, INFERNO)
 
     def dru(start):
-        _fight(ctx, start, "f1", MODE_SEQUENCE, 5, ARCTIC_BLAST)
-        # the wolf form: Wearwolf (F2) on the ground, then Rabies (F3), a skill-3 action
-        ctx.game.key("f2")
-        time.sleep(0.5)
-        ctx.game.click(0.56, 0.5, button="right")
-        time.sleep(4)
-        seen = _modes_seen(_rolls(ctx, start))
-        wolf["on"] = any(r["skill"] == WEARWOLF for r in _rolls(ctx, start))
-        ctx.log(f"Druid after Wearwolf: form cast seen {wolf['on']}; blocked rolls so far (mode/skill: count) {seen}")
-        _fight(ctx, start, "f3", MODE_SKILL3, 5, RABIES)
+        _fight(ctx, start, "f1", MODE_SEQUENCE, CLS_DRU, ARCTIC_BLAST)
+        # the wolf form: Wearwolf (F2) on the ground until the client's state bits say wolf (0x8b), then Rabies (F3), a skill-3 action
+        with UnitProbe.for_slot(ctx.cfg, ctx.slot) as probe:
+            for _ in range(4):
+                if _form(probe) == "wolf":
+                    break
+                ctx.game.console("cheat setmana 500")
+                ctx.game.key("f2")
+                time.sleep(0.5)
+                ctx.game.click(0.56, 0.5, button="right")
+                time.sleep(4)
+            wolf["form"] = _form(probe)
+            ctx.shot("druid-form")
+            ctx.log(f"Druid after Wearwolf: form {wolf['form']} (state 0x8b); blocked rolls so far (mode/skill: count) {_modes_seen(_rolls(ctx, start))}")
+            if wolf["form"] == "wolf":
+                _fight(ctx, start, "f3", MODE_SKILL3, CLS_DRU, RABIES)
+                ctx.log(f"Druid form after the Rabies rounds: {_form(probe)}")
 
-    for who, drive in ((ASSA, assa), (AMA, ama), (DRU, dru)):
+    for who, drive in ((ASSA, assa), (AMA, ama), (JAV, jav), (SORC, sor), (DRU, dru)):
         ctx.game.stop()
         ev = _play(ctx, who, state, drive)
         rs = ev["rolls"]
         ctx.log(f"{who['name']}: blocked rolls (mode/skill: count) {_modes_seen(rs)}")
         if who is ASSA:
-            _case(problems, done, rs, "Assassin kick (Dragon Talon)", MODE_KICK, None, 6, False if hooked else None)
-            _case(problems, done, rs, "Assassin sequence exception (Blade Fury)", MODE_SEQUENCE, BLADE_FURY, 6, True)
+            _case(problems, done, rs, "Assassin kick (Dragon Talon)", MODE_KICK, None, CLS_ASSA, False if hooked else None)
+            _case(problems, done, rs, "Assassin sequence exception (Blade Fury)", MODE_SEQUENCE, BLADE_FURY, CLS_ASSA, True)
         elif who is AMA:
-            _case(problems, done, rs, "Amazon skill-1 (Dodge)", MODE_SKILL1, None, 0, False if hooked else None, required=False)
+            _case(problems, done, rs, "Amazon skill-1 (Dodge)", MODE_SKILL1, None, CLS_AMA, False if hooked else None)
+        elif who is JAV:
+            if hooked:
+                _case(problems, done, rs, "Amazon sequence non-exception (Jab, javelin and shield)", MODE_SEQUENCE, JAB, CLS_AMA, False)
+            else:
+                seq["Jab"] = _cut(rs, MODE_SEQUENCE, JAB, CLS_AMA)
+        elif who is SORC:
+            if hooked:
+                _case(problems, done, rs, "Sorceress sequence non-exception (Lightning)", MODE_SEQUENCE, LIGHTNING, CLS_SOR, False)
+            else:
+                seq["Lightning"] = _cut(rs, MODE_SEQUENCE, LIGHTNING, CLS_SOR)
+            _case(problems, done, rs, "Sorceress sequence exception (Inferno)", MODE_SEQUENCE, INFERNO, CLS_SOR, True)
         else:
-            _case(problems, done, rs, "Druid sequence exception (Arctic Blast)", MODE_SEQUENCE, ARCTIC_BLAST, 5, True, required=False)
-            _case(problems, done, rs, f"Druid skill-3 (Rabies; the Wearwolf cast {'was' if wolf['on'] else 'was NOT'} seen in a block roll)", MODE_SKILL3, None, 5,
-                  False if hooked else None, required=False)
+            _case(problems, done, rs, "Druid sequence exception (Arctic Blast)", MODE_SEQUENCE, ARCTIC_BLAST, CLS_DRU, True)
+            if wolf["form"] == "wolf":
+                _case(problems, done, rs, "Druid skill-3 (Rabies, wolf form 0x8b confirmed)", MODE_SKILL3, None, CLS_DRU, False if hooked else None)
+            else:
+                done.append(f"Druid skill-3 (Rabies): not yet, the wolf form (state 0x8b) was not confirmed (form {wolf['form']})")
+                if hooked:
+                    problems.append(f"Druid wolf form (state 0x8b) not confirmed after 4 Wearwolf casts (form {wolf['form']}): Rabies not reached")
+    if not hooked:
+        # the control: at least one of Jab and Lightning is cut short at least once (the kick was judged above)
+        done.append("control, Jab / Lightning (blocked, cut short): " + ", ".join(f"{k} {v}" for k, v in seq.items()))
+        if not any(n >= NEED and c >= 1 for n, c in seq.values()):
+            problems.append(f"neither Jab nor Lightning had {NEED} blocked rolls with at least one cut short: {seq}")
     summary = f"{stamp}; " + "; ".join(done)
     ctx.log(summary)
     assert not problems, " | ".join(problems) + " || " + summary
@@ -331,7 +392,7 @@ def _run(ctx, state: str, hooked: bool):
 
 @check("block-modes", tags=["block-lock", "game"])
 def block_modes(ctx):
-    """With the part on, a block does not cut a kick, an Amazon's skill-1 or a Druid's skill-3 action short, and does cut Blade Fury short."""
+    """With the part on, a block does not cut a kick, Jab, Lightning, Dodge or Rabies short, and does cut Blade Fury, Arctic Blast and Inferno short."""
     return _run_with_words(ctx, "bltrace", lambda c: _run(c, "on", True))
 
 
