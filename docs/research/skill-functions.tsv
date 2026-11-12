@@ -1,7 +1,7 @@
 kind	id	name_109d	name_d2r	function	addr_109d	d2r_column	d2r_index	rva_d2r	pair_verdict	evidence	item_verdict
 skill	0	Attack	Attack	srv_start	0x6fcec7d0	srvstfunc	1	0x42f990	differs	#71 read: D2R drops 1.09d 0x8b/0x8c Assassin special-skill branches and the plain melee attack-struct path; keys on state 0x27 instead	differs
-skill	0	Attack	Attack	srv_use	0x6fcec920	srvdofunc	1	0x42feb0	same	helpers 0.75	differs
-skill	0	Attack	Attack	clt_start	0x6fab9650	cltstfunc	1	0x213580	same	helpers 1.0	differs
+skill	0	Attack	Attack	srv_use	0x6fcec920	srvdofunc	1	0x42feb0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 0.75)	differs
+skill	0	Attack	Attack	clt_start	0x6fab9650	cltstfunc	1	0x213580	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	0	Attack	Attack	clt_do	0x6fab96b0	cltdofunc	1	0x213770	differs	#71 read: D2R drops FUN_6fab94f0 check and the facing-direction fallback target; uses one get-target helper	differs
 skill	1	Kick	Kick	srv_start	0x6fcecce0	srvstfunc	2	0x42fba0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (get skill target, build attack struct (damage from skill record), melee-hit helper)	differs
 skill	1	Kick	Kick	srv_use	0x6fcebec0	srvdofunc	2	0x430240	differs	#71 read: D2R adds skill-record driven state/stat/cooldown steps around the hit; 1.09d only sets flag and does melee hit	differs
@@ -9,7 +9,7 @@ skill	2	Throw	Throw	srv_start	-	srvstfunc	65	0x42fa40	differs	code on D2R only	d
 skill	2	Throw	Throw	srv_use	0x6fcecb40	srvdofunc	3	0x430610	same	helpers 0.857	differs
 skill	2	Throw	Throw	clt_start	0x6fab9820	cltstfunc	2	0x2135e0	same	helpers 1.0	differs
 skill	2	Throw	Throw	clt_do	0x6fab9840	cltdofunc	2	0x213810	unresolved	helpers 0.3; 1.09d-only ['FUN_6fab94f0', 'Ordinal_10025', 'Ordinal_10175', 'Ordinal_10176', 'Ordinal_10751']; D2R-only ['FUN_140213f50', 'FUN_140214c80']	differs
-skill	3	Unsummon	Unsummon	srv_start	0x6fcecd60	srvstfunc	3	0x42fd50	same	helpers 1.0	unresolved
+skill	3	Unsummon	Unsummon	srv_start	0x6fcecd60	srvstfunc	3	0x42fd50	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	unresolved
 skill	3	Unsummon	Unsummon	srv_use	0x6fcecde0	srvdofunc	4	0x4305c0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Both wrap a pet/summon helper (1.09d 6fc71130 vs D2R 4ffd30+500fb0) with equivalent steps; skill-record fields replace 1.09d constants)	unresolved
 skill	3	Unsummon	Unsummon	clt_start	0x6fab9a70	cltstfunc	3	0x213620	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (checks current skill slot matches and is an allowed type; D2R reads allowed-type flag from skill table)	unresolved
 skill	4	Left Hand Throw	Left Hand Throw	srv_start	-	srvstfunc	65	0x42fa40	differs	code on D2R only	differs
@@ -17,7 +17,7 @@ skill	4	Left Hand Throw	Left Hand Throw	srv_use	0x6fcecea0	srvdofunc	5	0x430810	
 skill	4	Left Hand Throw	Left Hand Throw	clt_start	0x6fab9820	cltstfunc	2	0x2135e0	same	helpers 1.0	differs
 skill	4	Left Hand Throw	Left Hand Throw	clt_do	0x6fab9840	cltdofunc	2	0x213810	unresolved	helpers 0.3; 1.09d-only ['FUN_6fab94f0', 'Ordinal_10025', 'Ordinal_10175', 'Ordinal_10176', 'Ordinal_10751']; D2R-only ['FUN_140213f50', 'FUN_140214c80']	differs
 skill	5	Left Hand Swing	Left Hand Swing	srv_start	0x6fcec7d0	srvstfunc	1	0x42f990	differs	#71 read: same as Attack: D2R drops Assassin 0x8b/0x8c branches and plain attack-struct path; keys on state 0x27	differs
-skill	5	Left Hand Swing	Left Hand Swing	srv_use	0x6fcece20	srvdofunc	1	0x42feb0	same	helpers 0.714	differs
+skill	5	Left Hand Swing	Left Hand Swing	srv_use	0x6fcece20	srvdofunc	1	0x42feb0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 0.714)	differs
 skill	5	Left Hand Swing	Left Hand Swing	clt_start	0x6fab96a0	cltstfunc	4	0x213760	same	#71 re-check: both return 1 (re-read)	differs
 skill	5	Left Hand Swing	Left Hand Swing	clt_do	0x6fab96b0	cltdofunc	1	0x213770	differs	#71 read: same as Attack: D2R drops FUN_6fab94f0 check and direction fallback target	differs
 skill	6	Magic Arrow	Magic Arrow	-	-	-	-	-	same	no function on either build	same
@@ -26,19 +26,19 @@ skill	7	Fire Arrow	Fire Arrow	clt_start	0x6fabba30	cltstfunc	11	0x2af6e0	same	he
 skill	8	Inner Sight	Inner Sight	srv_use	0x6fcd5bc0	srvdofunc	6	0x556f70	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (area apply of timed state to valid targets in radius; D2R reads radius/duration/state from skill record and uses callback)	unresolved
 skill	9	Critical Strike	Critical Strike	-	-	-	-	-	same	no function on either build	same
 skill	10	Jab	Jab	srv_start	0x6fcd5d20	srvstfunc	5	0x558900	differs	#71 read: D2R stub only returns record!=0; melee attack and state set-up of 1.09d start not in stub, attack happens in D2R do function	differs
-skill	10	Jab	Jab	srv_use	0x6fcd5df0	srvdofunc	7	0x557260	same	helpers 1.0	differs
-skill	10	Jab	Jab	clt_start	0x6fabb510	cltstfunc	12	0x2afb10	same	no shared helpers; shape 0.875	differs
-skill	10	Jab	Jab	clt_do	0x6fabb540	cltdofunc	16	0x2aec50	same	#71 re-check: mode-3 effect for player and monster; D2R takes the effect ids from record +0x158/0x15a (re-read)	differs
+skill	10	Jab	Jab	srv_use	0x6fcd5df0	srvdofunc	7	0x557260	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
+skill	10	Jab	Jab	clt_start	0x6fabb510	cltstfunc	12	0x2afb10	unresolved	#71 re-check: not settled: #69 auto only, no hand read (no shared helpers; shape 0.875)	differs
+skill	10	Jab	Jab	clt_do	0x6fabb540	cltdofunc	16	0x2aec50	differs	#71 re-check: 1.09d 0x6fabb540 plays the monster effect 0x124 only for monster class 0xd3 (Duriel); D2R 0x2aec50 plays record +0x15a for every monster (scarabs, act 2 hirelings and guards, lancers also use Jab)	differs
 skill	11	Cold Arrow	Cold Arrow	srv_start	0x6fcd7030	srvstfunc	4	0x558250	same	helpers 1.0	same
 skill	11	Cold Arrow	Cold Arrow	clt_start	0x6fabba30	cltstfunc	11	0x2af6e0	same	helpers 1.0	same
 skill	12	Multiple Shot	Multiple Shot	srv_start	0x6fcd5ea0	srvstfunc	4	0x558250	differs	#71 read: D2R drops the ranged-weapon (Ordinal_10890) refusal; keeps the out-of-range approach steps	differs
-skill	12	Multiple Shot	Multiple Shot	srv_use	0x6fcd5ef0	srvdofunc	8	0x557840	same	helpers 1.0	differs
+skill	12	Multiple Shot	Multiple Shot	srv_use	0x6fcd5ef0	srvdofunc	8	0x557840	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	12	Multiple Shot	Multiple Shot	clt_start	0x6fabb620	cltstfunc	11	0x2af6e0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (ranged and can-fire check; D2R folded into single helper FUN_140214f50 (body not shown))	differs
-skill	12	Multiple Shot	Multiple Shot	clt_do	0x6fabb640	cltdofunc	17	0x2af010	same	helpers 1.0	differs
+skill	12	Multiple Shot	Multiple Shot	clt_do	0x6fabb640	cltdofunc	17	0x2af010	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	13	Dodge	Dodge	-	-	-	-	-	same	no function on either build	same
 skill	14	Power Strike	Power Strike	srv_start	0x6fcd6050	srvstfunc	6	0x558c70	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (melee hit with state 8 and on-hit elemental (lightning) damage; D2R reads calcs from skill record)	differs
 skill	14	Power Strike	Power Strike	srv_use	0x6fcebec0	srvdofunc	2	0x430240	differs	#71 read: D2R adds skill-record driven state/stat/cooldown steps around the hit; 1.09d only sets flag and does melee hit	differs
-skill	15	Poison Javelin	Poison Javelin	srv_start	0x6fcd7030	srvstfunc	4	0x558250	same	helpers 1.0	differs
+skill	15	Poison Javelin	Poison Javelin	srv_start	0x6fcd7030	srvstfunc	4	0x558250	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	15	Poison Javelin	Poison Javelin	clt_start	0x6fabb590	cltstfunc	11	0x2af6e0	differs	#71 read: D2R drops the client effect 0x8b8 trigger (level-scaled); returns only a helper result	differs
 skill	16	Exploding Arrow	Exploding Arrow	srv_start	0x6fcd7030	srvstfunc	4	0x558250	same	helpers 1.0	same
 skill	16	Exploding Arrow	Exploding Arrow	clt_start	0x6fabba30	cltstfunc	11	0x2af6e0	same	helpers 1.0	same
@@ -52,14 +52,14 @@ skill	20	Lightning Bolt	Lightning Bolt	clt_start	0x6fabba30	cltstfunc	11	0x2af6e
 skill	21	Ice Arrow	Ice Arrow	srv_start	0x6fcd7030	srvstfunc	4	0x558250	same	helpers 1.0	same
 skill	21	Ice Arrow	Ice Arrow	clt_start	0x6fabba30	cltstfunc	11	0x2af6e0	same	helpers 1.0	same
 skill	22	Guided Arrow	Guided Arrow	srv_start	0x6fcd6430	srvstfunc	4	0x558250	differs	#71 re-check: D2R 0x42bde0/0x42bcb0 are out-of-ammo handlers (1.09d has them in Attack ranged path 0x6fc74060/0x6fc742f0), D2R returns 1 when the ammo check passes; 1.09d 0x6fcd6430 has no such step	differs
-skill	22	Guided Arrow	Guided Arrow	srv_use	0x6fcd6450	srvdofunc	10	0x556cf0	same	helpers 1.0	differs
-skill	22	Guided Arrow	Guided Arrow	clt_start	0x6fabba30	cltstfunc	11	0x2af6e0	same	helpers 1.0	differs
-skill	22	Guided Arrow	Guided Arrow	clt_do	0x6fabba40	cltdofunc	18	0x2aea60	same	helpers 1.0	differs
+skill	22	Guided Arrow	Guided Arrow	srv_use	0x6fcd6450	srvdofunc	10	0x556cf0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
+skill	22	Guided Arrow	Guided Arrow	clt_start	0x6fabba30	cltstfunc	11	0x2af6e0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
+skill	22	Guided Arrow	Guided Arrow	clt_do	0x6fabba40	cltdofunc	18	0x2aea60	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	23	Penetrate	Penetrate	-	-	-	-	-	same	no function on either build	same
 skill	24	Charged Strike	Charged Strike	srv_start	0x6fcd6570	srvstfunc	6	0x558c70	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (melee hit with state 8 and on-hit elemental damage via skill calcs)	unresolved
-skill	24	Charged Strike	Charged Strike	srv_use	0x6fcd6600	srvdofunc	11	0x5562b0	same	helpers 1.0	unresolved
+skill	24	Charged Strike	Charged Strike	srv_use	0x6fcd6600	srvdofunc	11	0x5562b0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	unresolved
 skill	24	Charged Strike	Charged Strike	clt_do	0x6fabbb20	cltdofunc	19	0x2ae540	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (spawns N charged bolts around target; D2R count from record calc 0x190)	unresolved
-skill	25	Plague Javelin	Plague Javelin	srv_start	0x6fcd7030	srvstfunc	4	0x558250	same	helpers 1.0	differs
+skill	25	Plague Javelin	Plague Javelin	srv_start	0x6fcd7030	srvstfunc	4	0x558250	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	25	Plague Javelin	Plague Javelin	clt_start	0x6fabb590	cltstfunc	11	0x2af6e0	differs	#71 read: D2R drops the client effect 0x8b8 trigger (level-scaled); returns only a helper result	differs
 skill	26	Strafe	Strafe	srv_start	0x6fcd66f0	srvstfunc	8	0x558ee0	same	helpers 0.8	same
 skill	26	Strafe	Strafe	srv_use	0x6fcd6820	srvdofunc	12	0x557c10	same	helpers 0.8	same
@@ -70,9 +70,9 @@ skill	27	Immolation Arrow	Immolation Arrow	clt_start	0x6fabba30	cltstfunc	11	0x2
 skill	28	Dopplezon	Dopplezon	srv_use	0x6fcd6d70	srvdofunc	15	0x556560	same	helpers 1.0	same
 skill	29	Evade	Evade	-	-	-	-	-	same	no function on either build	same
 skill	30	Fend	Fend	srv_start	0x6fcd69f0	srvstfunc	9	0x5583d0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (stores fend hit count, target type and id in skill slot; D2R caps count by calc and reads from record)	differs
-skill	30	Fend	Fend	srv_use	0x6fcd6a80	srvdofunc	13	0x5568e0	same	helpers 1.0	differs
+skill	30	Fend	Fend	srv_use	0x6fcd6a80	srvdofunc	13	0x5568e0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	30	Fend	Fend	clt_start	0x6fabbbe0	cltstfunc	14	0x2af8b0	differs	#71 read: D2R drops client effect 0x8cb; otherwise stores count/type/id and faces target	differs
-skill	30	Fend	Fend	clt_do	0x6fabbc90	cltdofunc	21	0x2ae7d0	same	helpers 0.875	differs
+skill	30	Fend	Fend	clt_do	0x6fabbc90	cltdofunc	21	0x2ae7d0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 0.875)	differs
 skill	31	Freezing Arrow	Freezing Arrow	srv_start	0x6fcd7030	srvstfunc	4	0x558250	same	helpers 1.0	same
 skill	31	Freezing Arrow	Freezing Arrow	clt_start	0x6fabba30	cltstfunc	11	0x2af6e0	same	helpers 1.0	same
 skill	32	Valkyrie	Valkyrie	srv_use	0x6fcd6e70	srvdofunc	16	0x558000	same	helpers 0.714	same
@@ -89,10 +89,10 @@ skill	38	Charged Bolt	Charged Bolt	clt_do	0x6fac4a10	cltdofunc	23	0x21fb70	same	
 skill	39	Ice Bolt	Ice Bolt	-	-	-	-	-	same	no function on either build	same
 skill	40	Frozen Armor	Frozen Armor	srv_use	0x6fcefcb0	srvdofunc	18	0x553e60	same	helpers 1.0	differs
 skill	40	Frozen Armor	Frozen Armor	clt_start	0x6fac4ae0	cltstfunc	-	-	differs	code on 1.09d only	differs
-skill	41	Inferno	Inferno	srv_start	0x6fcefc60	srvstfunc	11	0x555300	same	helpers 1.0	differs
+skill	41	Inferno	Inferno	srv_start	0x6fcefc60	srvstfunc	11	0x555300	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	41	Inferno	Inferno	srv_use	0x6fcefb30	srvdofunc	19	0x554460	differs	#71 read: 1.09d 6fcef9d0 (id 0x29) vs D2R record-driven delegate 554460: step/target rules differ in the shared helper	differs
 skill	41	Inferno	Inferno	clt_start	0x6fac4760	cltstfunc	15	0x220be0	differs	#71 re-check: 1.09d 0x6fac46e0 sets the state-0xc timer to 6; D2R 0x220be0 sets 7; D2R also plays record cast effects 0x162/0x164	differs
-skill	41	Inferno	Inferno	clt_do	0x6fac49a0	cltdofunc	24	0x2203d0	same	helpers 1.0	differs
+skill	41	Inferno	Inferno	clt_do	0x6fac49a0	cltdofunc	24	0x2203d0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	42	Static Field	Static Field	srv_use	0x6fcf0af0	srvdofunc	20	0x5546b0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (area drain of percent of life with difficulty cap, scaled by calc; D2R reads values from record and uses area callback)	unresolved
 skill	43	Telekinesis	Telekinesis	srv_start	0x6fcf0d50	srvstfunc	12	0x555440	unresolved	helpers 0.0; 1.09d-only ['Ordinal_10397']	differs
 skill	43	Telekinesis	Telekinesis	srv_use	0x6fcf0d80	srvdofunc	21	0x554880	differs	read: same hostility/town/knockback steps; item and object branches differ (1.09d refuses 6 item types, D2R one check 0x33f170 then pick-up 0x471950)	differs
@@ -115,10 +115,10 @@ skill	53	Chain Lightning	Chain Lightning	srv_use	0x6fcf0a80	srvdofunc	26	0x55325
 skill	53	Chain Lightning	Chain Lightning	clt_do	0x6fac4d70	cltdofunc	27	0x21fa50	same	helpers 1.0	same
 skill	54	Teleport	Teleport	srv_use	0x6fceff50	srvdofunc	27	0x554c40	same	helpers 1.0	same
 skill	55	Glacial Spike	Glacial Spike	-	-	-	-	-	same	no function on either build	same
-skill	56	Meteor	Meteor	srv_use	0x6fceffd0	srvdofunc	28	0x554560	same	helpers 1.0	differs
+skill	56	Meteor	Meteor	srv_use	0x6fceffd0	srvdofunc	28	0x554560	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	56	Meteor	Meteor	clt_do	0x6fac4dc0	cltdofunc	28	0x2206e0	differs	#71 read: 1.09d sets flag and plays effect 0x985 on child unit 0x65; D2R instead spawns a skill-slot effect via generic helper	differs
 skill	57	Thunder Storm	Thunder Storm	srv_start	0x6fcf0020	srvstfunc	13	0x555640	differs	#71 read: 1.09d also calls FUN_6fc345a0(game,unit,8) after setting slot (-1/1); D2R only sets slot fields	differs
-skill	57	Thunder Storm	Thunder Storm	srv_use	0x6fcf0070	srvdofunc	29	0x554cf0	same	helpers 0.875	differs
+skill	57	Thunder Storm	Thunder Storm	srv_use	0x6fcf0070	srvdofunc	29	0x554cf0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 0.875)	differs
 skill	58	Energy Shield	Energy Shield	srv_use	0x6fcf0230	srvdofunc	23	0x3e2b700	differs	D2R slot is a D2RLoader thunk (code not in the dump)	differs
 skill	58	Energy Shield	Energy Shield	clt_start	0x6fac4c10	cltstfunc	-	-	differs	code on 1.09d only	differs
 skill	59	Blizzard	Blizzard	srv_use	0x6fcf02a0	srvdofunc	28	0x554560	same	helpers 1.0	same
@@ -133,72 +133,72 @@ skill	63	Lightning Mastery	Lightning Mastery	-	-	-	-	-	same	no function on eithe
 skill	64	Frozen Orb	Frozen Orb	srv_use	0x6fcf0600	srvdofunc	-	-	differs	code on 1.09d only	differs
 skill	64	Frozen Orb	Frozen Orb	clt_do	0x6fac4e60	cltdofunc	29	0x2202b0	same	helpers 1.0	differs
 skill	65	Cold Mastery	Cold Mastery	-	-	-	-	-	same	no function on either build	same
-skill	66	Amplify Damage	Amplify Damage	srv_use	0x6fcea020	srvdofunc	30	0x55c840	same	helpers 1.0	differs
-skill	66	Amplify Damage	Amplify Damage	clt_start	0x6fac3040	cltstfunc	18	0x2b0df0	same	helpers 1.0	differs
+skill	66	Amplify Damage	Amplify Damage	srv_use	0x6fcea020	srvdofunc	30	0x55c840	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
+skill	66	Amplify Damage	Amplify Damage	clt_start	0x6fac3040	cltstfunc	18	0x2b0df0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	66	Amplify Damage	Amplify Damage	clt_do	0x6fac30b0	cltdofunc	30	0x2b05d0	differs	#71 read: 1.09d curse helper 6fac30c0 uses fixed radius; D2R 2b05d0 applies a -3 offset and min-2 clamp to the radius	differs
 skill	67	Teeth	Teeth	srv_use	0x6fce8d30	srvdofunc	8	0x557840	differs	#71 read: D2R splits teeth into groups with flag 0x20000 using extra calcs 0x198/0x1a0; 1.09d fires one uniform line of N missiles 0x72	differs
 skill	67	Teeth	Teeth	clt_start	0x6fac2af0	cltstfunc	19	0x2b1290	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (spawns client missile toward target; D2R missile id from record 0x144)	differs
-skill	67	Teeth	Teeth	clt_do	0x6fac2bf0	cltdofunc	17	0x2af010	same	helpers 1.0	differs
-skill	68	Bone Armor	Bone Armor	srv_use	0x6fce90d0	srvdofunc	18	0x553e60	differs	#71 re-check: D2R 0x553e60 adds owner/skill tagging stats 0x15e/0x15f/0xca and a skill-count gate (as 210); 1.09d side not re-read beyond the first pass	differs
+skill	67	Teeth	Teeth	clt_do	0x6fac2bf0	cltdofunc	17	0x2af010	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
+skill	68	Bone Armor	Bone Armor	srv_use	0x6fce90d0	srvdofunc	18	0x553e60	differs	#71 re-check: D2R 0x553e60 adds owner/skill tagging stats 0x15e/0x15f/0xca and a step gated on record +0xa4/+0xac (cycle 2 read of 68 found no explicit skill-count gate) (as 210); 1.09d side not re-read beyond the first pass; thin: 0x553e60 has the tag stats (bookkeeping), a remove-and-recreate of state 0xe and a step gated on record +0xa4/+0xac (0x438470), a data-gated question like the others	differs
 skill	69	Skeleton Mastery	Skeleton Mastery	-	-	-	-	-	same	no function on either build	same
-skill	70	Raise Skeleton	Raise Skeleton	srv_start	0x6fce9c30	srvstfunc	15	0x560430	same	helpers 1.0	unresolved
+skill	70	Raise Skeleton	Raise Skeleton	srv_start	0x6fce9c30	srvstfunc	15	0x560430	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	unresolved
 skill	70	Raise Skeleton	Raise Skeleton	srv_use	0x6fce9c50	srvdofunc	31	0x55e440	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (raise skeleton from corpse with scaled stats; D2R summon is record-driven (class-gated self-hit likely in FUN_14055edb0, hidden))	unresolved
-skill	70	Raise Skeleton	Raise Skeleton	clt_start	0x6fac2f00	cltstfunc	20	0x2b0fc0	same	helpers 1.0	unresolved
+skill	70	Raise Skeleton	Raise Skeleton	clt_start	0x6fac2f00	cltstfunc	20	0x2b0fc0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	unresolved
 skill	70	Raise Skeleton	Raise Skeleton	clt_do	0x6fac2fb0	cltdofunc	31	0x2b0ac0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (spawns client effect from stored slot data then clears slot)	unresolved
-skill	71	Dim Vision	Dim Vision	srv_use	0x6fcea260	srvdofunc	30	0x55c840	same	helpers 1.0	differs
-skill	71	Dim Vision	Dim Vision	clt_start	0x6fac3040	cltstfunc	18	0x2b0df0	same	helpers 1.0	differs
+skill	71	Dim Vision	Dim Vision	srv_use	0x6fcea260	srvdofunc	30	0x55c840	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
+skill	71	Dim Vision	Dim Vision	clt_start	0x6fac3040	cltstfunc	18	0x2b0df0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	71	Dim Vision	Dim Vision	clt_do	0x6fac31c0	cltdofunc	30	0x2b05d0	differs	#71 read: Same curse client helper difference: D2R 2b05d0 radius has -3 offset and min-2 clamp not in 1.09d 6fac30c0	differs
-skill	72	Weaken	Weaken	srv_use	0x6fcea2a0	srvdofunc	30	0x55c840	same	helpers 1.0	differs
-skill	72	Weaken	Weaken	clt_start	0x6fac3040	cltstfunc	18	0x2b0df0	same	helpers 1.0	differs
+skill	72	Weaken	Weaken	srv_use	0x6fcea2a0	srvdofunc	30	0x55c840	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
+skill	72	Weaken	Weaken	clt_start	0x6fac3040	cltstfunc	18	0x2b0df0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	72	Weaken	Weaken	clt_do	0x6fac31b0	cltdofunc	30	0x2b05d0	differs	#71 read: Same curse client helper difference: D2R 2b05d0 radius has -3 offset and min-2 clamp not in 1.09d 6fac30c0	differs
-skill	73	Poison Dagger	Poison Dagger	srv_start	0x6fceac70	srvstfunc	16	0x5601a0	same	helpers 1.0	same
-skill	73	Poison Dagger	Poison Dagger	srv_use	0x6fcebec0	srvdofunc	32	0x55cc50	same	#71 re-check: sets flag 0x40, finds target, one melee hit (0x6fcb0090 vs 0x44b2b0) (re-read)	same
-skill	74	Corpse Explosion	Corpse Explosion	srv_start	0x6fce8e60	srvstfunc	17	0x55ffb0	same	helpers 1.0	same
-skill	74	Corpse Explosion	Corpse Explosion	srv_use	0x6fce90a0	srvdofunc	55	0x559dc0	same	#71 re-check: both check the corpse, then the HP-based area damage with level-ratio scaling; element split from record (reviewer and re-read)	same
-skill	74	Corpse Explosion	Corpse Explosion	clt_start	0x6fac2cd0	cltstfunc	21	0x2b0cf0	same	helpers 1.0	same
-skill	74	Corpse Explosion	Corpse Explosion	clt_do	0x6fac2e70	cltdofunc	32	0x2b0110	same	no shared helpers; shape 0.875	same
+skill	73	Poison Dagger	Poison Dagger	srv_start	0x6fceac70	srvstfunc	16	0x5601a0	differs	#71 re-check: D2R 0x5601a0 returns early when the target stands in a town (levels 1, 40, 75, 103, 109 via 0x327850); 1.09d 0x6fceac70 has no town check; cycle 2 hand read	differs
+skill	73	Poison Dagger	Poison Dagger	srv_use	0x6fcebec0	srvdofunc	32	0x55cc50	same	#71 re-check: sets flag 0x40, finds target, one melee hit (0x6fcb0090 vs 0x44b2b0) (re-read)	differs
+skill	74	Corpse Explosion	Corpse Explosion	srv_start	0x6fce8e60	srvstfunc	17	0x55ffb0	differs	#71 re-check: D2R 0x55ffb0 returns early when the target stands in a town (levels 1, 40, 75, 103, 109 via 0x327850); 1.09d 0x6fce8e60 has no town check; cycle 2 hand read	differs
+skill	74	Corpse Explosion	Corpse Explosion	srv_use	0x6fce90a0	srvdofunc	55	0x559dc0	same	#71 re-check: both check the corpse, then the HP-based area damage with level-ratio scaling; element split from record (reviewer and re-read)	differs
+skill	74	Corpse Explosion	Corpse Explosion	clt_start	0x6fac2cd0	cltstfunc	21	0x2b0cf0	same	#71 re-check: corpse/self check, stores x, y, id (cycle 2 hand read)	differs
+skill	74	Corpse Explosion	Corpse Explosion	clt_do	0x6fac2e70	cltdofunc	32	0x2b0110	unresolved	#71 re-check: not settled: D2R 0x2b0110 adds an overlay scale from monstats +0x7c, plays the sound only when 0x9a570(unit) is null (1.09d 0x6fac2e70 always plays 0x99a) and returns early on x/y = 0; not weighed further	differs
 skill	75	Clay Golem	Clay Golem	srv_use	0x6fce9230	srvdofunc	56	0x55c080	unresolved	#71 re-check: not settled: the iron-golem item step in 1.09d 0x6fce9240 runs only for skill 0x5a, so Clay (0x4b) does not take it; Clay case not yet compared with D2R 0x55c080 -> 0x55b040 -> 0x55fb50/0x55ef80/0x55ec60	unresolved
-skill	76	Iron Maiden	Iron Maiden	srv_use	0x6fcea2e0	srvdofunc	30	0x55c840	same	helpers 1.0	differs
-skill	76	Iron Maiden	Iron Maiden	clt_start	0x6fac3040	cltstfunc	18	0x2b0df0	same	helpers 1.0	differs
+skill	76	Iron Maiden	Iron Maiden	srv_use	0x6fcea2e0	srvdofunc	30	0x55c840	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
+skill	76	Iron Maiden	Iron Maiden	clt_start	0x6fac3040	cltstfunc	18	0x2b0df0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	76	Iron Maiden	Iron Maiden	clt_do	0x6fac31d0	cltdofunc	30	0x2b05d0	differs	#71 read: Same curse client helper difference: D2R 2b05d0 radius has -3 offset and min-2 clamp not in 1.09d 6fac30c0	differs
-skill	77	Terror	Terror	srv_use	0x6fcea3a0	srvdofunc	30	0x55c840	same	helpers 1.0	differs
-skill	77	Terror	Terror	clt_start	0x6fac3040	cltstfunc	18	0x2b0df0	same	helpers 1.0	differs
+skill	77	Terror	Terror	srv_use	0x6fcea3a0	srvdofunc	30	0x55c840	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
+skill	77	Terror	Terror	clt_start	0x6fac3040	cltstfunc	18	0x2b0df0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	77	Terror	Terror	clt_do	0x6fac31e0	cltdofunc	30	0x2b05d0	differs	#71 read: Same curse client helper difference: D2R 2b05d0 radius has -3 offset and min-2 clamp not in 1.09d 6fac30c0	differs
 skill	78	Bone Wall	Bone Wall	srv_use	0x6fceae60	srvdofunc	60	0x55d1c0	unresolved	helpers 0.545; 1.09d-only ['Ordinal_10175', 'Ordinal_10176', 'Ordinal_10517', 'Ordinal_10564']; D2R-only ['FUN_140432b70']	differs
 skill	78	Bone Wall	Bone Wall	clt_start	-	cltstfunc	22	0x2b0c40	differs	code on D2R only	differs
 skill	79	Golem Mastery	Golem Mastery	-	-	-	-	-	same	no function on either build	same
-skill	80	Raise Skeletal Mage	Raise Skeletal Mage	srv_start	0x6fce9c30	srvstfunc	15	0x560430	same	helpers 1.0	unresolved
+skill	80	Raise Skeletal Mage	Raise Skeletal Mage	srv_start	0x6fce9c30	srvstfunc	15	0x560430	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	unresolved
 skill	80	Raise Skeletal Mage	Raise Skeletal Mage	srv_use	0x6fce9c50	srvdofunc	31	0x55e440	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (raise skeletal mage from corpse; same shared function as Raise Skeleton, D2R record-driven)	unresolved
-skill	80	Raise Skeletal Mage	Raise Skeletal Mage	clt_start	0x6fac2f00	cltstfunc	20	0x2b0fc0	same	helpers 1.0	unresolved
+skill	80	Raise Skeletal Mage	Raise Skeletal Mage	clt_start	0x6fac2f00	cltstfunc	20	0x2b0fc0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	unresolved
 skill	80	Raise Skeletal Mage	Raise Skeletal Mage	clt_do	0x6fac2fb0	cltdofunc	31	0x2b0ac0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (spawns client effect from stored slot data then clears slot)	unresolved
-skill	81	Confuse	Confuse	srv_use	0x6fcea840	srvdofunc	61	0x55d6b0	same	helpers 1.0	differs
-skill	81	Confuse	Confuse	clt_start	0x6fac3040	cltstfunc	18	0x2b0df0	same	helpers 1.0	differs
+skill	81	Confuse	Confuse	srv_use	0x6fcea840	srvdofunc	61	0x55d6b0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
+skill	81	Confuse	Confuse	clt_start	0x6fac3040	cltstfunc	18	0x2b0df0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	81	Confuse	Confuse	clt_do	0x6fac3430	cltdofunc	30	0x2b05d0	differs	#71 read: Same curse client helper difference: D2R 2b05d0 radius has -3 offset and min-2 clamp not in 1.09d 6fac30c0	differs
-skill	82	Life Tap	Life Tap	srv_use	0x6fcea780	srvdofunc	30	0x55c840	same	helpers 1.0	differs
-skill	82	Life Tap	Life Tap	clt_start	0x6fac3040	cltstfunc	18	0x2b0df0	same	helpers 1.0	differs
+skill	82	Life Tap	Life Tap	srv_use	0x6fcea780	srvdofunc	30	0x55c840	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
+skill	82	Life Tap	Life Tap	clt_start	0x6fac3040	cltstfunc	18	0x2b0df0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	82	Life Tap	Life Tap	clt_do	0x6fac3240	cltdofunc	30	0x2b05d0	differs	#71 read: Same curse client helper difference: D2R 2b05d0 radius has -3 offset and min-2 clamp not in 1.09d 6fac30c0	differs
-skill	83	Poison Explosion	Poison Explosion	srv_start	0x6fce8e60	srvstfunc	17	0x55ffb0	same	helpers 1.0	unresolved
-skill	83	Poison Explosion	Poison Explosion	srv_use	0x6fceacf0	srvdofunc	63	0x55e2b0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (requires corpse target, explodes it into poison missile and removes corpse)	unresolved
-skill	83	Poison Explosion	Poison Explosion	clt_start	0x6fac3250	cltstfunc	21	0x2b0cf0	same	helpers 1.0	unresolved
-skill	83	Poison Explosion	Poison Explosion	clt_do	0x6fac32b0	cltdofunc	33	0x2b0800	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (D2R 2b0800 forwards record fields to 2b0870 which spawns the unit and plays the effect, same as 1.09d)	unresolved
+skill	83	Poison Explosion	Poison Explosion	srv_start	0x6fce8e60	srvstfunc	17	0x55ffb0	differs	#71 re-check: same pair as 74 srvst (hand read, cycle 2): D2R 0x55ffb0 returns early when the target stands in a town; 1.09d 0x6fce8e60 has no town check	differs
+skill	83	Poison Explosion	Poison Explosion	srv_use	0x6fceacf0	srvdofunc	63	0x55e2b0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (requires corpse target, explodes it into poison missile and removes corpse)	differs
+skill	83	Poison Explosion	Poison Explosion	clt_start	0x6fac3250	cltstfunc	21	0x2b0cf0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
+skill	83	Poison Explosion	Poison Explosion	clt_do	0x6fac32b0	cltdofunc	33	0x2b0800	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (D2R 2b0800 forwards record fields to 2b0870 which spawns the unit and plays the effect, same as 1.09d)	differs
 skill	84	Bone Spear	Bone Spear	clt_start	0x6fac2af0	cltstfunc	19	0x2b1290	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (spawns client missile toward target; D2R missile id from record 0x144)	unresolved
 skill	85	BloodGolem	BloodGolem	srv_use	0x6fce96e0	srvdofunc	56	0x55c080	unresolved	#71 re-check: not settled: D2R 0x55c080 -> 0x55b040 -> 0x55fb50/0x55ef80 plus summon-resist rule 0x55ec60 plausibly match the blood-golem case of 0x6fce9240, not confirmed line by line	unresolved
 skill	86	Attract	Attract	srv_start	0x6fcea430	srvstfunc	18	0x213760	unresolved	helpers 0.0; 1.09d-only ['Ordinal_10950']	differs
 skill	86	Attract	Attract	srv_use	0x6fcea4b0	srvdofunc	59	0x55ccb0	unresolved	helpers 0.375; 1.09d-only ['FUN_6fcabfd0', 'FUN_6fcbc860', 'FUN_6fcebf30', 'Ordinal_10950']; D2R-only ['FUN_1404371e0']	differs
 skill	86	Attract	Attract	clt_start	0x6fac31f0	cltstfunc	18	0x2b0df0	unresolved	helpers 0.333; 1.09d-only ['Ordinal_10950']; D2R-only ['FUN_1402b0df0']	differs
 skill	86	Attract	Attract	clt_do	-	cltdofunc	30	0x2b05d0	differs	code on D2R only	differs
-skill	87	Decrepify	Decrepify	srv_use	0x6fcea9f0	srvdofunc	30	0x55c840	same	helpers 1.0	differs
-skill	87	Decrepify	Decrepify	clt_start	0x6fac3040	cltstfunc	18	0x2b0df0	same	helpers 1.0	differs
+skill	87	Decrepify	Decrepify	srv_use	0x6fcea9f0	srvdofunc	30	0x55c840	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
+skill	87	Decrepify	Decrepify	clt_start	0x6fac3040	cltstfunc	18	0x2b0df0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	87	Decrepify	Decrepify	clt_do	0x6fac3440	cltdofunc	30	0x2b05d0	differs	#71 read: Same curse client helper difference: D2R 2b05d0 radius has -3 offset and min-2 clamp not in 1.09d 6fac30c0	differs
-skill	88	Bone Prison	Bone Prison	srv_start	0x6fceb0d0	srvstfunc	19	0x55ff70	same	no shared helpers; shape 0.875	differs
+skill	88	Bone Prison	Bone Prison	srv_start	0x6fceb0d0	srvstfunc	19	0x55ff70	unresolved	#71 re-check: not settled: #69 auto only, no hand read (no shared helpers; shape 0.875)	differs
 skill	88	Bone Prison	Bone Prison	srv_use	0x6fceb100	srvdofunc	62	0x55cf90	differs	#71 read: 1.09d spawns bone walls at 10 offsets with life scaled by level; D2R loops 12 offsets via helper FUN_14055fd60	differs
 skill	88	Bone Prison	Bone Prison	clt_start	0x6fac3060	cltstfunc	22	0x2b0c40	differs	#71 re-check: D2R 0x2b0c40 adds a unit-on-tile test 0x2f0750 that a record flag (+0x25) can bypass; 1.09d 0x6fac3060 only tests the tile	differs
 skill	89	Summon Resist	Summon Resist	-	-	-	-	-	same	no function on either build	same
 skill	90	IronGolem	IronGolem	srv_start	0x6fce96f0	srvstfunc	20	0x55fff0	differs	#71 read: D2R adds item lookup in owner's item list with state 0x804 refusal, level<0x33, item mode and quality checks; 1.09d only type/flag check	differs
 skill	90	IronGolem	IronGolem	srv_use	0x6fce9740	srvdofunc	57	0x55c3f0	differs	#71 read: D2R repeats the extra item checks and builds the golem from the item; 1.09d only item type/flag check then generic golem 0x5a	differs
 skill	90	IronGolem	IronGolem	clt_start	0x6fac3080	cltstfunc	23	0x2b0f00	differs	#71 read: D2R adds item mode 3, flag 0x10, owner and slot checks; 1.09d only checks item type	differs
-skill	91	Lower Resist	Lower Resist	srv_use	0x6fceaae0	srvdofunc	30	0x55c840	same	helpers 1.0	differs
-skill	91	Lower Resist	Lower Resist	clt_start	0x6fac3040	cltstfunc	18	0x2b0df0	same	helpers 1.0	differs
+skill	91	Lower Resist	Lower Resist	srv_use	0x6fceaae0	srvdofunc	30	0x55c840	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
+skill	91	Lower Resist	Lower Resist	clt_start	0x6fac3040	cltstfunc	18	0x2b0df0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	91	Lower Resist	Lower Resist	clt_do	0x6fac3450	cltdofunc	30	0x2b05d0	differs	#71 read: Same curse client helper difference: D2R 2b05d0 radius has -3 offset and min-2 clamp not in 1.09d 6fac30c0	differs
 skill	92	Poison Nova	Poison Nova	srv_use	0x6fce8e30	srvdofunc	22	0x553cf0	same	helpers 1.0	same
 skill	92	Poison Nova	Poison Nova	clt_do	0x6fac2ed0	cltdofunc	25	0x220140	same	helpers 1.0	same
@@ -207,7 +207,7 @@ skill	93	Bone Spirit	Bone Spirit	clt_do	0x6fac3460	cltdofunc	18	0x2aea60	same	he
 skill	94	FireGolem	FireGolem	srv_use	0x6fce97a0	srvdofunc	56	0x55c080	unresolved	#71 re-check: not settled: fire-resist exception matches via 0x55ec60, but the Holy Fire aura (0x66, level from the 0x5e calc capped at 20) and event 0xa4 of 1.09d are not found in D2R 0x55b040/0x55ef80/0x55fb50	unresolved
 skill	95	Revive	Revive	srv_start	0x6fce97b0	srvstfunc	21	0x560470	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (D2R 560470->55a510 validity check matches 1.09d inline monster/corpse/mode checks)	unresolved
 skill	95	Revive	Revive	srv_use	0x6fce9810	srvdofunc	58	0x55e7e0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (revive corpse as friendly with rescaled life, state 0x60, timer; D2R record-driven)	unresolved
-skill	95	Revive	Revive	clt_start	0x6fac3540	cltstfunc	24	0x2b10a0	same	helpers 1.0	unresolved
+skill	95	Revive	Revive	clt_start	0x6fac3540	cltstfunc	24	0x2b10a0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	unresolved
 skill	96	Sacrifice	Sacrifice	srv_start	0x6fcf1540	srvstfunc	29	0x565240	unresolved	helpers 0.667; 1.09d-only ['Ordinal_10984']	differs
 skill	96	Sacrifice	Sacrifice	srv_use	0x6fcf15f0	srvdofunc	64	0x5645c0	same	helpers 1.0	differs
 skill	96	Sacrifice	Sacrifice	clt_start	0x6fac3f40	cltstfunc	-	-	differs	code on 1.09d only	differs
@@ -224,10 +224,10 @@ skill	103	Thorns	Thorns	srv_use	0x6fcf2f70	srvdofunc	65	0x563d90	differs	read: 1
 skill	104	Defiance	Defiance	srv_use	0x6fcf3580	srvdofunc	65	0x563d90	same	helpers 1.0	same
 skill	105	Resist Cold	Resist Cold	srv_use	0x6fcf2760	srvdofunc	65	0x563d90	same	helpers 1.0	same
 skill	106	Zeal	Zeal	srv_start	0x6fcf43b0	srvstfunc	37	0x5582a0	differs	#71 read: No target and none found: 1.09d returns 0 (start fails); D2R sets hit count 0 and returns 1	differs
-skill	106	Zeal	Zeal	srv_use	0x6fcf4460	srvdofunc	13	0x5568e0	same	helpers 1.0	differs
-skill	106	Zeal	Zeal	clt_start	0x6fac4280	cltstfunc	53	0x2af700	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Finds target, sets hit count (capped) from skill data, faces target, stores target type/id)	differs
-skill	106	Zeal	Zeal	clt_do	0x6fac4340	cltdofunc	21	0x2ae7d0	differs	#71 re-check: D2R 0x2ae7d0 adds the Fury (0xf8) event; first-pass note	differs
-skill	107	Charge	Charge	srv_start	0x6fcf37c0	srvstfunc	31	0x564dc0	same	helpers 0.8	differs
+skill	106	Zeal	Zeal	srv_use	0x6fcf4460	srvdofunc	13	0x5568e0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
+skill	106	Zeal	Zeal	clt_start	0x6fac4280	cltstfunc	53	0x2af700	same	#71 re-check: both face the target (hand read under 248, cycle 2)	differs
+skill	106	Zeal	Zeal	clt_do	0x6fac4340	cltdofunc	21	0x2ae7d0	differs	#71 re-check: D2R 0x2ae7d0 re-checks hostility (0x348650) on the stored target, which 1.09d 0x6fac4340 does not; its Fury branch runs only for skill 0xf8 and is dead code for Zeal	differs
+skill	107	Charge	Charge	srv_start	0x6fcf37c0	srvstfunc	31	0x564dc0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 0.8)	differs
 skill	107	Charge	Charge	srv_use	0x6fcf3a00	srvdofunc	67	0x5622c0	differs	#71 read: D2R adds skill-record extra effect (0x19c calc/0x284 flag) and per-monster-class hit mode table; 1.09d only special-cases class 0xd3	differs
 skill	107	Charge	Charge	clt_start	0x6fac39c0	cltstfunc	25	0x22e1a0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Charge start: melee if target in reach else set charge mode/target and speed from stat 0x43 and skill velocity)	differs
 skill	107	Charge	Charge	clt_do	0x6fac3bd0	cltdofunc	37	0x22d420	differs	#71 read: D2R drops 1.09d per-monster frame events (0xd3 frame 5 anim, 0x1b9 frame 0x10 effect, 0x49 start effect)	differs
@@ -246,7 +246,7 @@ skill	116	Conversion	Conversion	srv_start	0x6fcf4020	srvstfunc	32	0x5695d0	unres
 skill	116	Conversion	Conversion	srv_use	0x6fcf4080	srvdofunc	79	0x562990	unresolved	helpers 0.692; 1.09d-only ['FUN_6fcbc860', 'Ordinal_10480']; D2R-only ['FUN_1402f7c00', 'FUN_1404371e0']	differs
 skill	116	Conversion	Conversion	clt_start	0x6fac4090	cltstfunc	-	-	differs	code on 1.09d only	differs
 skill	117	Holy Shield	Holy Shield	srv_start	0x6fcf4320	srvstfunc	36	0x565200	same	#71 re-check: requires an equipped shield: 0x6fcf4320 and 0x565200 both fetch the slot item and test it (re-read; the type helpers were not opened)	differs
-skill	117	Holy Shield	Holy Shield	srv_use	0x6fcf4340	srvdofunc	18	0x553e60	differs	#71 re-check: D2R 0x553e60 adds owner/skill tagging stats 0x15e/0x15f/0xca and a skill-count gate (as 210); 1.09d side not re-read beyond the first pass	differs
+skill	117	Holy Shield	Holy Shield	srv_use	0x6fcf4340	srvdofunc	18	0x553e60	differs	#71 re-check: D2R 0x553e60 adds owner/skill tagging stats 0x15e/0x15f/0xca and a step gated on record +0xa4/+0xac (cycle 2 read of 68 found no explicit skill-count gate) (as 210); 1.09d side not re-read beyond the first pass	differs
 skill	118	Holy Shock	Holy Shock	srv_use	0x6fcf2de0	srvdofunc	66	0x5630e0	differs	#71 read: 1.09d sets aura stat 0x32 to 1 when caster has lightning min damage; D2R generic aura lacks that step	differs
 skill	119	Sanctuary	Sanctuary	srv_use	0x6fcf3090	srvdofunc	66	0x5630e0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Sanctuary: applies aura with skill duration and aura-start notify; D2R generic aura same steps)	unresolved
 skill	120	Meditation	Meditation	srv_use	0x6fcf1d90	srvdofunc	65	0x563d90	same	helpers 1.0	same
@@ -266,11 +266,11 @@ skill	130	Howl	Howl	srv_use	0x6fcdc3a0	srvdofunc	22	0x553cf0	same	helpers 1.0	sa
 skill	130	Howl	Howl	clt_do	0x6fabd260	cltdofunc	25	0x220140	same	helpers 1.0	same
 skill	131	Find Potion	Find Potion	srv_start	0x6fcdc3f0	srvstfunc	33	0x569bb0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Target must be a valid corpse not yet looted)	unresolved
 skill	131	Find Potion	Find Potion	srv_use	0x6fcdc400	srvdofunc	69	0x567bd0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Roll skill chance; pick potion tier and drop it; mark corpse used (state 0x68 vs 0x76))	unresolved
-skill	131	Find Potion	Find Potion	clt_start	0x6fabd2b0	cltstfunc	26	0x230410	same	no shared helpers; shape 0.938	unresolved
-skill	131	Find Potion	Find Potion	clt_do	0x6fabd2f0	cltdofunc	38	0x22f550	same	no shared helpers; shape 1.0	unresolved
-skill	132	Leap	Leap	srv_start	0x6fcdcb70	srvstfunc	40	0x569c60	same	helpers 0.889	differs
-skill	132	Leap	Leap	srv_use	0x6fcdd310	srvdofunc	77	0x568690	same	helpers 0.833	differs
-skill	132	Leap	Leap	clt_start	0x6fabd7c0	cltstfunc	29	0x230470	same	helpers 0.875	differs
+skill	131	Find Potion	Find Potion	clt_start	0x6fabd2b0	cltstfunc	26	0x230410	unresolved	#71 re-check: not settled: #69 auto only, no hand read (no shared helpers; shape 0.938)	unresolved
+skill	131	Find Potion	Find Potion	clt_do	0x6fabd2f0	cltdofunc	38	0x22f550	unresolved	#71 re-check: not settled: #69 auto only, no hand read (no shared helpers; shape 1.0)	unresolved
+skill	132	Leap	Leap	srv_start	0x6fcdcb70	srvstfunc	40	0x569c60	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 0.889)	differs
+skill	132	Leap	Leap	srv_use	0x6fcdd310	srvdofunc	77	0x568690	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 0.833)	differs
+skill	132	Leap	Leap	clt_start	0x6fabd7c0	cltstfunc	29	0x230470	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 0.875)	differs
 skill	132	Leap	Leap	clt_do	0x6fabe110	cltdofunc	43	0x22f9a0	differs	#71 read: D2R adds flag-0x2 branch (restores anim state and clears flags; special-cases class 0x4e) absent from 1.09d	differs
 skill	133	Double Swing	Double Swing	srv_start	0x6fcdc0e0	srvstfunc	68	0x569b20	differs	#71 read: 1.09d fails with no target and prepares attack data; D2R just sets attack-rate from calc and succeeds without target	differs
 skill	133	Double Swing	Double Swing	srv_use	0x6fcdc170	srvdofunc	70	0x5678b0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Alternate swings: hit current target then retarget nearby second target; D2R keys this off swing parity)	differs
@@ -281,50 +281,50 @@ skill	135	Throwing Mastery	Throwing Mastery	-	-	-	-	-	same	no function on either
 skill	136	Spear Mastery	Spear Mastery	-	-	-	-	-	same	no function on either build	same
 skill	137	Taunt	Taunt	srv_use	0x6fcdc610	srvdofunc	71	0x568ad0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Taunt: validate monster target or find nearby one, apply taunt state with tohit/damage stats, set AI target)	unresolved
 skill	138	Shout	Shout	srv_use	0x6fcdc880	srvdofunc	68	0x567500	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Shout: applies buff to party in range then shout-specific follow-up)	unresolved
-skill	138	Shout	Shout	clt_do	0x6fabd330	cltdofunc	25	0x220140	same	helpers 1.0	unresolved
+skill	138	Shout	Shout	clt_do	0x6fabd330	cltdofunc	25	0x220140	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	unresolved
 skill	139	Stun	Stun	srv_start	0x6fcdc8e0	srvstfunc	32	0x5695d0	unresolved	helpers 0.0; 1.09d-only ['Ordinal_10999']	differs
 skill	139	Stun	Stun	srv_use	0x6fcebec0	srvdofunc	2	0x430240	unresolved	helpers 0.4; D2R-only ['FUN_140349020', 'FUN_14048b720', 'FUN_140574480']	differs
 skill	139	Stun	Stun	clt_start	0x6fabd380	cltstfunc	-	-	differs	code on 1.09d only	differs
 skill	140	Double Throw	Double Throw	srv_use	0x6fcdc970	srvdofunc	74	0x567a20	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Double Throw: throws second-hand item as missile (special path for item type 0x26), sets damage% and tohit stats)	unresolved
 skill	140	Double Throw	Double Throw	clt_start	0x6fabd5d0	cltstfunc	11	0x2af6e0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (D2R 2af6e0->214f50 throwable check equivalent to 1.09d both-hand check)	unresolved
-skill	140	Double Throw	Double Throw	clt_do	0x6fabd5e0	cltdofunc	42	0x22f3f0	same	helpers 0.75	unresolved
+skill	140	Double Throw	Double Throw	clt_do	0x6fabd5e0	cltdofunc	42	0x22f3f0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 0.75)	unresolved
 skill	141	Increased Stamina	Increased Stamina	-	-	-	-	-	same	no function on either build	same
-skill	142	Find Item	Find Item	srv_start	0x6fcdca20	srvstfunc	34	0x569c00	same	no shared helpers; shape 0.917	differs
+skill	142	Find Item	Find Item	srv_start	0x6fcdca20	srvstfunc	34	0x569c00	unresolved	#71 re-check: not settled: #69 auto only, no hand read (no shared helpers; shape 0.917)	differs
 skill	142	Find Item	Find Item	srv_use	0x6fcdca50	srvdofunc	72	0x567d00	differs	#71 read: Failed chance roll: D2R returns 0 (corpse already marked); 1.09d marks corpse and returns 1	differs
-skill	142	Find Item	Find Item	clt_start	0x6fabd690	cltstfunc	28	0x230440	same	no shared helpers; shape 0.938	differs
-skill	142	Find Item	Find Item	clt_do	0x6fabd6d0	cltdofunc	40	0x22f5b0	same	no shared helpers; shape 1.0	differs
-skill	143	Leap Attack	Leap Attack	srv_start	0x6fcdd470	srvstfunc	41	0x56a150	same	helpers 0.8	differs
+skill	142	Find Item	Find Item	clt_start	0x6fabd690	cltstfunc	28	0x230440	unresolved	#71 re-check: not settled: #69 auto only, no hand read (no shared helpers; shape 0.938)	differs
+skill	142	Find Item	Find Item	clt_do	0x6fabd6d0	cltdofunc	40	0x22f5b0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (no shared helpers; shape 1.0)	differs
+skill	143	Leap Attack	Leap Attack	srv_start	0x6fcdd470	srvstfunc	41	0x56a150	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 0.8)	differs
 skill	143	Leap Attack	Leap Attack	srv_use	0x6fcdd590	srvdofunc	78	0x568910	differs	#71 read: Leap: D2R 568920 uses 56b5e0/56ad90/56bb10 vs 1.09d 6fcdd060/760/fb0; phase handling and landing hit differ	differs
-skill	143	Leap Attack	Leap Attack	clt_start	0x6fabe180	cltstfunc	30	0x230770	same	helpers 0.75	differs
+skill	143	Leap Attack	Leap Attack	clt_start	0x6fabe180	cltstfunc	30	0x230770	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 0.75)	differs
 skill	143	Leap Attack	Leap Attack	clt_do	0x6fabe2a0	cltdofunc	44	0x22fb90	differs	#71 read: D2R adds flag-0x2 branch (restore anim state) and overlay/sound trigger on landing absent from 1.09d	differs
 skill	144	Concentrate	Concentrate	srv_start	0x6fcde780	srvstfunc	32	0x5695d0	unresolved	helpers 0.0; 1.09d-only ['Ordinal_10478', 'Ordinal_10480', 'Ordinal_10999']	differs
 skill	144	Concentrate	Concentrate	srv_use	0x6fcde870	srvdofunc	2	0x430240	unresolved	helpers 0.333; 1.09d-only ['FUN_6fcb0460']; D2R-only ['FUN_14044b2b0', 'FUN_14048b720', 'FUN_140574480']	differs
 skill	144	Concentrate	Concentrate	clt_start	0x6fabd380	cltstfunc	-	-	differs	code on 1.09d only	differs
 skill	145	Iron Skin	Iron Skin	-	-	-	-	-	same	no function on either build	same
-skill	146	Battle Cry	Battle Cry	srv_use	0x6fcdd800	srvdofunc	68	0x567500	same	helpers 1.0	unresolved
+skill	146	Battle Cry	Battle Cry	srv_use	0x6fcdd800	srvdofunc	68	0x567500	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	unresolved
 skill	146	Battle Cry	Battle Cry	clt_do	0x6fabe370	cltdofunc	25	0x220140	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Sets flag 0x40 and plays skill overlay at self; D2R takes overlay from skill data)	unresolved
 skill	147	Frenzy	Frenzy	srv_start	0x6fcdd820	srvstfunc	67	0x569c30	unresolved	helpers 0.0; 1.09d-only ['Ordinal_10344', 'Ordinal_10999']	differs
 skill	147	Frenzy	Frenzy	srv_use	0x6fcdd8e0	srvdofunc	9	0x567e80	unresolved	helpers 0.5; 1.09d-only ['Ordinal_10344', 'Ordinal_10999']; D2R-only ['FUN_1404331d0']	differs
 skill	147	Frenzy	Frenzy	clt_start	0x6fabd3c0	cltstfunc	-	-	differs	code on 1.09d only	differs
 skill	147	Frenzy	Frenzy	clt_do	0x6fabd3f0	cltdofunc	39	0x22f260	unresolved	helpers 0.5; D2R-only ['FUN_140213c90', 'FUN_140349560', 'FUN_14034e0c0']	differs
 skill	148	Increased Speed	Increased Speed	-	-	-	-	-	same	no function on either build	same
-skill	149	Battle Orders	Battle Orders	srv_use	0x6fcdde40	srvdofunc	68	0x567500	same	helpers 1.0	unresolved
+skill	149	Battle Orders	Battle Orders	srv_use	0x6fcdde40	srvdofunc	68	0x567500	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	unresolved
 skill	149	Battle Orders	Battle Orders	clt_do	0x6fabe410	cltdofunc	25	0x220140	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Sets flag 0x40 and plays skill overlay at self; D2R takes overlay from skill data)	unresolved
 skill	150	Grim Ward	Grim Ward	srv_start	0x6fcdde70	srvstfunc	33	0x569bb0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Target must be valid unused corpse)	differs
 skill	150	Grim Ward	Grim Ward	srv_use	0x6fcddea0	srvdofunc	75	0x5682e0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Creates totem object (type by monster class) at corpse and removes corpse)	differs
 skill	150	Grim Ward	Grim Ward	clt_start	0x6fabe440	cltstfunc	26	0x230410	differs	#71 read: 1.09d records corpse target and totem object id (0xf9/0xfc/0xff) by monster class; D2R only checks target is dead	differs
-skill	150	Grim Ward	Grim Ward	clt_do	0x6fabe4e0	cltdofunc	41	0x22f610	same	helpers 1.0	differs
+skill	150	Grim Ward	Grim Ward	clt_do	0x6fabe4e0	cltdofunc	41	0x22f610	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	151	Whirlwind	Whirlwind	srv_start	0x6fcddfb0	srvstfunc	38	0x56a420	differs	#71 read: D2R also applies optional skill-record state stat list and queues two follow-up events; 1.09d only sets path/target and stat 0x12	differs
 skill	151	Whirlwind	Whirlwind	srv_use	0x6fcde250	srvdofunc	76	0x568f30	differs	#71 read: Whirlwind: D2R 568f40 per-frame loop differs from 1.09d hit loop in target and step rules	differs
-skill	151	Whirlwind	Whirlwind	clt_start	0x6fabe5d0	cltstfunc	31	0x230a10	same	helpers 0.714	differs
-skill	151	Whirlwind	Whirlwind	clt_do	0x6fabe8d0	cltdofunc	45	0x22fdd0	same	helpers 1.0	differs
+skill	151	Whirlwind	Whirlwind	clt_start	0x6fabe5d0	cltstfunc	31	0x230a10	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 0.714)	differs
+skill	151	Whirlwind	Whirlwind	clt_do	0x6fabe8d0	cltdofunc	45	0x22fdd0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	152	Berserk	Berserk	srv_start	0x6fcde5e0	srvstfunc	39	0x569670	same	helpers 1.0	differs
 skill	152	Berserk	Berserk	srv_use	0x6fcebec0	srvdofunc	2	0x430240	unresolved	helpers 0.4; D2R-only ['FUN_140349020', 'FUN_14048b720', 'FUN_140574480']	differs
 skill	152	Berserk	Berserk	clt_start	0x6fabd590	cltstfunc	-	-	differs	code on 1.09d only	differs
 skill	153	Natural Resistance	Natural Resistance	-	-	-	-	-	same	no function on either build	same
-skill	154	War Cry	War Cry	srv_use	0x6fcde730	srvdofunc	68	0x567500	same	helpers 1.0	differs
+skill	154	War Cry	War Cry	srv_use	0x6fcde730	srvdofunc	68	0x567500	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	154	War Cry	War Cry	clt_do	0x6fabe3a0	cltdofunc	25	0x220140	differs	#71 read: 1.09d also calls FUN_6fb2e550(unit,0xaa,0) after the overlay; D2R generic path has no such call	differs
-skill	155	Battle Command	Battle Command	srv_use	0x6fcde750	srvdofunc	68	0x567500	same	helpers 1.0	unresolved
+skill	155	Battle Command	Battle Command	srv_use	0x6fcde750	srvdofunc	68	0x567500	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	unresolved
 skill	155	Battle Command	Battle Command	clt_do	0x6fabe3e0	cltdofunc	25	0x220140	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Sets flag 0x40 and plays skill overlay at self; D2R takes overlay from skill data)	unresolved
 skill	156	Fire Hit	Fire Hit	srv_start	0x6fce5470	srvstfunc	42	0x57ddd0	unresolved	helpers 0.0; 1.09d-only ['Ordinal_10984']; D2R-only ['FUN_140339040']	differs
 skill	156	Fire Hit	Fire Hit	srv_use	0x6fce5540	srvdofunc	83	0x57ad60	same	helpers 1.0	differs
@@ -339,10 +339,10 @@ skill	160	ShamanFire	ShamanFire	srv_use	0x6fce53b0	srvdofunc	85	0x57d400	same	he
 skill	161	MagottUp	MagottUp	srv_start	0x6fce56d0	srvstfunc	44	0x57e550	unresolved	helpers 0.333; 1.09d-only ['Ordinal_10025']; D2R-only ['FUN_140363cf0']	differs
 skill	161	MagottUp	MagottUp	srv_use	0x6fce5810	srvdofunc	-	-	differs	code on 1.09d only	differs
 skill	161	MagottUp	MagottUp	clt_start	0x6fac0b10	cltstfunc	32	0x2250a0	unresolved	helpers 0.5; 1.09d-only ['Ordinal_10025']; D2R-only ['FUN_140363cf0']	differs
-skill	162	MagottDown	MagottDown	srv_start	0x6fce5750	srvstfunc	45	0x57e470	same	helpers 1.0	differs
+skill	162	MagottDown	MagottDown	srv_start	0x6fce5750	srvstfunc	45	0x57e470	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	162	MagottDown	MagottDown	srv_use	0x6fce5790	srvdofunc	86	0x57b6e0	differs	#71 read: 1.09d drops HP to max/10 if below 75% of max; D2R heals HP by calc percent capped at max HP	differs
-skill	162	MagottDown	MagottDown	clt_start	0x6fac0c20	cltstfunc	33	0x224fc0	same	helpers 1.0	differs
-skill	162	MagottDown	MagottDown	clt_do	0x6fac1960	cltdofunc	47	0x223c70	same	helpers 1.0	differs
+skill	162	MagottDown	MagottDown	clt_start	0x6fac0c20	cltstfunc	33	0x224fc0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
+skill	162	MagottDown	MagottDown	clt_do	0x6fac1960	cltdofunc	47	0x223c70	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	163	MagottLay	MagottLay	srv_use	0x6fce5820	srvdofunc	87	0x57ba20	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Spawns monster at offset from target position, flags it, clears state)	unresolved
 skill	164	AndrialSpray	AndrialSpray	srv_start	0x6fce5930	srvstfunc	46	0x57dac0	same	#71 re-check: needs a target and stores its x,y in the skill slot (re-read)	differs
 skill	164	AndrialSpray	AndrialSpray	srv_use	0x6fce5980	srvdofunc	88	0x578df0	differs	#71 read: D2R loops over every step between previous and current frame spawning each; 1.09d spawns one object per call	differs
@@ -354,19 +354,19 @@ skill	166	Swarm Move	Swarm Move	srv_start	0x6fce62c0	srvstfunc	48	0x57eb50	same	
 skill	166	Swarm Move	Swarm Move	srv_use	0x6fce6340	srvdofunc	90	0x57d610	same	helpers 1.0	same
 skill	166	Swarm Move	Swarm Move	clt_start	0x6fac0ca0	cltstfunc	35	0x2256f0	same	helpers 0.75	same
 skill	166	Swarm Move	Swarm Move	clt_do	0x6fac0fe0	cltdofunc	49	0x2245f0	same	helpers 1.0	same
-skill	167	Nest	Nest	srv_start	0x6fce6390	srvstfunc	49	0x57e870	same	helpers 1.0	unresolved
-skill	167	Nest	Nest	srv_use	0x6fce6450	srvdofunc	91	0x57c590	same	helpers 1.0	unresolved
+skill	167	Nest	Nest	srv_start	0x6fce6390	srvstfunc	49	0x57e870	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	unresolved
+skill	167	Nest	Nest	srv_use	0x6fce6450	srvdofunc	91	0x57c590	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	unresolved
 skill	167	Nest	Nest	clt_start	0x6fac2330	cltstfunc	36	0x225590	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Computes target location, stores it in skill state, calls same room-move helper with (1,0x100))	unresolved
-skill	167	Nest	Nest	clt_do	0x6fac23c0	cltdofunc	50	0x223fa0	same	helpers 1.0	unresolved
+skill	167	Nest	Nest	clt_do	0x6fac23c0	cltdofunc	50	0x223fa0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	unresolved
 skill	168	Quick Strike	Quick Strike	srv_start	0x6fce6540	srvstfunc	50	0x57e9a0	differs	#71 read: D2R builds attack struct and attacks only with a target; 1.09d 6fc5b650 attack set-up steps absent without target	differs
 skill	168	Quick Strike	Quick Strike	srv_use	0x6fce6560	srvdofunc	92	0x57cad0	differs	#71 read: D2R returns 0 without target and adds optional srvmissile spawn; 1.09d attacks if target then FUN_6fc5bbd0, returns 1	differs
 skill	169	VampireFireball	VampireFireball	srv_use	0x6fce65a0	srvdofunc	-	-	differs	code on 1.09d only	differs
 skill	170	VampireFirewall	VampireFirewall	srv_use	0x6fce65d0	srvdofunc	24	0x553950	differs	#71 read: D2R uses calc1 level per missile and registers hook, no 0x40 flag; 1.09d sets 0x40; both make three missiles	differs
 skill	170	VampireFirewall	VampireFirewall	clt_do	0x6fac1020	cltdofunc	26	0x21fdc0	differs	#71 read: D2R reads cltmissile record, extra FUN_1402150c0 check, optional collision skip, hook, no 0x40; 1.09d sets 0x40	differs
-skill	171	VampireMeteor	VampireMeteor	srv_use	0x6fce6700	srvdofunc	28	0x554560	same	helpers 1.0	differs
+skill	171	VampireMeteor	VampireMeteor	srv_use	0x6fce6700	srvdofunc	28	0x554560	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	171	VampireMeteor	VampireMeteor	clt_do	0x6fac1130	cltdofunc	28	0x2206e0	differs	#71 read: 1.09d makes fixed object 0x85 mode 4 with sound 0x985 and flag; D2R creates data-driven client missile	differs
 skill	172	GargoyleTrap	GargoyleTrap	srv_use	0x6fce6730	srvdofunc	93	0x57adf0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Both compute dx/dy, step 4 on major axis, create type-3 missile; D2R id from record)	unresolved
-skill	172	GargoyleTrap	GargoyleTrap	clt_do	0x6fac1180	cltdofunc	51	0x223750	same	helpers 1.0	unresolved
+skill	172	GargoyleTrap	GargoyleTrap	clt_do	0x6fac1180	cltdofunc	51	0x223750	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	unresolved
 skill	173	SpiderLay	SpiderLay	srv_start	0x6fce6a90	srvstfunc	-	-	differs	code on 1.09d only	differs
 skill	173	SpiderLay	SpiderLay	srv_use	-	srvdofunc	23	0x3e2b700	differs	D2R slot is a D2RLoader thunk (code not in the dump)	differs
 skill	174	VampireHeal	VampireHeal	-	-	-	-	-	same	no function on either build	same
@@ -375,7 +375,7 @@ skill	176	Submerge	Submerge	srv_start	0x6fce6d80	srvstfunc	51	0x57eb10	same	no s
 skill	176	Submerge	Submerge	srv_use	0x6fce6da0	srvdofunc	94	0x57d5d0	same	helpers 1.0	same
 skill	176	Submerge	Submerge	clt_start	0x6fac1940	cltstfunc	37	0x2256c0	same	no shared helpers; shape 0.812	same
 skill	176	Submerge	Submerge	clt_do	0x6fac1960	cltdofunc	52	0x223c70	same	helpers 1.0	same
-skill	177	FetishAura	FetishAura	srv_use	0x6fce6be0	srvdofunc	111	0x57a7c0	same	helpers 1.0	differs
+skill	177	FetishAura	FetishAura	srv_use	0x6fce6be0	srvdofunc	111	0x57a7c0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	177	FetishAura	FetishAura	clt_do	0x6fac1660	cltdofunc	53	0x222fe0	differs	#71 read: 1.09d spawns fixed 0x8e effect with (level>>1)+3; D2R spawns record client missile with calc params min 1	differs
 skill	178	FetishInferno	FetishInferno	srv_start	0x6fce7550	srvstfunc	53	0x57dba0	same	helpers 1.0	differs
 skill	178	FetishInferno	FetishInferno	srv_use	0x6fce75a0	srvdofunc	95	0x57bc40	unresolved	helpers 0.625; 1.09d-only ['Ordinal_10188', 'Ordinal_10372', 'Ordinal_10377']	differs
@@ -407,7 +407,7 @@ skill	191	PrimePoisonball	PrimePoisonball	srv_use	0x6fce72d0	srvdofunc	8	0x55784
 skill	191	PrimePoisonball	PrimePoisonball	clt_do	0x6fac1b20	cltdofunc	17	0x2af010	differs	#71 read: Same client-side contrast as srv_use: fixed random pattern vs calc-count line	differs
 skill	192	PrimePoisonNova	PrimePoisonNova	srv_use	0x6fce7390	srvdofunc	99	0x57c7e0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Poison nova two ring loops over offset tables, missile 0xdc; D2R data-driven ring step from calc2)	unresolved
 skill	192	PrimePoisonNova	PrimePoisonNova	clt_do	0x6fac1c10	cltdofunc	55	0x224030	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Client version of the same two rings)	unresolved
-skill	193	DiabLight	DiabLight	srv_start	0x6fce7550	srvstfunc	53	0x57dba0	same	helpers 1.0	differs
+skill	193	DiabLight	DiabLight	srv_start	0x6fce7550	srvstfunc	53	0x57dba0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	193	DiabLight	DiabLight	srv_use	0x6fce75a0	srvdofunc	152	0x57a2f0	differs	#71 read: 1.09d picks missile and mode length by monster class; D2R generic from record with calc cooldown	differs
 skill	193	DiabLight	DiabLight	clt_start	0x6fac1890	cltstfunc	40	0x224a60	differs	#71 read: 1.09d only zeroes counter; D2R also sets calc-based interval	differs
 skill	193	DiabLight	DiabLight	clt_do	0x6fac18b0	cltdofunc	56	0x222910	differs	#71 read: 1.09d fires every call; D2R gated by counter vs calc interval, needs valid position, increments index	differs
@@ -415,7 +415,7 @@ skill	194	DiabCold	DiabCold	srv_use	0x6fce7a60	srvdofunc	100	0x579aa0	differs	#7
 skill	195	DiabFire	DiabFire	srv_use	0x6fce7280	srvdofunc	22	0x553cf0	same	helpers 1.0	same
 skill	195	DiabFire	DiabFire	clt_do	0x6fac1ad0	cltdofunc	25	0x220140	same	helpers 1.0	same
 skill	196	FingerMageSpider	FingerMageSpider	srv_use	0x6fce7b60	srvdofunc	101	0x57a960	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Type-3 missile toward target or own target location; D2R data-driven, level via calc1)	unresolved
-skill	196	FingerMageSpider	FingerMageSpider	clt_do	0x6fac1dc0	cltdofunc	57	0x223340	same	helpers 1.0	unresolved
+skill	196	FingerMageSpider	FingerMageSpider	clt_do	0x6fac1dc0	cltdofunc	57	0x223340	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	unresolved
 skill	197	DiabWall	DiabWall	srv_use	0x6fce7cb0	srvdofunc	102	0x578bb0	same	helpers 1.0	same
 skill	197	DiabWall	DiabWall	clt_do	0x6fac1fb0	cltdofunc	58	0x221c80	same	helpers 1.0	same
 skill	198	DiabRun	DiabRun	srv_start	0x6fce7dd0	srvstfunc	54	0x57dc60	same	helpers 1.0	same
@@ -431,8 +431,8 @@ skill	202	HireableMissile	HireableMissile	clt_do	0x6fac21c0	cltdofunc	66	0x223ab
 skill	203	DesertTurret	DesertTurret	srv_use	0x6fce6870	srvdofunc	105	0x579760	same	helpers 1.0	same
 skill	203	DesertTurret	DesertTurret	clt_do	0x6fac12e0	cltdofunc	60	0x2225e0	same	helpers 1.0	same
 skill	204	ArcaneTower	ArcaneTower	srv_use	0x6fce69b0	srvdofunc	106	0x579130	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Requires target, sets flag, creates missile at target; D2R params from record)	unresolved
-skill	204	ArcaneTower	ArcaneTower	clt_do	0x6fac1400	cltdofunc	61	0x222160	same	helpers 0.8	unresolved
-skill	205	MonBlizzard	MonBlizzard	srv_use	0x6fce8060	srvdofunc	28	0x554560	same	helpers 1.0	differs
+skill	204	ArcaneTower	ArcaneTower	clt_do	0x6fac1400	cltdofunc	61	0x222160	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 0.8)	unresolved
+skill	205	MonBlizzard	MonBlizzard	srv_use	0x6fce8060	srvdofunc	28	0x554560	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	205	MonBlizzard	MonBlizzard	clt_do	0x6fac2430	cltdofunc	28	0x2206e0	differs	#71 read: 1.09d creates object 0x6a without 0x40; D2R sets flag and adds FUN_1402150c0 check (minor)	differs
 skill	206	Mosquito	Mosquito	srv_start	0x6fce8080	srvstfunc	55	0x57e710	same	helpers 1.0	same
 skill	206	Mosquito	Mosquito	srv_use	0x6fce8130	srvdofunc	107	0x57bf20	same	helpers 1.0	same
@@ -442,10 +442,10 @@ skill	207	CursedBallTrapRight	CursedBallTrapRight	srv_use	0x6fce5cb0	srvdofunc	-
 skill	208	CursedBallTrapLeft	CursedBallTrapLeft	srv_use	0x6fce5ce0	srvdofunc	-	-	differs	code on 1.09d only	differs
 skill	209	MonFrozenArmor	MonFrozenArmor	srv_use	0x6fce8300	srvdofunc	18	0x553e60	same	helpers 1.0	differs
 skill	209	MonFrozenArmor	MonFrozenArmor	clt_start	0x6fac4ae0	cltstfunc	-	-	differs	code on 1.09d only	differs
-skill	210	MonBoneArmor	MonBoneArmor	srv_use	0x6fce8390	srvdofunc	18	0x553e60	differs	#71 re-check: D2R 0x553e60 adds owner/skill tagging stats 0x15e/0x15f/0xca, callback 0x574600 and a skill-count gate; 1.09d 0x6fce8390 only sets the 0x84/0x85 amounts	differs
+skill	210	MonBoneArmor	MonBoneArmor	srv_use	0x6fce8390	srvdofunc	18	0x553e60	differs	#71 re-check: D2R 0x553e60 adds owner/skill tagging stats 0x15e/0x15f/0xca, callback 0x574600 and a step gated on record +0xa4/+0xac (cycle 2 read of 68 found no explicit skill-count gate); 1.09d 0x6fce8390 only sets the 0x84/0x85 amounts	differs
 skill	211	MonBoneSpirit	MonBoneSpirit	srv_use	0x6fce8450	srvdofunc	10	0x556cf0	same	helpers 1.0	same
 skill	211	MonBoneSpirit	MonBoneSpirit	clt_do	0x6fac2560	cltdofunc	18	0x2aea60	same	helpers 1.0	same
-skill	212	MonCurseCast	MonCurseCast	srv_use	0x6fce87b0	srvdofunc	112	0x5794b0	same	helpers 1.0	differs
+skill	212	MonCurseCast	MonCurseCast	srv_use	0x6fce87b0	srvdofunc	112	0x5794b0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	212	MonCurseCast	MonCurseCast	clt_start	0x6fac2700	cltstfunc	18	0x2b0df0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Creates client missile on cast start, returns 1 even if none)	differs
 skill	212	MonCurseCast	MonCurseCast	clt_do	0x6fac2640	cltdofunc	30	0x2b05d0	differs	#71 re-check: D2R 0x2b05d0 applies a -3 offset and min-2 clamp to the radius; 1.09d 0x6fac2640 uses (per_level*(lvl-1))/2+base with no clamp	differs
 skill	213	HellMeteor	HellMeteor	srv_start	0x6fce8830	srvstfunc	-	-	differs	code on 1.09d only	differs
@@ -465,30 +465,30 @@ skill	220	Book of Townportal	Book of Townportal	srv_use	0x6fce4ec0	srvdofunc	113
 skill	221	Raven	Raven	srv_use	0x6fcdeee0	srvdofunc	114	0x576f70	same	helpers 1.0	same
 skill	222	Plague Poppy	Plague Poppy	srv_use	0x6fcdfd50	srvdofunc	115	0x575bc0	differs	#71 re-check: 1.09d 0x6fcdfd70 scales life stats 6/7 by a per-level percent and registers events 0x126 (0x133 for 0x1a9/0x1aa); D2R 0x575bc0 sets stat 0xc from a calc and calls 0x55ef80, no such events seen	differs
 skill	223	Wearwolf	Wearwolf	srv_use	0x6fcdeac0	srvdofunc	116	0x5775b0	differs	#71 read: 1.09d toggles form states 0x8b/0x8c with revert; D2R generic toggle with calc duration, stats 0x15e/0x15f, HP scaling	differs
-skill	223	Wearwolf	Wearwolf	clt_start	0x6fabf3e0	cltstfunc	45	0x2b22e0	same	helpers 1.0	differs
+skill	223	Wearwolf	Wearwolf	clt_start	0x6fabf3e0	cltstfunc	45	0x2b22e0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	224	Shape Shifting	Shape Shifting	-	-	-	-	-	same	no function on either build	same
 skill	225	Firestorm	Firestorm	srv_use	0x6fcdf490	srvdofunc	117	0x5764e0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Both delegate to equivalent helpers (D2R 5764e0); args line up)	unresolved
 skill	225	Firestorm	Firestorm	clt_do	0x6fabeb80	cltdofunc	67	0x2b19a0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Both delegate to equivalent helpers; args 0x200 and 1 match)	unresolved
 skill	226	Oak Sage	Oak Sage	srv_use	0x6fcdfd20	srvdofunc	119	0x575990	differs	#71 read: 1.09d creeper helper 6fcdfd70 uses fixed pet/count/skills; D2R generic record-driven summon (mapping ok) differs in count/level/skill rules	differs
 skill	227	Summon Spirit Wolf	Summon Spirit Wolf	srv_use	0x6fcdefa0	srvdofunc	119	0x575990	differs	#71 read: 1.09d spirit wolf kills old pet types 0xf/0xc and scales via 6fcdf0d0; D2R generic summon has no such cull or scaling	differs
 skill	228	Wearbear	Wearbear	srv_use	0x6fcdecd0	srvdofunc	116	0x5775b0	differs	#71 read: Same as 223: state toggle with revert vs generic calc-duration toggle with stats	differs
-skill	228	Wearbear	Wearbear	clt_start	0x6fabf420	cltstfunc	45	0x2b22e0	same	helpers 1.0	differs
+skill	228	Wearbear	Wearbear	clt_start	0x6fabf420	cltstfunc	45	0x2b22e0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	229	Molten Boulder	Molten Boulder	-	-	-	-	-	same	no function on either build	same
-skill	230	Arctic Blast	Arctic Blast	srv_start	0x6fce00f0	srvstfunc	11	0x555300	same	helpers 1.0	differs
+skill	230	Arctic Blast	Arctic Blast	srv_start	0x6fce00f0	srvstfunc	11	0x555300	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	230	Arctic Blast	Arctic Blast	srv_use	0x6fce0170	srvdofunc	19	0x554460	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Both spawn the missile via shared caster helper (6fcef9d0 vs 551730) with record-supplied missile; same effect)	differs
 skill	230	Arctic Blast	Arctic Blast	clt_start	0x6fabed70	cltstfunc	15	0x220be0	differs	#71 re-check: 1.09d 0x6fac46e0 sets the state-0xc timer to 6; D2R 0x220be0 sets 7 (re-read in Ghidra)	differs
-skill	230	Arctic Blast	Arctic Blast	clt_do	0x6fabedd0	cltdofunc	24	0x2203d0	same	helpers 1.0	differs
+skill	230	Arctic Blast	Arctic Blast	clt_do	0x6fabedd0	cltdofunc	24	0x2203d0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	231	Cycle of Life	Cycle of Life	srv_use	0x6fcdfe80	srvdofunc	115	0x575bc0	differs	#71 re-check: 1.09d 0x6fcdfd70 scales life stats 6/7 by a per-level percent and registers events 0x126 (0x133 for 0x1a9/0x1aa); D2R 0x575bc0 sets stat 0xc from a calc and calls 0x55ef80, no such events seen	differs
-skill	232	Feral Rage	Feral Rage	srv_start	0x6fce0450	srvstfunc	56	0x5779e0	same	helpers 1.0	differs
+skill	232	Feral Rage	Feral Rage	srv_start	0x6fce0450	srvstfunc	56	0x5779e0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	232	Feral Rage	Feral Rage	srv_use	0x6fce0510	srvdofunc	120	0x576160	differs	#71 read: 1.09d fixed-constant summon path (6fcee690) vs D2R 576160 shared with 233; summon level/count/skill rules differ	differs
-skill	233	Maul	Maul	srv_start	0x6fce06d0	srvstfunc	56	0x5779e0	same	helpers 1.0	differs
+skill	233	Maul	Maul	srv_start	0x6fce06d0	srvstfunc	56	0x5779e0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	233	Maul	Maul	srv_use	0x6fce0780	srvdofunc	120	0x576160	differs	#71 read: Same D2R fn as 232; 1.09d per-skill constants and pet level cap (6fceebb0, 20) not mirrored in D2R	differs
-skill	234	Eruption	Eruption	srv_use	0x6fce0280	srvdofunc	28	0x554560	same	helpers 1.0	differs
+skill	234	Eruption	Eruption	srv_use	0x6fce0280	srvdofunc	28	0x554560	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	234	Eruption	Eruption	clt_do	0x6fabee20	cltdofunc	28	0x2206e0	differs	#71 re-check: D2R 0x2206e0 adds the 0x2150c0 validity check and a skill-slot lookup before spawning; 1.09d sets flag 0x40 and spawns effect 0x1cd unconditionally	differs
-skill	235	Cyclone Armor	Cyclone Armor	srv_use	0x6fce02b0	srvdofunc	18	0x553e60	differs	#71 re-check: D2R 0x553e60 adds owner/skill tagging stats 0x15e/0x15f/0xca and a skill-count gate (as 210); 1.09d side not re-read beyond the first pass	differs
+skill	235	Cyclone Armor	Cyclone Armor	srv_use	0x6fce02b0	srvdofunc	18	0x553e60	differs	#71 re-check: D2R 0x553e60 adds owner/skill tagging stats 0x15e/0x15f/0xca and a step gated on record +0xa4/+0xac (cycle 2 read of 68 found no explicit skill-count gate) (as 210); 1.09d side not re-read beyond the first pass	differs
 skill	236	Heart of Wolverine	Heart of Wolverine	srv_use	0x6fcdf830	srvdofunc	119	0x575990	differs	#71 read: 1.09d fixed pet constants via 6fcdf6d0; D2R generic summon (mapping ok) uses record count/level formulas instead	differs
 skill	237	Summon Fenris	Summon Fenris	srv_use	0x6fcdf260	srvdofunc	119	0x575990	differs	#71 read: 1.09d dedicated summon helper with own count/level rules; D2R generic summon differs (record calc +0x114/+0x194)	differs
-skill	238	Rabies	Rabies	srv_start	0x6fcdf970	srvstfunc	57	0x577f00	same	helpers 1.0	differs
+skill	238	Rabies	Rabies	srv_start	0x6fcdf970	srvstfunc	57	0x577f00	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	238	Rabies	Rabies	srv_use	0x6fcdf9f0	srvdofunc	121	0x576bb0	differs	#71 read: 1.09d applies timed poison state 0x70 plus sub-effect; D2R builds combat struct with form check, missile and damage	differs
 skill	239	Fire Claws	Fire Claws	srv_start	0x6fce01c0	srvstfunc	58	0x577c90	differs	#71 read: 1.09d validates unit and builds fire damage struct; D2R uses record flags and calc damage via FUN_14044c030	differs
 skill	239	Fire Claws	Fire Claws	srv_use	0x6fcebec0	srvdofunc	2	0x430240	differs	#71 read: Both set flag and attack; D2R also applies optional state +0x6e and timed state +0xa2 with calc duration	differs
@@ -507,30 +507,30 @@ skill	245	Tornado	Tornado	clt_do	0x6fabef70	cltdofunc	69	0x2b1e60	unresolved	#71
 skill	246	Spirit of Barbs	Spirit of Barbs	srv_use	0x6fcdf6a0	srvdofunc	119	0x575990	differs	#71 read: 1.09d fixed-constant summon helper; D2R generic record-driven summon (mapping ok) differs in count/level/skills	differs
 skill	247	Summon Grizzly	Summon Grizzly	srv_use	0x6fcdf390	srvdofunc	119	0x575990	same	helpers 0.8	same
 skill	248	Fury	Fury	srv_start	0x6fcf43b0	srvstfunc	37	0x5582a0	differs	#71 read: No target: 1.09d tries to create one and returns 0 on failure; D2R falls back then zeroes count and returns 1 (minor)	differs
-skill	248	Fury	Fury	srv_use	0x6fcf4460	srvdofunc	13	0x5568e0	same	helpers 1.0	differs
-skill	248	Fury	Fury	clt_start	0x6fac4280	cltstfunc	53	0x2af700	differs	#71 re-check: D2R 0x2af700 adds a facing update; first-pass note, not re-traced	differs
+skill	248	Fury	Fury	srv_use	0x6fcf4460	srvdofunc	13	0x5568e0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
+skill	248	Fury	Fury	clt_start	0x6fac4280	cltstfunc	53	0x2af700	same	#71 re-check: both face the target: 1.09d 0x6fac4280 calls its path at 0x6fac42ea with the target x/y; D2R 0x2af700 adds the facing update (cycle 2 hand read)	differs
 skill	248	Fury	Fury	clt_do	0x6fac4340	cltdofunc	21	0x2ae7d0	differs	#71 read: D2R queues action with hit parity for skill 0xf8 and sets skill-based anim; 1.09d simple mode change	differs
 skill	249	Armageddon	Armageddon	srv_use	0x6fce0920	srvdofunc	124	0x575de0	differs	#71 re-check: D2R 0x575de0 adds a random roll, a skill-count gate, owner/skill stats 0x15e/0x15f/0xca on the timer and callback 0x574480; 1.09d 0x6fce0920 only sets the timer and state 0x91	differs
 skill	250	Hurricane	Hurricane	srv_use	0x6fce0a60	srvdofunc	124	0x575de0	same	helpers 0.8	same
 skill	251	Fire Trauma	Fire Trauma	srv_use	0x6fcd7390	srvdofunc	-	-	differs	code on 1.09d only	differs
 skill	251	Fire Trauma	Fire Trauma	clt_do	0x6fabbfe0	cltdofunc	-	-	differs	code on 1.09d only	differs
 skill	252	Claw Mastery	Claw Mastery	-	-	-	-	-	same	no function on either build	same
-skill	253	Psychic Hammer	Psychic Hammer	srv_start	0x6fcd7bb0	srvstfunc	22	0x572270	same	no shared helpers; shape 0.902	differs
+skill	253	Psychic Hammer	Psychic Hammer	srv_start	0x6fcd7bb0	srvstfunc	22	0x572270	unresolved	#71 re-check: not settled: #69 auto only, no hand read (no shared helpers; shape 0.902)	differs
 skill	253	Psychic Hammer	Psychic Hammer	srv_use	0x6fcd7c00	srvdofunc	33	0x570d70	differs	#71 read: D2R adds per-target-type chance flag (cols 0x194-0x19c), caps damage by target life stat, drops hit-class 9 and mode-6 set	differs
 skill	253	Psychic Hammer	Psychic Hammer	clt_start	0x6fabc220	cltstfunc	5	0x2b3dd0	differs	#71 read: Same target/dead/type 0-1 checks but D2R adds an extra FUN_1400971e0 target validity check	differs
 skill	253	Psychic Hammer	Psychic Hammer	clt_do	0x6fabc270	cltdofunc	3	0x2b3310	differs	#71 read: 1.09d sets mode 0xbe and spawns overlay 0x950; D2R only re-checks target and sets flag 1, no effect	differs
 skill	254	Tiger Strike	Tiger Strike	srv_start	0x6fcd9330	srvstfunc	23	0x571f10	same	#71 re-check: 1.09d combo prep (6fcb0780 flags, 6fcb08b0 register) done inline in D2R use fn (44b720/44b600); stub only sets counter (reviewer re-read; Assassin attack roll moved from the start frame to the use frame)	same
-skill	254	Tiger Strike	Tiger Strike	srv_use	0x6fcd9390	srvdofunc	34	0x570a70	same	#71 re-check: Attack target, on hit raise charge-up counter (cap 3) and set charge state with timer (reviewer re-read; Assassin attack roll moved from the start frame to the use frame)	same
+skill	254	Tiger Strike	Tiger Strike	srv_use	0x6fcd9390	srvdofunc	34	0x570a70	same	#71 re-check: Attack target, on hit raise charge-up counter (cap 3) and set charge state with timer (reviewer re-read; Assassin attack roll moved from the start frame to the use frame); both Assassin charge-up skills read Tiger Strike (skill 0xfe) record Param3=225 and Param4=50 in 1.09d, so the import must write 225 and 50; D2R 0x56dae0 uses each skill's own calcs and also writes tag stats 0x15e/0x15f (bookkeeping)	same
 skill	255	Dragon Talon	Dragon Talon	srv_start	0x6fcda910	srvstfunc	24	0x5721e0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Combo prep relocated into D2R use fn (44b720 flags, 44b600 register); start stub only sets counter at +0x24)	differs
 skill	255	Dragon Talon	Dragon Talon	srv_use	0x6fcdabb0	srvdofunc	42	0x570420	differs	#71 re-check: D2R 0x570420 adds a final-kick chance roll by target class (record +0x194/0x198/0x19c, 100% on ordinary monsters) and ORs 0xc (get-hit, knockback) into hit flags via 0x572eb0; 1.09d 0x6fcdabb0 has neither	differs
-skill	255	Dragon Talon	Dragon Talon	clt_start	0x6fabc360	cltstfunc	6	0x2b3b90	same	no shared helpers; shape 0.875	differs
-skill	255	Dragon Talon	Dragon Talon	clt_do	0x6fabc3b0	cltdofunc	4	0x2b2f90	same	helpers 1.0	differs
+skill	255	Dragon Talon	Dragon Talon	clt_start	0x6fabc360	cltstfunc	6	0x2b3b90	unresolved	#71 re-check: not settled: #69 auto only, no hand read (no shared helpers; shape 0.875)	differs
+skill	255	Dragon Talon	Dragon Talon	clt_do	0x6fabc3b0	cltdofunc	4	0x2b2f90	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	256	Shock Field	Shock Field	srv_use	0x6fcd73c0	srvdofunc	43	0x571400	same	no shared helpers; shape 0.857	same
 skill	256	Shock Field	Shock Field	clt_do	0x6fabc050	cltdofunc	5	0x2b33b0	same	helpers 1.0	same
 skill	257	Blade Sentinel	Blade Sentinel	srv_use	0x6fcd77f0	srvdofunc	44	0x56f370	same	helpers 1.0	same
 skill	258	Quickness	Quickness	srv_use	0x6fcdba00	srvdofunc	18	0x553e60	same	helpers 1.0	same
-skill	259	Fists of Fire	Fists of Fire	srv_start	0x6fcd9330	srvstfunc	23	0x571f10	same	#71 re-check: Combo prep relocated into D2R use fn; stub only resets counter (reviewer re-read; Assassin attack roll moved from the start frame to the use frame)	same
-skill	259	Fists of Fire	Fists of Fire	srv_use	0x6fcd96f0	srvdofunc	35	0x570650	same	#71 re-check: Two-phase hit: alternates hand then attack and raise charge counter; D2R uses claw-pair parity counter instead of frame test (reviewer re-read; Assassin attack roll moved from the start frame to the use frame) (D2R 0x570650 alternates hands only with two claws, else always hand 1; 1.09d alternates by frame)	same
+skill	259	Fists of Fire	Fists of Fire	srv_start	0x6fcd9330	srvstfunc	23	0x571f10	same	#71 re-check: Combo prep relocated into D2R use fn; stub only resets counter (reviewer re-read; Assassin attack roll moved from the start frame to the use frame)	differs
+skill	259	Fists of Fire	Fists of Fire	srv_use	0x6fcd96f0	srvdofunc	35	0x570650	differs	"#71 re-check: flag 0x40 at unit +0xe8 (D2R +0x124) means ""use function already ran"": 1.09d dispatcher 0x6fced3a0 runs the use function again while it is clear (cleared in the first phase by 0x6fcd96f0/0x6fcd9b80/0x6fcd99a0), so every use hits twice with any weapons; D2R 0x570650 leaves it clear only with two claws (type 0x2d), else sets it and hits once; both Assassin charge-up skills read Tiger Strike (skill 0xfe) record Param3=225 and Param4=50 in 1.09d, so the import must write 225 and 50; D2R 0x56dae0 uses each skill's own calcs and also writes tag stats 0x15e/0x15f (bookkeeping)"	differs
 skill	260	Dragon Claw	Dragon Claw	srv_start	0x6fcd9ef0	srvstfunc	25	0x571f10	same	#71 re-check: Combo prep relocated into D2R use fn; stub only resets counter (reviewer re-read; Assassin attack roll moved from the start frame to the use frame)	same
 skill	260	Dragon Claw	Dragon Claw	srv_use	0x6fcda140	srvdofunc	46	0x56fb50	same	#71 re-check: Dual-hand attack alternating by phase; charge-up handling moved to D2R helpers (reviewer re-read; Assassin attack roll moved from the start frame to the use frame)	same
 skill	261	Charged Bolt Sentry	Charged Bolt Sentry	srv_use	0x6fcd7710	srvdofunc	45	0x5714e0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Get/apply/release pending attack (80460/80090/7f750) vs D2R 44d660/44b2b0 inline; same effect)	unresolved
@@ -539,27 +539,27 @@ skill	263	Weapon Block	Weapon Block	-	-	-	-	-	same	no function on either build	s
 skill	264	Cloak of Shadows	Cloak of Shadows	srv_use	0x6fcd79d0	srvdofunc	47	0x56f750	same	helpers 1.0	same
 skill	264	Cloak of Shadows	Cloak of Shadows	clt_start	0x6fabc340	cltstfunc	7	0x2b3a00	same	helpers 1.0	same
 skill	265	Cobra Strike	Cobra Strike	srv_start	0x6fcd9330	srvstfunc	23	0x571f10	same	#71 re-check: Combo prep relocated into D2R use fn; stub only resets counter (reviewer re-read; Assassin attack roll moved from the start frame to the use frame)	same
-skill	265	Cobra Strike	Cobra Strike	srv_use	0x6fcd94b0	srvdofunc	34	0x570a70	same	#71 re-check: Attack target, on hit raise charge-up counter (cap 3) and set charge state with timer (reviewer re-read; Assassin attack roll moved from the start frame to the use frame)	same
+skill	265	Cobra Strike	Cobra Strike	srv_use	0x6fcd94b0	srvdofunc	34	0x570a70	same	#71 re-check: Attack target, on hit raise charge-up counter (cap 3) and set charge state with timer (reviewer re-read; Assassin attack roll moved from the start frame to the use frame); both Assassin charge-up skills read Tiger Strike (skill 0xfe) record Param3=225 and Param4=50 in 1.09d, so the import must write 225 and 50; D2R 0x56dae0 uses each skill's own calcs and also writes tag stats 0x15e/0x15f (bookkeeping)	same
 skill	266	Blade Fury	Blade Fury	srv_start	0x6fcd9d60	srvstfunc	26	0x571af0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Mana-gated start; sets state 0xc timer for Blade Fury channel)	differs
 skill	266	Blade Fury	Blade Fury	srv_use	0x6fcd9df0	srvdofunc	48	0x56f1e0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Per-tick fires Blade Fury missiles at target and extends channel timer)	differs
 skill	266	Blade Fury	Blade Fury	clt_start	0x6fabc100	cltstfunc	8	0x2b39f0	differs	#71 read: Client state 0xc refresh: 1.09d 6fac46e0 timer 6, create timer 0x14, mode 8, flag 0x500; D2R 2b3c20 timer 7 plus record effect/sound	differs
-skill	266	Blade Fury	Blade Fury	clt_do	0x6fabc150	cltdofunc	6	0x2b2cf0	same	helpers 1.0	differs
+skill	266	Blade Fury	Blade Fury	clt_do	0x6fabc150	cltdofunc	6	0x2b2cf0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	267	Fade	Fade	srv_use	0x6fcdb2a0	srvdofunc	18	0x553e60	same	helpers 1.0	same
 skill	268	Shadow Warrior	Shadow Warrior	srv_use	0x6fcdb4b0	srvdofunc	49	0x5710c0	same	helpers 0.875	same
-skill	269	Claws of Thunder	Claws of Thunder	srv_start	0x6fcd9330	srvstfunc	23	0x571f10	same	#71 re-check: Combo prep relocated into D2R use fn; stub only resets counter (reviewer re-read; Assassin attack roll moved from the start frame to the use frame)	same
-skill	269	Claws of Thunder	Claws of Thunder	srv_use	0x6fcd9b80	srvdofunc	35	0x570650	same	#71 re-check: Two-phase hit: alternates hand then attack and raise charge counter; D2R uses claw-pair parity counter instead of frame test (reviewer re-read; Assassin attack roll moved from the start frame to the use frame) (D2R 0x570650 alternates hands only with two claws, else always hand 1; 1.09d alternates by frame)	same
+skill	269	Claws of Thunder	Claws of Thunder	srv_start	0x6fcd9330	srvstfunc	23	0x571f10	same	#71 re-check: Combo prep relocated into D2R use fn; stub only resets counter (reviewer re-read; Assassin attack roll moved from the start frame to the use frame)	differs
+skill	269	Claws of Thunder	Claws of Thunder	srv_use	0x6fcd9b80	srvdofunc	35	0x570650	differs	"#71 re-check: flag 0x40 at unit +0xe8 (D2R +0x124) means ""use function already ran"": 1.09d dispatcher 0x6fced3a0 runs the use function again while it is clear (cleared in the first phase by 0x6fcd96f0/0x6fcd9b80/0x6fcd99a0), so every use hits twice with any weapons; D2R 0x570650 leaves it clear only with two claws (type 0x2d), else sets it and hits once; both Assassin charge-up skills read Tiger Strike (skill 0xfe) record Param3=225 and Param4=50 in 1.09d, so the import must write 225 and 50; D2R 0x56dae0 uses each skill's own calcs and also writes tag stats 0x15e/0x15f (bookkeeping)"	differs
 skill	270	Dragon Tail	Dragon Tail	srv_start	0x6fcda420	srvstfunc	27	0x571f40	differs	#71 re-check: D2R 0x571f40 adds an optional hit-count threshold (record col 0x1d4); first-pass note, not re-traced	differs
-skill	270	Dragon Tail	Dragon Tail	srv_use	0x6fcda7b0	srvdofunc	50	0x570000	same	helpers 0.8	differs
+skill	270	Dragon Tail	Dragon Tail	srv_use	0x6fcda7b0	srvdofunc	50	0x570000	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 0.8)	differs
 skill	270	Dragon Tail	Dragon Tail	clt_start	0x6fabc2f0	cltstfunc	9	0x2b3b40	same	#71 re-check: starts the client animation with a speed value; D2R reads it from record +0x1c4 (re-read)	differs
-skill	270	Dragon Tail	Dragon Tail	clt_do	0x6fabc310	cltdofunc	7	0x2b2ef0	same	helpers 1.0	differs
+skill	270	Dragon Tail	Dragon Tail	clt_do	0x6fabc310	cltdofunc	7	0x2b2ef0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	271	Lightning Sentry	Lightning Sentry	srv_use	0x6fcd7790	srvdofunc	45	0x5714e0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Spawns Lightning Sentry via generic sentry helper)	unresolved
 skill	272	Inferno Sentry	Inferno Sentry	srv_use	0x6fcdb3d0	srvdofunc	45	0x5714e0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Spawns Inferno Sentry via generic sentry helper)	unresolved
 skill	273	Mind Blast	Mind Blast	srv_use	0x6fcd81b0	srvdofunc	51	0x570780	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Area effect on units around target with skill damage range; D2R builds it from skill record cols)	unresolved
-skill	273	Mind Blast	Mind Blast	clt_do	0x6fabc410	cltdofunc	8	0x2b3020	same	helpers 1.0	unresolved
-skill	274	Blades of Ice	Blades of Ice	srv_start	0x6fcd9330	srvstfunc	23	0x571f10	same	#71 re-check: Combo prep relocated into D2R use fn; stub only resets counter (reviewer re-read; Assassin attack roll moved from the start frame to the use frame)	same
-skill	274	Blades of Ice	Blades of Ice	srv_use	0x6fcd99a0	srvdofunc	35	0x570650	same	#71 re-check: Two-phase hit: alternates hand then attack and raise charge counter; D2R uses claw-pair parity counter instead of frame test (reviewer re-read; Assassin attack roll moved from the start frame to the use frame) (D2R 0x570650 alternates hands only with two claws, else always hand 1; 1.09d alternates by frame)	same
+skill	273	Mind Blast	Mind Blast	clt_do	0x6fabc410	cltdofunc	8	0x2b3020	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	unresolved
+skill	274	Blades of Ice	Blades of Ice	srv_start	0x6fcd9330	srvstfunc	23	0x571f10	same	#71 re-check: Combo prep relocated into D2R use fn; stub only resets counter (reviewer re-read; Assassin attack roll moved from the start frame to the use frame)	differs
+skill	274	Blades of Ice	Blades of Ice	srv_use	0x6fcd99a0	srvdofunc	35	0x570650	differs	"#71 re-check: flag 0x40 at unit +0xe8 (D2R +0x124) means ""use function already ran"": 1.09d dispatcher 0x6fced3a0 runs the use function again while it is clear (cleared in the first phase by 0x6fcd96f0/0x6fcd9b80/0x6fcd99a0), so every use hits twice with any weapons; D2R 0x570650 leaves it clear only with two claws (type 0x2d), else sets it and hits once; both Assassin charge-up skills read Tiger Strike (skill 0xfe) record Param3=225 and Param4=50 in 1.09d, so the import must write 225 and 50; D2R 0x56dae0 uses each skill's own calcs and also writes tag stats 0x15e/0x15f (bookkeeping)"	differs
 skill	275	Dragon Flight	Dragon Flight	srv_start	0x6fcdbb10	srvstfunc	12	0x555440	differs	#71 read: 1.09d only requires a target; D2R adds range check, target type 0/1 and dead checks, resets counter	differs
-skill	275	Dragon Flight	Dragon Flight	srv_use	0x6fcdbb20	srvdofunc	52	0x56fc80	same	helpers 0.7	differs
+skill	275	Dragon Flight	Dragon Flight	srv_use	0x6fcdbb20	srvdofunc	52	0x56fc80	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 0.7)	differs
 skill	275	Dragon Flight	Dragon Flight	clt_start	0x6fabc3f0	cltstfunc	5	0x2b3dd0	differs	#71 read: 1.09d only checks target type 0/1; D2R adds dead-unit checks for both and extra FUN_1400971e0 check	differs
 skill	276	Death Sentry	Death Sentry	srv_use	0x6fcdb440	srvdofunc	45	0x5714e0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Spawns Death Sentry via generic sentry helper)	unresolved
 skill	277	Blade Shield	Blade Shield	srv_start	0x6fcdae70	srvstfunc	28	0x571ce0	differs	#71 read: 1.09d sets state 8 timer and weapon check then spawns missile; D2R spawns missile with stats 0x15e/0x15f/0xca, no state-8 timer	differs
@@ -567,13 +567,13 @@ skill	277	Blade Shield	Blade Shield	srv_use	0x6fcdaf60	srvdofunc	54	0x56f610	dif
 skill	278	Venom	Venom	srv_use	0x6fcdb140	srvdofunc	18	0x553e60	same	helpers 0.8	same
 skill	279	Shadow Master	Shadow Master	srv_use	0x6fcdb700	srvdofunc	49	0x5710c0	same	helpers 0.875	same
 skill	280	Royal Strike	Royal Strike	srv_start	0x6fcd9330	srvstfunc	23	0x571f10	same	#71 re-check: Combo prep relocated into D2R use fn; stub only resets counter (reviewer re-read; Assassin attack roll moved from the start frame to the use frame)	same
-skill	280	Royal Strike	Royal Strike	srv_use	0x6fcd95d0	srvdofunc	34	0x570a70	same	#71 re-check: Attack target, on hit raise charge-up counter (cap 3) and set charge state with timer (reviewer re-read; Assassin attack roll moved from the start frame to the use frame)	same
+skill	280	Royal Strike	Royal Strike	srv_use	0x6fcd95d0	srvdofunc	34	0x570a70	same	#71 re-check: Attack target, on hit raise charge-up counter (cap 3) and set charge state with timer (reviewer re-read; Assassin attack roll moved from the start frame to the use frame); both Assassin charge-up skills read Tiger Strike (skill 0xfe) record Param3=225 and Param4=50 in 1.09d, so the import must write 225 and 50; D2R 0x56dae0 uses each skill's own calcs and also writes tag stats 0x15e/0x15f (bookkeeping)	same
 skill	281	Wake Of Destruction Sentry	Wake Of Destruction Sentry	srv_start	0x6fce0f80	srvstfunc	-	-	differs	code on 1.09d only	differs
 skill	281	Wake Of Destruction Sentry	Wake Of Destruction Sentry	srv_use	-	srvdofunc	125	0x5875a0	differs	code on D2R only	differs
 skill	281	Wake Of Destruction Sentry	Wake Of Destruction Sentry	clt_start	0x6fabf640	cltstfunc	-	-	differs	code on 1.09d only	differs
 skill	281	Wake Of Destruction Sentry	Wake Of Destruction Sentry	clt_do	-	cltdofunc	70	0x2b8e00	differs	code on D2R only	differs
-skill	282	Imp Inferno	Imp Inferno	srv_start	0x6fce1030	srvstfunc	59	0x587ce0	same	helpers 1.0	differs
-skill	282	Imp Inferno	Imp Inferno	srv_use	0x6fce1080	srvdofunc	126	0x5864f0	same	helpers 1.0	differs
+skill	282	Imp Inferno	Imp Inferno	srv_start	0x6fce1030	srvstfunc	59	0x587ce0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
+skill	282	Imp Inferno	Imp Inferno	srv_use	0x6fce1080	srvdofunc	126	0x5864f0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	282	Imp Inferno	Imp Inferno	clt_do	0x6fabf6f0	cltdofunc	71	0x2b80d0	differs	#71 read: 1.09d spawns two Imp Inferno objects in a loop; D2R spawns a single object using skill-record speed and range	differs
 skill	283	Imp Fireball	Imp Fireball	srv_use	0x6fce1220	srvdofunc	-	-	differs	code on 1.09d only	differs
 skill	283	Imp Fireball	Imp Fireball	clt_do	0x6fabf8e0	cltdofunc	72	0x2b7ee0	same	helpers 0.8	differs
@@ -591,7 +591,7 @@ skill	288	Catapult Spike Ball	Catapult Spike Ball	srv_start	0x6fce1510	srvstfunc
 skill	288	Catapult Spike Ball	Catapult Spike Ball	srv_use	-	srvdofunc	28	0x554560	differs	code on D2R only	differs
 skill	288	Catapult Spike Ball	Catapult Spike Ball	clt_start	0x6fabfbf0	cltstfunc	47	0x2b9470	unresolved	helpers 0.0; D2R-only ['FUN_140193a80', 'FUN_140193ad0', 'FUN_140214020']	differs
 skill	289	Suck Blood	Suck Blood	srv_start	0x6fce1590	srvstfunc	60	0x5877e0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Attack that on hit adds skill-record bonus damage and life/mana steal values)	unresolved
-skill	289	Suck Blood	Suck Blood	srv_use	0x6fce1630	srvdofunc	127	0x585cf0	same	helpers 1.0	unresolved
+skill	289	Suck Blood	Suck Blood	srv_use	0x6fce1630	srvdofunc	127	0x585cf0	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	unresolved
 skill	290	Cry Help	Cry Help	srv_use	0x6fce1730	srvdofunc	128	0x585f10	same	helpers 1.0	same
 skill	291	Healing Vortex	Healing Vortex	-	-	-	-	-	same	no function on either build	same
 skill	292	Teleport 2	Teleport 2	srv_use	0x6fce23d0	srvdofunc	98	0x57d6d0	differs	#71 read: 1.09d is monster-id specific (0x1ec) with target teleport and effects; D2R generic teleport to position	differs
@@ -611,8 +611,8 @@ skill	299	Imp Fire Missile	Imp Fire Missile	srv_use	0x6fce1260	srvdofunc	132	0x5
 skill	300	Impregnate	Impregnate	srv_use	0x6fce1310	srvdofunc	133	0x586d20	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Applies state 0x6e to monster target, excludes classes 0x222 and 0x227 and already-affected units)	unresolved
 skill	301	Siege Beast Stomp	Siege Beast Stomp	srv_use	0x6fce1840	srvdofunc	134	0x587100	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Area damage from skill record with knockback flags)	differs
 skill	301	Siege Beast Stomp	Siege Beast Stomp	clt_do	0x6fabffd0	cltdofunc	75	0x2b8650	differs	#71 read: Same screen shake from skill values; D2R drops the extra effect call FUN_6fb59550(0xc5)	differs
-skill	302	MinionSpawner	MinionSpawner	srv_start	0x6fce17d0	srvstfunc	62	0x587e20	same	#71 re-check: stores four computed spawn values in the skill slot (re-read)	same
-skill	302	MinionSpawner	MinionSpawner	srv_use	0x6fce1930	srvdofunc	135	0x587330	same	helpers 1.0	same
+skill	302	MinionSpawner	MinionSpawner	srv_start	0x6fce17d0	srvstfunc	62	0x587e20	same	#71 re-check: stores four computed spawn values in the skill slot (re-read)	differs
+skill	302	MinionSpawner	MinionSpawner	srv_use	0x6fce1930	srvdofunc	135	0x587330	differs	#71 re-check: D2R 0x587330 calls owner link 0x34ef50(minion, caster) for every spawn (state 0x62, flag 0x400); 1.09d 0x6fce1930 links only when the caster base class is 0x219 (Ancient statue); cycle 2 hand read	differs
 skill	303	CatapultBlizzard	CatapultBlizzard	srv_start	0x6fce1530	srvstfunc	-	-	differs	code on 1.09d only	differs
 skill	303	CatapultBlizzard	CatapultBlizzard	srv_use	-	srvdofunc	28	0x554560	differs	code on D2R only	differs
 skill	303	CatapultBlizzard	CatapultBlizzard	clt_start	0x6fabfc10	cltstfunc	47	0x2b9470	unresolved	helpers 0.0; D2R-only ['FUN_140193a80', 'FUN_140193ad0', 'FUN_140214020']	differs
@@ -628,10 +628,10 @@ skill	307	CorpseCycler	CorpseCycler	srv_start	0x6fce1d00	srvstfunc	63	0x587b50	d
 skill	307	CorpseCycler	CorpseCycler	clt_start	0x6fabffb0	cltstfunc	49	0x2b9b10	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Client start sets same state/anim steps as D2R 2b9b10)	differs
 skill	308	DeathMaul	DeathMaul	srv_use	0x6fce24f0	srvdofunc	136	0x586040	differs	#71 re-check: D2R 0x586040 spawns via 0x433700 and scales damage/life by distance and record calcs; 1.09d 0x6fce24f0 creates missile 0x1f6 and sets one flag	differs
 skill	308	DeathMaul	DeathMaul	clt_do	0x6fac0160	cltdofunc	76	0x2b7790	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Spawns trail missiles along the path then the lead missile)	differs
-skill	309	Defense Curse	Defense Curse	srv_use	0x6fce87b0	srvdofunc	30	0x55c840	same	helpers 1.0	differs
+skill	309	Defense Curse	Defense Curse	srv_use	0x6fce87b0	srvdofunc	30	0x55c840	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	309	Defense Curse	Defense Curse	clt_start	0x6fac2700	cltstfunc	18	0x2b0df0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Spawns the curse overlay on the caster)	differs
 skill	309	Defense Curse	Defense Curse	clt_do	0x6fac2640	cltdofunc	30	0x2b05d0	differs	#71 re-check: D2R 0x2b05d0 applies a -3 offset and min-2 clamp to the radius; 1.09d 0x6fac2640 has no clamp (same as 212)	differs
-skill	310	Blood Mana	Blood Mana	srv_use	0x6fce87b0	srvdofunc	30	0x55c840	same	helpers 1.0	differs
+skill	310	Blood Mana	Blood Mana	srv_use	0x6fce87b0	srvdofunc	30	0x55c840	unresolved	#71 re-check: not settled: #69 auto only, no hand read (helpers 1.0)	differs
 skill	310	Blood Mana	Blood Mana	clt_start	0x6fac2700	cltstfunc	18	0x2b0df0	unresolved	#71 re-check: not settled: first-pass same not re-confirmed in the Ghidra re-check (Spawns the curse overlay on the caster)	differs
 skill	310	Blood Mana	Blood Mana	clt_do	0x6fac2640	cltdofunc	30	0x2b05d0	differs	#71 re-check: D2R 0x2b05d0 applies a -3 offset and min-2 clamp to the radius; 1.09d 0x6fac2640 has no clamp (same as 212)	differs
 skill	311	inferno sentry	mon inferno sentry	srv_start	0x6fce7550	srvstfunc	53	0x57dba0	same	helpers 1.0	differs
