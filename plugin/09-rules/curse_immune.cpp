@@ -17,7 +17,7 @@
 // value. The total (0x2f5020) leaves out the stat value the target's list of the same state already holds: D2R tests the
 // target before it replaces the old list, 1.09d removes the old list first, so a recast would otherwise count the previous
 // reduction. The state comes from the callback's own parameters: the entry hooks of 0x55a7e0 (params + 0x58, aurastate) and
-// 0x5616f0 (record + 0). Outside those two callbacks (the other callers 0x51e4b0 and 0x55ac40 have no counterpart read yet)
+// 0x5616f0 (record + 0). Outside those two callbacks (the other callers are 0x51e4b0, srvdo 163, and 0x55ac40, srvdo 61 Confuse, whose call is at 0x55ae15; neither has an in-game effect today)
 // 0x55bfb0 keeps D2R's result.
 //
 // The curse callback also skips the whole target when the first stat comes out 0 (`jz 0x55a8c9` at 0x55a874): a Lower

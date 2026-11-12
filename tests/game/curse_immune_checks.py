@@ -200,6 +200,8 @@ def _lr(ctx):
     ctx.shot("cast")
     for c in fire + cold + ctrl:
         assert c.skill == lr_id and c.level == SKILL_LEVEL, f"cast of skill {c.skill} level {c.level}, expected {lr_id} / {SKILL_LEVEL}"
+    for c in fire + cold:
+        assert c.landed == 1, f"cast on an immune monster (class {c.cls}) did not land (landed {c.landed}): the curse was dropped"
     # fire-immune: the first stat (fire) is 0, and the same cast still applied the other stats (the curse landed)
     steps = [s for c in fire for s in c.steps]
     assert not ci.wrong(steps), f"{FIRE_IMMUNE}: steps that are not 1.09d's: {ci.wrong(steps)[:4]}"
