@@ -290,6 +290,58 @@ def merge_gamble(res: Result, src_data: Path, d2r: Table) -> None:
 
 # ------------------------------------------------------------------------------------- hard-coded values
 
+# Energy Shield's absorbed percent in 1.09d (D2Common Ordinal 11035, which D2Game's absorb handler calls with the skill's
+# level): min(Param3 + (110*lvl/(lvl+6)) * (Param4-Param3) / 100, Param4), the curve Berserk and the other level-scaled
+# skills use. D2R reads it from EMin and the EMinLev brackets, which 1.09d's table does not have.
+ES_ABSORB = "min(par3+((110*lvl)/(lvl+6)*(par4-par3)/100),par4)"
+ES_MANA_UNIT = 4  # 1.09d's Param5 is mana per damage in fourths (8 = 2 mana); D2R's is in sixteenths (32)
+# The Valkyrie in 1.09d (D2Game 0x6fcd6e70, the summon handler): for a skill level above 1 it adds Param2 * (level-1) to
+# her damage percent (stat 25), Param3 * (level-1) to skill_armor_percent (171) and Param4 * (level-1) to
+# item_tohit_percent (119), and Param1 * (level-1) percent to her hit points. Nothing else: no resists (her monstats
+# row sets them, 0), no strength, dexterity or flat attack rating. D2R's row feeds Param2 and Param4 to strength and
+# dexterity (`aurastat1/2`), adds its own flat attack rating (`passivestat2`, ToHitCalc), and gives resists
+# (`aurastat3-6`). Here Param2 and Param4 go to the two percent stats 1.09d uses, and the rest is blank.
+VALKYRIE_CELLS = {
+    "aurastat1": "damagepercent", "aurastatcalc1": "par2 * (lvl - 1)",
+    "aurastat2": "item_tohit_percent", "aurastatcalc2": "par4 * (lvl - 1)",
+    **{f"{k}{n}": "" for n in (3, 4, 5, 6) for k in ("aurastat", "aurastatcalc")},
+    "passivestat2": "", "passivecalc2": "",
+}
+ES_DESC = "clc1"  # the skill tab's absorbed percent: skills.txt calc1 (D2R's skilldesc had min(edmn,95), EMin is 0 here)
+
+
+def skill_formulas(t: Table) -> None:
+    """The skills D2R computes differently from 1.09d's code: Energy Shield's absorption and mana cost, and the
+    Valkyrie's per-level strength, dexterity, attack rating and resists (VALKYRIE_CELLS)."""
+    for r in t.rows:
+        if r[0] == "Energy Shield":
+            r[col(t, "calc1")] = ES_ABSORB
+            r[col(t, "calc2")] = "par5"
+            j = col(t, "Param5")
+            r[j] = str(int(r[j]) * ES_MANA_UNIT)
+        elif r[0] == "Valkyrie":
+            for c, v in VALKYRIE_CELLS.items():
+                r[col(t, c)] = v
+
+
+def drop_description_synergies(skills: Table, desc: Table) -> None:
+    """The same synergy edit as for skills and missiles, in the skill description formulas (the numbers the skill tab
+    shows): a `skill('X'.blvl)` term is 0 unless X is a skill that uses this description (its own level) or a shared
+    passive."""
+    js, jd = col(skills, "skilldesc"), col(desc, "skilldesc")
+    users: dict[str, set[str]] = {}
+    for r in skills.rows:
+        users.setdefault(r[js].lower(), set()).add(norm_skill(r[0]))
+    for r in desc.rows:
+        own = users.get(r[jd].lower(), set()) | {norm_skill(r[jd])}
+        for j, v in enumerate(r):
+            if "blvl" in v:
+                r[j] = BLVL_TERM.sub(lambda m: m.group(0) if norm_skill(m.group(1)) in (*own, *SHARED_PASSIVES)
+                                     else "0", v)
+        if r[jd].lower() == "energy shield":
+            r[col(desc, "desccalca2")] = ES_DESC
+
+
 def hardcoded(res: Result, t9) -> None:
     T_ = res.tables
     # no synergies: 1.09d has none. The damage synergy columns are blanked in skills and missiles, and a term that
@@ -307,6 +359,8 @@ def hardcoded(res: Result, t9) -> None:
                 if "blvl" in v:
                     r[j] = BLVL_TERM.sub(lambda m: m.group(0) if norm_skill(m.group(1)) in (own, *SHARED_PASSIVES)
                                          else "0", v)
+    skill_formulas(T_["skills"])
+    drop_description_synergies(T_["skills"], T_["skilldesc"])
     # 3 damage brackets in 1.09d: bracket 3 fills 4 and 5, skills and missiles
     for name in ("skills", "missiles"):
         t = T_[name]
