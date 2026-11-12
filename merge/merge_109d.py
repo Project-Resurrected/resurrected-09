@@ -77,6 +77,17 @@ EVENT_COLS = ("itemevent1", "itemeventfunc1", "itemevent2", "itemeventfunc2")
 # columns where D2R's value stays on a merged row: strings (hireling descriptions, monster names) D2R's tables lack
 # 1.09d's keys for
 KEEP_D2R = {"hireling": ("HireDesc",), "monstats": ("NameStr",)}
+SYNERGY_COLS = ("DmgSymPerCalc", "EDmgSymPerCalc", "ELenSymPerCalc")
+BLVL_TERM = re.compile(r"skill\(\s*'([^']+)'\s*\.blvl\s*\)", re.I)
+# Amazon passives the Valkyrie shares with the player (sumsk1-5 calc, her attack rating): 1.09d has these, they are not
+# synergies. Anything else read by .blvl in another skill's cell is a 1.10+ synergy.
+SHARED_PASSIVES = ("dodge", "avoid", "evade", "criticalstrike", "penetrate")
+
+
+def norm_skill(name: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
 GAMBLE = {"GambleRare": "8000", "GambleSet": "10", "GambleUnique": "1"}
 
 
@@ -275,12 +286,21 @@ def merge_gamble(res: Result, src_data: Path, d2r: Table) -> None:
 
 def hardcoded(res: Result, t9) -> None:
     T_ = res.tables
-    # no synergies: 1.09d has none
-    sk = T_["skills"]
-    for c in ("DmgSymPerCalc", "EDmgSymPerCalc", "ELenSymPerCalc"):
-        if (j := col(sk, c)) is not None:
-            for r in sk.rows:
-                r[j] = ""
+    # no synergies: 1.09d has none. The damage synergy columns are blanked in skills and missiles, and a term that
+    # reads another skill's base level (skill('X'.blvl)) in any other skills or missiles cell is replaced by 0, which
+    # leaves the skill's own formula (ln34 + (0*par8) is ln34).
+    for name in ("skills", "missiles"):
+        t = T_[name]
+        for c in SYNERGY_COLS:
+            if (j := col(t, c)) is not None:
+                for r in t.rows:
+                    r[j] = ""
+        for r in t.rows:
+            own = norm_skill(r[0] if name == "skills" else r[col(t, "Skill") or 0])
+            for j, v in enumerate(r):
+                if "blvl" in v:
+                    r[j] = BLVL_TERM.sub(lambda m: m.group(0) if norm_skill(m.group(1)) in (own, *SHARED_PASSIVES)
+                                         else "0", v)
     # 3 damage brackets in 1.09d: bracket 3 fills 4 and 5, skills and missiles
     for name in ("skills", "missiles"):
         t = T_[name]
@@ -394,6 +414,25 @@ def keep_essence_drops(res: Result, d2r_files: dict[str, Table]) -> None:
     res.stats["treasureclassex"] += f"; {n_fixed} essence slots restored"
 
 
+BLANKED = {"uniqueitems": "code", "runes": "Rune1"}  # table -> the column that is empty on a name-only 1.09d row
+
+
+def list_blanked(res: Result, d2r_files: dict[str, Table]) -> None:
+    """1.09d lists some uniques and runewords by name only. A blank 1.09d cell overwrites D2R's, so such a row ends up
+    with no base item (unique) or no runes (runeword) where D2R had one: effectively disabled. List them."""
+    for name, column in BLANKED.items():
+        out, d2r = res.tables[name], d2r_files[name]
+        jo, jd = out.header.index(column), d2r.header.index(column)
+        listed = {(p[0], p[2]) for p in res.placeholders}
+        ro, rd = records(out), records(d2r)
+        for n in range(min(len(ro), len(rd))):
+            r = out.rows[ro[n]]
+            key = r[out.header.index(ids.KEY[name])] if name in ids.KEY else r[out.key]
+            if not r[jo] and d2r.rows[rd[n]][jd] and (name, key) not in listed:
+                res.placeholders.append((name, n, key, "blank", f"1.09d lists the name only; {column} is blank, so it "
+                                         "never drops or completes"))
+
+
 def cut_placeholder_drops(res: Result) -> None:
     """A treasure class names its items directly, and 1.09d drops a named item whatever its spawnable flag says: blank
     every Item slot (and its chance) that names a placeholder weapon, armor or misc code, and list the slot."""
@@ -471,6 +510,7 @@ def build(d2r_root: Path, src_root: Path, t9, merge_dir: Path = HERE) -> Result:
     schema(res, d2r_files)
     keep_essence_drops(res, d2r_files)
     cut_placeholder_drops(res)
+    list_blanked(res, d2r_files)
     return res
 
 

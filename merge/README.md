@@ -17,7 +17,7 @@ The test fails when the committed map is not what the installs build. Background
 python merge/to_113c.py <out folder>
 ```
 
-- A blank cell means 1.09d has no value there; the merge keeps D2R's.
+- A blank cell in the 1.13c-shaped table is a value: on a row the merge pairs with a D2R row it overwrites D2R's cell (`setitems.invtransform` goes blank on 113 rows; the 79 uniques and 63 runewords 1.09d lists by name only end fully blank, listed as `blank` in `placeholders-109d.tsv`). Only columns 1.09d has no cell for (D2R-only columns) keep D2R's value, and rows with no 1.09d row stay as disabled placeholders.
 - References by row number become the referenced row's name: monsters by 1.13c `Id` and missiles by 1.13c name, both paired by record position.
 - Where several 1.09d values share one 1.13c value (`skills.anim`/`monanim`, `monstats.Skill1Seq-5Seq`), or 1.09d holds a value 1.13c has no cell for (an `M` slot past `Mtot`, a missile number past the last missile), the 1.09d value also goes to a `*... 1.09d` comment column. The game skips `*` columns.
 - A name 1.09d repeats in one header (`armor` `mindam`/`maxdam`, `automap` `Type2`, `chartemplate` `SkillName` x9) is one map entry, and the stage reads only its first copy. 1.13c repeats the same names in the same places, so every later copy is written as another copy of its target, after the column it follows in 1.09d.

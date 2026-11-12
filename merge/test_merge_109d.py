@@ -5,6 +5,7 @@ MERGE_109D_OUT to an existing output folder (the one `python merge/merge_109d.py
 does not merge again), or the test merges into a temporary folder itself.
 """
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -71,10 +72,18 @@ class Synthetic(unittest.TestCase):
             "difficultylevels": table(["Name", "GambleRare", "GambleSet", "GambleUnique"], [["Normal", "1", "2", "3"]]),
             "itemratio": table(["Version", "UniqueMin", "RareMin"], [["1", "9", "9"]]),
         }
+        t_sk = self.res.tables["skills"]
+        t_sk.header.append("calc1")
+        t_sk.rows[0].append("ln34 + skill('Fire Bolt'.blvl)*par8 + skill('Dodge'.blvl) + skill('x'.blvl)")
+        self.res.tables["missiles"].header.append("Skill")
+        self.res.tables["missiles"].rows[0].append("")
+        self.res.tables["missiles"].header.append("SrvCalc1")
+        self.res.tables["missiles"].rows[0].append("skill('Fire Arrow'.blvl)")
         MG.hardcoded(self.res, {"monstats": Raw()})
         t = self.res.tables
-        self.assertEqual(t["skills"].rows[0], ["7", "7", "7", "", "", ""])
-        self.assertEqual(t["missiles"].rows[0], ["4", "4", "4"])
+        self.assertEqual(t["skills"].rows[0][:6], ["7", "7", "7", "", "", ""])
+        self.assertEqual(t["missiles"].rows[0], ["4", "4", "4", "", "0"])
+        self.assertEqual(t["skills"].rows[0][-1], "ln34 + 0*par8 + skill('Dodge'.blvl) + 0")
         self.assertEqual([r[1] for r in t["experience"].rows], ["10", "1024"])  # the MaxLvl row is not a level
         self.assertEqual(t["monstats"].rows, [["a", "100", "100", "100"], ["b", "0", "0", "0"]])
         self.assertEqual(t["difficultylevels"].rows[0], ["Normal", "8000", "10", "1"])
@@ -101,16 +110,17 @@ class RealMerge(unittest.TestCase):
         cls._tmp = None
         if env:
             cls.out = Path(env)
-            cls.rows = None
+            cls.fresh = os.environ.get("MERGE_109D_PLACEHOLDERS")  # the list the same merge wrote, if given
         else:
             cls._tmp = tempfile.TemporaryDirectory()
             cls.out = Path(cls._tmp.name) / "data"
+            cls.fresh = str(Path(cls._tmp.name) / "p.tsv")
             import subprocess
             subprocess.run([sys.executable, str(HERE / "merge_109d.py"), "--out", str(cls.out),
                             "--placeholders", str(Path(cls._tmp.name) / "p.tsv")], check=True, capture_output=True)
         cls.d2r = MG.find_d2r()
         cls.ex, cls.base = ids.excel(cls.out), ids.excel(cls.out) / "base"
-        cls.listed = HERE / "placeholders-109d.tsv" if env else Path(cls._tmp.name) / "p.tsv"
+        cls.listed = HERE / "placeholders-109d.tsv" if env else Path(cls.fresh)
 
     @classmethod
     def tearDownClass(cls):
@@ -119,6 +129,12 @@ class RealMerge(unittest.TestCase):
 
     def t(self, name):
         return Table(self.ex / f"{name}.txt", ids.KEY.get(name))
+
+    def test_committed_placeholders_list_is_not_stale(self):
+        if not self.fresh:
+            self.skipTest("set MERGE_109D_PLACEHOLDERS to the list the MERGE_109D_OUT merge wrote")
+        self.assertEqual((HERE / "placeholders-109d.tsv").read_bytes(), Path(self.fresh).read_bytes(),
+                         "merge/placeholders-109d.tsv is stale: run python merge/merge_109d.py and commit it")
 
     def test_the_two_sets_are_byte_identical(self):
         names = {p.name for p in self.ex.glob("*.txt")}
@@ -169,6 +185,68 @@ class RealMerge(unittest.TestCase):
             self.assertEqual({r[j] for r in ir.rows}, {"0"})
         ex = self.t("experience")
         self.assertEqual({r[ex.header.index("ExpRatio")] for r in ex.rows if r[0].isdigit()}, {"1024"})
+
+    def test_no_synergy_term_in_any_skills_or_missiles_cell(self):
+        for name in ("skills", "missiles"):
+            t = self.t(name)
+            for c in MG.SYNERGY_COLS:
+                if c in t.header:
+                    self.assertEqual({r[t.header.index(c)] for r in t.rows}, {""}, f"{name}.{c}")
+            for r in t.rows:
+                own = MG.norm_skill(r[0] if name == "skills" else "")
+                for j, v in enumerate(r):
+                    for m in MG.BLVL_TERM.finditer(v):
+                        ref = MG.norm_skill(m.group(1))
+                        self.assertTrue(ref == own or ref in MG.SHARED_PASSIVES,
+                                        f"{name} '{r[0]}' {t.header[j]}: {v}")
+
+    def test_chance_to_cast_stats_keep_their_item_events(self):
+        d2r_stats = Table(ids.excel(self.d2r) / "itemstatcost.txt")
+        out_stats = self.t("itemstatcost")
+        ev = [out_stats.header.index(c) for c in MG.EVENT_COLS]
+
+        def events(t, stat):
+            return [t.rows[i][j] for i in t.records() for j in [t.header.index(c) for c in MG.EVENT_COLS]
+                    if t.rows[i][0] == stat]
+
+        props = self.t("properties")
+        stat_cols = [i for i, c in enumerate(props.header) if re.fullmatch(r"stat\d", c)]
+        by_code = {r[0].lower(): [r[i] for i in stat_cols if r[i]] for r in props.rows}
+        used = set()  # property codes on enabled 1.09d rows
+        uq = self.t("uniqueitems")
+        for r in uq.rows:
+            if r[uq.header.index("disabled")] != "1":
+                used |= {r[i].lower() for i, c in enumerate(uq.header) if re.fullmatch(r"prop\d+", c) and r[i]}
+        st = self.t("setitems")
+        for r in st.rows:
+            if r[st.header.index("disabled")] != "1":
+                used |= {r[i].lower() for i, c in enumerate(st.header) if re.fullmatch(r"a?prop\d[ab]?", c) and r[i]}
+        for n in ("magicprefix", "magicsuffix"):
+            t = self.t(n)
+            for r in t.rows:
+                if r[t.header.index("spawnable")] != "0":
+                    used |= {r[i].lower() for i, c in enumerate(t.header) if re.fullmatch(r"mod\dcode", c) and r[i]}
+        for code in ("hit-skill", "gethit-skill", "att-skill"):
+            self.assertIn(code, used, code)
+        checked = 0
+        for code in used:
+            for stat in by_code.get(code, []):
+                if any(events(d2r_stats, stat)):
+                    self.assertTrue(any(events(out_stats, stat)), f"property {code}: stat {stat} lost its events")
+                    checked += 1
+        self.assertGreater(checked, 5)
+
+    def test_stormrider_hit_skill_lands_on_a_stat_with_events(self):
+        uq = self.t("uniqueitems")
+        row = next(r for r in uq.rows if r[0] == "Stormrider")
+        self.assertNotEqual(row[uq.header.index("disabled")], "1")
+        codes = [row[i] for i, c in enumerate(uq.header) if re.fullmatch(r"prop\d+", c)]
+        self.assertIn("hit-skill", codes)
+        props = self.t("properties")
+        stat = props.rows[[r[0] for r in props.rows].index("hit-skill")][props.header.index("stat1")]
+        stats = self.t("itemstatcost")
+        got = next(r for r in stats.rows if r[0] == stat)
+        self.assertTrue(got[stats.header.index("itemevent1")] and got[stats.header.index("itemeventfunc1")], stat)
 
     def test_essences_still_drop(self):
         tc = self.t("treasureclassex")

@@ -303,13 +303,10 @@ itemstatcost	190	item_pierce_light_immunity	placeholder	no 1.09d row; no disable
 itemstatcost	191	item_pierce_poison_immunity	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	192	item_pierce_damage_immunity	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	193	item_pierce_magic_immunity	placeholder	no 1.09d row; no disable column: row stays as D2R's
-itemstatcost	195	item_skillonattack	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	196	item_skillonkill	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	197	item_skillondeath	placeholder	no 1.09d row; no disable column: row stays as D2R's
-itemstatcost	198	item_skillonhit	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	199	item_skillonlevelup	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	200	item_charge_noconsume	placeholder	no 1.09d row; no disable column: row stays as D2R's
-itemstatcost	201	item_skillongethit	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	202	modifierlist_castid	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	203	passive_mastery_item_req_percent	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	204	item_charged_skill	placeholder	no 1.09d row; no disable column: row stays as D2R's
@@ -855,7 +852,70 @@ objtype	583	ancientsaltar	placeholder	no 1.09d row; no disable column: row stays
 objtype	584	statue	placeholder	no 1.09d row; no disable column: row stays as D2R's
 objtype	585	statue	placeholder	no 1.09d row; no disable column: row stays as D2R's
 objtype	586	statue	placeholder	no 1.09d row; no disable column: row stays as D2R's
+runes	2	Runeword3	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	3	Runeword4	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	7	Runeword8	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	8	Runeword9	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	9	Runeword10	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	10	Runeword11	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	12	Runeword13	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	13	Runeword14	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	15	Runeword16	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	16	Runeword17	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	19	Runeword20	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	21	Runeword22	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	24	Runeword25	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	25	Runeword26	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	26	Runeword27	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	28	Runeword29	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	29	Runeword30	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	30	Runeword31	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	32	Runeword33	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	33	Runeword34	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	35	Runeword36	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	36	Runeword37	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	37	Runeword38	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	38	Runeword39	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	39	Runeword40	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	40	Runeword41	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	44	Runeword45	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	46	Runeword47	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	47	Runeword48	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	48	Runeword49	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	50	Runeword51	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	58	Runeword59	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	59	Runeword60	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	61	Runeword62	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	65	Runeword66	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	68	Runeword69	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	70	Runeword71	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	82	Runeword84	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	85	Runeword87	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	89	Runeword91	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	90	Runeword92	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	92	Runeword94	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	93	Runeword95	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
 runes	94	Runeword96	placeholder	no 1.09d row; complete=0
+runes	95	Runeword97	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	96	Runeword98	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	97	Runeword99	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	101	Runeword103	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	104	Runeword106	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	107	Runeword109	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	108	Runeword110	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	110	Runeword112	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	115	Runeword117	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	119	Runeword121	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	120	Runeword122	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	128	Runeword130	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	129	Runeword131	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	135	Runeword137	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	146	Runeword148	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	149	Runeword151	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	155	Runeword157	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	161	Runeword163	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	163	Runeword165	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
+runes	166	Runeword168	blank	1.09d lists the name only; Rune1 is blank, so it never drops or completes
 runes	169	Runeword171	placeholder	no 1.09d row; complete=0
 runes	170	Runeword172	placeholder	no 1.09d row; complete=0
 runes	171	Runeword173	placeholder	no 1.09d row; complete=0
@@ -1760,8 +1820,87 @@ treasureclassex	1355	Act 5 (H) Herald A	placeholder	no 1.09d row; no disable col
 treasureclassex	1356	Act 5 (H) Herald B	placeholder	no 1.09d row; no disable column: row stays as D2R's
 treasureclassex	1357	Act 5 (H) Herald C	placeholder	no 1.09d row; no disable column: row stays as D2R's
 uniqueitems	286	Cutthroat1	placeholder	no 1.09d row; spawnable=0, disabled=1
+uniqueitems	289	Bloodmoon	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	290	Djinnslayer	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	292	Warshrike	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	293	Gutsiphon	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	294	Razoredge	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	296	Demonlimb	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	297	Steelshade	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	298	Tomb Reaver	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	299	Deaths's Web	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	300	Nature's Peace	blank	1.09d lists the name only; code is blank, so it never drops or completes
 uniqueitems	301	Azurewrath	placeholder	no 1.09d row; spawnable=0, disabled=1
+uniqueitems	302	Seraph's Hymn	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	304	Fleshripper	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	306	Horizon's Tornado	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	307	Stone Crusher	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	308	Jadetalon	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	309	Shadowdancer	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	310	Cerebus	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	311	Tyrael's Might	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	312	Souldrain	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	313	Runemaster	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	314	Deathcleaver	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	315	Executioner's Justice	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	316	Stoneraven	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	317	Leviathan	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	319	Wisp	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	320	Gargoyle's Bite	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	321	Lacerator	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	322	Mang Song's Lesson	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	323	Viperfork	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	324	Ethereal Edge	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	325	Demonhorn's Edge	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	326	The Reaper's Toll	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	327	Spiritkeeper	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	328	Hellrack	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	329	Alma Negra	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	330	Darkforge Spawn	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	331	Widowmaker	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	332	Bloodraven's Charge	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	333	Ghostflame	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	334	Shadowkiller	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	335	Gimmershred	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	336	Griffon's Eye	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	337	Windhammer	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	338	Thunderstroke	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	340	Demon's Arch	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	341	Boneflame	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	342	Steelpillar	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	343	Nightwing's Veil	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	344	Crown of Ages	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	345	Andariel's Visage	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	346	Darkfear	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	347	Dragonscale	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	348	Steel Carapice	blank	1.09d lists the name only; code is blank, so it never drops or completes
 uniqueitems	349	Medusa's Gaze	placeholder	no 1.09d row; spawnable=0, disabled=1
+uniqueitems	350	Ravenlore	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	351	Boneshade	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	353	Flamebellow	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	354	Fathom	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	355	Wolfhowl	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	356	Spirit Ward	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	357	Kira's Guardian	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	358	Ormus' Robes	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	359	Gheed's Fortune	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	360	Stormlash	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	361	Halaberd's Reign	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	363	Spike Thorn	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	364	Dracul's Grasp	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	365	Frostwind	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	366	Templar's Might	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	367	Eschuta's temper	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	368	Firelizard's Talons	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	369	Sandstorm Trek	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	370	Marrowwalk	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	371	Heaven's Light	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	373	Arachnid Mesh	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	375	Metalgrid	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	376	Verdugo's Hearty Cord	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	378	Carrion Wind	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	379	Giantskull	blank	1.09d lists the name only; code is blank, so it never drops or completes
+uniqueitems	380	Ironward	blank	1.09d lists the name only; code is blank, so it never drops or completes
 uniqueitems	381	Annihilus	placeholder	no 1.09d row; spawnable=0, disabled=1
 uniqueitems	382	Arioc's Needle	placeholder	no 1.09d row; spawnable=0, disabled=1
 uniqueitems	383	Cranebeak	placeholder	no 1.09d row; spawnable=0, disabled=1
