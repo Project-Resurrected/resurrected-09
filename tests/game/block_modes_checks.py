@@ -62,6 +62,7 @@ MAX_LIFE = 100000
 ROUND_SECONDS = 12
 MAX_ROUNDS = 8
 ZOMBIES = 8   # per round
+AMA_ROUNDS = 12  # the Amazon's 0xd rolls come only after a dodge
 NEED = 3      # blocked rolls per case
 TOPUP = 0.4   # seconds between life and mana top-ups
 BLOCK_CHANCE, STRENGTH, DEXTERITY = 75, 300, 1000
@@ -210,13 +211,27 @@ def _rolls(ctx, start: int) -> list[dict]:
     return block_lock.rolls(_plugin_log(ctx)[start:])
 
 
-def _fight(ctx, start: int, key: str, mode: int, cls: int, skill: int | None, shift: bool = True) -> list[dict]:
-    """Rounds with `key` selected until NEED blocked rolls in `mode` (on `skill`) are logged, or MAX_ROUNDS."""
-    for rnd in range(MAX_ROUNDS):
+def _stand(ctx, seconds: float) -> None:
+    """The character stands still (no attack: the zombies are not killed and keep hitting), life and mana topped up."""
+    end = time.monotonic() + seconds
+    n = 0
+    while time.monotonic() < end:
+        n += 1
+        _topup(ctx, n % 4 == 0)
+        time.sleep(TOPUP)
+
+
+def _fight(ctx, start: int, key: str, mode: int, cls: int, skill: int | None, shift: bool = True, stand: bool = False,
+           rounds: int = MAX_ROUNDS) -> list[dict]:
+    """Rounds with `key` selected until NEED blocked rolls in `mode` (on `skill`) are logged, or `rounds`. `stand`: no attack at all."""
+    for rnd in range(rounds):
         _spawn(ctx)  # a new batch walks up while the character kills the ones next to it
         ctx.game.key(key)
         time.sleep(0.5)
-        _hold_round(ctx, ROUND_SECONDS, shift)
+        if stand:
+            _stand(ctx, ROUND_SECONDS)
+        else:
+            _hold_round(ctx, ROUND_SECONDS, shift)
         rs = _rolls(ctx, start)
         if rnd == 0 and not any(r["flags"] & 0x10 for r in rs):  # no roll line at all (the trace logs only hits that rolled 0x8010): a setup fault (pr204h: no shield), one round
             raise AssertionError(f"no block-roll line in round 1 ({len(rs)} rolls logged): the shield or the block chance did not take")
@@ -322,7 +337,9 @@ def _run(ctx, state: str, hooked: bool):
         _fight(ctx, start, "f2", MODE_SEQUENCE, CLS_ASSA, BLADE_FURY)
 
     def ama(start):
-        _fight(ctx, start, "f1", MODE_SKILL1, CLS_AMA, None)  # Dodge, Avoid and Evade are passive: the plain attack, the shield on
+        # Dodge, Avoid and Evade are passive and work while standing still or attacking; run blk224r1 (the plain attack killed the
+        # zombies: 37 blocked rolls in 8 rounds, none in 0xd) so the Amazon now stands and the zombies keep hitting
+        _fight(ctx, start, "f1", MODE_SKILL1, CLS_AMA, None, stand=True, rounds=AMA_ROUNDS)
 
     def jav(start):
         _fight(ctx, start, "f1", MODE_SEQUENCE, CLS_AMA, JAB)
