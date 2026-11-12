@@ -89,7 +89,9 @@ def _give_skills(ctx) -> None:
 
 def _equip_club(ctx) -> None:
     """A Club in the left hand in place of the starting shield. The Barbarian already holds a Hand Axe in the right hand."""
-    for cmd in ("cheat spawn clb,inv 0",):  # a normal Club: no affix, so no level requirement; no level/strength/dexterity cheats
+    # a plain level-1 Club (a high item level makes a magic one with a level requirement: run dw211-r1 left the Club on the cursor, "I can't
+    # use this yet", and the step was never reached); no level/strength/dexterity cheats
+    for cmd in ("cheat itemspawnlevel 1", "cheat spawn clb,inv 0"):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(0.8)
     time.sleep(1.5)
@@ -100,6 +102,8 @@ def _equip_club(ctx) -> None:
     time.sleep(1)
     ctx.game.key("i")
     time.sleep(1.5)
+    ctx.game.click(*FIRST_CELL, move_only=True)  # the tooltip: names the requirement or the broken state if the Club is shown red
+    time.sleep(1)
     ctx.shot("inventory-before")
     ctx.game.click(*LEFT_HAND)  # the shield onto the cursor
     time.sleep(0.8)
@@ -108,6 +112,8 @@ def _equip_club(ctx) -> None:
     ctx.game.click(*FIRST_CELL)  # the club onto the cursor
     time.sleep(0.8)
     ctx.game.click(*LEFT_HAND)  # into the left hand
+    time.sleep(1)
+    ctx.game.console("cheat durability 999")  # again with the Club equipped: the cheat may repair only what is worn
     time.sleep(1)
     ctx.shot("inventory-after")
     ctx.game.key("i")
