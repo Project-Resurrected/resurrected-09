@@ -50,6 +50,7 @@ void InstallAncientsXp(const D2RL::PluginContext* context, char* report, size_t 
 void InstallLootFilter(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // loot_filter.cpp (#134)
 
 void InstallColdMasteryPct(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cold_mastery_pct.cpp (#172)
+void InstallReduceDefense(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // reduce_defense.cpp (#35)
 
 namespace {
 
@@ -100,6 +101,7 @@ Part g_parts[] = {
 	{"ancientsxp", true, InstallAncientsXp, ""},  // #51
 	{"lootfilter", true, InstallLootFilter, ""},  // #134
 	{"coldmastery", true, InstallColdMasteryPct, ""},  // #172
+	{"reducedef", true, InstallReduceDefense, ""},  // #35
 };
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {

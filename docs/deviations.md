@@ -119,6 +119,21 @@ Engine behaviour the tables cannot carry, built in the 09-rules plugin. Each rul
 | Item "-% enemy cold resistance" (`pierce-cold`) is the same stat 335 in D2R, so it takes the percent too | kept | 1.09d has no item pierce; no merged item carries the property |
 | A hireling at 100 or more cold resist is pierced (1.09d skips it, unit type 1); the state's entries count at 1/5 when the defender's base resist is 100 or more (practically unreachable) | not yet | accepted in the #34 research (rows 1 and 3), no patch |
 
+### Ignore Target Defense and -% Target Defense ([#35](https://github.com/synpoox/resurrected-09/issues/35))
+
+Stat ids: 115 `item_ignoretargetac` (property `ignore-ac`) and 116 `item_fractionaltargetac` (`reduce-ac`); the issue's "stat 33 / `item_armor_percent`" is wrong. Research: `docs/research/reduce-defense-35.md`.
+
+| Deviation | Status | Why |
+|---|---|---|
+| Ignore Target Defense worked on champions (D2R refuses only Super, Unique, the monstats boss flag and pets); now it is refused on the crushing-blow boss set (class-corrected boss flag, or type flags Super, Champion, Unique), as 1.09d's `+0x10` test at `0x6fcb0587`. Minions stay in; a pet or hireling as target is pierced (D2R refuses) | cut | 09-rules `reducedef` hooks `0x4503c0` (24 prologue bytes checked, off on a mismatch) and writes only `*defense`, from the defense the caller handed in. The set is `boss_set.h`, shared with `crushblow` (one definition; 1.09d's `+0xc` / `+0x10` difference is none, every setter of `+0xc` also writes `+0x10`) |
+| -% Target Defense removed stat% of the defense (D2R), halved on bosses, Super Uniques, pets and players, ignored below 1 and clamped to 0..100; now `defense = stat * defense / 100` in 32-bit for every target, so the stat is the fraction that remains, with no halving, as 1.09d `0x6fcb05aa`. Two -50% items sum to 100 and change nothing; a sum over 100 raises defense | cut | the same hook. The merged 1.09d data stores 50 for "-50%", which leaves half in both builds, so a normal monster is unchanged; a boss differs (1.09d half, D2R three quarters) and so does any other value |
+| A negative stat 116 (Eth Rune, -25) was ignored (D2R needs 1 or more); now the product is negative, the hook leaves it in `*defense`, and the caller `0x44ba60` (`0x44bd11`) turns it into attack rating after the attack rating percent step, then zeroes defense, as 1.09d `0x6fcb0678` | cut | the hook never writes `*ar`: the caller already runs 1.09d's order |
+| The stat `0x7b` / `0x7c` attack rating lines against demons and undead after the defense step | not a deviation | D2R's own code runs unchanged (the hook calls it first); the same stats as 1.09d, not compared line by line |
+| The effects apply to a player attacker only (a monster, pet or hireling attacker takes neither) | not a deviation | D2R guards the call at `0x44bb03` and 1.09d at `0x80579`; read in both |
+| Stat 120 (`dmg-ac`, "-# to Monster Defense Per Hit") and any other reader of stats 115 and 116 | not yet | not read in either build (the #35 research's open items); no other reader was found |
+
+Game check `reduce-defense` (run pr35, slot 10, 09-rules.dll sha256 fe31e0c1...): 14 attacks logged, each exactly 1.09d's defense. Normal zombie with ITD: 80 -> 0 (7 hits). Unique zombie (type bit 0x8) with ITD: 80 -> 80, refused (1 hit). -50% on a normal zombie: 80 -> 40 (5 hits). -50% on a unique (0x8) and a champion-flagged one (0xc): 80 -> 40 and 160 -> 80, where stock D2R leaves 75%. `0x4503c0` no longer holds D2R's prologue in the running process. Run 2 of the three failed on the check's own assertion (it expected the umbrella flag logged while ITD is 0, which the plugin does not compute); the assertion was corrected to the actual contract, and no plugin behavior assert was loosened.
+
 ### Town portal ([#47](https://github.com/synpoox/resurrected-09/issues/47))
 
 | Deviation | Status | Why |
