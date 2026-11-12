@@ -59,12 +59,14 @@ void InstallInterruptGate(const D2RL::PluginContext* context, char* report, size
 void InstallInterruptWrapperTrace(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // interrupt_gate.cpp (#37)
 void InstallKnockbackGate(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // knockback_gate.cpp (#37)
 void InstallDualWield(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // dual_wield.cpp (#30)
+void InstallHitRecovery(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hit_recovery.cpp (#38)
 void InstallBlockLock(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // block_lock.cpp (#36)
 void InstallCurseImmune(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // curse_immune.cpp (#33)
 void InstallReduceDefense(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // reduce_defense.cpp (#35)
 void InstallCowPortal(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cow_portal.cpp (#163)
 void InstallHireGear(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hire_gear.cpp (#42)
 void InstallHireLevel(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hire_level.cpp (#42)
+void InstallWereform(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // wereform.cpp (#31)
 void InstallCursed(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cursed_amplify.cpp (#179)
 
 namespace {
@@ -126,11 +128,13 @@ Part g_parts[] = {
 	{"itemreq", true, InstallItemReqCap, ""},  // #45
 	{"itemreqlog", true, InstallItemReqLog, ""},  // #45: a trace, idle unless the word itemreqtrace is in the off-file
 	{"blocklock", true, InstallBlockLock, ""},  // #36
+	{"hitrec", true, InstallHitRecovery, ""},  // #38
 	{"curseimmune", true, InstallCurseImmune, ""},  // #33
 	{"reducedef", true, InstallReduceDefense, ""},  // #35
 	{"cowportal", true, InstallCowPortal, ""},  // #163
 	{"hiregear", true, InstallHireGear, ""},  // #42
 	{"hirelevel", true, InstallHireLevel, ""},  // #42
+	{"wereform", true, InstallWereform, ""},  // #31
 	{"cursed", true, InstallCursed, ""},  // #179
 };
 
