@@ -178,6 +178,45 @@ class StatedValues(unittest.TestCase):
         self.assertEqual([k for k, *_ in got], ["setitems.odd.item"])
 
 
+    PARENTS = ("itemtype | code | equiv1 | equiv2", "Spear | spea | sppl | ", "Polearm | pole | sppl | ",
+               "Sword | swor | blde | ", "Knife | knif | blde | ", "Bow Quiver | bowq | misl | seco",
+               "Xbow Quiver | xboq | misl | seco")
+
+    def test_d2r_item_type_parents_pass(self):
+        self.assertEqual(self.check(G.check_item_type_parents, itemtypes=self.PARENTS), [])
+
+    def test_a_spear_under_mele_instead_of_sppl_fails(self):
+        rows = (self.PARENTS[0], "Spear | spea | mele | ", *self.PARENTS[2:])
+        got = self.check(G.check_item_type_parents, itemtypes=rows)
+        self.assertEqual(got, [("itemtypes.spea.equiv1", "sppl", "mele")])
+
+    def test_a_blank_quiver_equiv2_and_a_missing_row_fail(self):
+        rows = (*self.PARENTS[:5], "Bow Quiver | bowq | misl | ")
+        got = self.check(G.check_item_type_parents, itemtypes=rows)
+        self.assertEqual([k for k, *_ in got], ["itemtypes.bowq.equiv2", "itemtypes.xboq.equiv2"])
+        self.assertEqual(got[1][2], "no row")
+
+
+    def hire_unmapped(self, cells):
+        """check_unmapped on hireling tables whose rows are (Id, Class) with the merged equivalentcharclass `cells`."""
+        head_src, head_mod = "Hireling | Version | Id | Class", "Hireling | Version | Id | Class | equivalentcharclass"
+        rows = [(f"Merc | 100 | {i} | {c}", f"Merc | 100 | {i} | {c} | {cell}") for i, (c, cell) in enumerate(cells)]
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, h, r in (("src", head_src, [a for a, _ in rows]), ("mod", head_mod, [b for _, b in rows]),
+                               ("d2r", head_mod, [b if c not in (338, 359) else b.rsplit("|", 1)[0] + "| " for (c, _), (_, b) in zip(cells, rows)])):
+                (Path(tmp) / f"{name}.txt").write_bytes(table(h, *r))
+            t = {n: Table(Path(tmp) / f"{n}.txt", ids.KEY.get("hireling")) for n in ("src", "mod", "d2r")}
+            return G.check_unmapped("hireling", t["src"], t["mod"], t["d2r"], {}, None)
+
+    def test_hire_class_skill_bonus_cells_pass(self):
+        got = self.hire_unmapped([(338, "pal"), (359, "sor"), (359, "sor"), (271, "ama"), (560, "bar")])
+        self.assertEqual([k for k, *_ in got if k.endswith("equivalentcharclass")], [])
+
+    def test_a_blank_or_wrong_class_on_338_and_359_fails(self):
+        got = self.hire_unmapped([(338, ""), (359, "pal"), (271, "ama")])
+        self.assertEqual([(w, g) for k, w, g in got if k.endswith("equivalentcharclass")], [("pal", ""), ("sor", "pal")])
+
+
 class Install(unittest.TestCase):
     """The gate refuses an install that does not match the baseline."""
 

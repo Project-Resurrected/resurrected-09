@@ -284,9 +284,13 @@ auto Patch(uint8_t* image, char* detail, size_t size) noexcept -> bool {
 	return true;
 }
 
+}  // namespace
+
+namespace block_lock {
+
+extern auto PatchNops(uint8_t* image, char* detail, size_t size) noexcept -> bool;
 // The "blplain" test variant: NOP the cooldown, ready and keyframe jumps with no cave and no hook.
 auto PatchNops(uint8_t* image, char* detail, size_t size) noexcept -> bool {
-	using namespace block_lock;
 	uint8_t* first = image + ReadyRva;
 	const size_t span = static_cast<size_t>(image + CooldownRva + sizeof(CooldownJump) - first);
 	DWORD old = 0, ignored = 0;
@@ -302,7 +306,7 @@ auto PatchNops(uint8_t* image, char* detail, size_t size) noexcept -> bool {
 	return true;
 }
 
-}  // namespace
+}  // namespace block_lock
 
 void InstallBlockLock(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
 	g_trace = off_switch::Off("bltrace");
@@ -324,7 +328,7 @@ void InstallBlockLock(const D2RL::PluginContext* context, char* report, size_t s
 			return;
 		}
 		char detail[160] = "";
-		const bool ok = g_plain ? PatchNops(image, detail, sizeof(detail)) : Patch(image, detail, sizeof(detail));
+		const bool ok = g_plain ? block_lock::PatchNops(image, detail, sizeof(detail)) : Patch(image, detail, sizeof(detail));
 		if (!ok) {
 			std::snprintf(report, size, "failed: %s", detail);
 			return;

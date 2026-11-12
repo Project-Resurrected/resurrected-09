@@ -212,6 +212,36 @@ def check_charms(mod_excel: Path, select=lambda table: True) -> list[tuple[str, 
     return opened
 
 
+# D2R's code and data name some item types by a parent only D2R has: `sppl` is the Act 2 mercenary's arm type
+# (monstats act2hire, tested through the Equiv closure by the exe's 0x373890), `blde` is Blade Mastery's passiveitype,
+# `seco` is tested by the slot test 0x36e360. 1.09d's Equiv cell (`mele`, blank) would drop them. The merge keeps D2R's
+# parent; each parent sits under `mele` (or alone), so 1.09d's ancestors stay. Stated here, not read from the merge:
+# (itemtypes Code, column, the value). Row key as the gate prints it: `itemtypes.spea.equiv1`.
+ITEM_TYPE_PARENTS = (
+    ("spea", "equiv1", "sppl"), ("pole", "equiv1", "sppl"),
+    ("swor", "equiv1", "blde"), ("knif", "equiv1", "blde"),
+    ("bowq", "equiv2", "seco"), ("xboq", "equiv2", "seco"),
+)
+
+
+def check_item_type_parents(mod_excel: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences: an itemtypes cell of ITEM_TYPE_PARENTS that does not hold D2R's parent."""
+    path = mod_excel / "itemtypes.txt"
+    if not (select("itemtypes") and path.is_file()):
+        return []
+    t = Table(path, None)
+    head = [h.lower() for h in t.header]
+    rows = {r[head.index("code")]: r for r in t.rows}
+    return [(f"itemtypes.{code}.{column}", want, rows[code][head.index(column)] if code in rows else "no row")
+            for code, column, want in ITEM_TYPE_PARENTS
+            if code not in rows or rows[code][head.index(column)] != want]
+
+
+# #42: 1.09d gives the Act 2 Desert Mercenary (monster class 338) Paladin skills and the Act 3 Eastern Sorceror (359) Sorceress
+# skills from items (D2Game 0xb4a60). D2R reads `hireling.equivalentcharclass` for it and takes a blank as no class.
+# Stated here, not imported from the merge: monster class -> the class code on every hireling row of that class.
+HIRE_BONUS_CLASS = {"338": "pal", "359": "sor"}
+
 # What the merge writes in a column 1.09d has no cell for (ids.source_columns maps nothing onto it). The merge keeps
 # D2R's cell on a row D2R has, a blank on a row only 1.09d has, and writes the deliberate values below. They are stated
 # here, not imported from merge_109d.py, so the gate checks the merge rather than repeating it.
@@ -258,6 +288,8 @@ SKILL_CELLS = {
     **{("blade sentinel", f"{k}{i}"): "" for i in range(1, 15) for k in ("passivestat", "passivecalc")},
     # #32: Param12 0 (D2R's remove-only branch) so a form-to-form cast removes the form and a second cast morphs, as 1.09d
     ("wearwolf", "param12"): "0", ("wearbear", "param12"): "0",
+    # #42: Sword Mastery (row 127) is 1.09d's `swor` only (D2Common 0x6fddd968: state 74, skill 127, type swor), not D2R's `blde`
+    ("blade mastery", "passiveitype"): "swor",
     # #33: Conviction's resist amounts without D2R's 150 cap, and Lower Resist's magic resist (1.09d lowers stat 0x25 too)
     **{("conviction", f"aurastatcalc{n}"): "-ln34" for n in (2, 3, 4)},
     ("lower resist", "aurastat5"): "magicresist", ("lower resist", "aurastatcalc5"): "-dm56",
@@ -381,6 +413,8 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
                 want = SKILL_CELLS[(label(mt, row), h)]
             if name == "skilldesc" and (label(mt, row), h) in DESC_CELLS:
                 want = DESC_CELLS[(label(mt, row), h)]
+            if name == "hireling" and h == "equivalentcharclass" and row[mlow["class"]] in HIRE_BONUS_CLASS:
+                want = HIRE_BONUS_CLASS[row[mlow["class"]]]
             if placeholder and h in DISABLED.get(name, {}):
                 want = DISABLED[name][h]
             if want != row[j]:
@@ -525,7 +559,8 @@ def gate(src_excel: Path, mod_excel: Path, d2r_excel: Path, deviation_list: Path
     extra_res = diff.Result("(row counts and table sets)", check_placeholders(src_excel, mod_excel, listed, lists, select)
                             + check_d2r_kept(src_excel, mod_excel, d2r_excel, listed, steal, select)
                             + check_collapsed(lists, d2r_excel, select)
-                            + check_charms(mod_excel, select),
+                            + check_charms(mod_excel, select)
+                            + check_item_type_parents(mod_excel, select),
                             source="merged")
     rep.results.append(diff.triage(extra_res, patterns))
     return rep

@@ -77,6 +77,39 @@ Data: in the merged `hireling.txt` every Act 2 Desert row (ids 6 to 14 plus the 
 
 Code: the place where the merc's aura skill is applied (the monster AI that casts or turns on the Skill2 aura) was not read in either build. Read this pass: the 1.09d D2Game stat-apply table at 0xee4e0 (class-skill stats) holds no aura entry, and the D2R skill-level routine has no aura term, so neither is where item auras are applied. Not settled. What the data says is that 1.09d and the merged table agree on one aura per Act 2 row and no row has a second aura column. The issue's "several auras" (1.13d) is probably auras granted by items, which stack with the Skill2 aura; that is item data (`item_aura` stat 151 is a D2R-only placeholder in the merge) and was not checked. Read plan: find the D2R handler of stat 151 (ItemStatCost row 151, its event or function column) and the 1.09d D2Common stat handlers for the aura skill-event, then compare how many auras a merc unit holds.
 
+## Skill levels per level, and aura application (static pass 2)
+
+Both builds set a merc's stats and skills from the hireling row in one routine that runs when the merc is created or loaded. 1.09d: D2Game 0x2a5a0 (callers 0x2a270, 0x521d0, 0x81440, 0x4fd40; row lookup D2Common ordinal 10583, highest row with Level <= merc level). D2R: exe 0x544f60, called from the merc builder 0x544ac0 (reached from 0x53bd30). Both were read in full for the skill loop.
+
+**Verdict (b), skill level per merc level: same.** Both loop over the six skill slots and stop at the first empty slot. With `L` the merc level and `R` the matched row's `Level`:
+
+| Item | 1.09d (0x2a5a0, asm 0x2a838 to 0x2a8ae) | D2R (0x544f60) |
+| --- | --- | --- |
+| Skill id | row +0x74 + 4i, stop if <= 0 | row +0x90 + 4i, stop if < 1 |
+| Mode check | byte at row +0xbc + i must be < 16 (assert) | byte at row +0xd8 + i must be <= 15 (assert) |
+| Gate | skill record byte +0x98 (reqlevel) <= L, else slot skipped | skill record short +0x214 (reqlevel) <= L, else skipped |
+| Level | `Level_i + ((LvlPerLvl_i * (L - R)) >> 5)`, bytes at row +0xc2+i and +0xc8+i | same formula, bytes at row +0xde+i and +0xe4+i |
+| Floor | add only if the result is > 0 | add only if the result is > 0 |
+| Ceiling | clamp to 32 | none for monsters (the max-level assert in 0x433910 runs only for non-monster units) |
+| Add | `FUN_6fceebb0(merc, id, level, 0)` | `FUN_140433910(merc, id, level, 0)` |
+
+Every D2R row offset is the 1.09d offset plus 0x1c. Only the ceiling differs, and it cannot bite: evaluating `Level_i + (LvlPerLvl_i * (99 - R) >> 5)` over the merged `hireling.txt` for every row and slot gives a maximum of 32 (Act 3 Ice Blast and Inferno on Normal) and nothing above. So both builds give the same level for every row at every merc level. `Chance_i`, `ChancePerLvl_i` and `Mode_i` are not used by this routine in either build (they feed the AI). Cosmetic: 1.09d loads `Level_i` and `LvlPerLvl_i` as unsigned bytes, D2R as signed chars; no row has a value above 127.
+
+Re-read check of the "same": the 1.09d side was taken from the disassembly (the decompiler had mis-rendered the reqlevel compare), the D2R side from the decompile of 0x544f60; the stat block just above the skill loop in both routines uses the same `(x * delta) >> 3` shape already recorded for the hire level.
+
+**Acts 2 and 3.** There is no separate Act 2/3 skill bonus in the per-level routine: Jab, the auras and the elemental spells are ordinary slots, scaled as above in both builds. The only Act 2/3 difference is the item class-skill bonus (see "Rogue / Barbarian skill bonuses"), unchanged: differs, data patch `pal` / `sor` in `equivalentcharclass`. The empty-cell load is still unread.
+
+**Verdict (a), hireling auras.**
+
+- Aura chosen: same. It is the row's Skill2 on Act 2 (`Mode2` 1), identical in 1.09d and the merged table, and it goes through the loop above in both builds.
+- Level: same (the skill level the merc holds, from the loop above).
+- Switch-on, 1.09d: found. Adding the skill does not start it: 0x2a5a0 calls only `FUN_6fceebb0` (add skill), which ends in D2Common 0x61ff0 (ordinal 10953, set skill level; it runs only the passive-skill table at D2Common 0x9d84c, which has no aura ids). Starting an aura is `FUN_6fced840` (D2Game 0xbd840, set active skill; EDX 0 = right skill): it sets the state from the skill-state table at D2Game 0xef0b8 (stride 12: skill, state, pass-on function) and calls the dispatcher `FUN_6fced3a0`. It has 33 direct call sites (a raw `E8` scan; Ghidra's reference list showed 27, the rest sit in unanalysed code). Besides item equip (0x13dc0, 0x19a70) and the monster aura table (0xda700, via 0x31db0), the one that serves the merc is the combat skill chooser at D2Game 0x90f70 (reached from the approach/attack function 0x90840 in the Hireable AI neighbourhood, think 0x90490). After rolling a skill from the row's chance fields it tests skill record byte +0xb4 at 0x910e5; if set it pushes -1, the skill id, EDX 0 and calls 0xbd840 at 0x910f6, so the aura becomes the merc's right skill. Otherwise it calls 0x6fcbd1e0 with mode `[row+0xbc+i]`. An earlier check on skill record +0xac skips the aura when the unit already has that state. So the aura is switched on during the merc's combat skill roll, not at hire or load.
+- 0x4fd40 is not the merc path: it is the player save loader; its calls to 0xbd840 (0x50080, 0x50096) restore the player's saved left and right skills, and it also calls 0x2a5a0.
+- Switch-on, D2R: not pursued (owner decision 2026-11-12: leave auras unchanged, keep 3.3 behaviour). 0x433910 (add skill) does not start an aura either: it calls 0x33efb0 and 0x33f830 (plus 0x5005a0 for players), then runs a per-skill callback table `DAT_14238e710` indexed by a word at skill record +0x4c (entries below 0x5b). The D2R chooser equivalent to 0x90f70 was not located. The record-driven aura srvdo is 0x563d90 (srvdofunc 65): aurastate at record +0xa0, target state at +0xa2, stat lists at +0x74 and +0x88, the area effect through `FUN_140432ae0` with callback `FUN_1405616f0`, and state 0x55 toggled by mana. Its radius and recipients, and the 1.09d aura srvdo equivalents, were not compared.
+- Offsets: "+0x1c on every offset" holds only for the skill block. The hireling row Level is at +0x18 in 1.09d and +0x1c in D2R.
+- Stat 151 (`item_aura`): the 1.09d stat-apply table (0xee4e0) has no entry for it, as before; the D2R handler (ItemStatCost row 151 names `ModitemAura`) was not read.
+- Result: aura chosen and level same; 1.09d activation found (chooser 0x90f70 -> 0xbd840); D2R side not pursued (owner decision 2026-11-12). The "one aura per mercenary" row is `kept`.
+
 ## Act V dual-wield
 
 Data: the merged table keeps D2R-only Version 100 Barbarian rows, ids 36, 37, 38 (class 560 act5hire1; Frenzy, Iron Skin, Taunt), beside 1.09d's ids 24 to 29 (class 561 act5hire2; Bash, Stun). 1.09d's `hireling.txt` has no class 560 row at all (classes 271, 338, 359 and 561 only), though its handlers (0xb4a60 and the allow-list) name 560.
@@ -96,7 +129,8 @@ Searched `D2RCore.dll` (stamp 0x6ab37824) for the five exe rvas. 0x36bc50 and 0x
 - Hire level: yes, code.
 - Gear check: 1.09d does check; level same, str/dex same in effect (stat 203 term is 0 for mercs); class check differs for the Rogue only (hook built); 0x376110 is the D2R-only Restricted socket-filler rule, no 1.09d counterpart, unreachable in play.
 - Skill bonus: Rogue/Barbarian same in effect; Acts 2 and 3 differ (data patch: `pal` on class 338, `sor` on class 359).
-- Auras: data agrees (one aura per Act 2 row); code not read in either build.
+- Auras: data agrees (one aura per Act 2 row); aura chosen and level same; switch-on code, radius and recipients not found in either build.
+- Skill level per merc level: same in 1.09d (0x2a5a0) and D2R (0x544f60); the 1.09d ceiling of 32 never binds on the table.
 - Dual-wield: data (monstats right/left item types and a two-hand flag on `act5hire1`); class 560 is D2R-only; nothing to patch unless the owner drops ids 36 to 38.
 - Allow-list: 271, 359 (by data) and 561 same; 338 differs in the merged data (`spea` / `pole` are not under `sppl`); 560 differs but unreachable; non-weapon slots not settled.
 
@@ -112,7 +146,7 @@ Searched `D2RCore.dll` (stamp 0x6ab37824) for the five exe rvas. 0x36bc50 and 0x
 
 1. Which game mode sets `game[0x106]` to 1 (inferred as classic).
 2. How an empty `equivalentcharclass` loads in D2R (-1 expected, supported by D2R shipping the same blanks; 0 would mean Amazon); the loader sits behind a D2RCore thunk.
-3. The aura application code in both builds.
+3. Where the merc aura is switched on, its radius and recipients, and the D2R stat 151 handler (aura choice and level are settled).
 4. Whether Frenzy's double swing is skill/animation data or code, in D2R and in 1.09d.
 5. (closed) The 1.09d merc class-skill mapping was confirmed from disassembly.
 6. The `docs/deviations.md` gate for `hireling.txt` drops 1.09d columns that D2R lacks (Share, WType1, WType2, Head, Torso, Weapon, Shield); the inventory layout those columns held is not covered here.

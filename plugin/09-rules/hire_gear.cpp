@@ -22,6 +22,15 @@
 // Test words in 09-rules-off.txt (the game check turns them on): hiretrace registers the console command `hiregear-probe <class>`,
 // which calls whatever the call site calls now, with a fake monster unit of that class, and logs the result; hirebaseline with
 // hiretrace leaves the cave out, to probe D2R as shipped.
+//
+// hiretrace also registers `hirearm-probe <class>` (changes nothing, any part state): the weapon half of the equip test, on the
+// game's own functions. For a fake monster unit of that class it asks 0x3aeb70 for the monstats right and left arm item types
+// (what the slot chooser 0x36e360 reads), then for every item in the local player's inventory it asks the type test 0x373890
+// (item, type), the call the chooser makes at 0x36e572 and 0x36e592, for each of the two types, and logs the item's class and the
+// two answers. It reads the merged itemtypes Equiv closure the way the equip path does (#42: the Act 2 mercenary's `sppl`).
+// `hirearm-probe <class> <type> <type> ...` (up to four more itemtypes record numbers) adds a third answer, `body`: 1 when the type
+// test passes for any of those types. The item placement checks 0x472b10 and 0x159e60 pass body armor and helms that way (the game
+// check names `tors` and `helm`).
 #include <D2RLPlugin/api.h>
 
 #include "log.h"
@@ -165,6 +174,154 @@ auto ProbeCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContext* 
 	return D2RL::ConsoleCommandResult::Handled;
 }
 
+// ---- hirearm-probe ----------------------------------------------------------------------------------------------------------
+
+constexpr uint64_t ArmTypesRva = 0x3aeb70;  // (monster unit, int* right, int* left): monstats rightArmItemType / leftArmItemType
+constexpr uint64_t TypeTestRva = 0x373890;  // (item, type): the item's type is `type` or has it among its Equiv ancestors
+constexpr uint64_t InventoryRva = 0x34a360;
+constexpr uint64_t FirstItemRva = 0x388c10;
+constexpr uint64_t NextItemRva = 0x38aba0;
+constexpr uint64_t SlotRva = 0x8b2d0;
+constexpr uint64_t PlayerRva = 0x9a480;
+const uint8_t ArmTypesEntry[16] = {0x48, 0x89, 0x74, 0x24, 0x10, 0x48, 0x89, 0x7c, 0x24, 0x18, 0x41, 0x56, 0x48, 0x83, 0xec, 0x20};
+const uint8_t TypeTestEntry[16] = {0x48, 0x89, 0x5c, 0x24, 0x10, 0x48, 0x89, 0x6c, 0x24, 0x18, 0x48, 0x89, 0x74, 0x24, 0x20, 0x57};
+constexpr size_t MaxArmItems = 256;
+
+using ArmTypesFn = void (*)(void* unit, int32_t* right, int32_t* left) noexcept;
+using TypeTestFn = uint64_t (*)(void* item, int32_t type) noexcept;
+using InventoryFn = void* (*)(void* unit, const char* file, uint64_t line) noexcept;
+using ItemFn = void* (*)(void* it) noexcept;
+using SlotFn = uint32_t (*)() noexcept;
+using PlayerFn = void* (*)(uint32_t slot) noexcept;
+
+auto TryArmTypes(uint64_t target, void* unit, int32_t& right, int32_t& left) noexcept -> bool {
+	__try {
+		reinterpret_cast<ArmTypesFn>(target)(unit, &right, &left);
+		return true;
+	} __except (EXCEPTION_EXECUTE_HANDLER) {
+		return false;
+	}
+}
+
+auto TryTypeTest(uint64_t target, void* item, int32_t type, uint64_t& answer) noexcept -> bool {
+	__try {
+		answer = reinterpret_cast<TypeTestFn>(target)(item, type);
+		return true;
+	} __except (EXCEPTION_EXECUTE_HANDLER) {
+		return false;
+	}
+}
+
+// `hirearm-probe <class>`: the log lines are
+//   hirearm: class <c> right <r> left <l>                  the arm types (-1: none), itemtypes record numbers
+//   hirearm: item class <i> right <0|1> left <0|1> body <0|1>   one per inventory item (body only with extra types)
+//   hirearm: class <c> probed <n> items
+auto ArmProbeCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContext* command, void* userData) noexcept
+	-> D2RL::ConsoleCommandResult {
+	(void)client;
+	const auto* image = static_cast<const uint8_t*>(userData);
+	if (command == nullptr || command->args == nullptr || image == nullptr) {
+		return D2RL::ConsoleCommandResult::Failed;
+	}
+	char* end = nullptr;
+	const long cls = std::strtol(command->args, &end, 10);
+	if (end == command->args || cls < 0 || cls > 0xffff) {
+		return D2RL::ConsoleCommandResult::InvalidArguments;
+	}
+	int32_t extra[4] = {};
+	size_t extras = 0;
+	const char* at = end;
+	for (; extras < 4;) {
+		char* next = nullptr;
+		const long v = std::strtol(at, &next, 10);
+		if (next == at) {
+			break;
+		}
+		if (v < 0 || v > 0xffff) {
+			return D2RL::ConsoleCommandResult::InvalidArguments;
+		}
+		extra[extras++] = static_cast<int32_t>(v);
+		at = next;
+	}
+	if (extras == 4) {  // a fifth type would be dropped silently: refuse it
+		char* more = nullptr;
+		(void)std::strtol(at, &more, 10);
+		if (more != at) {
+			return D2RL::ConsoleCommandResult::InvalidArguments;
+		}
+	}
+	if (std::memcmp(image + ArmTypesRva, ArmTypesEntry, sizeof(ArmTypesEntry)) != 0 ||
+	    std::memcmp(image + TypeTestRva, TypeTestEntry, sizeof(TypeTestEntry)) != 0) {
+		plog::Info("hirearm: the arm type reader or the type test is not the build this was made for");
+		return D2RL::ConsoleCommandResult::Failed;
+	}
+	const uint64_t base = reinterpret_cast<uint64_t>(image);
+	void* player = reinterpret_cast<PlayerFn>(base + PlayerRva)(reinterpret_cast<SlotFn>(base + SlotRva)());
+	if (player == nullptr) {
+		plog::Info("hirearm: no local player");
+		return D2RL::ConsoleCommandResult::Failed;
+	}
+	// the fake monster: type 1 at +0, the class at +4, the data tables selector (+0x1bd) of the player, as the unit's own game has it
+	alignas(16) uint8_t unit[0x200] = {};
+	const uint32_t type = 1;
+	const auto id = static_cast<uint32_t>(cls);
+	std::memcpy(unit, &type, sizeof(type));
+	std::memcpy(unit + 4, &id, sizeof(id));
+	unit[0x1bd] = static_cast<const uint8_t*>(player)[0x1bd];
+	int32_t right = -2;
+	int32_t left = -2;
+	if (!TryArmTypes(base + ArmTypesRva, unit, right, left)) {
+		plog::Info("hirearm: class %ld faulted in the arm type reader", cls);
+		return D2RL::ConsoleCommandResult::Failed;
+	}
+	plog::Info("hirearm: class %ld right %d left %d", cls, right, left);
+	void* inventory = reinterpret_cast<InventoryFn>(base + InventoryRva)(player, "hirearm-probe", 0);
+	if (inventory == nullptr) {
+		plog::Info("hirearm: the player has no inventory");
+		return D2RL::ConsoleCommandResult::Failed;
+	}
+	static void* items[MaxArmItems];
+	size_t count = 0;
+	for (void* it = reinterpret_cast<ItemFn>(base + FirstItemRva)(inventory); it != nullptr && count < MaxArmItems;
+	     it = reinterpret_cast<ItemFn>(base + NextItemRva)(it)) {
+		items[count++] = it;
+	}
+	size_t probed = 0;
+	for (size_t k = 0; k < count; ++k) {
+		const auto* item = static_cast<const uint8_t*>(items[k]);
+		uint32_t unitType = 0;
+		std::memcpy(&unitType, item, sizeof(unitType));
+		if (unitType != 4) {
+			continue;
+		}
+		uint32_t itemClass = 0;
+		std::memcpy(&itemClass, item + 4, sizeof(itemClass));
+		uint64_t onRight = 0;
+		uint64_t onLeft = 0;
+		if (!TryTypeTest(base + TypeTestRva, items[k], right, onRight) || !TryTypeTest(base + TypeTestRva, items[k], left, onLeft)) {
+			plog::Info("hirearm: item class %u faulted in the type test", itemClass);
+			return D2RL::ConsoleCommandResult::Failed;
+		}
+		if (extras == 0) {
+			plog::Info("hirearm: item class %u right %d left %d", itemClass, onRight != 0 ? 1 : 0, onLeft != 0 ? 1 : 0);
+		} else {
+			int body = 0;
+			for (size_t e = 0; e < extras; ++e) {
+				uint64_t answer = 0;
+				if (!TryTypeTest(base + TypeTestRva, items[k], extra[e], answer)) {
+					plog::Info("hirearm: item class %u faulted in the type test", itemClass);
+					return D2RL::ConsoleCommandResult::Failed;
+				}
+				body |= answer != 0 ? 1 : 0;
+			}
+			plog::Info("hirearm: item class %u right %d left %d body %d", itemClass, onRight != 0 ? 1 : 0, onLeft != 0 ? 1 : 0, body);
+		}
+		++probed;
+	}
+	plog::Info("hirearm: class %ld probed %zu items", cls, probed);
+	return D2RL::ConsoleCommandResult::Handled;
+}
+
 }  // namespace
 
 void InstallHireGear(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
@@ -186,7 +343,11 @@ void InstallHireGear(const D2RL::PluginContext* context, char* report, size_t si
 		const bool probed = trace && context->RegisterConsoleCommand("hiregear-probe", ProbeCommand,
 		                                                             "Test only: hiregear-probe <class> asks the class check about a fake monster (hiretrace).",
 		                                                             const_cast<uint8_t*>(image));
-		std::snprintf(report, size, "off: hirebaseline, the cave is not installed%s", probed ? ", hiregear-probe registered" : "");
+		const bool arm = trace && context->RegisterConsoleCommand("hirearm-probe", ArmProbeCommand,
+		                                                          "Test only: hirearm-probe <class> asks the equip type test about the inventory (hiretrace).",
+		                                                          const_cast<uint8_t*>(image));
+		std::snprintf(report, size, "off: hirebaseline, the cave is not installed%s%s", probed ? ", hiregear-probe registered" : "",
+		              arm ? ", hirearm-probe registered" : "");
 		return;
 	}
 	uint8_t* page = near_alloc::Allocate(exe);
@@ -220,7 +381,11 @@ void InstallHireGear(const D2RL::PluginContext* context, char* report, size_t si
 		                                        "Test only: hiregear-probe <class> asks the class check about a fake monster (hiretrace).",
 		                                        const_cast<uint8_t*>(image));
 	}
-	std::snprintf(report, size, "on: only the Act 5 Barbarian mercenary wears class-restricted gear (call at exe+0x%llx, cave %p)%s",
+	const bool arm = trace && context->RegisterConsoleCommand("hirearm-probe", ArmProbeCommand,
+	                                                          "Test only: hirearm-probe <class> asks the equip type test about the inventory (hiretrace).",
+	                                                          const_cast<uint8_t*>(image));
+	std::snprintf(report, size, "on: only the Act 5 Barbarian mercenary wears class-restricted gear (call at exe+0x%llx, cave %p)%s%s",
 	              static_cast<unsigned long long>(CallRva), static_cast<void*>(page),
-	              trace ? (probe ? ", hiregear-probe registered" : ", hiregear-probe FAILED to register") : "");
+	              trace ? (probe ? ", hiregear-probe registered" : ", hiregear-probe FAILED to register") : "",
+	              trace ? (arm ? ", hirearm-probe registered" : ", hirearm-probe FAILED to register") : "");
 }
