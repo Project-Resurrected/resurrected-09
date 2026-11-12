@@ -117,6 +117,20 @@ class SkillFormulas(unittest.TestCase):
         self.assertEqual(val[4:], ["damagepercent", "par2 * (lvl - 1)", "item_tohit_percent", "par4 * (lvl - 1)"]
                          + [""] * 8 + ["skill_armor_percent", "", ""])
 
+    def test_trap_sentries_carry_no_owner_passives(self):
+        """#44: D2R copies passivestat/passivecalc onto the sentry; named cells blank, passivestate and other rows stay."""
+        head = ["skill", "passivestate"] + [f"{k}{n}" for n in range(1, 8) for k in ("passivestat", "passivecalc")]
+        full = ["x"] * 14
+        names = ["Charged Bolt Sentry", "Wake of Fire Sentry", "Lightning Sentry", "Inferno Sentry", "Death Sentry",
+                 "Fire Trauma", "Shock Field"]
+        t = Table.of(head, [[n, "keep"] + full for n in names], "\r\n")
+        MG.skill_formulas(t)
+        for r in t.rows[:4]:  # passivestat1-3 / passivecalc1-3 only (columns 2-7), the rest stays
+            self.assertEqual(r[1:], ["keep"] + [""] * 6 + ["x"] * 8, r[0])
+        self.assertEqual(t.rows[4][1:], ["keep"] + [""] * 14, "Death Sentry")
+        for r in t.rows[5:]:  # player missiles: nothing to blank
+            self.assertEqual(r[1:], ["keep"] + full, r[0])
+
     def test_cold_mastery_is_1_09ds_percent(self):
         """#172: Param1 10 / Param2 100 under D2R's ln12 gave a flat 10 + 100 * (lvl - 1)."""
         t = Table.of(["skill", "calc1", "passivecalc1", "Param1", "Param2"],
