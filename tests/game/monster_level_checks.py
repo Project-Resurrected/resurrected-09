@@ -10,7 +10,13 @@ the three monstats levels, D2R's level after its own init, the level the part wa
 read-back must be Level(H) of the record, and some monsters must have come out of D2R's init at another level (else
 the check proved nothing).
 
-Second check, `monster-level-champion`: a champion and a unique keep the same level (1.09d adds nothing for them).
+The same check also reads the part's element audit (logged at the first monster init in trace mode): for every class with
+an element damage in Hell the part asks D2R's stat builder 0x3a26c0 for the element and compares it with the monstats
+record. noRatio is set on every record, and D2R's noRatio branch stored the elements in the wrong slots (the part patches
+them), so a monster that lost its element would show as `WRONG` or as a built 0/0.
+
+Second check, `monster-level-champion`: a champion is at Level(H) + 2 and a unique at Level(H) + 3, as 1.09d adds them
+(its unique mods 4 and 16, D2R's handler 0x495390 does the same).
 The spawn sequence is the one in docs/research/test-spawns.md: `cheat nominions 1`, `cheat champions`, `cheat monster
 player unique:<row>` (type flags 0x0d), `cheat champions` again, the same spawn (0x09), `cheat resetnominions`.
 """
@@ -31,6 +37,10 @@ from skeleton_checks import CHAR, PLAY, PLUGIN, _plugin_log  # noqa: E402
 HELL = (0.5, 0.542)  # in the Select Difficulty dialog after Play
 ZOMBIE = "fetish1"  # Level(H) 72 in stock monstats, the Blood Moor area level in Hell is 67: the two differ
 HELL_LEVEL = 72  # Level(H) of fetish1
+CHAMPION_LEVEL = HELL_LEVEL + 2  # 1.09d: unique mod 16 (-1) after mod 4 (+3) = +2
+UNIQUE_LEVEL = HELL_LEVEL + 3  # 1.09d: unique mod 4
+ELEMENT = re.compile(r"monlevel: element class (\d+) El(\d) Hell record (-?\d+)/(-?\d+) built (-?\d+)/(-?\d+)( WRONG)?")
+AUDIT = re.compile(r"monlevel: element audit: (\d+) classes, (\d+) element blocks with damage in Hell, (\d+) wrong")
 ZOMBIE_ROW = 141  # monstats row of fetish1 (stock D2R 3.3 monstats.txt); the unique spawn takes the row
 LINE = re.compile(r"monlevel: class (\d+) difficulty (-?\d+) pet (\d) type flags 0x([0-9a-f]+) levels (-?\d+)/(-?\d+)/(-?\d+) "
                   r"d2r (-?\d+) -> (-?\d+) now (-?\d+) \(init (\d+), moved (\d+)\)")
@@ -112,15 +122,29 @@ def monster_level(ctx):
         differing = [i for i in hell if i[8] != AREA_LEVEL]
         assert differing, f"every Level(H) is the area level {AREA_LEVEL}: the check proved nothing"
         one = differing[0]
+        # An elemental attacker still deals its element: the audit ran at the first monster init (when the game was entered)
+        log = _plugin_log(ctx)
+        audits = AUDIT.findall(log)
+        assert audits, "no 'element audit' line in the plugin log (mltrace on, first monster init not reached?)"
+        classes, blocks, wrong = (int(v) for v in audits[-1])
+        lines = ELEMENT.findall(log)
+        assert classes > 0 and blocks > 0, f"the audit found no class with an element damage in Hell: {audits[-1]}"
+        bad = [ln for ln in lines if ln[6] or (int(ln[4]), int(ln[5])) != (int(ln[2]), int(ln[3]))]
+        assert wrong == 0 and not bad, f"{wrong} element blocks built wrong, e.g. {bad[:3]}"
+        zeroed = [ln for ln in lines if int(ln[4]) == 0 and int(ln[5]) == 0]
+        assert not zeroed, f"element blocks built as 0/0 although the record has damage: {zeroed[:3]}"
+        sample = lines[0]
         return (f"{len(hell)} Hell monsters all at monstats Level(H); {len(differing)} of them not at the area level "
-                f"{AREA_LEVEL} (class {one[0]}: Level(H) {one[8]}, level read back {one[9]})")
+                f"{AREA_LEVEL} (class {one[0]}: Level(H) {one[8]}, level read back {one[9]}); element audit: "
+                f"{classes} classes, {blocks} element blocks with damage in Hell, all built as the record "
+                f"(class {sample[0]} El{sample[1]}: {sample[2]}/{sample[3]})")
     finally:
         _restore(off, before)
 
 
 @check("monster-level-champion", tags=["monster-level", "game"])
 def monster_level_champion(ctx):
-    """A champion and a unique are at the monstats level too (1.09d adds nothing); also proves the type-flag spawn
+    """A champion is at Level(H) + 2 and a unique at Level(H) + 3 (1.09d has the bonus too); also proves the type-flag spawn
     sequence of docs/research/test-spawns.md."""
     off, before = _enter_hell(ctx)
     try:
@@ -144,17 +168,17 @@ def monster_level_champion(ctx):
             ctx.game.console("cheat champions")  # toggled the wrong way: toggle again and respawn
             champ = spawn(4, 0)
         assert champ, "no late line logged for the champion spawn"
-        report.append(f"champion type flags 0x{champ[-1][1]:02x} level {champ[-1][2]} (Level(H) {HELL_LEVEL})")
+        report.append(f"champion type flags 0x{champ[-1][1]:02x} level {champ[-1][2]} (want {CHAMPION_LEVEL}, Level(H) {HELL_LEVEL})")
         assert champ[-1][1] & 4, f"champion spawn has no champion bit: flags 0x{champ[-1][1]:x} (sequence failed)"
-        assert champ[-1][2] == HELL_LEVEL, f"champion level {champ[-1][2]}, Level(H) {HELL_LEVEL}"
+        assert champ[-1][2] == CHAMPION_LEVEL, f"champion level {champ[-1][2]}, want Level(H) + 2 = {CHAMPION_LEVEL}"
 
         assert ctx.game.console("cheat champions"), "console refused 'cheat champions'"
         uniq = spawn(8, 4)
         assert uniq, "no late line logged for the unique spawn"
-        report.append(f"unique type flags 0x{uniq[-1][1]:02x} level {uniq[-1][2]} (Level(H) {HELL_LEVEL})")
+        report.append(f"unique type flags 0x{uniq[-1][1]:02x} level {uniq[-1][2]} (want {UNIQUE_LEVEL}, Level(H) {HELL_LEVEL})")
         assert not uniq[-1][1] & 4, f"unique spawn has the champion bit: flags 0x{uniq[-1][1]:x}"
         assert uniq[-1][1] & 8, f"unique spawn has no unique bit: flags 0x{uniq[-1][1]:x}"
-        assert uniq[-1][2] == HELL_LEVEL, f"unique level {uniq[-1][2]}, Level(H) {HELL_LEVEL}"
+        assert uniq[-1][2] == UNIQUE_LEVEL, f"unique level {uniq[-1][2]}, want Level(H) + 3 = {UNIQUE_LEVEL}"
         ctx.game.console("cheat resetnominions")
         return "; ".join(report)
     finally:
