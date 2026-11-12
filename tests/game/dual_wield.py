@@ -88,6 +88,18 @@ def burst_misses(log: str, unit: str | None = None, gap_ms: float = BURST_MS) ->
     return sorted(persistent, key=lambda c: c["n"]), sorted(transient, key=lambda c: c["n"])
 
 
+def swing_count(evs: list[dict], unit: str, gap_ms: float = BURST_MS) -> int:
+    """The swings of one unit among its trace lines: a swing is a burst of lines no more than `gap_ms` apart (D2R calls the rate
+    function two to five times at the start of one swing, at most 40 ms apart; swings are 337 ms or more apart). A line with no
+    time is a swing of its own."""
+    count, prev = 0, None
+    for e in sorted((e for e in evs if e["unit"] == unit), key=lambda e: e["n"]):
+        if prev is None or prev["t"] is None or e["t"] is None or e["t"] - prev["t"] > gap_ms:
+            count += 1
+        prev = e
+    return count
+
+
 def second_hand_rule_lines(evs: list[dict]) -> list[dict]:
     """The swing=second lines whose out is the rule's value for the second hand, v2 - A + trunc(s/2), and not D2R's average.
 

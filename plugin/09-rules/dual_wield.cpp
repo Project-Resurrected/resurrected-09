@@ -270,6 +270,20 @@ void UsedSkill(void* unit, int32_t* weapsel, int32_t* id) noexcept {
 }
 SkillFn g_skill = UsedSkill;
 
+// The fields D2R's hand chooser reads for a weapsel 3 skill (dwtrace only): 0x34b000 sends weapsel 3 to 0x345060, which returns the
+// second hand when the animation has passed its first action frame. 0x345060 reads unit+0x128 bit 26, unit+0x40 (the action-frame
+// table), the current frame unit+0x4c (>> 8, parity picks the hand when bit 26 is set) and unit+0x5c (>> 8) against the next action
+// frame (0x33ad00). Logged for mode 18 so the run shows the frame the rate function is called at: the hand is `first` when it is
+// called at the start of the animation.
+void LogHandFields(const void* unit, int32_t mode) noexcept {
+	const auto* u = static_cast<const uint8_t*>(unit);
+	const uint32_t flags = *reinterpret_cast<const uint32_t*>(u + 0x128);
+	const void* table = *reinterpret_cast<void* const*>(u + 0x40);
+	plog::Info("dualwield: hand: unit=%p mode=%d bit26=%u table=%s frame4c=%d total48=%d frame5c=%d", unit, mode, (flags >> 26) & 1u,
+	           table != nullptr ? "set" : "null", *reinterpret_cast<const int32_t*>(u + 0x4c) >> 8, *reinterpret_cast<const int32_t*>(u + 0x48) >> 8,
+	           *reinterpret_cast<const int32_t*>(u + 0x5c) >> 8);
+}
+
 // Called by the cave with the unit, the two hand items, &v2 (v1 follows it) and the rate before the step. Never null-dereferences an item.
 auto Hook(void* unit, void* first, void* second, const int32_t* v, int32_t base) noexcept -> int32_t {
 	const int32_t v2 = v[0];
@@ -305,6 +319,9 @@ auto Hook(void* unit, void* first, void* second, const int32_t* v, int32_t base)
 		if (!g_bodyHooked) {
 			plog::Info("%s final=?", t_line);
 			t_line[0] = '\0';
+		}
+		if (mode == 0x12) {
+			LogHandFields(unit, mode);
 		}
 	}
 	return out;
