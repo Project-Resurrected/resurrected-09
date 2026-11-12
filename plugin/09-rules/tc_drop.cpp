@@ -11,10 +11,13 @@
 // Opt-in: the word "tctrace" in 09-rules-off.txt (not an off-switch: it turns the trace on). The part is independent of
 // `monlevel`: with `monlevel` off the trace still runs, which is the positive control (the upgrade must show up there).
 // Per call it logs one line:
-//   tcdrop: unit type T class C data D difficulty F flags 0xB level L tc N asked A -> row +R (group G, row level V); the
-//   group ends at row +E
+//   tcdrop: unit type T class C data D difficulty F flags 0xB level L tc N regular X asked A -> row +R (group G, row
+//   level V); the group ends at row +E
 // `flags` is the monstats byte +0x3c of the unit's class (read from the record the game has now), `level` the
-// unit's level stat, `asked` the level the lookup was given, `row +R` how many rows past the TC's own row it returned.
+// unit's level stat, `tc` the id the step was called with, `regular` the monster's own regular TC id: the word at monstats
+// record +0xc0 + difficulty*0x10 (+0xe0 in Hell), the column D2R's pick 0x447070 reads for a plain monster (0x4471c1 to
+// 0x4471c8), -1 when there is no record. `asked` is the level the lookup was given, `row +R` how many rows past the TC's own
+// row it returned. A plain monster's `tc` equals `regular`; if it does not, the call is not the monster's own TC.
 // A call whose lookup did not happen logs "no lookup".
 #include <D2RLPlugin/api.h>
 
@@ -48,6 +51,7 @@ constexpr uint8_t TcLookupEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x08, 0x55, 0x56, 0
 constexpr uint64_t LookupReturn = 0x44143d;  // the return address of the lookup call inside 0x441300
 constexpr uint64_t MonsterRecord = 0x976e0;  // (dataFlag, class) -> monstats record or null
 constexpr int RecordFlags = 0x3c;
+constexpr int RecordRegularTc = 0xc0;  // + difficulty*0x10, a word: the regular TC id (0x447070)
 constexpr int TcRecordSize = 0x150;
 constexpr int UnitClass = 0x04;
 constexpr int GameDifficulty = 0x104;
@@ -128,14 +132,16 @@ void StepHooked(Game* game, Unit* unit, uint64_t r8, uint64_t r9, uint64_t a5, u
 	const int flags = record != nullptr ? record[RecordFlags] : -1;
 	const int level = type == 1 ? d2r::api.unitStat(unit, StatLevel, 0) : -1;
 	const unsigned difficulty = game != nullptr ? At<uint8_t>(game, GameDifficulty) : 0u;
+	const int regular = record != nullptr ? At<uint16_t>(record, RecordRegularTc + static_cast<int>(difficulty & 3u) * 0x10) : -1;
 	if (!seen.have) {
-		plog::Info("tcdrop: unit type %d class %u data %u difficulty %u flags 0x%x level %d tc %u no lookup", type, classId, dataFlag,
-		           difficulty, flags < 0 ? 0u : static_cast<unsigned>(flags), level, static_cast<unsigned>(r9 & 0xffff));
+		plog::Info("tcdrop: unit type %d class %u data %u difficulty %u flags 0x%x level %d tc %u regular %d no lookup", type, classId, dataFlag,
+		           difficulty, flags < 0 ? 0u : static_cast<unsigned>(flags), level, static_cast<unsigned>(r9 & 0xffff),
+		           regular);
 		return;
 	}
-	plog::Info("tcdrop: unit type %d class %u data %u difficulty %u flags 0x%x level %d tc %u asked %d -> row +%d (group %u, "
+	plog::Info("tcdrop: unit type %d class %u data %u difficulty %u flags 0x%x level %d tc %u regular %d asked %d -> row +%d (group %u, "
 	           "row level %u); the group ends at row +%d",
-	           type, classId, dataFlag, difficulty, flags < 0 ? 0u : static_cast<unsigned>(flags), level, seen.tcId, seen.level,
+	           type, classId, dataFlag, difficulty, flags < 0 ? 0u : static_cast<unsigned>(flags), level, seen.tcId, regular, seen.level,
 	           seen.rowOffset, seen.group, seen.rowLevel, seen.groupEnd);
 }
 
