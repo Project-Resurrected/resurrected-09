@@ -35,6 +35,17 @@ class ShapeshiftTest(unittest.TestCase):
             self.assertEqual(ss.classic(f, skill), "human")
             self.assertEqual(ss.d2r(f, skill), "human")
 
+    def test_form_only_skills_work_in_their_own_form_only(self):
+        for form in ("human", "wolf", "bear"):
+            self.assertEqual(ss.usable(ss.FERAL_RAGE_SKILL, form), form == "wolf")
+            self.assertEqual(ss.usable(ss.MAUL_SKILL, form), form == "bear")
+
+    def test_skill_states_do_not_touch_the_form_bits(self):
+        self.assertEqual(ss.form(bits(ss.FERAL_RAGE)), "human")
+        self.assertEqual(ss.form(bits(ss.MAUL, ss.BEAR)), "bear")
+        self.assertTrue(ss.has_state(bits(ss.MAUL), ss.MAUL))
+        self.assertFalse(ss.has_state(bits(ss.MAUL), ss.FERAL_RAGE))
+
 
 if __name__ == "__main__":
     unittest.main()
