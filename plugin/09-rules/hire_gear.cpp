@@ -1,0 +1,195 @@
+// hiregear: a mercenary wears class-restricted gear as in 1.09d (#42). Design and every address: docs/research/hirelings-42.md.
+//
+// 1.09d's gear check (D2Common 0x4b6a7..0x4b70e): the item type's class byte is 0xff (none) or 7 for any wearer; otherwise a
+// monster wearer passes only when it is the Act 5 Barbarian (monster class 560 or 561) and the item is a Barbarian item
+// (class 4). So no other mercenary wears a class-restricted item: not the Rogue (Amazon items), not the Act 2 Desert
+// Mercenary (Paladin items), not the Act 3 Eastern Sorceror (Sorceress items).
+//
+// D2R's check 0x36bc50 reads the same item class (`byte [typeRow+0x20]`, 8 or more passes) and, for a monster wearer, compares
+// it with the hireling row's `equivalentcharclass` through 0x3473d0 (8 when the unit is no hireling or the column is empty):
+// `call 0x3473d0 / cmp ebx,eax / sete sil` at 0x36c244. The Rogue's column is `ama` (it also gives her the +Amazon skill
+// bonus, so the data stays), which lets her wear Amazon-only items.
+//
+// The call at 0x36c247 (`e8 84 b1 fd ff`, the one call 0x3473d0 gets in this check) becomes a call to a 25-byte cave that
+// returns 4 (Barbarian) for monster class 560 or 561 (the unit's class is the dword at +4) and 8 for every other unit.
+// 0x3473d0 itself is not touched, the skill-level code at 0x3401d6 calls it too. The cave is a leaf (rax only), so it needs
+// no unwind data.
+//
+// Install order: byte-check the three sites (the check's prologue, the compare around the call, 0x3473d0's entry), allocate
+// the page within 2 GB of the exe, write the cave, make it executable, and only then write the call. Fail closed on any
+// mismatch.
+//
+// Test words in 09-rules-off.txt (the game check turns them on): hiretrace registers the console command `hiregear-probe <class>`,
+// which calls whatever the call site calls now, with a fake monster unit of that class, and logs the result; hirebaseline with
+// hiretrace leaves the cave out, to probe D2R as shipped.
+#include <D2RLPlugin/api.h>
+
+#include "log.h"
+#include "near_alloc.h"
+#include "off_switch.h"
+
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+namespace hire_gear {
+
+constexpr uint64_t CallRva = 0x36c247;  // call 0x3473d0
+constexpr uint64_t ClassFunction = 0x3473d0;
+constexpr size_t CaveSize = 25;
+
+struct Site {
+	uint64_t rva;
+	const uint8_t* bytes;
+	size_t size;
+	const char* what;
+};
+
+extern const uint8_t CheckEntry[19];
+extern const uint8_t CompareSite[14];
+extern const uint8_t ClassEntry[12];
+extern const uint8_t CallBytes[5];
+extern const uint8_t Cave[CaveSize];
+extern const Site Sites[3];
+
+// 0x36bc50: mov [rsp+0x20],r9 / mov [rsp+0x18],r8d / push rbp / push rsi / push rdi / sub rsp,0x60 / xor esi,esi
+const uint8_t CheckEntry[19] = {0x4c, 0x89, 0x4c, 0x24, 0x20, 0x44, 0x89, 0x44, 0x24, 0x18, 0x55, 0x56, 0x57, 0x48, 0x83, 0xec, 0x60, 0x33, 0xf6};
+// 0x36c244: mov rcx,rbp / call 0x3473d0 / cmp ebx,eax / sete sil
+const uint8_t CompareSite[14] = {0x48, 0x8b, 0xcd, 0xe8, 0x84, 0xb1, 0xfd, 0xff, 0x3b, 0xd8, 0x40, 0x0f, 0x94, 0xc6};
+// 0x3473d0: sub rsp,0x28 / mov rax,rcx / test rcx,rcx / jne +0x1d
+const uint8_t ClassEntry[12] = {0x48, 0x83, 0xec, 0x28, 0x48, 0x8b, 0xc1, 0x48, 0x85, 0xc9, 0x75, 0x1d};
+const uint8_t CallBytes[5] = {0xe8, 0x84, 0xb1, 0xfd, 0xff};  // the call being replaced
+// rcx = the unit (rbp at the call). eax = (class - 560 <= 1 unsigned) ? 4 : 8
+const uint8_t Cave[CaveSize] = {
+	0x8b, 0x41, 0x04,                    // +00 mov eax,[rcx+4]   the monster class
+	0x2d, 0x30, 0x02, 0x00, 0x00,        // +03 sub eax,560
+	0x83, 0xf8, 0x01,                    // +08 cmp eax,1
+	0x77, 0x06,                          // +0b ja +13
+	0xb8, 0x04, 0x00, 0x00, 0x00,        // +0d mov eax,4         Barbarian
+	0xc3,                                // +12 ret
+	0xb8, 0x08, 0x00, 0x00, 0x00,        // +13 mov eax,8         no class
+	0xc3,                                // +18 ret
+};
+const Site Sites[3] = {
+	{0x36bc50, CheckEntry, sizeof(CheckEntry), "the gear check's entry"},
+	{0x36c244, CompareSite, sizeof(CompareSite), "the class compare around the call"},
+	{ClassFunction, ClassEntry, sizeof(ClassEntry), "the class getter's entry"},
+};
+
+// Which site differs, -1 when all three match. `image` is the loaded exe.
+auto ImageMatches(const uint8_t* image) noexcept -> int {
+	for (int i = 0; i < 3; ++i) {
+		if (std::memcmp(image + Sites[i].rva, Sites[i].bytes, Sites[i].size) != 0) {
+			return i;
+		}
+	}
+	return -1;
+}
+
+// The 5 bytes written at CallRva: call cave. False when the cave is out of rel32 reach.
+auto BuildCall(uint8_t (&out)[5], uint64_t cave, uint64_t image) noexcept -> bool {
+	const int64_t delta = static_cast<int64_t>(cave) - static_cast<int64_t>(image + CallRva + 5);
+	if (delta < INT32_MIN || delta > INT32_MAX) {
+		return false;
+	}
+	const auto rel = static_cast<int32_t>(delta);
+	out[0] = 0xe8;
+	std::memcpy(out + 1, &rel, sizeof(rel));
+	return true;
+}
+
+}  // namespace hire_gear
+
+namespace {
+
+using ClassFn = uint32_t (*)(void* unit) noexcept;
+
+// Test only: `hiregear-probe <class>` calls the function the call site calls now with a fake monster unit of that class
+// (type 1 at +0, the class at +4, no hireling flag) and logs what it returns: 4 for 560 and 561 and 8 otherwise when the
+// cave is in, 8 for everything on D2R as shipped (0x3473d0 on a unit without the hireling flag).
+auto ProbeCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContext* command, void* userData) noexcept
+	-> D2RL::ConsoleCommandResult {
+	(void)client;
+	const auto* image = static_cast<const uint8_t*>(userData);
+	if (command == nullptr || command->args == nullptr || image == nullptr) {
+		return D2RL::ConsoleCommandResult::Failed;
+	}
+	char* end = nullptr;
+	const long cls = std::strtol(command->args, &end, 10);
+	if (end == command->args || cls < 0 || cls > 0xffff) {
+		return D2RL::ConsoleCommandResult::InvalidArguments;
+	}
+	int32_t rel = 0;
+	std::memcpy(&rel, image + hire_gear::CallRva + 1, sizeof(rel));
+	const uint64_t target = reinterpret_cast<uint64_t>(image) + hire_gear::CallRva + 5 + static_cast<int64_t>(rel);
+	alignas(16) uint8_t unit[0x200] = {};
+	const uint32_t type = 1;
+	const auto id = static_cast<uint32_t>(cls);
+	std::memcpy(unit, &type, sizeof(type));
+	std::memcpy(unit + 4, &id, sizeof(id));
+	const uint32_t got = reinterpret_cast<ClassFn>(target)(unit);
+	plog::Info("hiregear: probe class %ld -> %u (target %s)", cls, got,
+	           target == reinterpret_cast<uint64_t>(image) + hire_gear::ClassFunction ? "0x3473d0, D2R's" : "the cave");
+	return D2RL::ConsoleCommandResult::Handled;
+}
+
+}  // namespace
+
+void InstallHireGear(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
+	using namespace hire_gear;
+	const uintptr_t exe = context->exeBase;
+	const auto* image = reinterpret_cast<const uint8_t*>(exe);
+	if (image == nullptr) {
+		std::snprintf(report, size, "FAILED: no exe image, nothing changed");
+		return;
+	}
+	const int bad = ImageMatches(image);
+	if (bad >= 0) {
+		std::snprintf(report, size, "FAILED: bytes differ at exe+0x%llx (%s), left unpatched",
+		              static_cast<unsigned long long>(Sites[bad].rva), Sites[bad].what);
+		return;
+	}
+	const bool trace = off_switch::Off("hiretrace");
+	if (off_switch::Off("hirebaseline")) {  // test only: D2R as shipped, probed
+		const bool probed = trace && context->RegisterConsoleCommand("hiregear-probe", ProbeCommand,
+		                                                             "Test only: hiregear-probe <class> asks the class check about a fake monster (hiretrace).",
+		                                                             const_cast<uint8_t*>(image));
+		std::snprintf(report, size, "off: hirebaseline, the cave is not installed%s", probed ? ", hiregear-probe registered" : "");
+		return;
+	}
+	uint8_t* page = near_alloc::Allocate(exe);
+	if (page == nullptr) {
+		std::snprintf(report, size, "FAILED: no memory within 2 GB of the exe for the cave, left unpatched");
+		return;
+	}
+	uint8_t call[5];
+	if (!BuildCall(call, reinterpret_cast<uint64_t>(page), exe)) {
+		VirtualFree(page, 0, MEM_RELEASE);
+		std::snprintf(report, size, "FAILED: the cave at %p is out of rel32 reach of the exe, left unpatched", static_cast<void*>(page));
+		return;
+	}
+	std::memcpy(page, Cave, CaveSize);
+	DWORD old = 0;
+	if (!VirtualProtect(page, near_alloc::PageSize, PAGE_EXECUTE_READ, &old)) {
+		VirtualFree(page, 0, MEM_RELEASE);
+		std::snprintf(report, size, "FAILED: VirtualProtect on the cave failed (%lu), left unpatched", GetLastError());
+		return;
+	}
+	FlushInstructionCache(GetCurrentProcess(), page, CaveSize);
+	if (!context->PatchBytes(CallRva, CallBytes, sizeof(CallBytes), call, sizeof(call))) {
+		VirtualFree(page, 0, MEM_RELEASE);
+		std::snprintf(report, size, "FAILED: could not write the call at exe+0x%llx, cave freed, left unpatched",
+		              static_cast<unsigned long long>(CallRva));
+		return;
+	}
+	bool probe = false;
+	if (trace) {
+		probe = context->RegisterConsoleCommand("hiregear-probe", ProbeCommand,
+		                                        "Test only: hiregear-probe <class> asks the class check about a fake monster (hiretrace).",
+		                                        const_cast<uint8_t*>(image));
+	}
+	std::snprintf(report, size, "on: only the Act 5 Barbarian mercenary wears class-restricted gear (call at exe+0x%llx, cave %p)%s",
+	              static_cast<unsigned long long>(CallRva), static_cast<void*>(page),
+	              trace ? (probe ? ", hiregear-probe registered" : ", hiregear-probe FAILED to register") : "");
+}

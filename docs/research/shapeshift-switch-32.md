@@ -24,9 +24,9 @@ D2Game. Skill ids: Wearwolf 223 (0xdf), Wearbear 228 (0xe4). Form states: wolf 0
 Both do the same thing with the own skill id swapped. Read from the decompile of both:
 
 1. Set bit `0x40` in the unit flag word (`param_2[0x3a] |= 0x40`).
-2. If the unit has neither state 0x8b nor 0x8c: **morph**. Compute the form duration (`Ordinal_11235`), create the timer (`Ordinal_10470`), call `FUN_6fc34830` with `0xc`, check that the form state is now set, apply the form and **return 1**.
-3. If the unit has state 0x8b: call `Ordinal_11230`. Then `FUN_6fced0e0(game, unit, own skill id)` and **return 0**.
-4. If the unit has state 0x8c: call `Ordinal_11229`. Same tail: `FUN_6fced0e0(game, unit, own skill id)` and **return 0**.
+2. If the unit has neither state 0x8b nor 0x8c: **morph**. Compute the form duration (`Ordinal_11235`), create the timer (`Ordinal_10470`), call `FUN_6fc34830` with `0xc`, run the `Ordinal_10487` assert (it checks that the target form state is **not** set yet, see the note below), apply the form and **return 1**.
+3. If the unit has state 0x8b: call `Ordinal_11230` (D2Common `0x66010`: clears 0x8b, frees its stat list, rescales life and stamina), then an `Ordinal_10487` assert that 0x8c is **not** set. Then `FUN_6fced0e0(game, unit, own skill id)` and **return 0**.
+4. If the unit has state 0x8c: call `Ordinal_11229` (D2Common `0x66340`: clears 0x8c, rescales life), then an assert that 0x8b is **not** set. Same tail: `FUN_6fced0e0(game, unit, own skill id)` and **return 0**.
 
 Steps 3 and 4 do not look at which skill was cast, and neither starts a form. So a Werewolf casting Werebear lands in the "has 0x8b" branch of `FUN_6fcdecd0`: the wolf is removed, no bear is started, the function returns 0. Casting the skill of the form you are in (revert) is the same branch. The only difference between revert and switch is which skill's `Delay` is applied in the tail; both skills have `Delay` 25.
 
@@ -104,7 +104,9 @@ One part, data only. Owner: the merge (not a plugin part, not a `patches` op).
 
 The ticket's "D2R 2.7 switches directly" is exactly `Param12` 1.
 
-## Runtime test (needed before the ticket is closed; written, not run)
+## Runtime test
+
+Run as game check `shapeshift` (`tests/game/shapeshift_checks.py`, no plugin part): it reads the `wolf` and `bear` state bits of the client's player unit through a cast sequence and fails on stock D2R's one-cast switch. The original plan follows.
 
 No game slot is used; local character, Druid with Werewolf and Werebear.
 
@@ -119,9 +121,9 @@ No game slot is used; local character, Druid with Werewolf and Werebear.
 
 ## Not settled
 
-- **1.09d client.** `cltstfunc` 45 (the client can-use function) and the client's reaction to a 0 return were not read. If the client predicts a new form on the other-form cast, the icon could be wrong between the two casts. Step 8 of the test checks it.
+- **1.09d client.** Settled in the review of #186: both clients (1.09d `0x6fabf3e0`/`0x6fabf420`, D2R `0x2b22e0`) pick the "undo" overlay only when the unit already has the cast skill's own form state, and neither reads `Param12`; a switch cast plays the target form's "into" overlay in both builds, so this is not a deviation.
 - **D2R delay on the direct switch.** With `Param12` 1 the morph branch returns 1 and the delay is started elsewhere (the cast wrapper); where was not read. It does not matter for this fix, because the plan takes the `Param12` 0 branch, whose delay call `FUN_140436c70` was read.
-- **What `Ordinal_11229` and `Ordinal_11230` do exactly** (the 1.09d form-removal functions). The checks after them show the form state is gone. Whether they also undo the stats D2R scales on the form (0x15e, 0x15f) was not compared; D2R's own revert goes through `FUN_1404370b0`, which the plan reuses.
+- **What `Ordinal_11229` and `Ordinal_11230` do** (the 1.09d form-removal functions). Settled in the review of #186: the `Ordinal_10487` asserts after them check that the *other* form state is unset (after 11230 it checks 0x8c, after 11229 it checks 0x8b, after the morph it checks that the target state is not set yet); they do not show the removal. The removal is the ordinals themselves: `0x66010` (11230) clears 0x8b, frees its stat list and rescales life (stat 6) and stamina (10); `0x66340` (11229) clears 0x8c and rescales life. Not compared: whether D2R's group clear undoes the stats D2R scales on the form (0x15e, 0x15f); D2R's own revert goes through `FUN_1404370b0`, which the plan reuses.
 - **Group removal beyond the two forms.** D2R's group clear also removes Maul and Feral Rage when a form is cast; 1.09d's two functions touch only the form states. Not compared in the Maul and Feral Rage skill code.
 - **Merge `State1`..`State3` side finding.** 1.09d's `State1`..`State3` cells for these two skills hold raw form codes (`0`, `1`, `2`). The merged rows hold `State2` freeze and `State3` poison, so the merge maps codes 1 and 2 to state names, while D2R's `restrict` and `State1`..`State3` columns mean "states the caster needs or must not have". That may make the merged rows refuse the cast in a state the 1.09d code did not look at. Not traced; out of scope here and needs its own look.
 - **D2RCore.dll** was not searched for records pointing at the functions named here; the skill function is reached through `srvdofunc` 116 in the skills table.

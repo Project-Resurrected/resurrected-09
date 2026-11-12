@@ -56,8 +56,12 @@ void InstallEvade(const D2RL::PluginContext* context, char* report, size_t size)
 void InstallInterruptGate(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // interrupt_gate.cpp (#37)
 void InstallInterruptWrapperTrace(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // interrupt_gate.cpp (#37)
 void InstallKnockbackGate(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // knockback_gate.cpp (#37)
+void InstallBlockLock(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // block_lock.cpp (#36)
 void InstallCurseImmune(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // curse_immune.cpp (#33)
 void InstallReduceDefense(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // reduce_defense.cpp (#35)
+void InstallCowPortal(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cow_portal.cpp (#163)
+void InstallHireGear(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hire_gear.cpp (#42)
+void InstallHireLevel(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hire_level.cpp (#42)
 
 namespace {
 
@@ -114,8 +118,12 @@ Part g_parts[] = {
 	{"intgate", true, InstallInterruptGate, ""},  // #37
 	{"intwrap", true, InstallInterruptWrapperTrace, ""},  // #37: a trace, idle unless the word wraptrace is in the off-file
 	{"knockback", true, InstallKnockbackGate, ""},  // #37
+	{"blocklock", true, InstallBlockLock, ""},  // #36
 	{"curseimmune", true, InstallCurseImmune, ""},  // #33
 	{"reducedef", true, InstallReduceDefense, ""},  // #35
+	{"cowportal", true, InstallCowPortal, ""},  // #163
+	{"hiregear", true, InstallHireGear, ""},  // #42
+	{"hirelevel", true, InstallHireLevel, ""},  // #42
 };
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {
