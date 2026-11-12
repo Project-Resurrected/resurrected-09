@@ -16,7 +16,7 @@ Decided on [#18](https://github.com/synpoox/resurrected-09/issues/18). None of t
 
 | Deviation | Status | Why |
 |---|---|---|
-| Shared stash, with gold in it: Reign of the Warlock's 5 shared tabs, gold shared across them up to 12.5M | kept | owner's call: it moves items and gold between characters |
+| Shared stash, with gold in it: Reign of the Warlock's 5 shared tabs, gold shared across them up to 12.5M. Reign of the Warlock characters only | kept | owner's call: it moves items and gold between characters |
 | Personal stash at D2R's 10x10 (1.09d: 6x8) | kept | owner's call |
 | Stackable stash tabs | kept | owner's call |
 | Respec: Akara's free one after Den of Evil, and the Token of Absolution (1.09d has none) | kept | owner's call |
@@ -29,7 +29,7 @@ Decided on [#18](https://github.com/synpoox/resurrected-09/issues/18). None of t
 | PvP miss text | kept | |
 | NVIDIA DLSS | kept | presentation only |
 | 2 more character slots | kept | |
-| Chronicle, if it shows up on Lord of Destruction characters | kept | |
+| Chronicle: whatever D2R does by default, in every game mode | kept | |
 | Terror Zones and their indicators | cut | content 1.09d does not have |
 | Heralds, Sunder charms and Colossal Ancients | cut | content 1.09d does not have; off with the Terror Zones (`patches/24-d2r-only-content.json`, [#24](https://github.com/synpoox/resurrected-09/issues/24)) |
 | Arrow and bolt stacks of 500 | cut | the 1.09d `misc` table puts the old stack sizes back |
