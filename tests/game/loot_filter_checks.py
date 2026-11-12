@@ -4,8 +4,9 @@
 Chronicle, where the Loot Filter button used to push Chronicle down to, is empty. The screenshot `<name>-pause` shows it.
 
 `loot-filter-hotkey` (#134): D2R lists "Loot Filter Screen" in Options > Controls, unbound by default. The check binds
-it to K in the character's .key file, presses K in game and asserts the screen stays as it was (the panel would dim it
-and draw a 970x810 frame). The .key file is put back as it was.
+it to K in the character's .key file, presses K in game and asserts the panel appears (the scene changes), then presses
+Esc and asserts the scene comes back (the panel closed; it did not open the pause menu). The .key file is backed up in
+the run folder and put back as it was.
 
 Run in a slot you locked (README.md "Game checks"):
   python <toolkit>/testing/game_checks.py --path <this repo>/tests/game --module loot_filter_checks run loot-filter --slot N
@@ -78,55 +79,93 @@ def pause_menu(ctx):
     return f"pause menu open (distance {away:.1f}); Chronicle deviation {chronicle:.1f}, slot below {below:.1f}"
 
 
-KEY_OFFSET = 1366  # D2R 3.3 .key file (1382 bytes): "Loot Filter Screen" key 1, a 16-bit key code, 0xFFFF unbound
+KEY_SIZE = 1382  # D2R 3.3 .key file
+KEY_OFFSET = 1366  # "Loot Filter Screen" key 1, a 16-bit key code, 0xFFFF unbound
 KEY_K = (0x4B, 0x00)
 UNBOUND = (0xFF, 0xFF)
-HOTKEY_MAX_DISTANCE = 2.0  # in-game vs after K: the open panel dims the scene (a pause menu is over 4 away)
+PANEL_MIN_DISTANCE = 2.0  # in-game vs after K: the open panel dims the scene and draws a frame
+BACK_MAX_DISTANCE = 2.0  # in-game vs after Esc: the scene is back, so Esc closed the panel
 PANEL_FRAC = (480 / 1920, 70 / 1080, 1440 / 1920, 880 / 1080)  # where the panel's frame is
+
+
+def _stop_and_confirm(ctx):
+    """Stop the game; True when its process is gone. Never raises."""
+    try:
+        ctx.game.stop()
+    except Exception as e:  # noqa: BLE001  (the .key file must be restored whatever happens)
+        ctx.log(f"game.stop() raised: {e!r}")
+    return not ctx.game.is_running()
 
 
 @check("loot-filter-hotkey", tags=["loot-filter", "game"])
 def hotkey(ctx):
-    """RotW character with the Loot Filter Screen bound to K: pressing K must not show the panel."""
-    ctx.game.stop()
+    """RotW character with the Loot Filter Screen bound to K (#134, option b: the filter stays visible): K opens D2R's
+    panel (the scene changes), Esc closes it (the scene comes back; it does not open the pause menu)."""
+    if not _stop_and_confirm(ctx):
+        ctx.fail("the game is still running: not touching the .key file")
     keyfile = _save(ctx)[:-4] + ".key"
     with open(keyfile, "rb") as f:
         original = f.read()
+    if len(original) != KEY_SIZE:
+        ctx.fail(f"{keyfile} is {len(original)} bytes, not {KEY_SIZE}: the layout of the offset is not known")
     if tuple(original[KEY_OFFSET:KEY_OFFSET + 2]) != UNBOUND:
         ctx.skip(f"{CHAR}.key does not have Loot Filter Screen unbound at {KEY_OFFSET}")
+    backup = os.path.join(ctx.run_dir, CHAR + ".key.bak")  # on disk, in case the run is killed
+    with open(backup, "wb") as f:
+        f.write(original)
     patched = original[:KEY_OFFSET] + bytes(KEY_K) + original[KEY_OFFSET + 2:]
     now = time.time()
+    stopped = False
     try:
-        with open(keyfile, "wb") as f:
-            f.write(patched)
-        for ext in (".d2s", ".d2rl", ".ctl", ".key", ".ma0", ".map"):
-            p = _save(ctx)[:-4] + ext
-            if os.path.isfile(p):
-                os.utime(p, (now + 60, now + 60))
-        ctx.ensure_running()
-        ctx.require_harness()
-        time.sleep(8)
-        ctx.game.click(ROW_X, ROW_Y)
-        time.sleep(1)
-        ctx.game.click(*PLAY)
-        time.sleep(14)
-        ctx.shot("hotkey-in-game")
-        scene = ctx.game.screenshot()
-        ctx.game.key("k")
-        time.sleep(2)
-        ctx.shot("hotkey-after-k")
-        after = ctx.game.screenshot()
-        ctx.game.key("esc")  # whatever K left open
-        time.sleep(1)
+        try:
+            with open(keyfile, "wb") as f:
+                f.write(patched)
+            for ext in (".d2s", ".d2rl", ".ctl", ".key", ".ma0", ".map"):
+                p = _save(ctx)[:-4] + ext
+                if os.path.isfile(p):
+                    os.utime(p, (now + 60, now + 60))
+            ctx.ensure_running()
+            ctx.require_harness()
+            time.sleep(8)
+            ctx.game.click(ROW_X, ROW_Y)
+            time.sleep(1)
+            ctx.game.click(*PLAY)
+            time.sleep(14)
+            ctx.shot("hotkey-in-game")
+            scene = ctx.game.screenshot()
+            ctx.game.key("k")
+            time.sleep(2)
+            ctx.shot("hotkey-after-k")
+            after_k = ctx.game.screenshot()
+            ctx.game.key("esc")
+            time.sleep(2)
+            ctx.shot("hotkey-after-esc")
+            after_esc = ctx.game.screenshot()
+        finally:
+            stopped = _stop_and_confirm(ctx)  # D2R writes the .key on exit: restore only after it is gone
     finally:
-        ctx.game.stop()
-        with open(keyfile, "wb") as f:
-            f.write(original)
+        if stopped:
+            with open(keyfile, "wb") as f:
+                f.write(original)
+            with open(keyfile, "rb") as f:
+                restored = f.read()
+            if restored == original:
+                os.remove(backup)
+            else:
+                ctx.log(f"{keyfile} differs from the original after the restore; the backup is {backup}")
+        else:
+            ctx.log(f"the game did not exit: {keyfile} was NOT restored; the original is in {backup}")
+    if not stopped:
+        ctx.fail("the game did not exit; the .key file was not restored (backup kept in the run folder)")
     box = scene.box(*PANEL_FRAC)
-    away = signature_distance(scene.signature(), after.signature())
-    inside = signature_distance(scene.signature(box), after.signature(box))
-    ctx.log(f"in-game vs after K: distance {away:.2f}, panel area {inside:.2f}")
-    if away > HOTKEY_MAX_DISTANCE or inside > HOTKEY_MAX_DISTANCE:
-        ctx.fail(f"pressing K changed the screen (distance {away:.1f}, panel area {inside:.1f}): the Loot Filter "
-                 "panel is showing")
-    return f"K shows nothing (distance {away:.2f}, panel area {inside:.2f})"
+    opened = signature_distance(scene.signature(), after_k.signature())
+    opened_box = signature_distance(scene.signature(box), after_k.signature(box))
+    back = signature_distance(scene.signature(), after_esc.signature())
+    ctx.log(f"in-game vs after K: {opened:.2f} (panel area {opened_box:.2f}); vs after Esc: {back:.2f}")
+    if opened < PANEL_MIN_DISTANCE or opened_box < PANEL_MIN_DISTANCE:
+        ctx.fail(f"pressing K did not change the screen (distance {opened:.1f}, panel area {opened_box:.1f}): the "
+                 "panel did not open, so the binding or the offset is wrong")
+    if back > BACK_MAX_DISTANCE:
+        ctx.fail(f"after Esc the screen is {back:.1f} from the in-game one: Esc did not close the panel (a pause menu "
+                 "would be over 4 away)")
+    return f"K opens the panel (distance {opened:.2f}, panel area {opened_box:.2f}); Esc closes it ({back:.2f})"
