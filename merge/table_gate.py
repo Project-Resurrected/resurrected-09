@@ -128,33 +128,132 @@ def check_placeholders(src_excel: Path, mod_excel: Path, listed: list[tuple[str,
     return opened
 
 
+# 1.09d splits some item stats over several rows; D2R keeps one (parameterised) stat. The merge's id list
+# (merge/ids-itemstatcost.tsv) points the first 1.09d row of each group at D2R's stat and leaves the rest out. The gate
+# states the groups itself, independently of the list: D2R's stat -> the 1.09d rows it takes in, first one merged, the
+# others left out. A line of the list that differs from this is an open difference.
+COLLAPSED = {
+    "item_addclassskills": ["item_addamaskillpoints", "item_addpalskillpoints", "item_addnecskillpoints",
+                            "item_addsorskillpoints", "item_addbarskillpoints", "item_adddruskillpoints",
+                            "item_addassskillpoints"],
+    "item_singleskill": ["item_singleskill1", "item_singleskill2", "item_singleskill3",
+                         *[f"item_addskill_single{n}" for n in range(4, 11)]],
+    "item_elemskill": ["item_fireskill"],
+    "item_addskill_tab": [f"item_addskill_tab{n}" for n in range(1, 7)],
+    "item_skillonattack": [f"item_skillonattack{n}" for n in (1, 2, 3)],
+    "item_skillonhit": [f"item_skillonhit{n}" for n in (1, 2, 3)],
+    "item_skillongethit": [f"item_skillongethit{n}" for n in (1, 2, 3)],
+    "item_charged_skill": [f"item_charged_skill{n}" for n in range(10)],
+}
+CAST_STATS = {"item_skillonattack", "item_skillonhit", "item_skillongethit", "item_charged_skill"}
+
+
+def check_collapsed(lists: dict, d2r_excel: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences between the itemstatcost id list and COLLAPSED: each group's first 1.09d row must go to D2R's
+    stat (its name and row number), the rest of the group must be left out, and no other 1.09d row may take a collapsed
+    stat's row number."""
+    path = d2r_excel / "itemstatcost.txt"
+    if not (select("itemstatcost") and lists.get("itemstatcost") and path.is_file()):
+        return []
+    d2r = Table(path, None)
+    d2r_id = {r[0].lower(): n for n, r in enumerate(d2r.rows)}
+    line = {p.lower(): (i, n) for p, i, n in lists["itemstatcost"]}
+    opened, taken = [], {}
+    for stat, group in COLLAPSED.items():
+        want = d2r_id.get(stat)
+        for k, source in enumerate(group):
+            got = line.get(source.lower())
+            expected = (want, stat) if k == 0 else (ids.LEFT_OUT, "")
+            if got != expected:
+                opened.append((f"itemstatcost.{source}.id-list", f"{expected[0]} {expected[1]}".strip(),
+                               "no line" if got is None else f"{got[0]} {got[1]}".strip()))
+        taken[want] = group[0].lower()
+    for source, (i, n) in line.items():
+        if i in taken and taken[i] != source:
+            opened.append((f"itemstatcost.{source}.id-list", "left out or another id", f"{i} {n}"))
+    return opened
+
+
+# Charms play like 1.09d (#61) only while no unique charm and no set charm can drop: every uniqueitems row on these
+# base items is disabled and no setitems row names one. Stated here, not read from the merge.
+CHARM_CODES = ("cm1", "cm2", "cm3")
+
+
+def check_charms(mod_excel: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences: a `uniqueitems` row on a charm that is not disabled, or a `setitems` row naming a charm."""
+    opened = []
+    path = mod_excel / "uniqueitems.txt"
+    if select("uniqueitems") and path.is_file():
+        t = Table(path, None)
+        head = [h.lower() for h in t.header]
+        for n, r in enumerate(t.rows):
+            if r[head.index("code")].lower() in CHARM_CODES and r[head.index("disabled")] != "1":
+                opened.append((f"uniqueitems.{r[0].lower()}.disabled", "1", r[head.index("disabled")]))
+    path = mod_excel / "setitems.txt"
+    if select("setitems") and path.is_file():
+        t = Table(path, None)
+        head = [h.lower() for h in t.header]
+        for r in t.rows:
+            if r[head.index("item")].lower() in CHARM_CODES:
+                opened.append((f"setitems.{r[0].lower()}.item", "not a charm", r[head.index("item")]))
+    return opened
+
+
+def check_skill_cells(mod_excel: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences in the SKILL_CELLS: the merged cell must hold the value stated there."""
+    path = mod_excel / "skills.txt"
+    if not (select("skills") and path.is_file()):
+        return []
+    t = Table(path, None)
+    head = [h.lower() for h in t.header]
+    rows = {r[0].lower(): r for r in t.rows}
+    opened = []
+    for (skill, column), want in SKILL_CELLS.items():
+        got = rows[skill][head.index(column)] if skill in rows and column in head else "no cell"
+        if got != want:
+            opened.append((f"skills.{skill}.{column}", want, got))
+    return opened
+
+
 # Cells the merge leaves as D2R has them because 1.09d has nothing to compare them with: the gate checks them against
-# D2R's own table. (table, key column, the rows, or None for every row, the columns, or None for every column)
+# D2R's own table. (table, key column, the rows, or None for every row, the columns, or None for every column, and
+# whether to skip the columns 1.09d has: those are compared with 1.09d, not D2R)
 D2R_KEPT = [
-    ("properties", "code", None, [f"{k}{n}" for k in ("func", "stat") for n in range(1, 8)]),
-    ("itemstatcost", "Stat", {"item_skillonattack", "item_skillonhit", "item_skillongethit", "item_charged_skill"}, None),
+    ("properties", "code", None, [f"{k}{n}" for k in ("func", "stat") for n in range(1, 8)], False),
+    ("itemstatcost", "Stat", CAST_STATS, None, False),
+    # a stat collapsed onto D2R's keeps D2R's value in every column 1.09d has none for (save and send bits, description,
+    # item events)
+    ("itemstatcost", "Stat", set(COLLAPSED) - CAST_STATS, None, True),
 ]
 
 
 D2R_KEPT_SKIP = {"damagerelated"}  # the merge sets it from 1.09d (0), not D2R
 
 
-def check_d2r_kept(mod_excel: Path, d2r_excel: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
+def check_d2r_kept(mod_excel: Path, d2r_excel: Path, select=lambda table: True,
+                   src_excel: Path | None = None) -> list[tuple[str, str, str]]:
     """Open differences in the cells D2R_KEPT names: the merged cell must be D2R's."""
     opened = []
-    for name, key, rows, cols in D2R_KEPT:
+    for name, key, rows, cols, unmapped in D2R_KEPT:
         mod, d2r = mod_excel / f"{name}.txt", d2r_excel / f"{name}.txt"
         if not (mod.is_file() and d2r.is_file() and select(name)):
             continue
         mt, dt = Table(mod, None), Table(d2r, None)
         mk, dk = [h.lower() for h in mt.header], [h.lower() for h in dt.header]
+        has_1_09d = set()
+        if unmapped:
+            src = src_excel / f"{name}.txt" if src_excel else None
+            if src is None or not src.is_file():
+                continue
+            has_1_09d = {h.lower() for h in Table(src, None).header}
         theirs = {r[dk.index(key.lower())].lower(): r for r in dt.rows}
         for r in mt.rows:
             label = r[mk.index(key.lower())]
             if label.lower() not in theirs or (rows is not None and label.lower() not in rows):
                 continue
             for j, h in enumerate(mt.header):
-                if h.lower() not in dk or h.lower() == key.lower() or h.lower() in D2R_KEPT_SKIP or (cols is not None and h.lower() not in cols):
+                if (h.lower() not in dk or h.lower() == key.lower() or h.lower() in D2R_KEPT_SKIP
+                        or h.lower() in has_1_09d or (cols is not None and h.lower() not in cols)):
                     continue
                 want = theirs[label.lower()][dk.index(h.lower())]
                 if want != r[j]:
@@ -168,6 +267,14 @@ def check_d2r_kept(mod_excel: Path, d2r_excel: Path, select=lambda table: True) 
 EL_MODE = {"0": "", "4": "A1", "5": "A2", "14": "xx"}
 EL_TYPE = {"0": "", "1": "fire", "2": "ltng", "4": "cold", "5": "pois", "7": "mana", "8": "stam", "9": "stun", "10": "rand"}
 ITEMRATIO_MIN = ("uniquemin", "raremin", "setmin", "magicmin")  # 1.09d ignores them: 0 on every row
+ES_MANA_UNIT = 4  # Energy Shield's Param5: 1.09d counts mana per damage in fourths, D2R in sixteenths
+# The skill cells whose value the gate states itself (skills 1.09d's source tables have no calc columns for): the
+# Energy Shield's absorbed percent and mana cost, and no resists for the Valkyrie (1.09d gives her none).
+SKILL_CELLS = {
+    ("energy shield", "calc1"): "min(par3+((110*lvl)/(lvl+6)*(par4-par3)/100),par4)",
+    ("energy shield", "calc2"): "par5",
+    **{("valkyrie", f"{k}{n}"): "" for n in (3, 4, 5, 6) for k in ("aurastat", "aurastatcalc")},
+}
 PROP_COLUMN = re.compile(r"a?prop\d+[ab]?", re.I)
 WHOLE_TABLE_OK = {"sounds", "overlay", "soundenviron"}  # whole-table `table.*.*` patterns allowed (art and sound ids)
 
@@ -199,6 +306,8 @@ def expected_values(props: dict[str, str]):
                 fn = prop
             if fn is not None and h.lower() in src:
                 want[j] = fn(pr[src[h.lower()]])
+            if name == "skills" and h.lower() == "param5" and pr[0] == "Energy Shield" and h.lower() in src:
+                want[j] = str(int(pr[src[h.lower()]]) * ES_MANA_UNIT)
     return fix
 
 
@@ -236,7 +345,10 @@ def gate(src_excel: Path, mod_excel: Path, d2r_excel: Path, deviation_list: Path
             raise diff.GateError(f"{deviation_list.name} covers every cell of {r.table} with `{r.table.lower()}.*.*`: "
                                  "name the cells that differ (`[*]` matches the literal * of a missing row or column)")
     extra_res = diff.Result("(row counts and table sets)", check_placeholders(src_excel, mod_excel, listed, lists, select)
-                            + check_d2r_kept(mod_excel, d2r_excel, select),
+                            + check_d2r_kept(mod_excel, d2r_excel, select, src_excel)
+                            + check_collapsed(lists, d2r_excel, select)
+                            + check_skill_cells(mod_excel, select)
+                            + check_charms(mod_excel, select),
                             source="merged")
     rep.results.append(diff.triage(extra_res, patterns))
     return rep

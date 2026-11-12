@@ -63,9 +63,10 @@ class Synthetic(unittest.TestCase):
             def get(self, row, column):
                 return row[0]
 
-        sk = ["MinLevDam3", "MinLevDam4", "MinLevDam5", "DmgSymPerCalc", "EDmgSymPerCalc", "ELenSymPerCalc"]
+        sk = ["MinLevDam3", "MinLevDam4", "MinLevDam5", "DmgSymPerCalc", "EDmgSymPerCalc", "ELenSymPerCalc", "skilldesc"]
         self.res.tables = {
-            "skills": table(sk, [["7", "1", "2", "syn", "syn", "syn"]]),
+            "skills": table(sk, [["7", "1", "2", "syn", "syn", "syn", "d"]]),
+            "skilldesc": table(["skilldesc"], [["d"]]),
             "missiles": table(["MinLevDam3", "MinLevDam4", "MinLevDam5"], [["4", "0", "0"]]),
             "experience": table(["Level", "ExpRatio"], [["MaxLvl", "10"], ["1", "0"]]),
             "monstats": table(["Id", "Drain", "Drain(N)", "Drain(H)"], [["a", "", "", ""], ["b", "", "", ""]]),
@@ -99,6 +100,28 @@ class Synthetic(unittest.TestCase):
             MG.merge_gamble(self.res, Path(tmp), d2r)
         codes = [r[0] for r in self.res.tables["gamble"].rows]
         self.assertEqual(codes, ["a", "Expansion", "dgr"])  # 'new' leaves the pool, the dagger comes back
+
+
+class SkillFormulas(unittest.TestCase):
+    def test_energy_shield_and_valkyrie(self):
+        head = ["skill", "calc1", "calc2", "Param5"] + [f"{k}{n}" for n in (3, 4, 5, 6) for k in ("aurastat", "aurastatcalc")]
+        t = Table.of(head, [["Energy Shield", "min(edmn,95)", "par5-0", "8"] + [""] * 8,
+                            ["Valkyrie", "", "", ""] + ["fireresist", "min(lvl,85)"] * 4], "\r\n")
+        MG.skill_formulas(t)
+        es, val = t.rows
+        self.assertEqual(es[1:4], [MG.ES_ABSORB, "par5", "32"])
+        self.assertEqual(val[4:], [""] * 8)
+
+
+class DescriptionSynergies(unittest.TestCase):
+    def test_other_skills_levels_are_zero_in_descriptions(self):
+        skills = Table.of(["skill", "skilldesc"], [["Bone Wall", "bone wall"], ["Dodge", "dodge"]], "\r\n")
+        desc = Table.of(["skilldesc", "desccalca1"],
+                        [["bone wall", "ln12 + (skill('Bone Armor'.blvl) + skill('Bone Wall'.blvl)) * par8"],
+                         ["dodge", "skill('Dodge'.blvl) + skill('Evade'.blvl)"]], "\r\n")
+        MG.drop_description_synergies(skills, desc)
+        self.assertEqual(desc.rows[0][1], "ln12 + (0 + skill('Bone Wall'.blvl)) * par8")
+        self.assertEqual(desc.rows[1][1], "skill('Dodge'.blvl) + skill('Evade'.blvl)")  # shared passives stay
 
 
 @unittest.skipUnless(M.installs_present(),
@@ -232,10 +255,17 @@ class RealMerge(unittest.TestCase):
         dead_stats = {k.lower() for t, _, k, st, _ in (ln.split("	") for ln in self.listed.read_text("utf-8").splitlines()[1:])
                       if t == "itemstatcost" and st == "placeholder"}
         checked = 0
+        rw = self.t("runes")
+        for r in rw.rows:
+            if r[rw.header.index("complete")] == "1":
+                used |= {r[i].lower() for i, c in enumerate(rw.header) if re.fullmatch(r"T1Code\d", c) and r[i]}
+        gm = self.t("gems")
+        for r in gm.rows:
+            used |= {r[i].lower() for i, c in enumerate(gm.header) if re.fullmatch(r"(weapon|helm|shield)Mod\dCode", c) and r[i]}
         for code in used:
             for stat in by_code.get(code, []):
-                if code in ("hit-skill", "gethit-skill", "att-skill", "charged"):  # the stats 1.09d splits across rows
-                    self.assertNotIn(stat.lower(), dead_stats, f"property {code}: stat {stat} is a placeholder")
+                # every property a 1.09d row uses must reach a live stat, not a D2R-only placeholder
+                self.assertNotIn(stat.lower(), dead_stats, f"property {code}: stat {stat} is a placeholder")
                 if any(events(d2r_stats, stat)):
                     self.assertTrue(any(events(out_stats, stat)), f"property {code}: stat {stat} lost its events")
                     checked += 1

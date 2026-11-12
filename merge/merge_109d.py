@@ -284,6 +284,44 @@ def merge_gamble(res: Result, src_data: Path, d2r: Table) -> None:
 
 # ------------------------------------------------------------------------------------- hard-coded values
 
+# Energy Shield's absorbed percent in 1.09d (D2Common Ordinal 11035, which D2Game's absorb handler calls with the skill's
+# level): min(Param3 + (110*lvl/(lvl+6)) * (Param4-Param3) / 100, Param4), the curve Berserk and the other level-scaled
+# skills use. D2R reads it from EMin and the EMinLev brackets, which 1.09d's table does not have.
+ES_ABSORB = "min(par3+((110*lvl)/(lvl+6)*(par4-par3)/100),par4)"
+ES_MANA_UNIT = 4  # 1.09d's Param5 is mana per damage in fourths (8 = 2 mana); D2R's is in sixteenths (32)
+VALKYRIE_RESISTS = [f"{k}{n}" for n in (3, 4, 5, 6) for k in ("aurastat", "aurastatcalc")]
+
+
+def skill_formulas(t: Table) -> None:
+    """The skills D2R computes differently from 1.09d's code: Energy Shield's absorption and mana cost, and the Valkyrie's
+    resists (1.09d has none: she gets hit points, damage, defence and attack rating per level, and item resists only)."""
+    for r in t.rows:
+        if r[0] == "Energy Shield":
+            r[col(t, "calc1")] = ES_ABSORB
+            r[col(t, "calc2")] = "par5"
+            j = col(t, "Param5")
+            r[j] = str(int(r[j]) * ES_MANA_UNIT)
+        elif r[0] == "Valkyrie":
+            for c in VALKYRIE_RESISTS:
+                r[col(t, c)] = ""
+
+
+def drop_description_synergies(skills: Table, desc: Table) -> None:
+    """The same synergy edit as for skills and missiles, in the skill description formulas (the numbers the skill tab
+    shows): a `skill('X'.blvl)` term is 0 unless X is a skill that uses this description (its own level) or a shared
+    passive."""
+    js, jd = col(skills, "skilldesc"), col(desc, "skilldesc")
+    users: dict[str, set[str]] = {}
+    for r in skills.rows:
+        users.setdefault(r[js].lower(), set()).add(norm_skill(r[0]))
+    for r in desc.rows:
+        own = users.get(r[jd].lower(), set()) | {norm_skill(r[jd])}
+        for j, v in enumerate(r):
+            if "blvl" in v:
+                r[j] = BLVL_TERM.sub(lambda m: m.group(0) if norm_skill(m.group(1)) in (*own, *SHARED_PASSIVES)
+                                     else "0", v)
+
+
 def hardcoded(res: Result, t9) -> None:
     T_ = res.tables
     # no synergies: 1.09d has none. The damage synergy columns are blanked in skills and missiles, and a term that
@@ -301,6 +339,8 @@ def hardcoded(res: Result, t9) -> None:
                 if "blvl" in v:
                     r[j] = BLVL_TERM.sub(lambda m: m.group(0) if norm_skill(m.group(1)) in (own, *SHARED_PASSIVES)
                                          else "0", v)
+    skill_formulas(T_["skills"])
+    drop_description_synergies(T_["skills"], T_["skilldesc"])
     # 3 damage brackets in 1.09d: bracket 3 fills 4 and 5, skills and missiles
     for name in ("skills", "missiles"):
         t = T_[name]
