@@ -131,6 +131,12 @@ class SkillFormulas(unittest.TestCase):
         for r in t.rows[5:]:  # player missiles: nothing to blank
             self.assertEqual(r[1:], ["keep"] + full, r[0])
 
+    def test_shapeshift_switch_goes_through_human_form(self):
+        """#32: Param12 0 on Wearwolf and Wearbear only (D2R's cell is 1); other rows keep theirs."""
+        t = Table.of(["skill", "Param12"], [["Wearwolf", "1"], ["Wearbear", "1"], ["Fire Bolt", "1"]], "\r\n")
+        MG.skill_formulas(t)
+        self.assertEqual([r[1] for r in t.rows], ["0", "0", "1"])
+
     def test_cold_mastery_is_1_09ds_percent(self):
         """#172: Param1 10 / Param2 100 under D2R's ln12 gave a flat 10 + 100 * (lvl - 1)."""
         t = Table.of(["skill", "calc1", "passivecalc1", "Param1", "Param2"],
