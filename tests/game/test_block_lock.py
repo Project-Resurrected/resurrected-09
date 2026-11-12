@@ -10,6 +10,14 @@ TEXT = """\
 09-rules: something else
 """
 
+TEXT2 = """09-rules: blocklock: roll frame 100 mode 1 class 4 flags 10 started 1 last 100 fbr 40 after 9 skill -1
+09-rules: blocklock: roll frame 101 mode 1 class 4 flags 10 started 1 last 101 fbr 40 after 1 skill -1
+09-rules: blocklock: roll frame 110 mode 19 class 4 flags 8010 started 1 last 110 fbr 40 after 9 skill -1
+09-rules: blocklock: roll frame 120 mode 12 class 6 flags 10 started 1 last 120 fbr 0 after 12 skill 255
+09-rules: blocklock: roll frame 130 mode 18 class 6 flags 10 started 1 last 130 fbr 0 after 9 skill 266
+09-rules: blocklock: roll frame 140 mode 1 class 4 flags 8010 started 1 last 140 fbr 40 after 9 skill -1
+"""
+
 
 class BlockLockTest(unittest.TestCase):
     def test_rolls_parse(self):
@@ -17,6 +25,30 @@ class BlockLockTest(unittest.TestCase):
         self.assertEqual(len(rs), 4)
         self.assertEqual(rs[2]["flags"], 0x8010)
         self.assertEqual(rs[0]["fbr"], 40)
+
+    def test_old_lines_have_no_after(self):
+        r = bl.rolls(TEXT)[0]
+        self.assertIsNone(r["after"])
+        self.assertIsNone(r["skill"])
+
+    def test_after_and_skill_parse(self):
+        rs = bl.rolls(TEXT2)
+        self.assertEqual([r["after"] for r in rs], [9, 1, 9, 12, 9, 9])
+        self.assertEqual(rs[3]["skill"], 255)
+
+    def test_a_start_needs_block_mode_after(self):
+        # the roll at 101 ended in mode 1 (a refused request, the stat moved anyway) and the one at 110 began in knockback (0x13), which counts: since #37 it is a real start
+        self.assertEqual(bl.starts(bl.rolls(TEXT2)), [100, 110, 130, 140])
+
+    def test_block_rolls_and_interrupted(self):
+        rs = bl.rolls(TEXT2)
+        kick = bl.block_rolls(rs, 0xc)
+        self.assertEqual(len(kick), 1)
+        self.assertFalse(bl.interrupted(kick[0]))
+        fury = bl.block_rolls(rs, 0x12, 266)
+        self.assertEqual(len(fury), 1)
+        self.assertTrue(bl.interrupted(fury[0]))
+        self.assertEqual(bl.block_rolls(rs, 0x12, 10), [])
 
     def test_hits_parse(self):
         text = ("09-rules: blocklock: hit frame 628 call 3 mode 5 flags 5\n"
