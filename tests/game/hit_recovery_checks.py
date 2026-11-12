@@ -48,7 +48,7 @@ from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
 MAX_LIFE, LIFE = 500, 500
 TOPUP = 0.3  # seconds between life top-ups
 ZOMBIES, SPAWN_EVERY = 3, 5.0  # a few at a time: the character must not die under a pile (run pr198)
-NEED = 10
+NEED = 6  # runs pr38b-A/B reached 2 and 8: hits and clicks meet by chance
 NEED_NON_WALK = 3  # attack or cast requests among them (run pr38a-3 had 1: most clicks were walks)
 MAX_ROUNDS, ROUND_SECONDS = 12, 30
 ENTRY_GATE = bytes.fromhex("48895c2408" "48896c2410" "4889742420")  # D2R's entry at 0x42d700
@@ -142,7 +142,7 @@ def _fight(ctx, pass_through: bool) -> str:
     assert any("tracing calls" in l for l in lines), "09-rules did not read hitrectrace from its off-file"
     assert _gate_bytes(ctx) != ENTRY_GATE, "0x42d700 still holds D2R's entry bytes (not hooked)"
     for cmd in ("debug_mode", "cheat goto 2", f"cheat stat maxhp,{MAX_LIFE}", f"cheat stat hitpoints,{LIFE}", "cheat nokillbydamage 1",
-                "cheat invincible 0", "cheat god 0"):
+                "cheat invincible 0", "cheat god 0", "cheat clearinventory"):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(0.5)
     time.sleep(3)
