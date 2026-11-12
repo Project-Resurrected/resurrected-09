@@ -26,7 +26,7 @@ its `base/`, e.g. `<slot mod folder>/Resurrected09.mpq/data/global/excel`), whic
 the patches' table ops (set, add_row, clone_row, delete_row) are run by modkit's own code on a copy of the merge
 output, so the gate needs no build; the `skill` op and any op the gate does not know need `--built`. Every cell the built tables hold differently from the merge output
 must match a Gate pattern on docs/deviations.md, else it is an open difference (`table.row.column`). BLIND SPOT: ops
-on JSON and HD files are not compared (BLIND_SPOT below names it; the report repeats it); layout ops are not tables.
+on JSON and HD files are not compared (BLIND_SPOT below names it; the report repeats it); a `layout` or `copy` op is skipped unless it writes an excel .txt (apply_table_ops).
 
 The deviation list's Gate column holds the patterns (`table.row.column`, fnmatch, lower case; see the toolkit's diff.py).
 """
@@ -36,6 +36,7 @@ import argparse
 import hashlib
 import json
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -546,19 +547,42 @@ class _Build:
             self._path(name, bank).write_bytes(t.text().encode("latin-1"))
 
 
+def op_target(op: dict) -> str | None:
+    """The path under data/ a `copy` or `layout` op writes, as modkit (toolkit.version) resolves it: `copy` writes `to`;
+    `layout` uses `file` when it starts with `data/`, else data/global/ui/layouts/<file>. Lower case, forward slashes,
+    `.`/`..` resolved, as a path the build writes (None for another op or a missing field)."""
+    if op.get("op") == "copy":
+        rel = op.get("to")
+    elif op.get("op") == "layout":
+        f = op.get("file")
+        rel = f if isinstance(f, str) and f.startswith("data/") else f"data/global/ui/layouts/{f}"
+    else:
+        return None
+    return posixpath.normpath(str(rel).replace("\\", "/")).lower() if rel else None
+
+
+def writes_excel_table(op: dict) -> bool:
+    """True when a `copy` or `layout` op writes data/global/excel/**.txt: modkit's finish() writes blobs and texts after
+    the tables, so such an op replaces that table in the build."""
+    t = op_target(op)
+    return t is not None and t.startswith("data/global/excel/") and t.endswith(".txt")
+
+
 def apply_table_ops(excel: Path, patches: Path) -> None:
     """Applies the patches' table ops to the tables under `excel` (and `excel/base/`) with modkit's own `op_set`,
     `op_add_row`, `op_clone_row` and `op_delete_row` (imported read-only from the toolkit), so `where` case, Expansion
-    rows, formula and bool values, bare-list patches and every error are modkit's. An op in NON_TABLE_OPS is skipped.
-    Any other op (the `skill` op among them: it edits skills, skilldesc, missiles and states) raises: gate the build
+    rows, formula and bool values, bare-list patches and every error are modkit's. An op in NON_TABLE_OPS is skipped,
+    except a `copy` or `layout` that writes data/global/excel/*.txt (it replaces that table in the build, after the
+    table ops): it raises like the ops below. Any other op (the `skill` op among them: it edits skills, skilldesc, missiles and states) raises: gate the build
     output (--built) then."""
     b = _Build(excel)
     for name, op in patch_ops(patches):
         kind = op.get("op")
-        if kind in NON_TABLE_OPS:
+        if kind in NON_TABLE_OPS and not writes_excel_table(op):
             continue
         if kind not in MODELLED_OPS:
-            raise diff.GateError(f"{name}: the {kind} op is not modelled (it may change tables); pass --built <excel folder>")
+            why = "it writes an excel table" if kind in NON_TABLE_OPS else "it may change tables"
+            raise diff.GateError(f"{name}: the {kind} op is not modelled ({why}); pass --built <excel folder>")
         try:
             P.OPS[kind](b, op)
         except (P.BuildError, KeyError, ValueError) as e:
