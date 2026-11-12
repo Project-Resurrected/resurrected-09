@@ -12,7 +12,7 @@ Run after the skeleton checks, which make the character `lodcheck` (README.md "G
 
 The check closes the game, unlocks Hell on `lodcheck`, enters Hell, sets crushing blow 100% (the roll is D2R's own and
 untouched, so a certain proc makes every hit a sample) and a big max life, hits plain zombies (no boss fight, no Andariel: at most 3 rounds of 8 swings, 9 minutes), then with `cheat nominions 1` spawns a
-plain Putrid Defiler and a Maggot Queen with `cheat mspawn <name>,2` (no type flags) and walks to and hits them, then toggles
+plain Putrid Defiler (spawned at the character with `cheat mspawn <Id>,2` or `cheat monster player !547`, hit where the character stands, no search or walk) and a Maggot Queen (walked to), then toggles
 `cheat champions` and spawns `cheat monster player unique:5` for a champion, toggles it again for a unique (respawning when the
 other kind comes out), each hit with shift-attacks, and `cheat resetnominions`. 09-rules' crushing_blow part logs each blow (cbtrace in the off-file): target type, class id, pet, boss, the monster
 type flags (2 super unique, 4 champion, 8 unique, 0x10 minion), the base fed to D2R's code, the life around it and the target's resist. Every logged blow is checked exactly against the model.
@@ -74,8 +74,15 @@ CLASS_BOSS = {284: True, 285: True, 286: True, 287: True, 288: True, 366: True, 
 # 1.09d: /4) and Maggot Queens (class 284-288: 1.09d flags the run, the merged boss flag does not: /10). Each is (name,
 # the names to give in turn, the classes the blow may be on).
 DEFILER_CLASSES, QUEEN_CLASSES = frozenset(range(546, 551)), frozenset(range(284, 289))
-SPAWNS = (("defiler", ("putriddefiler1", "putriddefiler2", "putriddefiler3"), DEFILER_CLASSES),
-          ("queen", ("maggotqueen1", "maggotqueen1", "maggotqueen1"), QUEEN_CLASSES))
+# A Defiler is spawned at the character (docs/research/test-spawns.md: `mspawn <Id>` and `monster player !<class>` need no
+# isSpawn row and put the monster at the character's spot + 5) and fought where the character stands: no walking, no search
+# (the run before walked east off the monster and logged no Defiler blow). Each spawn is a console command; the commands are
+# tried in turn, each hit with shift-attacks all round. A Queen is also spawned at the character but is a stationary
+# monster seen about 470 px east in an earlier run, so only the Queen is walked to. The check accepts a blow on any class of
+# the run (546-550): all are plain (type flags 0) and take life / 4 in 1.09d, which is the NotBoss direction under test.
+SPAWNS = (("defiler", ("cheat mspawn putriddefiler2,2", "cheat monster player !547", "cheat mspawn putriddefiler1,2",
+                       "cheat mspawn putriddefiler3,2"), DEFILER_CLASSES, False),
+          ("queen", ("cheat mspawn maggotqueen1,2",) * 3, QUEEN_CLASSES, True))
 CHASE = ((0.6, 0.45), (0.68, 0.45), (0.72, 0.45))  # screen points east of the character, where the monster stands
 CORE_STAMP = 0x6ab37824  # D2RCore.dll of D2RLoader 1.3.1
 SINK, BOSS_DOUBLE, PLAYER_TERM, RESIST_BRANCH = 0x3cec90, 0x3ced0e, 0x3ced39, 0x3cedec
@@ -274,16 +281,19 @@ def _run(ctx):
         if _verify(_blows(ctx, mark))["normal"] >= WANT_NORMAL:
             break
     ctx.game.console("cheat nominions 1")  # no minions or pack mates around the queen, the defiler or the typed monster
-    for name, ids, classes in SPAWNS:  # classes where 1.09d's boss set differs from the boss flag
-        for spawn_id in ids:
+    for name, spawn_cmds, classes, chase in SPAWNS:  # classes where 1.09d's boss set differs from the boss flag
+        for spawn_cmd in spawn_cmds:
             if time.time() - begin > MAX_SECONDS or _class_blow(_blows(ctx, mark), classes):
                 break
-            for cmd in (f"cheat stat hitpoints,{LIFE}", f"cheat mspawn {spawn_id},2"):
+            for cmd in (f"cheat stat hitpoints,{LIFE}", spawn_cmd):
                 ctx.game.console(cmd)
             time.sleep(2)
             ctx.shot(f"spawned-{name}")
-            _chase_round(ctx)
+            if chase:
+                _chase_round(ctx)
             _attack_round(ctx)
+            if not chase:
+                _attack_round(ctx)
         ctx.shot(f"fought-{name}")
     try:
         if time.time() - begin < MAX_SECONDS:
