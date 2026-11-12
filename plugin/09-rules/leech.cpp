@@ -13,6 +13,20 @@
 // stays D2R's. Afterwards the hook writes back the steal fields stock D2R would have left: its caller (0x44ce80, after
 // 0x44d038) drains the target's mana by +0x124 and stamina by +0x128, and that drain stays stock D2R's (not compared
 // with 1.09d's caller).
+//
+// Missile attackers (#94). 1.09d's 0x6fcaf4a0 adds nothing for an attacker of unit type 3, and D2R's 0x450c90 would give
+// the missile the flat branch too (its stats go nowhere). The hook feeds such an attacker pct / d, which is harmless:
+// 1.09d's only missile route into the leech, the missile hit 0x6fc53310 (call at 0x6fc53481), resolves the missile's
+// owner first (0x6fcac060 looks the unit up by the missile's owner type and id, +0xb8 / +0xbc) and passes that owner to
+// 0x6fcaeb00 as the attacker, so type 3 does not reach 0x6fcaf4a0 from it. The other 1.09d callers of 0x6fcaeb00 (0x6fc5c490,
+// 0x6fceb540, 0x6fcefd50, 0x6fcefe80 and others) pass the skill's caster or a fixed unit. A player's missile leeches as
+// the player in 1.09d and the hook leaves D2R's own player branch as it is.
+//
+// D2R 0x33a1f0 is not an owner lookup. It is the disguise resolver (it reads the unit's states against a table of
+// 0x44-byte records whose +0x2d byte says monster (1) or player (2) and +0x2e is the class), and 0x450c90 calls it for
+// an attacker that is neither a player nor a pet with (unit, &type, &class, &mode): the player and pet branch runs when
+// the resolved type is 0. So a missile (no such state) and a plain monster resolve to themselves and take the flat
+// branch; only a unit in a player-form disguise state takes the player branch. The write-back below asks the same call.
 #include <D2RLPlugin/api.h>
 
 #include "d2r.h"
@@ -35,6 +49,9 @@ constexpr uint64_t Leech = 0x450c90;
 constexpr uint8_t LeechEntry[] = {0x40, 0x55, 0x56, 0x57, 0x41, 0x56, 0x48, 0x83, 0xec, 0x58,
                                   0x41, 0x83, 0xb9, 0x20, 0x01, 0x00, 0x00, 0x00};
 constexpr uint64_t IsPet = 0x3af240;              // (unit) -> non-zero for a pet monster (D2R's leech, 0x450e31)
+constexpr uint64_t Disguise = 0x33a1f0;          // (unit, uint32* type, int32* class, uint32* mode): the unit's disguise form
+constexpr uint64_t UnitClassId = 0x349860;       // (unit, file, line) -> class id (the assert pair is only used on a bad unit)
+constexpr uint64_t UnitMode = 0x34ab60;          // (unit) -> u32, the third value D2R hands 0x33a1f0
 constexpr uint64_t DifficultyRecord = 0x300830;  // (dataFlag, difficulty) -> difficultylevels record
 constexpr int GameDifficulty = 0x104;            // uint8 0 Normal, 1 Nightmare, 2 Hell
 constexpr int DiffLifeDivisor = 0x1c;            // int32 LifeStealDivisor; ManaStealDivisor +0x20
@@ -49,6 +66,8 @@ constexpr int DmgLifeSteal = 0x120;
 constexpr int DmgManaSteal = 0x124;
 constexpr int StatLife = 6;
 constexpr int StatMana = 8;
+constexpr int StatMaxLife = 7;
+constexpr int StatMaxMana = 9;
 
 using LeechFn = void (*)(Game* game, Unit* attacker, Unit* target, uint8_t* damage) noexcept;
 using DifficultyRecordFn = const uint8_t* (*)(uint32_t dataFlag, uint32_t difficulty) noexcept;
@@ -60,6 +79,10 @@ auto Field(uint8_t* damage, int offset) noexcept -> int32_t& {
 	return *reinterpret_cast<int32_t*>(damage + offset);
 }
 
+}  // namespace
+
+namespace leech {
+
 auto Fed(int32_t pct, int32_t divisor, bool playerAttacker, bool monsterTarget) noexcept -> int32_t {
 	if (divisor <= 1 || pct <= 0) {
 		return pct;  // D2R skips a 0 divisor
@@ -70,16 +93,44 @@ auto Fed(int32_t pct, int32_t divisor, bool playerAttacker, bool monsterTarget) 
 	return playerAttacker && pct <= INT_MAX / 64 / divisor ? pct * divisor : pct;
 }
 
-// The steal field stock D2R leaves on its player and pet branch: << 6, divided only for a player attacker
+// The steal field stock D2R leaves on its player and pet branch: << 6, divided only for a player attacker. A pet and an
+// attacker resolved to a player through 0x33a1f0 are not divided (D2R divides only when the unit type is 0).
 auto Stock(int32_t pct, int32_t divisor, bool playerAttacker) noexcept -> int32_t {
 	const auto fixed = static_cast<int32_t>(static_cast<uint32_t>(pct) << 6);
 	return playerAttacker && divisor != 0 ? fixed / divisor : fixed;
 }
 
+// The steal field the hook leaves for the caller (0x44ce80 reads it for the target's mana and stamina drain). given: the
+// attacker's original percent. On stock D2R's player and pet branch that is Stock(); otherwise the given percent, which
+// is what D2R leaves after its monster branch (<< 6 and back) or a Drain 0 exit. stockBranch is decided by the hook:
+// a fed field D2R changed means it ran the branch; with both fed percents 0 D2R leaves at its entry check, so the hook
+// asks the question D2R asks: the attacker is a player, a pet, or resolves to a player through 0x33a1f0, and a monster
+// target has Drain above 0.
+auto LeftField(int32_t given, int32_t divisor, bool playerAttacker, bool stockBranch) noexcept -> int32_t {
+	return stockBranch ? Stock(given, divisor, playerAttacker) : given;
+}
+
+}  // namespace leech
+
+namespace {
+
+using leech::Fed;
+using leech::LeftField;
+
 auto Drain(const uint8_t* target, uint32_t difficulty) noexcept -> int {
 	const uint8_t* data = At<const uint8_t*>(target, UnitData);
 	const uint8_t* record = data != nullptr ? At<const uint8_t*>(data, 0) : nullptr;
 	return record != nullptr && difficulty < 3 ? At<uint8_t>(record, MonDrain + static_cast<int>(difficulty)) : -1;
+}
+
+// D2R's test for an attacker that is neither a player nor a pet: the type 0x33a1f0 resolves it to is 0.
+auto DisguisedAsPlayer(Unit* attacker, int attackerType) noexcept -> bool {
+	uint32_t type = static_cast<uint32_t>(attackerType);
+	int32_t classId = d2r::Engine<int32_t (*)(Unit*, const char*, int) noexcept>(UnitClassId)(
+		attacker, "D2Game\\src\\Unit\\SUnitDmg.cpp", 0x788);
+	uint32_t mode = d2r::Engine<uint32_t (*)(Unit*) noexcept>(UnitMode)(attacker);
+	d2r::Engine<void (*)(Unit*, uint32_t*, int32_t*, uint32_t*) noexcept>(Disguise)(attacker, &type, &classId, &mode);
+	return type == 0;
 }
 
 void ClassicLeech(Game* game, Unit* attacker, Unit* target, uint8_t* damage) noexcept {
@@ -120,24 +171,25 @@ void ClassicLeech(Game* game, Unit* attacker, Unit* target, uint8_t* damage) noe
 	// stock goes on, so the branch is decided here as D2R decides it.
 	bool stockBranch = Field(damage, DmgLifeSteal) != fedLife || Field(damage, DmgManaSteal) != fedMana;
 	if (!stockBranch && fedLife == 0 && fedMana == 0) {
-		// shortcut: an attacker that is neither player nor monster counts as off the branch (D2R resolves its owner
-		// through 0x33a1f0); D2R's per-monster difficulty override for Drain (0x48ff40) is not followed. Upgrade if
+		// the branch is decided here as D2R decides it: a player, a pet, or a unit whose disguise form
+		// (0x33a1f0) is a player. D2R's per-monster difficulty override for Drain (0x48ff40) is not followed. Upgrade if
 		// such a hit with steal below the divisor shows up.
-		const bool petOrPlayer =
-			attackerType == 0 || (attackerType == 1 && d2r::Engine<int32_t (*)(Unit*) noexcept>(IsPet)(attacker) != 0);
-		stockBranch = petOrPlayer && (targetType != 1 || Drain(reinterpret_cast<const uint8_t*>(target), difficulty) > 0);
+		const bool onBranch = attackerType == 0 || (attackerType == 1 && d2r::Engine<int32_t (*)(Unit*) noexcept>(IsPet)(attacker) != 0) ||
+		                      DisguisedAsPlayer(attacker, attackerType);
+		stockBranch = onBranch && (targetType != 1 || Drain(reinterpret_cast<const uint8_t*>(target), difficulty) > 0);
 	}
-	Field(damage, DmgLifeSteal) = stockBranch ? Stock(life, lifeDivisor, attackerType == 0) : life;
-	Field(damage, DmgManaSteal) = stockBranch ? Stock(mana, manaDivisor, attackerType == 0) : mana;
+	Field(damage, DmgLifeSteal) = LeftField(life, lifeDivisor, attackerType == 0, stockBranch);
+	Field(damage, DmgManaSteal) = LeftField(mana, manaDivisor, attackerType == 0, stockBranch);
 	if (logIt) {
 		const uint32_t n = ++g_hits;
 		plog::Info("leech: attacker %d target %d difficulty %u divisors %d/%d drain %d steal %d/%d fed %d/%d left %d/%d "
-		           "damage %d target life %d life %d -> %d mana %d -> %d (hit %u)",
+		           "damage %d target life %d life %d -> %d mana %d -> %d max %d/%d (hit %u)",
 		           attackerType, targetType, difficulty, lifeDivisor, manaDivisor,
 		           targetType == 1 ? Drain(reinterpret_cast<const uint8_t*>(target), difficulty) : 100, life, mana,
 		           fedLife, fedMana, Field(damage, DmgLifeSteal), Field(damage, DmgManaSteal), hit, targetLife,
 		           lifeBefore, d2r::api.unitStat(attacker, StatLife, 0),
-		           manaBefore, d2r::api.unitStat(attacker, StatMana, 0), n);
+		           manaBefore, d2r::api.unitStat(attacker, StatMana, 0), d2r::api.unitStat(attacker, StatMaxLife, 0),
+		           d2r::api.unitStat(attacker, StatMaxMana, 0), n);
 	}
 }
 
