@@ -324,6 +324,19 @@ def skill_formulas(t: Table) -> None:
                 r[col(t, c)] = v
 
 
+def share_casting_delay(t: Table) -> None:
+    """Casting delay as 1.09d has it (#39): one timer per player, shared by every skill with a Delay. D2R keeps that
+    timer in `globaldelay`; its `localdelay` is a per-skill timer 1.09d does not have, and the toolkit's rename fills
+    it from `Delay`. So on the skills 1.09d has (rows 0-318; later rows are unreachable placeholders and keep D2R's
+    cells) the Delay moves to `globaldelay` and `localdelay` is cleared. Cleared is '0', the cell the merge already
+    holds for a skill with no Delay, in both columns."""
+    jl, jg = col(t, "localdelay"), col(t, "globaldelay")
+    for i in t.records()[:ID_TABLES["skills"]]:
+        r = t.rows[i]
+        r[jg] = str(int(r[jl] or 0))
+        r[jl] = "0"
+
+
 def drop_description_synergies(skills: Table, desc: Table) -> None:
     """The same synergy edit as for skills and missiles, in the skill description formulas (the numbers the skill tab
     shows): a `skill('X'.blvl)` term is 0 unless X is a skill that uses this description (its own level) or a shared
@@ -360,6 +373,7 @@ def hardcoded(res: Result, t9) -> None:
                     r[j] = BLVL_TERM.sub(lambda m: m.group(0) if norm_skill(m.group(1)) in (own, *SHARED_PASSIVES)
                                          else "0", v)
     skill_formulas(T_["skills"])
+    share_casting_delay(T_["skills"])
     drop_description_synergies(T_["skills"], T_["skilldesc"])
     # 3 damage brackets in 1.09d: bracket 3 fills 4 and 5, skills and missiles
     for name in ("skills", "missiles"):

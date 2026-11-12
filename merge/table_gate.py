@@ -231,6 +231,7 @@ ITEM_EVENTS = ("itemevent1", "itemeventfunc1", "itemevent2", "itemeventfunc2")  
 DRAIN = ("drain", "drain(n)", "drain(h)")  # 100 where 1.09d's CanStealFrom is true, else 0 (monsters 1.09d has)
 CANSTEAL = ("1", "true")
 EXP_RATIO = "1024"  # no experience penalty from level 70
+SKILL_ROWS = 319  # the skills 1.09d has: rows 0-318 (later rows are unreachable D2R placeholders)
 ES_MANA_UNIT = 4  # Energy Shield's Param5: 1.09d counts mana per damage in fourths, D2R in sixteenths
 # The skill cells the gate states itself, in columns 1.09d has none for (see docs/deviations.md):
 #  - the Energy Shield's absorbed percent and mana cost;
@@ -326,6 +327,9 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
     dlow = {h.lower(): i for i, h in reversed(list(enumerate(dt.header)))}
     mlow = {h.lower(): i for i, h in reversed(list(enumerate(mt.header)))}
     opened = []
+    delay: list[int] = []  # skills: 1.09d's Delay by record number (one shared timer: D2R's globaldelay)
+    if name == "skills" and "delay" in (sh := [h.lower() for h in st.header]):
+        delay = [int(st.rows[i][sh.index("delay")] or 0) for i in st.records()]
     users: dict[str, set[str]] = {}  # skilldesc: the skills that use each description
     if name == "skilldesc" and skills is not None:
         sk = [h.lower() for h in skills.header].index("skilldesc")
@@ -355,6 +359,8 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
                 want = ""
             elif name in ITEM_TABLES and h == "namestr" and theirs is None:
                 want = row[mlow["code"]]  # D2R's name string key is the item's code, on every D2R row
+            if name == "skills" and h == "globaldelay" and n is not None and n < min(SKILL_ROWS, len(delay)):
+                want = str(delay[n])
             if name == "skills" and (label(mt, row), h) in SKILL_CELLS:
                 want = SKILL_CELLS[(label(mt, row), h)]
             if name == "skilldesc" and (label(mt, row), h) in DESC_CELLS:
@@ -448,6 +454,8 @@ def expected_values(props: dict[str, str]):
                 want[j] = fn(pr[src[h.lower()]])
             if name == "skills" and h.lower() == "param5" and pr[0] == "Energy Shield" and h.lower() in src:
                 want[j] = str(int(pr[src[h.lower()]]) * ES_MANA_UNIT)
+            if name == "skills" and h.lower() == "localdelay":  # 1.09d has one shared timer, no per-skill delay (#39)
+                want[j] = "0"
     return fix
 
 
