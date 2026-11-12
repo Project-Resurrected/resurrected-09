@@ -6,13 +6,14 @@ Run after the skeleton checks, which make the character `lodcheck` (README.md "G
   python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module crushing_blow_checks run crushing-blow --slot N
 
 The check closes the game, unlocks Hell on `lodcheck`, enters Hell, sets crushing blow 100% (the roll is D2R's own and
-untouched, so a certain proc makes every hit a sample) and a big max life, turns on forced champions (`cheat champions`),
+untouched, so a certain proc makes every hit a sample) and a big max life, turns on forced champions (`cheat champions`, before the level is generated),
 spawns zombies (no boss fight, no Andariel: at most 3 rounds of 8 swings, 9 minutes) and shift-attacks. 09-rules' crushing_blow part logs each blow (cbtrace in the off-file): target type, pet, boss, the monster
 type flags (2 super unique, 4 champion, 8 unique, 0x10 minion), the base fed to D2R's code, the life around it and the target's resist. Every logged blow is checked exactly against the model.
 
-A champion or unique blow, when one is logged, must take life / 10. No console command is known to spawn one (`cheat
-champions` and `cheat monster unique:N` spawned none on Slot9), so a missing one is reported as "not shown", not failed;
-the C++ unit test carries that branch. An act boss is not fought. The check also reads the running process instead (as dr_cap_checks.py does): D2RCore's stamp,
+At least one logged blow must have a nonzero type flag (a champion, unique, super unique or minion: the hook queries
+D2R's 0x38e870 once per flag, and it answers a bool), and it must land exactly on the model; a run where every blow has
+type flags 0 proves nothing about the widened set and fails. A champion or unique blow is reported when one is logged.
+An act boss is not fought. The check also reads the running process instead (as dr_cap_checks.py does): D2RCore's stamp,
 the `ff 25` jump at the sink's entry into the 09-rules DLL, the three D2RCore import slots the sink calls its boss
 predicates through (they must be the D2R functions the hook calls), the boss doubling `add ebx, ebx` and the player
 count term's imm8 (0).
@@ -42,7 +43,7 @@ HELL = (0.5, 0.542)  # in the Select Difficulty dialog after Play
 PLAYER = (0.5, 0.45)  # the character on screen
 CHANCE = 100
 MAX_LIFE, LIFE = 100000, 50000
-WANT_NORMAL, WANT_CHAMPION = 5, 1  # blows on a normal monster; on a champion or unique (boss flag clear or not)
+WANT_NORMAL, WANT_TYPED = 5, 1  # blows on a monster with type flags 0; with a nonzero type flag
 MAX_SECONDS = 540  # hard wall-clock cap from the start of the run (the whole check stays under 10 minutes)
 MAX_ROUNDS = 3  # 8 attacks each: at most 24 swings
 TYPE_SUPER, TYPE_CHAMPION, TYPE_UNIQUE = 0x2, 0x4, 0x8  # D2R monster type flags (0x38e870); 0x10 is a minion
@@ -125,9 +126,10 @@ def _check_patch(ctx) -> str:
         k32.CloseHandle(h)
 
 
-def _verify(blows) -> tuple[int, int, int]:
-    """Asserts each monster blow is 1.09d's. Returns (normal blows, champion or unique blows, other boss blows)."""
-    normal = champion = boss = 0
+def _verify(blows) -> tuple[int, int, int, int]:
+    """Asserts each monster blow is 1.09d's. Returns (blows with type flags 0, champion or unique blows, other boss
+    blows, other blows with a nonzero type flag, i.e. minions)."""
+    normal = champion = boss = other = 0
     for target, pet, is_boss, types, base, fed, player, petdiv, missile, players, resist, l0, l1, result in blows:
         if target != 1 or pet or l0 <= 0 or players != 1:
             continue
@@ -140,9 +142,11 @@ def _verify(blows) -> tuple[int, int, int]:
             champion += 1
         elif is_boss:
             boss += 1
+        elif types:
+            other += 1
         else:
             normal += 1
-    return normal, champion, boss
+    return normal, champion, boss, other
 
 
 @check("crushing-blow", tags=["crushing-blow", "game"])
@@ -176,8 +180,8 @@ def _run(ctx):
     assert f"{PLUGIN}: crushblow on" in log, "09-rules' crushblow part is not on (off-file, image or D2RCore bytes?)"
     patch = _check_patch(ctx)
     assert "tracing blows" in log, "09-rules did not read cbtrace from its off-file"
-    for cmd in ("debug_mode", "cheat invincible 0", "cheat goto 2", f"cheat stat maxhp,{MAX_LIFE}",
-                f"cheat stat item_crushingblow,{CHANCE}", "cheat champions"):
+    for cmd in ("debug_mode", "cheat invincible 0", "cheat champions", "cheat goto 2",
+                f"cheat stat maxhp,{MAX_LIFE}", f"cheat stat item_crushingblow,{CHANCE}"):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(0.5)
     time.sleep(3)
@@ -188,17 +192,18 @@ def _run(ctx):
             ctx.game.console(cmd)
         time.sleep(3)
         _attack_round(ctx)
-        normal, champion, boss = _verify(_blows(ctx, mark))
-        if normal >= WANT_NORMAL and champion >= WANT_CHAMPION:
+        normal, champion, boss, other = _verify(_blows(ctx, mark))
+        if normal >= WANT_NORMAL and champion + boss + other >= WANT_TYPED:
             break
     ctx.shot("fought")
     blows = _blows(ctx, mark)
     assert blows, "no blow logged by 09-rules' crushblow part"
-    normal, champion, boss = _verify(blows)
+    normal, champion, boss, other = _verify(blows)
     kinds = sorted({b[3] for b in blows})
+    typed = champion + boss + other
+    assert typed >= WANT_TYPED, (f"every one of {len(blows)} logged blows has type flags 0 (seen: {[hex(k) for k in kinds]}):"
+                                 f" no champion, unique or minion was hit, so the widened boss set is not shown")
     assert normal >= WANT_NORMAL, f"{normal} normal-monster blows of {len(blows)} logged, want {WANT_NORMAL}"
-    shown = (f"{champion} champion or unique blows all life/10 less resist" if champion >= WANT_CHAMPION else
-             "champion or unique blow NOT SHOWN (no champion or unique was spawned: no console command is known to "
-             "spawn one; the C++ unit test carries that branch)")
-    return (f"{len(blows)} blows logged: {normal} normal monster blows all life/4 less resist, {shown} (type flags seen: "
-            f"{[hex(k) for k in kinds]}), {boss} other boss blows; {patch}")
+    return (f"{len(blows)} blows logged: {normal} normal monster blows all life/4 less resist, {champion} champion or "
+            f"unique blows all life/10, {boss} other boss blows (life/10), {other} minion blows (life/4), type flags seen "
+            f"{[hex(k) for k in kinds]}; {patch}")

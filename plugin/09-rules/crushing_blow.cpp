@@ -14,7 +14,7 @@
 // 0x581bda. Rolled the same way (rand(100) < chance, the attacker's seed), same resist step, same kill flag, but:
 //  - a boss is doubled, not set to 10: the divisor is the params' base, doubled for a boss to 8 (the 1.13c rule). D2R's
 //    boss set is the monstats boss flag (record +0x3c & 0x40, D2R 0x3aeff0(0, monster)) plus monster type flag 2, Super
-//    Unique (0x38e870(monster, 2)); champions and plain uniques take the plain divisor. (A pet, D2R 0x3af240, gets the
+//    Unique (0x38e870(monster, 2), a bool in AL); champions and plain uniques take the plain divisor. (A pet, D2R 0x3af240, gets the
 //    params' pet divisor first: as 1.09d.) The hook widens the set to 1.09d's: the boss flag or the type flags 2 Super
 //    Unique, 4 Champion, 8 Unique; a Minion (0x10) and the Heralds (0x200, 0x400) stay out.
 //  - a monster divisor grows with the players in the game: + divisor * 50 * (players - 1) / 100 (0 for one player, one
@@ -55,22 +55,39 @@ struct Params {
 };
 static_assert(offsetof(Params, base) == 0x8 && offsetof(Params, pet) == 0x10 && offsetof(Params, missile) == 0x14);
 
-// Monster type flags (D2R 0x38e870): Super Unique, Champion, Unique. 1.09d gives life / 10 to all three (and to the quest
-// and act bosses), not to a Minion.
-constexpr uint16_t BossTypeFlags = 0x2 | 0x4 | 0x8;
+// D2R 0x38e870(monster, mask) answers a BOOL in AL (the low byte; the rest of RAX is not defined), not the flag bits:
+// it says whether any bit of the mask is set in the monster's type flags. So every question is one mask.
+using TypeQuery = uint64_t (*)(void* monster, uint16_t mask) noexcept;
 
-// Whether a monster takes the boss divisor: the monstats boss flag, or any of the BossTypeFlags in its type flags.
-auto IsBossKind(bool bossFlag, uint16_t typeFlags) noexcept -> bool {
-	return bossFlag || (typeFlags & BossTypeFlags) != 0;
+// Monster type flags: Super Unique, Champion, Unique, Minion. 1.09d gives life / 10 to the first three (and to the quest
+// and act bosses), not to a Minion.
+constexpr uint16_t TypeSuper = 0x2, TypeChampion = 0x4, TypeUnique = 0x8, TypeMinion = 0x10;
+constexpr uint16_t BossTypeFlags = TypeSuper | TypeChampion | TypeUnique;
+
+inline auto TypeHas(TypeQuery query, void* monster, uint16_t mask) noexcept -> bool {
+	return (query(monster, mask) & 0xff) != 0;
 }
 
-// Whether D2R's own sink doubles the divisor for this monster: the monstats boss flag or type flag 2, Super Unique.
-auto SinkDoubles(bool bossFlag, uint16_t typeFlags) noexcept -> bool {
-	return bossFlag || (typeFlags & 0x2) != 0;
+struct Kind {
+	bool boss;         // takes the boss divisor: the monstats boss flag or any of BossTypeFlags
+	bool sinkDoubles;  // D2R's own sink doubles the divisor for it: the boss flag or Super Unique
+};
+
+auto Classify(bool bossFlag, void* monster, TypeQuery query) noexcept -> Kind {
+	return {bossFlag || TypeHas(query, monster, BossTypeFlags), bossFlag || TypeHas(query, monster, TypeSuper)};
+}
+
+// The type flags (2, 4, 8, 0x10) a monster has, for the trace: one question per bit.
+auto TypeBits(void* monster, TypeQuery query) noexcept -> int {
+	int bits = 0;
+	for (const uint16_t bit : {TypeSuper, TypeChampion, TypeUnique, TypeMinion}) {
+		bits |= TypeHas(query, monster, bit) ? bit : 0;
+	}
+	return bits;
 }
 
 // The base to hand the sink so that it ends at the divisor 1.09d uses for a boss (the same 10 as for a hireling). Where
-// the sink doubles the base (SinkDoubles) the base is half the divisor; for a champion or a unique, which the sink does
+// the sink doubles the base (Kind::sinkDoubles) the base is half the divisor; for a champion or a unique, which the sink does
 // not double, it is the divisor itself. Any other target keeps the base unchanged.
 auto BossBase(int targetType, bool pet, bool boss, bool sinkDoubles, int32_t base, int32_t bossDivisor) noexcept -> int32_t {
 	if (targetType != 1 || pet || !boss || bossDivisor < 1) {
@@ -119,9 +136,8 @@ SinkFn g_original = nullptr;
 bool g_trace = false;  // "cbtrace" in 09-rules-off.txt: log every blow (the game check turns it on)
 std::atomic<uint32_t> g_calls {0};
 
-// The monster type flags 2 (Super Unique), 4 (Champion), 8 (Unique) and 0x10 (Minion) of a monster.
-auto TypeFlags(Unit* monster) noexcept -> uint16_t {
-	return static_cast<uint16_t>(d2r::Engine<MonsterTypeFn>(MonsterType)(monster, 0x1e) & 0x1e);
+auto QueryType(void* monster, uint16_t mask) noexcept -> uint64_t {
+	return d2r::Engine<MonsterTypeFn>(MonsterType)(static_cast<Unit*>(monster), mask);
 }
 
 auto BossFlag(Unit* monster) noexcept -> bool {
@@ -139,15 +155,16 @@ auto Hooked(void* gameRef, Unit* attacker, Unit* target, Params* params) noexcep
 	const bool pet = targetType == 1 && d2r::Engine<IsPetFn>(IsPet)(target) != 0;
 	const bool monster = targetType == 1 && !pet;
 	const bool flag = monster && BossFlag(target);
-	const uint16_t types = monster ? TypeFlags(target) : 0;
-	const bool boss = monster && crushing_blow::IsBossKind(flag, types);
+	const crushing_blow::Kind kind = monster ? crushing_blow::Classify(flag, target, QueryType)
+	                                              : crushing_blow::Kind {false, false};
+	const bool boss = kind.boss;
 	Params own = *params;
-	own.base = crushing_blow::BossBase(targetType, pet, boss, crushing_blow::SinkDoubles(flag, types), params->base,
-	                                   params->pet);
+	own.base = crushing_blow::BossBase(targetType, pet, boss, kind.sinkDoubles, params->base, params->pet);
 	const int32_t lifeBefore = g_trace ? d2r::api.unitStat(target, StatLife, 0) : 0;
 	const int32_t result = g_original(gameRef, attacker, target, &own);
 	if (g_trace) {
 		const uint32_t n = ++g_calls;
+		const int types = monster ? crushing_blow::TypeBits(target, QueryType) : 0;
 		plog::Info("crushblow: target %d pet %d boss %d types %d base %d -> %d player %d pet divisor %d missile %d players %d "
 		           "resist %d life %d -> %d result %d (blow %u)",
 		           targetType, pet, boss, types, params->base, own.base, params->player, params->pet, params->missile,
