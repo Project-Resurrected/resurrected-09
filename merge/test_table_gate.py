@@ -507,6 +507,7 @@ class RealTables(unittest.TestCase):
         ("skills", "skill", "Valkyrie", "aurastatcalc1", lambda v: "lvl * par2"),
         ("skills", "skill", "Valkyrie", "aurastat2", lambda v: "dexterity"),
         ("skills", "skill", "Valkyrie", "aurastatcalc2", lambda v: "lvl * par4"),
+        ("skills", "skill", "Valkyrie", "passivestat1", lambda v: "item_armor_percent"),
         ("skills", "skill", "Valkyrie", "passivestat2", lambda v: "tohit"),
         ("skills", "skill", "Valkyrie", "passivecalc2", lambda v: "toht"),
         ("skills", "skill", "Valkyrie", "aurastat3", lambda v: "fireresist"),
