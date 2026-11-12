@@ -10,22 +10,29 @@ row whose `level` is at or below it. The TC step of a drop, 0x441300, gives it 0
 set, which the `monlevel` part (#59) does on every record. There is no code for #46: these checks are the proof.
 
 The 09-rules part `tcdrop` (off-file word `tctrace`) hooks 0x441300 and logs, per call, the unit it is called for, the
-monstats flag byte of its class, the level the lookup was given and the row it returned (plugin/09-rules/tc_drop.cpp). The
+monstats flag byte of its class, the TC id the step got (`tc`), the monster's own regular TC id (`regular`: monstats record
++0xc0 + difficulty*0x10, +0xe0 in Hell, the column D2R's pick 0x447070 reads), the level the lookup was given and the row it
+returned (plugin/09-rules/tc_drop.cpp). The
 class under test is goatman1, whose merged monstats names "Act 1 (H) H2H A" in Hell (group 7, level 63; the group goes on at
-66, 68, 69, 71 and nine rows more), at Level(H) 70, in the Blood Moor (area level 67 in Hell). The number of rows after the
-TC in its group, the TC's level and the next level are read from the merged monstats.txt and treasureclassex.txt in the slot,
-not written down here. The game numbers the groups itself (the file's group 7 is 12 in game, seen in run pr183), so the
-judge identifies the TC by its level and the rows its group has after it, not by the group number.
+66, 68, 69, 71 and nine rows more), at Level(H) 70, in the Blood Moor (area level 67 in Hell). The rows of the TC's group are read
+from the merged monstats.txt and treasureclassex.txt in the slot, not written down here. The shape of a group does not
+identify a TC (11 TCs of the merged table have goatman1's), so the judge requires the logged `tc` to equal `regular`, on
+every drop, in both modes, and on one data set that is not 1; the control also has to be on the gated run's id and data set
+(the ids of a run are kept in a file in the temp directory for the other run to compare with).
 
 `guest-tc` (monlevel on): step 0 the report lines of `monlevel` and `tcdrop` say "on"; then goatman1 is spawned in Hell and
-killed. Every drop of goatman1 seen by the hook must have noRatio set, ask the lookup at level 0 and get the TC's own row
-(level 63) back, at a monster level of 66 or more.
-`guest-tc-control` (the `monlevel` word on, so D2R's own rules run): the same kills must ask at the monster's level and come
-back from a later row of the group. This is the positive control: without it a quiet trace proves nothing.
+killed. At least 3 Hell drops of goatman1, all with noRatio set and the boss bit clear, unit level 70, asked 0 and the TC's own
+row (+0, row level 63) back; data set not 1.
+`guest-tc-control` (the `monlevel` word off, so D2R's own rules run): the same kills, with noRatio and the boss bit clear,
+must ask at the unit's level (67, the Blood Moor's) and come back on row +1 (row level 66, the last row at or below 67) of
+the group, which ends at row +13, on the gated run's TC id and data set. This is the positive control: without it a quiet
+trace proves nothing.
 The judging is `guest_tc.judge`, unit-tested on log lines.
 """
+import json
 import os
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -34,7 +41,7 @@ from game_checks import check
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
 
-from guest_tc import expected_tc, judge  # noqa: E402
+from guest_tc import expected_tc, ids, judge, same_trace  # noqa: E402
 from monster_level_checks import _enter_hell, _restore  # noqa: E402
 from skeleton_checks import PLUGIN, _plugin_log  # noqa: E402
 
@@ -64,8 +71,26 @@ def _kill_goatmen(ctx) -> str:
     return _plugin_log(ctx)[mark:]
 
 
+def _compare(gated: bool, kills: str) -> str:
+    """Keep this run's (tc id, data set) pairs in the temp directory and, when the other run left its pairs there, require
+    them to be the same. Returns a note for the summary."""
+    path = Path(tempfile.gettempdir()) / "guest_tc_ids.json"
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        saved = {}
+    mine = sorted(ids(kills, MONSTER_CLASS))
+    saved["gated" if gated else "control"] = mine
+    path.write_text(json.dumps(saved), encoding="utf-8")
+    other = saved.get("control" if gated else "gated")
+    if other is None:
+        return "; not compared with the other run (it has not run here)"
+    same_trace({tuple(v) for v in (mine if gated else other)}, {tuple(v) for v in (other if gated else mine)})
+    return f"; the same tc id and data set as the {'control' if gated else 'gated'} run"
+
+
 def _run(ctx, gated: bool) -> str:
-    rows_after, base_level, next_level = expected_tc(_excel(ctx), MONSTER)
+    expect = expected_tc(_excel(ctx), MONSTER)
     off, before = _enter_hell(ctx, ("mltrace", "tctrace") if gated else ("tctrace", "monlevel"), monlevel=gated)
     try:
         log = _plugin_log(ctx)
@@ -73,7 +98,9 @@ def _run(ctx, gated: bool) -> str:
         assert drop and "tracing the treasure class step" in drop[-1], f"step 0: the tcdrop trace is not in: {drop[-1:]}"
         if not gated:
             assert not any(f"{PLUGIN}: monlevel on" in ln for ln in log.splitlines()), "the control has monlevel on"
-        return judge(_kill_goatmen(ctx), MONSTER_CLASS, rows_after, base_level, next_level, gated)
+        kills = _kill_goatmen(ctx)
+        summary = judge(kills, MONSTER_CLASS, expect, gated)
+        return summary + _compare(gated, kills)
     finally:
         _restore(off, before)
 
