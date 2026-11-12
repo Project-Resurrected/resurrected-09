@@ -37,7 +37,7 @@ def differences(t9: dict, again: dict, column_map: dict) -> list[str]:
     return out
 
 
-@unittest.skipUnless((M.TOOLKIT / "modkit" / "tsv.py").exists(), "d2rAI-toolkit not on this machine")
+@unittest.skipUnless(M.TOOLKIT and (M.TOOLKIT / "modkit" / "tsv.py").exists(), "d2rAI-toolkit not on this machine")
 class LookupTests(unittest.TestCase):
     def test_a_lookup_that_merges_two_values_cannot_be_reversed(self):
         import to_113c as C

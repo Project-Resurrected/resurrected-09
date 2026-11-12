@@ -17,7 +17,7 @@ Any listed way Resurrected 09 differs from 1.09d gameplay, kept on purpose and c
 _Avoid_: exception, approximation, disposition
 
 **Classic import**:
-Turning classic `.txt` tables into D2R's schemas, shared through d2rAI-toolkit.
+Turning classic `.txt` tables into D2R's schemas, shared through d2rAI-toolkit (found by the toolkit finder, pinned in `toolkit.version`).
 
 **Table set**:
 One of D2R's two copies of the tables: `excel/base/` (read by Expansion (Lord of Destruction) characters) and `excel/` (read by Reign of the Warlock characters). The two sets are clones of each other: Resurrected 09 writes the same 1.09d tables into both and keeps them in sync, so every game mode gets the same tables and it does not matter which set a Classic character reads.
