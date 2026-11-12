@@ -4,10 +4,10 @@ import wereform as wf
 
 
 def line(**kw):
-    d = dict(unit="0x1", mode=7, W=13, DF=16, DS=100, R=175, weapon=0, s93=0, s44=0, N=19, out=0, d2r=0, prev=0, base="")
+    d = dict(unit="0x1", mode=7, W=13, DF=16, DS=100, R=175, weapon=0, s93=0, s44=0, N=19, out=0, d2r=0, prevrate=0, base="")
     d.update(kw)
     return ("wereform: unit={unit} mode={mode} W={W} DF={DF} DS={DS} R={R} weapon={weapon} s93={s93} s44={s44} N={N} out={out} "
-            "d2r={d2r} prev={prev}{base}").format(**d)
+            "d2r={d2r} prevrate={prevrate}{base}").format(**d)
 
 
 class Model(unittest.TestCase):

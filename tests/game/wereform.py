@@ -9,7 +9,7 @@ import re
 
 LINE = re.compile(
     r"wereform: unit=(\S+) mode=(-?\d+) W=(\d+) DF=(\d+) DS=(\d+) R=(\d+) weapon=(\d) s93=(-?\d+) s44=(-?\d+) N=(-?\d+) out=(\d+) d2r=(\d+) "
-    r"prev=(-?\d+)( baseline)?"
+    r"prevrate=(-?\d+)( baseline)?"
 )
 EMPTY_HAND_FRAMES = 19
 CAP_1_09D, CAP_D2R = 175, 250
@@ -52,7 +52,7 @@ def events(log: str) -> list[dict]:
         g = m.groups()
         out.append({"unit": g[0], "mode": int(g[1]), "W": int(g[2]), "DF": int(g[3]), "DS": int(g[4]), "R": int(g[5]),
                     "weapon": g[6] == "1", "s93": int(g[7]), "s44": int(g[8]), "N": int(g[9]), "out": int(g[10]), "d2r": int(g[11]),
-                    "prev": int(g[12]), "baseline": g[13] is not None, "n": n})
+                    "prevrate": int(g[12]), "baseline": g[13] is not None, "n": n})
     return out
 
 

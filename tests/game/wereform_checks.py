@@ -1,7 +1,7 @@
 """Game check for the were-form attack speed (#31): a Druid in Werewolf and Werebear form attacks at 1.09d's speed, and the rate cap is
 1.09d's 175, not D2R's 250.
 
-1.09d: speed = ((W << 8) / N) * R / 100 with N the Druid's attack frames with the swing weapon (its stat 0x44 and 0x93 in N; 19 with
+1.09d: speed = ((W << 8) / N) * R / 100 with N the Druid's attack frames with the swing weapon (its stat 0x44 and 93 in N; 19 with
 empty hands), R the rate clamped to 15..175. D2R 3.3: Q = R * DS / 100, speed = W * Q / DF, R clamped to 15..250. 09-rules' wereform part
 (wereform.cpp) replaces the ratio block and lowers the cap byte; its `wftrace` off-word logs every were-form speed, and `wfbaseline` makes
 it return D2R's own value at cap 250. The two runs differ where this check looks: R above 175 (the cap) and empty hands (N 19, not D2R's DF).
@@ -12,7 +12,7 @@ Run in a slot you locked (README.md "Game checks"):
     the same judgement with the part's `wfbaseline` off-word: this run must FAIL (it shows the check can tell the two apart).
 
 The check closes the game, turns on `wftrace` (and `wfbaseline` in wereform-baseline) in the 09-rules off-file, makes a new Lord of
-Destruction Druid `wfcheck`, closes the game and edits the save (one point in Werewolf and Werebear, F1 and F2 on them), enters the Blood
+Destruction Druid `wfcheck`, closes the game and edits the save (one point in Werewolf and Werebear, 20 in Shape Shifting so the form outlasts the check, F1 and F2 on them), enters the Blood
 Moor, then in each stage shift-clicks (an attack in place) around the character: Werewolf with the starting weapon, Werewolf with +500
 faster attack rate (R reaches the cap), Werewolf with empty hands, Werebear with empty hands. Every trace line is judged by wereform.verify
 against 1.09d's rule, whatever the line says about being a baseline.
@@ -31,7 +31,7 @@ from modkit import saves  # noqa: E402
 from modkit.tsv import Table  # noqa: E402
 
 import lod_checks  # noqa: E402
-from shapeshift_checks import _form  # noqa: E402
+from shapeshift_checks import LOCAL_ID, _players  # noqa: E402
 from unit_probe import UnitProbe  # noqa: E402
 import wereform as wf  # noqa: E402
 from pets_checks import CAST_AT, DRUID, DRUID_PORTRAIT, FIRST_DRUID_SKILL, HOTKEYS  # noqa: E402
@@ -56,9 +56,11 @@ def _give_skills(ctx) -> None:
     for i, (skill, _key) in enumerate(KEYS):
         s.set_class_skill(skill - FIRST_DRUID_SKILL, 1)
         s.data[HOTKEYS + 4 * i:HOTKEYS + 4 * i + 4] = skill.to_bytes(4, "little")
+    s.set_class_skill(SHAPE_SHIFTING - FIRST_DRUID_SKILL, 20)
     s.save()
     got = s.class_skills()
     assert all(got[skill - FIRST_DRUID_SKILL] == 1 for skill, _k in KEYS), got.hex()
+    assert got[SHAPE_SHIFTING - FIRST_DRUID_SKILL] == 20, got.hex()
 
 
 def _cast(ctx, key: str) -> None:
@@ -69,41 +71,62 @@ def _cast(ctx, key: str) -> None:
     time.sleep(LOCK)
 
 
-def _be(ctx, key: str, want: str) -> None:
+SHAPE_SHIFTING = 224  # its points lengthen the form: ln12 = 1000 + 19 * 500 frames at level 20 (7.7 min); with none the form lasts 40 s
+ATTACK_MODES = (7, 8)  # the were-form attack modes; only their trace lines count
+NEUTRAL = 1
+
+
+def _me(probe) -> dict:
+    me = [u for u in _players(probe) if u["id"] == LOCAL_ID and u["class"] == DRUID]
+    assert len(me) == 1, f"want one local Druid unit on the client: {_players(probe)}"
+    return me[0]
+
+
+def _be(ctx, probe, key: str, want: str) -> None:
     """Casts with `key` until the client's state bits say the local Druid is in the form `want` (from the other form it takes two casts)."""
-    with UnitProbe.for_slot(ctx.cfg, ctx.slot) as probe:
-        for _ in range(5):
-            if _form(probe) == want:
-                return
-            _cast(ctx, key)
+    for _ in range(5):
+        if _me(probe)["form"] == want:
+            return
+        _cast(ctx, key)
     ctx.shot(f"no-{want}")
     raise AssertionError(f"the Druid is not a {want} after 5 casts with {key}")
 
 
-def _swing(ctx) -> None:
+def _swing(ctx, probe) -> None:
+    """Shift-clicks (an attack in place) around the character, each one only from the neutral mode so that it starts a new swing (a
+    click during a swing does not run the mode init again)."""
     hn = ctx.game.need_harness()
     hn.set_mods(["shift"])
-    for k in range(8):
-        a = k * math.pi / 4
-        ctx.game.click(PLAYER[0] + 0.02 * math.cos(a), PLAYER[1] + 0.03 * math.sin(a), button="left")
-        time.sleep(0.7)
-    hn.set_mods([])
+    try:
+        for k in range(8):
+            end = time.monotonic() + 3.0
+            while _me(probe)["mode"] != NEUTRAL and time.monotonic() < end:
+                time.sleep(0.05)
+            a = k * math.pi / 4
+            ctx.game.click(PLAYER[0] + 0.02 * math.cos(a), PLAYER[1] + 0.03 * math.sin(a), button="left")
+            time.sleep(0.5)
+    finally:
+        hn.set_mods([])
 
 
-def _stage(ctx, name: str, form_w: set[int] | None = None) -> list[dict]:
-    """Attacks until WANT trace lines of one unit are logged since the stage began; returns them."""
+def _stage(ctx, probe, name: str, key: str, form: str) -> list[dict]:
+    """Rounds of (be in the form, spawn a zombie, swing) until WANT mode 7 or 8 trace lines of one unit are logged since the stage began."""
     mark = len(_plugin_log(ctx))
     evs: list[dict] = []
+    now = {}
     for _ in range(MAX_ROUNDS):
+        _be(ctx, probe, key, form)  # the form can end between rounds
         ctx.game.console(f"cheat stat hitpoints,{MAX_LIFE}")
         ctx.game.console("cheat mspawn zombie1,1")  # a swing at the air logged nothing: one target a round
         time.sleep(2)
-        _swing(ctx)
-        evs = wf.events(_plugin_log(ctx)[mark:])
+        _swing(ctx, probe)
+        evs = [e for e in wf.events(_plugin_log(ctx)[mark:]) if e["mode"] in ATTACK_MODES]
         if len(evs) >= WANT:
             break
+        now = _me(probe)
     ctx.shot(name)
-    assert len(evs) >= WANT, f"{name}: {len(evs)} wereform lines after {MAX_ROUNDS} rounds (want {WANT}); was the form cast?"
+    reason = ("the form ended" if now.get("form") != form else "in the form, but no swing logged a mode 7/8 line") if now else ""
+    assert len(evs) >= WANT, (f"{name}: {len(evs)} mode 7/8 wereform lines after {MAX_ROUNDS} rounds (want {WANT}); last state {now}: {reason}")
     counts: dict[str, int] = {}
     for e in evs:
         counts[e["unit"]] = counts.get(e["unit"], 0) + 1
@@ -160,23 +183,22 @@ def _run(ctx, baseline: bool):
     ctx.shot("blood-moor")
     stages: dict[str, list[dict]] = {}
 
-    _be(ctx, "f1", "wolf")
-    stages["wolf-start-weapon"] = _stage(ctx, "wolf-start-weapon")
+    with UnitProbe.for_slot(ctx.cfg, ctx.slot) as probe:
+        stages["wolf-start-weapon"] = _stage(ctx, probe, "wolf-start-weapon", "f1", "wolf")
 
-    assert ctx.game.console("cheat stat item_fasterattackrate,500"), "console refused the faster attack rate stat"
-    time.sleep(1)
-    stages["wolf-ias"] = _stage(ctx, "wolf-ias")
+        assert ctx.game.console("cheat stat item_fasterattackrate,500"), "console refused the faster attack rate stat"
+        time.sleep(1)
+        stages["wolf-ias"] = _stage(ctx, probe, "wolf-ias", "f1", "wolf")
 
-    assert ctx.game.console("cheat clearinventory"), "console refused clearinventory"
-    time.sleep(1.5)
-    stages["wolf-fists"] = _stage(ctx, "wolf-fists")
+        assert ctx.game.console("cheat clearinventory"), "console refused clearinventory"
+        time.sleep(1.5)
+        stages["wolf-fists"] = _stage(ctx, probe, "wolf-fists", "f1", "wolf")
 
-    _be(ctx, "f2", "bear")
-    stages["bear-fists"] = _stage(ctx, "bear-fists")
+        stages["bear-fists"] = _stage(ctx, probe, "bear-fists", "f2", "bear")
 
     everything = [e for evs in stages.values() for e in evs]
-    summary = {k: sorted({(e["W"], e["R"], e["N"], e["out"], e["d2r"], e["prev"]) for e in v}) for k, v in stages.items()}
-    ctx.log(f"stages (W, R, N, out, d2r, prev): {summary}")
+    summary = {k: sorted({(e["W"], e["R"], e["N"], e["out"], e["d2r"], e["prevrate"]) for e in v}) for k, v in stages.items()}
+    ctx.log(f"stages (W, R, N, out, d2r, prevrate): {summary}")
     # The 1.09d rule, whatever the lines say about being a baseline: this is what fails when the part is off.
     wf.verify(everything, True, marker=False)
     assert any(e["R"] == wf.CAP_1_09D for e in stages["wolf-ias"]), f"wolf-ias: R never reached the cap {wf.CAP_1_09D}: {summary['wolf-ias']}"

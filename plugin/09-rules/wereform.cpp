@@ -24,7 +24,7 @@
 // returns D2R's own value for the swing.
 //
 // Open item: 1.09d's numerator is unit[0x54], which may be the previous mode's frames on the first swing out of another mode; Hook()
-// logs the stored value (prev) under wftrace so the game check can read it. W stays the numerator here.
+// logs the stored value (prevrate) under wftrace; D2R's own [unit+0x54] is its previous rate, so that cannot settle the item. W stays the numerator here.
 //
 // Install order: allocate the cave near the exe, write it, make it executable, register its unwind data (chained to the function's),
 // write the jump, then the cap byte (if that is refused the jump is put back and the cave freed). Fail closed: the sites below and
@@ -284,7 +284,7 @@ auto Hook(void* unit, const void* form, const void* druid, int32_t rate) noexcep
 	const int32_t s44 = weapon != nullptr ? g_getStat(weapon, AttackRate, 0) : 0;
 	const uint32_t out = g_baseline != 0 ? own : ClassicSpeed(w, df, ds, r, weapon != nullptr, s93, s44);
 	if (g_trace) {
-		plog::Info("wereform: unit=%p mode=%d W=%u DF=%u DS=%u R=%u weapon=%d s93=%d s44=%d N=%d out=%u d2r=%u prev=%d%s", unit,
+		plog::Info("wereform: unit=%p mode=%d W=%u DF=%u DS=%u R=%u weapon=%d s93=%d s44=%d N=%d out=%u d2r=%u prevrate=%d%s", unit,
 		           static_cast<int32_t>(word(unit, 0xc)), w, df, ds, r, weapon != nullptr ? 1 : 0, s93, s44,
 		           WeaponFrames(static_cast<int32_t>(df), static_cast<int32_t>(ds), weapon != nullptr, s93, s44), out, own,
 		           static_cast<int32_t>(word(unit, 0x54)), g_baseline != 0 ? " baseline" : "");
