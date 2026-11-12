@@ -50,6 +50,8 @@ void InstallCharmRoll(const D2RL::PluginContext* context, char* report, size_t s
 void InstallAncientsXp(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ancients_xp.cpp (#51)
 void InstallLootFilter(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // loot_filter.cpp (#134)
 void InstallUmodTimer(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // umod_timer.cpp (#40)
+void InstallItemReqCap(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // item_req_cap.cpp (#45)
+void InstallItemReqLog(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // item_req_trace.cpp (#45, trace only)
 
 void InstallColdMasteryPct(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cold_mastery_pct.cpp (#172)
 
@@ -104,6 +106,8 @@ Part g_parts[] = {
 	{"lootfilter", true, InstallLootFilter, ""},  // #134
 	{"umodtimer", true, InstallUmodTimer, ""},  // #40
 	{"coldmastery", true, InstallColdMasteryPct, ""},  // #172
+	{"itemreq", true, InstallItemReqCap, ""},  // #45
+	{"itemreqlog", true, InstallItemReqLog, ""},  // #45: a trace, idle unless the word itemreqtrace is in the off-file
 };
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {
