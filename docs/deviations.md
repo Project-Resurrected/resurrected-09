@@ -133,6 +133,13 @@ Engine behaviour the tables cannot carry, built in the 09-rules plugin. Each rul
 | Cow level, the owner's own portal: 1.09d checks the cow level's quest flags for the owner's own portal; D2R exempts the owner's own pair, so the cow level flags are not checked for it | not yet | Moo Moo Farm keeps 26/40, which only catches another player's class 59 portal; needs code or a different gate |
 | Cow level, class 60 portals: 1.09d checks the cow level's quest flags for them; D2R's block fires only for class 59 (TownPortal), so a class 60 portal into the cow level is not blocked. Whether the cube's cow portal is class 59 or class 60 is open (settle in game) | not yet | same as above |
 
+### Unique mod timers ([#40](https://github.com/synpoox/resurrected-09/issues/40))
+
+| Deviation | Status | Why |
+|---|---|---|
+| A unique monster's mod timer (hit recovery, death, and the other type 7 timers) ran slot 2 of every mod the monster has in 1.09d; D2R runs only the slot 2 of the mod that started the timer (Lightning Enchanted's recovery timer no longer explodes Fire Enchanted); now every mod below 40 is run, as 1.09d | cut | 09-rules `umodtimer` jumps over the dispatcher's explicit-mod branch (D2R 0x49d29c) into an 89-byte cave that loops the unit's nine mod bytes; byte-checked at all six sites and fails closed; in game (`umod-timer` PASS, `umod-timer-baseline` PASS), a Fire + Lightning unique's death timer ran slot 2 of its mods and on a Fire + Cold unique both death timers ran slot 2 of both mods; D2R as shipped ran the starting mod only. The Lightning hit-recovery chain (an explosion at each hit recovery) was not seen in game: no Lightning timer occurred in either run, so only the death timers are verified The game check traces the slot 2 calls per timer and compares each to the model ([research](research/umod-trigger-40.md)) |
+| Mods 40 and up (D2R's own additions) keep their own timers: they schedule themselves and run only themselves | not a deviation | no 1.09d monster can combine them with the mods that chain; `umodtimer` leaves their timers alone |
+
 ## Skill functions
 
 From [#53](https://github.com/synpoox/resurrected-09/issues/53) ([docs/research/skill-functions.md](research/skill-functions.md)): every skill whose server or client functions differ from 1.09d, or whose comparison could not be settled (not settled). The owner's call on #53: each is a kept deviation that uses the D2R function instead of a port. Missiles are listed in the research file.

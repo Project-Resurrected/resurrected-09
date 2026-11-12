@@ -49,6 +49,7 @@ void InstallMonsterHp(const D2RL::PluginContext* context, char* report, size_t s
 void InstallCharmRoll(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // charm_roll.cpp (#61)
 void InstallAncientsXp(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ancients_xp.cpp (#51)
 void InstallLootFilter(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // loot_filter.cpp (#134)
+void InstallUmodTimer(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // umod_timer.cpp (#40)
 
 void InstallColdMasteryPct(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cold_mastery_pct.cpp (#172)
 
@@ -101,6 +102,7 @@ Part g_parts[] = {
 	{"charmroll", true, InstallCharmRoll, ""},  // #61
 	{"ancientsxp", true, InstallAncientsXp, ""},  // #51
 	{"lootfilter", true, InstallLootFilter, ""},  // #134
+	{"umodtimer", true, InstallUmodTimer, ""},  // #40
 	{"coldmastery", true, InstallColdMasteryPct, ""},  // #172
 };
 
