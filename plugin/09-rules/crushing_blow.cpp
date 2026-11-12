@@ -16,7 +16,7 @@
 //    boss set is the monstats boss flag (record +0x3c & 0x40, D2R 0x3aeff0(0, monster)) plus monster type flag 2, Super
 //    Unique (0x38e870(monster, 2), a bool in AL); champions and plain uniques take the plain divisor. (A pet, D2R 0x3af240, gets the
 //    params' pet divisor first: as 1.09d.) The hook widens the set to 1.09d's: the boss flag or the type flags 2 Super
-//    Unique, 4 Champion, 8 Unique; a Minion (0x10) and the Heralds (0x200, 0x400) stay out.
+//    Unique, 4 Champion, 8 Unique; a Minion (0x10) stays out. A Herald is spawned through 0x49e980, carries 1|8|0x200 and would take /10 (Heralds are off in this mod, #24).
 //  - a monster divisor grows with the players in the game: + divisor * 50 * (players - 1) / 100 (0 for one player, one
 //    step less for 9+ players) before the ranged doubling. 1.09d has no such term.
 //  - the blow plays overlay 0x93 (cosmetic).
@@ -121,7 +121,7 @@ constexpr uint64_t PlayerTermRva = 0x3ced39;  // imul ecx, edx, 0x32: the player
 constexpr uint8_t PlayerTerm[] = {0x6b, 0xca, 0x32};
 // D2R main module: the predicates the sink calls (entry bytes in the comments at the call, checked by the image stamp)
 constexpr uint64_t MonsterFlag = 0x3aeff0;  // (statsRecord or 0, monster) -> monstats flag & mask
-constexpr uint64_t MonsterType = 0x38e870;  // (monster, mask) -> monster data flags & mask
+constexpr uint64_t MonsterType = 0x38e870;  // (monster, mask) -> bool in AL: any of the mask's bits set
 constexpr uint64_t IsPet = 0x3af240;        // (monster) -> non-zero for a pet or hireling
 constexpr int StatLife = 6;
 constexpr int StatDamageResist = 36;
