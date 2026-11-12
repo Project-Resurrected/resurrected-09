@@ -10,10 +10,17 @@
 // name (the word 09-rules-off.txt uses) and whether it needs the expected image. CMake globs 09-rules/*.cpp, so a new
 // file needs no CMake edit.
 //
-// Reserved parts: crushblow (#28), corpseexp (#41) and atma (#50) have stub files that report "off: not built yet".
-// Their declarations and g_parts rows are already here. The ticket fills in its own file (crushing_blow.cpp,
-// corpse_exp.cpp, atma.cpp), its own tests/<file>_test.cpp and its own block in docs/deviations.md, and edits nothing
-// in this file.
+// Reserved parts (convention for tickets that run in parallel): the declaration and the g_parts row are added here
+// ahead of time, with a stub file that reports "off: not built yet", so the ticket edits nothing in this file. The ticket
+// fills in its own files only:
+//   - 09-rules/<part>.cpp, one .cpp per part, named after the file (crushing_blow.cpp), not the off-switch word
+//   - plugin/tests/<part>_test.cpp, which CMake pairs with 09-rules/<part>.cpp (configure fails on a mismatch)
+//   - its own block in docs/deviations.md
+// A live status line rewrites the `report` buffer the part was given in Install<Part>; it does not edit StatusCommand.
+// A part that turns out not to be needed reports "off: not needed (#n)" and keeps its row; once every reserved part has
+// landed, such rows and their stubs are removed in one follow-up.
+// All three reserved parts so far are real: crushblow (crushing_blow.cpp, #28), corpseexp (corpse_exp.cpp, #41) and atma
+// (atma.cpp, #50).
 #include <D2RLPlugin/api.h>
 
 #include "build_guard.h"

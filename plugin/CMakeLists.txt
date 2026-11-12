@@ -41,13 +41,22 @@ if(MSVC)
 endif()
 
 # Unit tests: ctest --test-dir plugin/build -C Release
-# Convention: tests/<part>_test.cpp builds against 09-rules/<part>.cpp plus plugin_common and runs as ctest <part>_tests.
-# Found by glob (CONFIGURE_DEPENDS): a rule ticket adds its test file and edits no CMake.
+# Convention: one .cpp per part. tests/<part>_test.cpp builds against 09-rules/<part>.cpp plus plugin_common and runs as
+# ctest <part>_tests. <part> is the FILE name (crushing_blow, corpse_exp), not the one-word off-switch name (crushblow,
+# corpseexp). Configure fails when 09-rules/<part>.cpp is missing. A part split over several files would need its own
+# 09-rules/<part>/*.cpp glob here; none does.
+# Found by glob (CONFIGURE_DEPENDS): a rule ticket adds its test file and edits no CMake. A bare `cmake --build` does not
+# re-glob, so after adding a test file run it twice (the first run reconfigures, the second builds the new test), or run
+# `cmake -S plugin -B plugin/build` first.
 enable_testing()
 file(GLOB R09_TEST_SOURCES CONFIGURE_DEPENDS tests/*_test.cpp)
 foreach(test_source ${R09_TEST_SOURCES})
 	get_filename_component(part "${test_source}" NAME_WE)
 	string(REGEX REPLACE "_test$" "" part "${part}")
+	if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/09-rules/${part}.cpp")
+		message(FATAL_ERROR "${test_source}: no 09-rules/${part}.cpp. Convention: tests/<part>_test.cpp tests 09-rules/<part>.cpp, "
+			"one .cpp per part, named after the file (crushing_blow_test.cpp), not the off-switch word (crushblow).")
+	endif()
 	set(test_target "${part}_tests")
 	add_executable(${test_target} ${test_source} 09-rules/${part}.cpp)
 	target_include_directories(${test_target} PRIVATE 09-rules)
