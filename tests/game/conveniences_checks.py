@@ -30,6 +30,7 @@ from pathlib import Path
 
 import game_checks
 import game_ctl
+import d2s_items
 import stash_grid
 from game_checks import check
 
@@ -249,43 +250,89 @@ def converted_lod(ctx):
 
 
 # #127: a Classic character's personal stash is 10x10, the same panel a LoD character gets (patches/127-*.json).
-# Asserted from the screenshot: stash_grid.cells counts the grid's lines on the open stash panel (see that module).
+# Two assertions. The screenshot one: stash_grid.cells counts the grid's lines on the open stash panel, which only shows
+# what the layout draws (the patch writes it directly). The engine one: an item put in the far corner (column 9 / row 9,
+# 0-based) is still there after Save and Exit and a rejoin, read from the stored page and x/y in the .d2s
+# (tests/game/d2s_items.py), so it does not depend on a screenshot. A 6x4 page for a Classic character could not hold it.
 CLASSIC_STASH_CELLS = (10, 10)
+FAR_CELL = (9, 9)             # (column, row), 0-based: the far corner of the 10x10 stash
+STASH_ORIGIN = (160, 211)     # pixel of the stash grid's top-left, 1920x1080 client (as stash_grid.py)
+INVENTORY_ORIGIN = (1268, 555)  # the same for the inventory grid, which opens beside the stash
+CELL = 49
+INVENTORY_ITEM = (9, 3)       # the starter scroll in the Classic test character's inventory (a 1x1 item)
 
 
-@check("conveniences-classic-stash", tags=["conveniences", "game"])
-def classic_stash(ctx):
-    """Unconverted Classic character, empty stash: the stash grid must be 10x10 cells, not the 4x6 Classic one.
-    Needs `classic` (version byte 1) in the slot's save folder; run before conveniences-prepare."""
-    ctx.game.stop()
-    _order_list(ctx)
-    assert _version(ctx, CHARS["classic"]) == 1, "classic is not an unconverted Classic character (version byte 1)"
-    ctx.ensure_running()
-    ctx.require_harness()
-    time.sleep(8)
-    name = CHARS["classic"]
-    present = [w for w in ORDER if os.path.isfile(_save(ctx, CHARS[w]))]
-    before = os.path.getmtime(_save(ctx, name))
-    ctx.game.click(ROW_X, _row_y(present.index("classic")))
-    time.sleep(1)
-    ctx.game.click(*PLAY)
-    time.sleep(14)
-    ctx.game.click(*CHEST)
-    time.sleep(5)
-    ctx.shot("classic-stash")
-    panel = ctx.game.screenshot()
+def _cell_at(origin, cell) -> tuple[float, float]:
+    """Client fractions of the centre of grid cell (column, row) of a grid whose top-left is `origin` pixels."""
+    return ((origin[0] + cell[0] * CELL + CELL / 2) / 1920, (origin[1] + cell[1] * CELL + CELL / 2) / 1080)
+
+
+def _save_and_exit(ctx, name: str, before: float) -> None:
     for attempt in range(4):
         ctx.game.key("esc")
         time.sleep(1.5)
         ctx.game.click(*SAVE_AND_EXIT)
         try:
             game_ctl.wait_for(lambda: os.path.getmtime(_save(ctx, name)) > before + 1, 8, 1.0, f"{name}.d2s saved")
-            break
+            return
         except game_ctl.WaitTimeout:
             continue
-    else:
-        raise AssertionError(f"{name} was not saved on exit")
+    raise AssertionError(f"{name} was not saved on exit")
+
+
+def _classic_session(ctx, row: int) -> None:
+    ctx.game.click(ROW_X, _row_y(row))
+    time.sleep(1)
+    ctx.game.click(*PLAY)
+    time.sleep(14)
+    ctx.game.click(*CHEST)
+    time.sleep(5)
+
+
+@check("conveniences-classic-stash", tags=["conveniences", "game"])
+def classic_stash(ctx):
+    """Unconverted Classic character, empty stash: the stash grid is drawn 10x10 cells (not the 4x6 Classic one), an
+    item put in the far corner (column 9 / row 9) stays there after Save and Exit, and is still stored at page stash,
+    x 9, y 9 in the .d2s after a rejoin. Needs `classic` (version byte 1) in the slot's save folder, with a 1x1 item
+    at inventory cell (9, 3); run before conveniences-prepare."""
+    ctx.game.stop()
+    _order_list(ctx)
+    assert _version(ctx, CHARS["classic"]) == 1, "classic is not an unconverted Classic character (version byte 1)"
+    name = CHARS["classic"]
+    save = _save(ctx, name)
+    assert not d2s_items.items_at(save, d2s_items.PAGE_STASH, *FAR_CELL), "the stash already has an item in the far cell"
+    mover = d2s_items.items_at(save, d2s_items.PAGE_INVENTORY, *INVENTORY_ITEM)
+    assert len(mover) == 1, f"want one item at inventory cell {INVENTORY_ITEM}, found {len(mover)}"
+    ctx.ensure_running()
+    ctx.require_harness()
+    time.sleep(8)
+    present = [w for w in ORDER if os.path.isfile(_save(ctx, CHARS[w]))]
+    before = os.path.getmtime(save)
+    _classic_session(ctx, present.index("classic"))
+    ctx.shot("classic-stash")
+    panel = ctx.game.screenshot()
+    # Put the inventory item in the far corner of the stash with the cursor.
+    ctx.game.click(*_cell_at(INVENTORY_ORIGIN, INVENTORY_ITEM))
+    time.sleep(1)
+    ctx.game.click(*_cell_at(STASH_ORIGIN, FAR_CELL))
+    time.sleep(1.5)
+    ctx.shot("classic-stash-far-cell")
+    _save_and_exit(ctx, name, before)
+    time.sleep(2)
+    where = d2s_items.stash_cells(save)
+    assert FAR_CELL in where, (f"after the first save the item is not in stash cell {FAR_CELL}: stash cells {where}, "
+                               f"inventory items {len(d2s_items.inventory_items(save))}")
+    # Rejoin: the character list shows the newest save first, which is now this one.
+    before = os.path.getmtime(save)
+    time.sleep(3)
+    _classic_session(ctx, 0)
+    ctx.shot("classic-stash-rejoined")
+    _save_and_exit(ctx, name, before)
+    time.sleep(2)
+    assert d2s_items.items_at(save, d2s_items.PAGE_STASH, *FAR_CELL), (
+        f"after the rejoin and a second save the item is no longer in stash cell {FAR_CELL}: "
+        f"stash cells {d2s_items.stash_cells(save)}")
     got = stash_grid.cells(panel)
     if got != CLASSIC_STASH_CELLS:
         ctx.fail(f"the Classic stash grid is {got[0]}x{got[1]} cells (columns x rows), want 10x10")
-    return f"Classic stash grid {got[0]}x{got[1]}"
+    return f"Classic stash grid {got[0]}x{got[1]}; item at stash cell {FAR_CELL} kept after save, exit and rejoin"

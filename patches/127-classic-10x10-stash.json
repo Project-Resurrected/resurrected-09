@@ -1,5 +1,5 @@
 {
- "about": "#127: a Classic character's personal stash is D2R's 10x10 (as a LoD or RotW character's), not the 4x6 Classic one. The engine picks the Bank Page inventory rows and bankoriginallayouthd.json for a Classic character, so those rows get 10x10 and the Classic layouts (HD and controller) take the Expansion stash's background, grid and gold positions. No tabs: Classic has none. Legacy-graphics layouts are not changed.",
+ "about": "#127: a Classic character's personal stash is D2R's 10x10 (as a LoD or RotW character's), not the 4x6 Classic one. The engine picks the Bank Page inventory rows and bankoriginallayouthd.json for a Classic character, so those rows get 10x10 and the Classic layouts (HD and controller) take the Expansion stash's background, grid and gold positions. No tabs: Classic has none. The legacy-graphics layout (bankoriginallayout.json) takes the same values as bankexpansionlayout.json, which is based on it, so a LoD or RotW character's legacy stash is unchanged. The controller grid op uses occurrence 1 because the first match of \"grid\" in that file is a navigation reference inside gold_withdraw, not the widget; if D2R changes that, the build fails instead of editing the wrong thing. The .d2s stores no grid size, so removing this patch would strand items placed beyond 6x4.",
  "ops": [
   {
    "op": "set",
@@ -64,6 +64,73 @@
      "x": 424,
      "y": 1356
     }
+   }
+  },
+  {
+   "op": "layout",
+   "file": "bankoriginallayout.json",
+   "widget": "background",
+   "set": {
+      "filename": "PANEL\\expandedstash"
+   }
+  },
+  {
+   "op": "layout",
+   "file": "bankoriginallayout.json",
+   "widget": "grid",
+   "set": {
+      "rect": {
+         "x": 15,
+         "y": 63
+      },
+      "cellCount": {
+         "x": 10,
+         "y": 10
+      }
+   }
+  },
+  {
+   "op": "layout",
+   "file": "bankoriginallayout.json",
+   "widget": "gold_max",
+   "set": {
+      "rect": {
+         "x": 78,
+         "y": 35
+      }
+   }
+  },
+  {
+   "op": "layout",
+   "file": "bankoriginallayout.json",
+   "widget": "gold_amount",
+   "set": {
+      "rect": {
+         "x": 40,
+         "y": 358
+      }
+   }
+  },
+  {
+   "op": "layout",
+   "file": "bankoriginallayout.json",
+   "widget": "gold_withdraw",
+   "set": {
+      "rect": {
+         "x": 15,
+         "y": 357
+      }
+   }
+  },
+  {
+   "op": "layout",
+   "file": "bankoriginallayout.json",
+   "widget": "close",
+   "set": {
+      "rect": {
+         "x": 272,
+         "y": 384
+      }
    }
   },
   {

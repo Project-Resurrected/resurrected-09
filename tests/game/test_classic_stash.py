@@ -26,7 +26,8 @@ class ClassicStash10x10(unittest.TestCase):
         shutil.copy(REPO / "mod.json", cls.tmp)
         shutil.copytree(REPO / "patches", Path(cls.tmp) / "patches")
         try:
-            Build(cls.tmp).run()
+            cls.build = Build(cls.tmp)
+            cls.build.run()
         except OSError as e:  # no game and no cache of its files
             shutil.rmtree(cls.tmp, ignore_errors=True)
             raise unittest.SkipTest(f"no D2R files to build on: {e}")
@@ -42,6 +43,29 @@ class ClassicStash10x10(unittest.TestCase):
                 rows = {r["class"]: r for r in csv.DictReader(f, delimiter="\t")}
             for name in ("Bank Page 1", "Bank Page2", "Big Bank Page 1", "Big Bank Page2"):
                 self.assertEqual((rows[name]["gridX"], rows[name]["gridY"]), ("10", "10"), f"{bank} {name}")
+
+    LEGACY_WIDGETS = (("background", "filename"), ("grid", "rect"), ("grid", "cellCount"), ("gold_max", "rect"),
+                      ("gold_amount", "rect"), ("gold_withdraw", "rect"), ("close", "rect"))
+
+    def _legacy(self, name):
+        return (self.out / "ui" / "layouts" / name).read_text("utf-8-sig")
+
+    def test_legacy_graphics_layout_draws_a_10x10_grid(self):
+        """bankoriginallayout.json (legacy graphics) is not left at 6x4 over 10x10 inventory rows."""
+        text = self._legacy("bankoriginallayout.json")
+        self.assertEqual(get_field(text, "grid", "cellCount"), {"x": 10, "y": 10})
+        self.assertEqual(get_field(text, "grid", "rect"), {"x": 15, "y": 63})
+        self.assertEqual(get_field(text, "background", "filename"), "PANEL\\expandedstash")
+
+    def test_legacy_classic_layout_equals_the_expansion_one(self):
+        """Every value set on the legacy Classic layout is the one bankexpansionlayout.json (based on it) already has,
+        so a LoD or RotW character's legacy stash resolves to the same values as before, and the patch does not touch
+        bankexpansionlayout.json itself."""
+        classic = self._legacy("bankoriginallayout.json")
+        expansion = self.build.base.text("data/global/ui/layouts/bankexpansionlayout.json")
+        for widget, field in self.LEGACY_WIDGETS:
+            self.assertEqual(get_field(classic, widget, field), get_field(expansion, widget, field), f"{widget}.{field}")
+        self.assertFalse((self.out / "ui" / "layouts" / "bankexpansionlayout.json").exists())
 
     def test_classic_layout_draws_a_10x10_grid(self):
         """The controller layout is based on this one and sets no cellCount of its own."""
@@ -80,3 +104,34 @@ class StashGridCount(unittest.TestCase):
         import stash_grid
         for cols, rows in ((10, 10), (6, 4)):
             self.assertEqual(stash_grid.cells(_stash_picture(cols, rows)), (cols, rows))
+
+
+class D2sItemCells(unittest.TestCase):
+    """tests/game/d2s_items.py: the stored page and cell of an item in a .d2s."""
+
+    def setUp(self):
+        sys.path.insert(0, str(Path(__file__).parent))
+        import d2s_items
+        self.d = d2s_items
+
+    def _save(self, *items):
+        return bytes(4) + bytes(0x300) + b"JM" + len(items).to_bytes(2, "little") + b"".join(items) + b"JM" + bytes(2)
+
+    def test_far_stash_cell_is_found_and_other_cells_are_not(self):
+        data = self._save(self.d.header_for_test(5, 9, 9))
+        found = [f for _o, f in self.d.find_items(data)]
+        self.assertEqual([(f["page"], f["x"], f["y"]) for f in found], [(5, 9, 9)])
+
+    def test_move_item_sets_page_and_cell(self):
+        with tempfile.TemporaryDirectory(prefix="pr127b-") as tmp:
+            path = Path(tmp, "c.d2s")
+            data = bytearray(self._save(self.d.header_for_test(1, 9, 3), self.d.header_for_test(0, 2, 0, location=2)))
+            path.write_bytes(data)
+            (first,) = self.d.inventory_items(path)
+            try:
+                self.d.move_item(path, first, self.d.PAGE_STASH, 9, 9)
+            except Exception as e:  # modkit.saves needs the toolkit on the path
+                self.skipTest(str(e))
+            self.assertEqual(self.d.stash_cells(path), [(9, 9)])
+            self.assertEqual(self.d.items_at(path, 5, 9, 9), [first])
+            self.assertEqual(self.d.items_at(path, 1, 9, 3), [])
