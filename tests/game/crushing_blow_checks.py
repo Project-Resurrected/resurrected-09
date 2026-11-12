@@ -2,10 +2,10 @@
 D2R: life / 8 for a boss, life / 4 for a champion or unique), any other monster life / 4, less the target's damage
 resist percent. D2RCore's sink rounds the resist step of a blow of 0x100001 or more as (blow / 100) * resist, not 1.09d's
 blow * resist / 100 (#155); 09-rules patches the jl at 0x3cedec into a jmp, so every blow is compared against
-`crushing_blow.classic`, exact 1.09d. No target of this mod reaches a big blow in Hell on the console (act bosses 300000 to
-540000 fixed-point life, the biggest blow seen 135168 against 0x100001 needed; run pr155), so the exact step of a big blow is
-pinned by the unit test (tests/game/test_crushing_blow.py) and the running process is checked for the patched branch; a big
-blow, if one is ever logged, is counted and compared like any other.
+`crushing_blow.classic`, exact 1.09d. A big blow was logged once in game, on a unique in PR #146's
+run rev146 (the unit test's life 19469256 comes from it); run pr155 logged none (max life seen 135168). The exact step of a
+big blow is pinned by the unit test (tests/game/test_crushing_blow.py), the running process is checked for the patched
+branch, and a big blow, if one is logged, is counted and compared like any other; a run need not reach one.
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
   python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module crushing_blow_checks run crushing-blow --slot N
@@ -176,10 +176,6 @@ def _kind(types: int) -> str:
     return "minion" if types else "normal"
 
 
-def fed_divisor(is_boss, missile) -> int:
-    return (10 if is_boss else 4) << (1 if missile else 0)
-
-
 def _verify(blows) -> dict[str, int]:
     """Asserts each monster blow is 1.09d's: life / 10 for a champion, unique or super unique, life / 4 for a normal
     monster or minion. Returns the number of checked blows by kind (normal, champion, unique, super, minion)."""
@@ -201,7 +197,7 @@ def _verify(blows) -> dict[str, int]:
         assert l1 == want, (f"{kind} types {types:#x} class {cls} boss {is_boss} life {l0} resist {resist} missile {missile}: life "
                             f"became {l1}, 1.09d leaves {want}, unpatched sink "
                             f"{crushing_blow.unpatched_sink(l0, resist, boss=bool(is_boss), missile=missile)}, stock D2R {stock}")
-        count["big"] += resist > 0 and (l0 // fed_divisor(is_boss, missile)) >= crushing_blow.LARGE_BLOW
+        count["big"] += resist > 0 and (l0 // crushing_blow.fed_divisor(bool(is_boss), missile)) >= crushing_blow.LARGE_BLOW
         count[kind] += 1
         count["queen"] += cls in QUEEN_CLASSES
     return count
@@ -313,4 +309,4 @@ def _run(ctx):
     assert count["normal"] >= WANT_NORMAL, f"{count['normal']} normal-monster blows of {len(blows)} logged, want {WANT_NORMAL}"
     return (f"{len(blows)} blows logged: {count['normal']} normal monster blows all life/4 less resist, "
             f"{count['champion']} champion blows and {count['unique']} unique blows all life/10, {count['super']} super unique "
-            f"(life/10), {count['class']} class-corrected blows (classes {sorted({b[1] for b in blows} & set(CLASS_BOSS))}: {count['defiler']} plain Defiler, {count['queen']} Maggot Queen), {count['minion']} minion (life/4), {count['big']} big blows (0x100001 or more, none expected); boss-by-class not shown in game, unit test only; type flags seen {[hex(k) for k in kinds]}; {patch}")
+            f"(life/10), {count['class']} class-corrected blows (classes {sorted({b[1] for b in blows} & set(CLASS_BOSS))}: {count['defiler']} plain Defiler, {count['queen']} Maggot Queen), {count['minion']} minion (life/4), {count['big']} big blows (0x100001 or more, a run need not reach one); boss-by-class not shown in game, unit test only; type flags seen {[hex(k) for k in kinds]}; {patch}")

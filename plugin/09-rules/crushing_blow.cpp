@@ -226,7 +226,7 @@ auto Hooked(void* gameRef, Unit* attacker, Unit* target, Params* params) noexcep
 
 // Hooks the sink in D2RCore.dll by hand (the plugin API hooks the game image only): the first StolenBytes bytes are
 // copied to a trampoline that jumps back behind them, and the entry becomes an absolute jump to Hooked. The player
-// count term's imm8 becomes 0. All bytes are checked before any is written; fails closed. Runs at plugin load, before
+// count term's imm8 becomes 0, and the resist branch's jl becomes a jmp so a big blow takes 1.09d's resist step (#155). All bytes are checked before any is written; fails closed. Runs at plugin load, before
 // any game exists, which is why the 14-byte write need not be atomic.
 auto PatchSink(char* detail, size_t size) noexcept -> bool {
 	HMODULE core = GetModuleHandleW(L"D2RCore.dll");

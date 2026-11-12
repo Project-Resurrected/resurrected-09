@@ -34,9 +34,14 @@ def _after(life: int, divisor: int, resist: int, divide_first: bool = False) -> 
 
 
 
+def fed_divisor(boss: bool, missile: int = 0) -> int:
+    """The divisor 09-rules feeds the sink: 4, 10 for a boss, doubled for a missile hit."""
+    return (10 if boss else 4) << (1 if missile else 0)
+
+
 def classic(life: int, resist: int, boss: bool = False, missile: int = 0) -> int:
     """The target's life after a crushing blow in 1.09d."""
-    return _after(life, (10 if boss else 4) << (1 if missile else 0), resist)
+    return _after(life, fed_divisor(boss, missile), resist)
 
 
 def d2r(life: int, resist: int, boss: bool = False, missile: int = 0) -> int:
@@ -47,4 +52,4 @@ def d2r(life: int, resist: int, boss: bool = False, missile: int = 0) -> int:
 def unpatched_sink(life: int, resist: int, boss: bool = False, missile: int = 0) -> int:
     """The target's life after a crushing blow through D2RCore's sink as shipped, with 09-rules' divisor fed (4 / 10, doubled
     for a missile) but not its resist patch: D2RCore's resist rounding for a blow of 0x100001 or more."""
-    return _after(life, (10 if boss else 4) << (1 if missile else 0), resist, divide_first=True)
+    return _after(life, fed_divisor(boss, missile), resist, divide_first=True)
