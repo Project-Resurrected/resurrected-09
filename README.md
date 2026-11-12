@@ -1,1 +1,56 @@
-# project-09
+# Resurrected 09
+
+Diablo II: Lord of Destruction patch 1.09d gameplay, rebuilt as a Diablo II: Resurrected 3.3 mod on D2RLoader.
+
+Status: skeleton. Plan and open decisions: [map issue #12](https://github.com/synpoox/resurrected-09/issues/12).
+Deviations from 1.09d: [docs/deviations.md](docs/deviations.md).
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `mod.json` | The modkit project: mod `Resurrected09`, extended saves, the 09-rules plugin |
+| `plugin/` | `09-rules`, the engine-rules plugin, on the toolkit's shared plugin library |
+| `patches/` | modkit change lists applied at build ([#24](https://github.com/synpoox/resurrected-09/issues/24): Terror Zones, Heralds and the Colossal Summit portal off) |
+| `merge/` | The 1.09d-to-1.13c column map and the converter that applies it ([merge/README.md](merge/README.md)) |
+| `tests/game/` | Game checks, and `stats.py` for statistical checks of random outcomes |
+| `docs/` | Deviation list |
+
+## d2rAI-toolkit
+
+Built and tested with **d2rAI-toolkit `b8b4ae9`** (`b8b4ae99e50596067e0393665b0a62d55f8a01f1`): modkit, `testing/`,
+`shared/plugin-common` and `shared/classic_import`. Check that commit out (with `git submodule update --init third_party/PluginSDK`) before you
+build; the default place is the sibling `..\d2rAI-toolkit`. Update the pin on purpose, rebuild and rerun the game
+checks.
+
+## Build
+
+```
+powershell -ExecutionPolicy Bypass -File plugin\build.ps1 [-Toolkit <toolkit>]
+python -m modkit build <this repo>      (run in <toolkit>)
+```
+
+## Tests
+
+```
+python -m unittest discover -s tests/game
+python -m unittest discover -s merge
+```
+
+## Game checks
+
+On this machine the config is `C:\D2RTestSlots\modkit-testing-09.toml` (set `MODKIT_TESTING_CONFIG`). Lock a free
+slot; that config gives Resurrected 09 Slot9 and Slot10, so name one rather than `lock any`. The slot needs the test
+harness (`test-harness.dll`) as its only game-wide plugin.
+
+```
+set MODKIT_RUN=<lane>
+python <toolkit>/testing/game_slots.py lock 9 <lane>
+python <toolkit>/testing/slot_install.py --slot 9 <this repo>
+python <toolkit>/testing/game_checks.py --path <this repo>/tests/game --module skeleton_checks run skeleton --slot 9
+python <toolkit>/testing/game_slots.py unlock 9 <lane>
+```
+
+`--path` must be absolute. `skeleton` checks that 09-rules logs that it loaded, then creates a new Lord of
+Destruction (Expansion) character, saves it, restarts the game, loads it and saves it again. It deletes and remakes
+the character `lodcheck` in the slot's own save folder.

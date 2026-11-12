@@ -1,14 +1,35 @@
-# Project 09
+# Resurrected 09
 
-Project 09 is an independent port of Diablo II: Lord of Destruction 1.09d gameplay to Diablo II: Resurrected. It has no relationship to Project D2: Resurrected.
+The domain language of Resurrected 09.
 
 ## Language
 
-**Gameplay baseline**:
-The LoD 1.09d rules and behavior that define faithful gameplay for Project 09.
+**Resurrected 09**:
+A D2R mod reproducing Lord of Destruction 1.09d single-player gameplay as close to 1:1 as the engine allows, with D2R's graphics, audio and UI.
+_Avoid_: Project 09, project-09
 
-**Fidelity exception**:
-An explicitly agreed departure from the gameplay baseline.
+**Reference install**:
+The frozen, hash-recorded 1.09d game files that every comparison is made against.
+_Avoid_: Diablo 09 (a separate third-party mod)
 
-**Runtime target**:
-The D2R version Project 09 targets: D2R 3.3, constrained by D2RLoader compatibility.
+**Deviation**:
+Any listed way Resurrected 09 differs from 1.09d gameplay, kept on purpose and checked by the table-diff gate.
+_Avoid_: exception, approximation, disposition
+
+**Classic import**:
+Turning classic `.txt` tables into D2R's schemas, shared through d2rAI-toolkit.
+
+**Table set**:
+One of D2R's two copies of the tables: `excel/base/` (read by Lord of Destruction characters) and `excel/` (read by Reign of the Warlock characters). Resurrected 09 writes the same 1.09d tables into both.
+_Avoid_: bank
+
+**Column map**:
+The mapping from each 1.09d table column to its 1.13c column or columns, with the transform each needs. Generated from scripts, never hand-edited.
+_Avoid_: using it for the rename map
+
+**Rename map**:
+The short list of columns D2R renamed from 1.13c, used when merging 1.13c-shaped tables onto D2R's.
+_Avoid_: column map
+
+**Placeholder row**:
+A D2R row with no 1.09d counterpart, kept disabled at its row number so the rows after it keep theirs: the Warlock rows, and the content added after 1.09d. Rows a kept convenience needs stay enabled and are listed as deviations instead.
