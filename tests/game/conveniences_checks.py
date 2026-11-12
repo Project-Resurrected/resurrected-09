@@ -30,6 +30,7 @@ from pathlib import Path
 
 import game_checks
 import game_ctl
+import stash_grid
 from game_checks import check
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -245,3 +246,46 @@ def converted_classic(ctx):
 def converted_lod(ctx):
     """The LoD character after conversion (run conveniences-prepare first)."""
     return _run(ctx, "lod", 3)
+
+
+# #127: a Classic character's personal stash is 10x10, the same panel a LoD character gets (patches/127-*.json).
+# Asserted from the screenshot: stash_grid.cells counts the grid's lines on the open stash panel (see that module).
+CLASSIC_STASH_CELLS = (10, 10)
+
+
+@check("conveniences-classic-stash", tags=["conveniences", "game"])
+def classic_stash(ctx):
+    """Unconverted Classic character, empty stash: the stash grid must be 10x10 cells, not the 4x6 Classic one.
+    Needs `classic` (version byte 1) in the slot's save folder; run before conveniences-prepare."""
+    ctx.game.stop()
+    _order_list(ctx)
+    assert _version(ctx, CHARS["classic"]) == 1, "classic is not an unconverted Classic character (version byte 1)"
+    ctx.ensure_running()
+    ctx.require_harness()
+    time.sleep(8)
+    name = CHARS["classic"]
+    present = [w for w in ORDER if os.path.isfile(_save(ctx, CHARS[w]))]
+    before = os.path.getmtime(_save(ctx, name))
+    ctx.game.click(ROW_X, _row_y(present.index("classic")))
+    time.sleep(1)
+    ctx.game.click(*PLAY)
+    time.sleep(14)
+    ctx.game.click(*CHEST)
+    time.sleep(5)
+    ctx.shot("classic-stash")
+    panel = ctx.game.screenshot()
+    for attempt in range(4):
+        ctx.game.key("esc")
+        time.sleep(1.5)
+        ctx.game.click(*SAVE_AND_EXIT)
+        try:
+            game_ctl.wait_for(lambda: os.path.getmtime(_save(ctx, name)) > before + 1, 8, 1.0, f"{name}.d2s saved")
+            break
+        except game_ctl.WaitTimeout:
+            continue
+    else:
+        raise AssertionError(f"{name} was not saved on exit")
+    got = stash_grid.cells(panel)
+    if got != CLASSIC_STASH_CELLS:
+        ctx.fail(f"the Classic stash grid is {got[0]}x{got[1]} cells (columns x rows), want 10x10")
+    return f"Classic stash grid {got[0]}x{got[1]}"

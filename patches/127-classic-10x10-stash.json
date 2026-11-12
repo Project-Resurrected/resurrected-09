@@ -1,0 +1,133 @@
+{
+ "about": "#127: a Classic character's personal stash is D2R's 10x10 (as a LoD or RotW character's), not the 4x6 Classic one. The engine picks the Bank Page inventory rows and bankoriginallayouthd.json for a Classic character, so those rows get 10x10 and the Classic layouts (HD and controller) take the Expansion stash's background, grid and gold positions. No tabs: Classic has none. Legacy-graphics layouts are not changed.",
+ "ops": [
+  {
+   "op": "set",
+   "table": "inventory",
+   "key": "Bank Page 1",
+   "set": {
+    "gridX": 10,
+    "gridY": 10
+   }
+  },
+  {
+   "op": "set",
+   "table": "inventory",
+   "key": "Bank Page2",
+   "set": {
+    "gridX": 10,
+    "gridY": 10
+   }
+  },
+  {
+   "op": "layout",
+   "file": "bankoriginallayouthd.json",
+   "widget": "background",
+   "set": {
+    "filename": "PANEL\\Stash\\StashPanel_BG_Personal"
+   }
+  },
+  {
+   "op": "layout",
+   "file": "bankoriginallayouthd.json",
+   "widget": "grid",
+   "set": {
+    "rect": {
+     "x": 89,
+     "y": 219
+    },
+    "cellCount": {
+     "x": 10,
+     "y": 10
+    }
+   }
+  },
+  {
+   "op": "layout",
+   "file": "bankoriginallayouthd.json",
+   "widget": "gold_amount",
+   "set": {
+    "rect": {
+     "x": 474,
+     "y": 1356,
+     "width": 249,
+     "height": 48
+    }
+   }
+  },
+  {
+   "op": "layout",
+   "file": "bankoriginallayouthd.json",
+   "widget": "gold_withdraw",
+   "set": {
+    "rect": {
+     "x": 424,
+     "y": 1356
+    }
+   }
+  },
+  {
+   "op": "layout",
+   "file": "controller/bankoriginallayouthd.json",
+   "widget": "background",
+   "set": {
+    "rect": {
+     "x": -2,
+     "y": 100
+    },
+    "filename": "Controller/Panel/Stash/V2/StashPanelBG"
+   }
+  },
+  {
+   "op": "layout",
+   "file": "controller/bankoriginallayouthd.json",
+   "widget": "grid",
+   "set": {
+    "rect": {
+     "x": 156,
+     "y": 139
+    }
+   },
+   "occurrence": 1
+  },
+  {
+   "op": "layout",
+   "file": "controller/bankoriginallayouthd.json",
+   "widget": "gold_max",
+   "set": {
+    "rect": {
+     "x": 454,
+     "y": 1393,
+     "width": 393,
+     "height": 50
+    }
+   }
+  },
+  {
+   "op": "layout",
+   "file": "controller/bankoriginallayouthd.json",
+   "widget": "gold_amount",
+   "set": {
+    "rect": {
+     "x": 510,
+     "y": 1292,
+     "width": 314,
+     "height": 60
+    }
+   }
+  },
+  {
+   "op": "layout",
+   "file": "controller/bankoriginallayouthd.json",
+   "widget": "gold_withdraw",
+   "set": {
+    "rect": {
+     "x": 471,
+     "y": 1300,
+     "width": 317,
+     "height": 46
+    }
+   }
+  }
+ ]
+}

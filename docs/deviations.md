@@ -17,7 +17,7 @@ Decided on [#18](https://github.com/synpoox/resurrected-09/issues/18). None of t
 | Deviation | Status | Why |
 |---|---|---|
 | Shared stash, with gold in it: Reign of the Warlock's 5 shared tabs, gold shared across them up to 12.5M. Reign of the Warlock characters only | kept | owner's call: it moves items and gold between characters |
-| Personal stash at D2R's 10x10 (1.09d: 6x8) | kept | owner's call |
+| Personal stash at D2R's 10x10 (1.09d: 6x8) | kept | owner's call; a Classic character gets it too (`patches/127-classic-10x10-stash.json`, [#127](https://github.com/synpoox/resurrected-09/issues/127)) |
 | Stackable stash tabs | kept | owner's call |
 | Respec: Akara's free one after Den of Evil, and the Token of Absolution (1.09d has none) | kept | owner's call |
 | Interface conveniences: auto gold pickup, the item-label toggle, quick-move and quick-equip, the hireling swap warning and dragging items onto the hireling portrait, the minimap overlay, the legacy graphics toggle | kept | presentation and handling, not rules |
