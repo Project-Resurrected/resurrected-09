@@ -1,0 +1,212 @@
+{
+ "about": "#47: a town portal opens to any area. D2R refuses another player's town portal into an area whose levels.txt QuestFlag/QuestFlagEx quest is unfinished (1.09d has no such test), so both flags are 0 on every row that has a value, in both banks. The cow level (Id 39, 26/40) keeps its flags: 1.09d checks them for the cow portal.",
+ "ops": [
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 2 - Valley of the Kings",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 2 - Harem",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 2 - Corrupt Harem 1",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 2 - Basement 1",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 2 - Basement 2",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 2 - Basement 3",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 2 - Tomb Tal 1",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 2 - Tomb Tal 2",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 2 - Tomb Tal 3",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 2 - Tomb Tal 4",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 2 - Tomb Tal 5",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 2 - Tomb Tal 6",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 2 - Tomb Tal 7",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 2 - Duriel's Lair",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 2 - Arcane",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 3 - Mephisto 1",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 3 - Mephisto 2",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 3 - Mephisto 3",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 5 - Baal Temple 1",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 5 - Baal Temple 2",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 5 - Baal Temple 3",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 5 - Throne Room",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "levels",
+   "key": "Act 5 - World Stone",
+   "set": {
+    "QuestFlag": 0,
+    "QuestFlagEx": 0
+   }
+  }
+ ]
+}
