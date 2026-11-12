@@ -117,6 +117,27 @@ class SkillFormulas(unittest.TestCase):
         self.assertEqual(val[4:], ["damagepercent", "par2 * (lvl - 1)", "item_tohit_percent", "par4 * (lvl - 1)"]
                          + [""] * 8 + ["", ""])
 
+    def test_cold_mastery_is_1_09ds_percent(self):
+        """#172: Param1 10 / Param2 100 under D2R's ln12 gave a flat 10 + 100 * (lvl - 1)."""
+        t = Table.of(["skill", "calc1", "passivecalc1", "Param1", "Param2"],
+                     [["Cold Mastery", "", "ln12", "10", "100"], ["Fire Mastery", "", "ln12", "30", "5"]], "\r\n")
+        MG.skill_formulas(t)
+        cm, fm = t.rows
+        self.assertEqual(cm[1:3], [MG.COLD_MASTERY_PCT] * 2)
+        self.assertEqual(fm[1:3], ["", "ln12"])
+
+        def pct(lvl, lo=10, hi=100):  # the formula with C integer division, as D2Common Ordinal 11034
+            return min(lo + (110 * lvl) // (lvl + 6) * (hi - lo) // 100, hi)
+
+        self.assertEqual(MG.COLD_MASTERY_PCT, "min(par1+((110*lvl)/(lvl+6)*(par2-par1)/100),par2)")
+        self.assertEqual([pct(1), pct(2), pct(20), pct(60)], [23, 34, 85, 100])
+
+    def test_cold_mastery_tooltip_reads_calc1(self):
+        skills = Table.of(["skill", "skilldesc"], [["Cold Mastery", "cold mastery"]], "\r\n")
+        desc = Table.of(["skilldesc", "desccalca1"], [["cold mastery", "ln12"], ["other", "ln12"]], "\r\n")
+        MG.drop_description_synergies(skills, desc)
+        self.assertEqual([r[1] for r in desc.rows], ["clc1", "ln12"])
+
     def test_energy_shield_tooltip_reads_calc1(self):
         skills = Table.of(["skill", "skilldesc"], [["Energy Shield", "energy shield"]], "\r\n")
         desc = Table.of(["skilldesc", "desccalca2"], [["energy shield", "min(edmn,95)"], ["other", "min(edmn,95)"]], "\r\n")

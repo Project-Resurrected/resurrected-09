@@ -37,7 +37,7 @@ Known, accepted difference: a **hireling**. 1.09d skips pierce on a hireling at 
 4. A monster at 100 or more (and any non-player defender) skips step 3 entirely. That is the immune case.
 5. Clamp for monsters is [-100, 100]. No 95 cap for monsters.
 
-`Ordinal_11034` (D2Common export 11034, read from the asm) is the diminishing curve `min + ((lvl*110)/(lvl+6)) * (max-min) / 100`, capped at `max`. By the #159 offsets (Param3/4 at `+0xf8/+0xfc`, Param5/6 at `+0x100/+0x104`; not re-read here) record `+0xf0/+0xf4` are **Param1/Param2**. D2R's `ln12` reads the same two cells (20/5), so after the merge both builds read the same numbers; only the curve and the meaning differ (1.09d: a percent on the current resist; D2R: a flat value). `ln12` itself was not read. The per-level number is not worked out. **Not settled**, needed only for row 2.
+`Ordinal_11034` (D2Common export 11034, read from the asm) is the diminishing curve `min + ((lvl*110)/(lvl+6)) * (max-min) / 100`, capped at `max`. By the #159 offsets (Param3/4 at `+0xf8/+0xfc`, Param5/6 at `+0x100/+0x104`; not re-read here) record `+0xf0/+0xf4` are **Param1/Param2**. D2R's `ln12` is `par1 + (lvl-1)*par2` over the same two cells, and the merge takes 1.09d's cells (Param1 = 10, Param2 = 100, not D2R's 20/5) but keeps `passivecalc1=ln12` (found by the cycle-2 review of #164). So until #172 the merged game gave a flat pierce of `10 + 100*(lvl-1)`: 110 at level 2 and 1910 at level 20, and every non-immune monster went to the -100 floor. Built in #172 (below): 23 at level 1, 85 at level 20.
 
 ## D2R 3.3
 
@@ -109,3 +109,11 @@ Not built. Code: one part `plugin/09-rules/cold_mastery_pct.cpp` plus a data cel
 4. Set a breakpoint or an inline log at `0x44f8f3`; log `ctx+0x24`, `ESI` and `R15D` on the first cast. **Expected: `ctx+0x24` non-zero with `ESI >= 100` on the monster.** This hit is the only proof the function runs on this path. A zero is the contrary result of step 3.
 5. Repeat with a monster that has 50 percent cold resist: log `ESI` before and after the call (`0x452452` and `0x452457`). The difference must equal the pierce stat total (flat) in D2R. For 1.09d compare against `r - pct*r/100`.
 6. After the row 2 part is built: repeat steps 3 and 5; the immune monster must still take no extra damage, and the 50 percent monster must drop by `pct*r/100`.
+
+## Built in #172 (row 2)
+
+- **Data.** The merge writes `min(par1+((110*lvl)/(lvl+6)*(par2-par1)/100),par2)` to Cold Mastery's `passivecalc1` (and `calc1`, which the skill tab's `desccalca1` reads as `clc1`), the shape Energy Shield ships as `ES_ABSORB`: 23 at level 1, 34 at level 2, 85 at level 20, 100 from level 60.
+- **Code.** `plugin/09-rules/cold_mastery_pct.cpp` hooks the entry of `FUN_14044f8b0` (0x44f8b0, bytes checked by the inline hook; a mismatch leaves it off). A mid-body patch at the two `SUB`s cannot gate on the stat, because RBP (the row pointer) is reused inside the body. For row stat 335 the hook calls the original and takes `pct = incoming - returned` (the original subtracts exactly `EDI+EBP`, or nothing when it skipped), then returns `incoming - pct*incoming/100` when `incoming >= 1`, otherwise `incoming` unchanged. Immune monsters (original skipped, `pct = 0`) come out unchanged.
+- **Item pierce.** `properties.txt` maps item "-% enemy cold resistance" (`pierce-cold`) to the same stat 335, so it takes the same percent path. No merged item carries it.
+- **Kept from D2R.** The 1/5 weight when the defender's base resist is 100 or more (row 3, practically unreachable), and a hireling at 100 or more is pierced (row 1 edge).
+- **Game check** (`tests/game/cold_mastery_checks.py`, run `pr172`): a 50% cold resist monster went 50 -> 39 at level 1 (23%) and 50 -> 8 at level 20 (85%); a cold-immune Frozen Horror (resist 100) came out 100.
