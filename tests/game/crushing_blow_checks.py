@@ -10,7 +10,7 @@ Run after the skeleton checks, which make the character `lodcheck` (README.md "G
 The check closes the game, unlocks Hell on `lodcheck`, enters Hell, sets crushing blow 100% (the roll is D2R's own and
 untouched, so a certain proc makes every hit a sample) and a big max life, hits plain zombies (no boss fight, no Andariel: at most 3 rounds of 8 swings, 9 minutes), then with `cheat nominions 1` spawns a
 plain Putrid Defiler and a Maggot Queen with `cheat monster player <id>` (no type flags, next to the character; `cheat mspawn`
-spawns at the last cheat location) and walks to and hits them, then toggles
+spawns at the last cheat location) and walks to and hits them (a different id each attempt), then toggles
 `cheat champions` and spawns `cheat monster player unique:5` for a champion, toggles it again for a unique (respawning when the
 other kind comes out), each hit with shift-attacks, and `cheat resetnominions`. 09-rules' crushing_blow part logs each blow (cbtrace in the off-file): target type, class id, pet, boss, the monster
 type flags (2 super unique, 4 champion, 8 unique, 0x10 minion), the base fed to D2R's code, the life around it and the target's resist. Every logged blow is checked exactly against the model.
@@ -63,15 +63,16 @@ TYPE_BOSS = TYPE_SUPER | TYPE_CHAMPION | TYPE_UNIQUE
 # (life / 10); the merged boss flag also marks the rest (life / 4 in 1.09d).
 CLASS_BOSS = {284: True, 285: True, 286: True, 287: True, 288: True, 366: True, 402: True, 540: True, 541: True, 542: True,
               333: False, 543: False, 546: False, 547: False, 548: False, 549: False, 550: False, 559: False, 570: False}
-# Spawns for the class rule, `cheat monster player <id>`: a plain spawn next to the character (x + 5), no type flags. `cheat
-# mspawn <id>` was accepted in the first run and no blow on either monster was logged. Each is (name, the id to give, the
-# classes the blow may be on). Whether the console takes a class id or a monstats row is not known (the Expansion separator
-# row makes row = class + 1), so each id is a number for which both readings are a class of the wanted kind: the Putrid
-# Defilers (class 546-550, boss flag set but not flagged by 1.09d: /4) and the Maggot Queens (class 284-288: 1.09d flags the
-# run, the merged boss flag does not: /10).
+# Spawns for the class rule, `cheat monster player <id>`: a plain spawn next to the character, no type flags, at about 470 px
+# east of it on a 1920x1080 screen. `cheat mspawn <id>` was accepted in the first run and no blow on either monster was
+# logged (it spawns at the last cheat location, not at the character). The id the console takes is not the engine's class
+# id: in the second run `cheat monster player 548` came out as class 551 (a Painworm, class = id + 3), so each wanted class
+# is given by several ids, one per attempt, for the readings class = id + 3 and class = id: Putrid Defilers (class 546-550,
+# boss flag set but not flagged by 1.09d: /4) and Maggot Queens (class 284-288: 1.09d flags the run, the merged boss flag
+# does not: /10). Each is (name, the ids to give in turn, the classes the blow may be on).
 DEFILER_CLASSES, QUEEN_CLASSES = frozenset(range(546, 551)), frozenset(range(284, 289))
-SPAWNS = (("defiler", 548, DEFILER_CLASSES), ("queen", 285, QUEEN_CLASSES))
-CHASE = ((0.55, 0.48), (0.6, 0.51), (0.65, 0.54), (0.7, 0.57))  # screen points down the line east of the character
+SPAWNS = (("defiler", (545, 543, 547), DEFILER_CLASSES), ("queen", (281, 282, 285), QUEEN_CLASSES))
+CHASE = ((0.6, 0.45), (0.68, 0.45), (0.72, 0.45))  # screen points east of the character, where the monster stands
 CORE_STAMP = 0x6ab37824  # D2RCore.dll of D2RLoader 1.3.1
 SINK, BOSS_DOUBLE, PLAYER_TERM = 0x3cec90, 0x3ced0e, 0x3ced39
 SLOTS = ((0x707ff8, 0x38e870), (0x7080d0, 0x3af240), (0x7080e8, 0x3aeff0))  # D2RCore import slot -> D2R function RVA
@@ -266,8 +267,8 @@ def _run(ctx):
         if _verify(_blows(ctx, mark))["normal"] >= WANT_NORMAL:
             break
     ctx.game.console("cheat nominions 1")  # no minions or pack mates around the queen, the defiler or the typed monster
-    for name, spawn_id, classes in SPAWNS:  # classes where 1.09d's boss set differs from the boss flag
-        for _ in range(3):
+    for name, ids, classes in SPAWNS:  # classes where 1.09d's boss set differs from the boss flag
+        for spawn_id in ids:
             if time.time() - begin > MAX_SECONDS or _class_blow(_blows(ctx, mark), classes):
                 break
             for cmd in (f"cheat stat hitpoints,{LIFE}", f"cheat monster player {spawn_id}"):
