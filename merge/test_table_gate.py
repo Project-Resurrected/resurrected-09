@@ -152,6 +152,31 @@ class Synthetic(unittest.TestCase):
         self.assertEqual([k for k, *_ in G.check_sets(out)], ["lvlmaze.*.*"])
 
 
+class StatedValues(unittest.TestCase):
+    """The charm check (#61), which states its expected values in the gate."""
+
+    def check(self, fn, **tables):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, rows in tables.items():
+                (Path(tmp) / f"{name}.txt").write_bytes(table(*rows))
+            return fn(Path(tmp))
+
+    UNIQUE = ("index | code | disabled", "Gheed's Fortune | cm3 | 1", "Skin of the Vipermagi | xea | 0")
+
+    def test_charms_disabled_and_not_in_a_set_pass(self):
+        got = self.check(G.check_charms, uniqueitems=self.UNIQUE, setitems=("index | item", "Sigon's Gage | hgl"))
+        self.assertEqual(got, [])
+
+    def test_an_enabled_unique_charm_fails(self):
+        rows = ("index | code | disabled", "Gheed's Fortune | cm3 | 0", "Annihilus | cm1 | 1")
+        got = self.check(G.check_charms, uniqueitems=rows)
+        self.assertEqual([k for k, *_ in got], ["uniqueitems.gheed's fortune.disabled"])
+
+    def test_a_set_item_on_a_charm_fails(self):
+        got = self.check(G.check_charms, setitems=("index | item", "Odd | cm2"))
+        self.assertEqual([k for k, *_ in got], ["setitems.odd.item"])
+
+
 class Install(unittest.TestCase):
     """The gate refuses an install that does not match the baseline."""
 
@@ -315,6 +340,24 @@ class RealTables(unittest.TestCase):
         ("monstats", "Id", "skeleton1", "Drain", lambda v: "100"),
         ("monstats", "Id", "skeleton1", "Drain(H)", lambda v: "100"),
         ("itemstatcost", "Stat", "item_healafterkill", "itemevent1", lambda v: "kill"),
+        # #114: the skill cells the gate states itself, and the stats collapsed onto D2R's
+        ("skills", "skill", "Energy Shield", "calc1", lambda v: "min(edmn,95)"),
+        ("skills", "skill", "Energy Shield", "calc2", lambda v: "par5-skill('Telekinesis'.blvl)"),
+        ("skills", "skill", "Energy Shield", "Param5", lambda v: "8"),
+        ("skills", "skill", "Valkyrie", "aurastat1", lambda v: "strength"),
+        ("skills", "skill", "Valkyrie", "aurastatcalc1", lambda v: "lvl * par2"),
+        ("skills", "skill", "Valkyrie", "aurastat2", lambda v: "dexterity"),
+        ("skills", "skill", "Valkyrie", "aurastatcalc2", lambda v: "lvl * par4"),
+        ("skills", "skill", "Valkyrie", "passivestat2", lambda v: "tohit"),
+        ("skills", "skill", "Valkyrie", "passivecalc2", lambda v: "toht"),
+        ("skills", "skill", "Valkyrie", "aurastat3", lambda v: "fireresist"),
+        ("skills", "skill", "Valkyrie", "aurastatcalc6", lambda v: "min(lvl*2,85)"),
+        ("skilldesc", "skilldesc", "energy shield", "desccalca2", lambda v: "min(edmn,95)"),
+        ("skilldesc", "skilldesc", "bone armor", "desccalca2", lambda v: "(ln12 + (skill('Bone Wall'.blvl) + 0) * par8)"),
+        ("itemstatcost", "Stat", "item_addclassskills", "Save Bits", lambda v: str(int(v) + 1)),
+        ("itemstatcost", "Stat", "item_singleskill", "Save Param Bits", lambda v: str(int(v) + 1)),
+        ("itemstatcost", "Stat", "item_elemskill", "Save Bits", lambda v: str(int(v) + 1)),
+        ("itemstatcost", "Stat", "item_addskill_tab", "Save Param Bits", lambda v: str(int(v) + 1)),
         # #124: the appended armor row holds those columns blank until its values are decided
         ("armor", "code", "nec", "reqdex", lambda v: "5"),
     ]
@@ -415,6 +458,30 @@ class RealTables(unittest.TestCase):
         self.assertEqual(G.check_flags(ids.excel(self.out), listed), [])
         for table_name in ("uniqueitems", "monstats", "runes", "cubemain", "armor"):
             self.assertTrue(any(t == table_name for t, _ in flagged), table_name)
+
+    def test_the_gate_states_the_collapsed_stats_itself(self):
+        # the gate's own COLLAPSED groups, not the merge's list, say where each 1.09d split stat goes
+        src_root, lists, id_map, steal = self.prepared
+        d2r = ids.excel(self.d2r)
+        self.assertEqual(G.check_collapsed(lists, d2r), [])
+        lines = lists["itemstatcost"]
+        by = {p: k for k, (p, _, _) in enumerate(lines)}
+        wrong = {
+            "item_addpalskillpoints": ("item_addpalskillpoints", 368, "item_addpalskillpoints"),  # a stray new row
+            "item_singleskill1": ("item_singleskill1", 108, "item_restinpeace"),  # the wrong D2R stat
+            "item_fireskill": ("item_fireskill", ids.LEFT_OUT, ""),  # left out instead of merged
+            "item_addskill_tab1": ("item_addskill_tab1", 188, "item_addskill_tab"),  # unchanged: must not open
+        }
+        for source, line in wrong.items():
+            with self.subTest(source):
+                changed = list(lines)
+                changed[by[source]] = line
+                opened = G.check_collapsed({**lists, "itemstatcost": changed}, d2r)
+                if source == "item_addskill_tab1":
+                    self.assertEqual(opened, [])
+                else:
+                    self.assertTrue(any(k == f"itemstatcost.{source}.id-list" for k, *_ in opened), opened)
+        self.assertEqual(lists["itemstatcost"][by["item_addamaskillpoints"]][1:], (83, "item_addclassskills"))
 
     def test_a_table_star_star_pattern_on_a_gameplay_table_is_refused(self):
         dev = Path(self._tmp.name) / "star.md"
