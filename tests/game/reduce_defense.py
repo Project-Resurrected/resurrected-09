@@ -4,8 +4,9 @@
 the umbrella set (champions, uniques, super uniques, promoted monsters, act and quest bosses). -% Target Defense is
 stat * defense / 100 in 32-bit arithmetic, the fraction that REMAINS, for every defender; a negative result is left for
 the caller, which turns it into attack rating.
-Stock D2R (0x4503c0): ITD refused on Super, Unique, the monstats boss flag and pets (champions allowed); the reduction
-removes stat% of the defense, halved for a boss, Super Unique, pet or player, ignored below 1, clamped to 0..100.
+Stock D2R (0x4503c0): ITD refused on type bits 0xa (Super, Unique), the monstats boss flag and pets (a champion-only
+monster, bits exactly 0x4, is allowed); the reduction removes stat% of the defense, the stat halved only for a player,
+the boss flag, a Super Unique or a pet (not for a Unique or Champion), ignored below 1, clamped to 0..100.
 """
 
 
@@ -28,15 +29,22 @@ def classic(defense: int, itd: int, reduce: int, monster: bool = True, umbrella:
     return defense
 
 
-def d2r(defense: int, itd: int, reduce: int, monster: bool = True, boss: bool = False, champion: bool = False,
+TYPE_SUPER, TYPE_CHAMPION, TYPE_UNIQUE = 0x2, 0x4, 0x8
+STOCK_ITD_REFUSED = TYPE_SUPER | TYPE_UNIQUE  # 0x38e870(monster, 0xa) at 0x450403..0x45042a: a Champion (4) is NOT in it
+
+
+def d2r(defense: int, itd: int, reduce: int, monster: bool = True, types: int = 0, boss_flag: bool = False,
         pet: bool = False, player: bool = False) -> int:
-    """The same in stock D2R. boss: the monstats boss flag, Super Unique or Unique (for ITD); halved for the reduction
-    when boss, Super Unique, pet or player (boss is used for both here; a Unique without the flag is halved by neither)."""
-    if itd != 0 and monster and not boss and not pet:
+    """The same in stock D2R (0x4503c0, dump stamp 0x6ab3782c).
+    ITD zeroes a monster unless it has a type bit in 0xa (Super Unique or Unique), the monstats boss flag (0x3aeff0) or is
+    a pet (0x3af240). The reduction removes stat% of the defense; the stat is halved only for a player defender, the
+    boss flag, a Super Unique (type bit 2) or a pet (a Unique or Champion without the flag is NOT halved), ignored below 1
+    and clamped to 0..100."""
+    if itd != 0 and monster and not (types & STOCK_ITD_REFUSED or boss_flag or pet):
         defense = 0
     if reduce >= 1:
         v = reduce
-        if player or boss or pet:
+        if player or boss_flag or types & TYPE_SUPER or pet:
             v = _div2(v)
         v = max(0, min(100, v))
         defense -= _div100(defense * v)
