@@ -250,6 +250,11 @@ SKILL_CELLS = {
     **{("valkyrie", f"{k}{n}"): "" for n in (3, 4, 5, 6) for k in ("aurastat", "aurastatcalc")},
     ("valkyrie", "passivestat2"): "", ("valkyrie", "passivecalc2"): "",
     ("valkyrie", "passivestat1"): "skill_armor_percent",  # #151: Param3 * (level-1) to stat 171, as 1.09d
+    # #44: the trap sentries carry nothing copied from the owner (1.09d has no such step): passivestat/passivecalc 1-3 on
+    # four sentries, 1-7 on Death Sentry
+    **{(n, f"{k}{i}"): "" for n in ("charged bolt sentry", "wake of fire sentry", "lightning sentry", "inferno sentry")
+       for i in (1, 2, 3) for k in ("passivestat", "passivecalc")},
+    **{("death sentry", f"{k}{i}"): "" for i in range(1, 8) for k in ("passivestat", "passivecalc")},
 }
 # The skill tab's Energy Shield absorbed percent reads the skill's calc1 (D2R's min(edmn,95) reads EMin, 0 here)
 DESC_CELLS = {("energy shield", "desccalca2"): "clc1", ("cold mastery", "desccalca1"): "clc1"}  # and Cold Mastery's percent (D2R's ln12 is the flat value)
