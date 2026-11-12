@@ -276,18 +276,19 @@ auto Hook(void* unit, void* first, void* second, const int32_t* v, int32_t base)
 	const int32_t v1 = v[1];
 	const int32_t avg = D2rAverage(v1, v2);
 	const bool baseline = g_baseline != 0;
+	int32_t weapsel = -1;
+	int32_t skillId = -1;
+	if (unit != nullptr && g_skill != nullptr) {
+		g_skill(unit, &weapsel, &skillId);
+	}
 	if (unit == nullptr || first == nullptr || second == nullptr || g_getStat == nullptr || g_swing == nullptr) {
-		// the null guard: a monster with an empty hand. 1.09d skips the step, so the rate stays `base`; D2R averages.
+		// the null guard: a monster with an empty hand. 1.09d skips the step, so the rate stays `base`; D2R's own value is base for
+		// weapsel 0 and 1 and the average above (dwbaseline).
 		if (g_trace && unit != nullptr) {
 			plog::Info("dualwield: empty hand: unit=%p type=%d mode=%d first=%p second=%p base=%d", unit, *reinterpret_cast<const int32_t*>(unit),
 			           *reinterpret_cast<const int32_t*>(static_cast<const uint8_t*>(unit) + 0xc), first, second, base);
 		}
-		return baseline ? avg : base;
-	}
-	int32_t weapsel = -1;
-	int32_t skillId = -1;
-	if (g_skill != nullptr) {
-		g_skill(unit, &weapsel, &skillId);
+		return baseline ? D2rValue(weapsel, base, avg) : base;
 	}
 	const void* swinging = g_swing(unit);
 	// null: weapsel 4 (the kicks, the dragon skills), where D2R's getter has no item and 1.09d takes the right hand
@@ -295,9 +296,6 @@ auto Hook(void* unit, void* first, void* second, const int32_t* v, int32_t base)
 	const int32_t a = g_getStat(first, AttackRateStat, 0);
 	const int32_t b = g_getStat(second, AttackRateStat, 0);
 	const int32_t out = baseline ? D2rValue(weapsel, base, avg) : Rate(swing, v1, v2, a, b);
-	if (g_trace) {
-		plog::Info("dualwield: durability first=%d second=%d", g_getStat(first, 72, 0), g_getStat(second, 72, 0));
-	}
 	if (g_trace) {
 		const int32_t type = *reinterpret_cast<const int32_t*>(unit);
 		const int32_t mode = *reinterpret_cast<const int32_t*>(static_cast<const uint8_t*>(unit) + 0xc);
@@ -310,6 +308,58 @@ auto Hook(void* unit, void* first, void* second, const int32_t* v, int32_t base)
 		}
 	}
 	return out;
+}
+
+// The entries of the exe functions the trace calls (dwtrace only), byte-checked before the first call.
+constexpr uint64_t InventoryRva = 0x34a360;  // the unit's inventory: (unit, file, line)
+constexpr uint64_t SlotItemRva = 0x3885e0;  // (inventory, slot): the item the step reads as slot 5 or 6
+constexpr uint64_t ItemUsableRva = 0x36ad20;  // 0 when the item is broken (flag 0x100) or its requirements are not met (0x4000)
+constexpr uint64_t ItemTypeRva = 0x373890;  // (item, 0x2d): is it a weapon
+constexpr uint64_t DualClassRva = 0x3484e0;
+constexpr uint64_t StateTestRva = 0x336250;
+constexpr uint64_t InventoryFileRva = 0x1d007c0;  // the assert file string the step passes to the inventory getter, with line 0xf4c
+const uint8_t InventoryEntry[16] = {0x48, 0x89, 0x5c, 0x24, 0x18, 0x56, 0x48, 0x83, 0xec, 0x20, 0x48, 0x8b, 0xf1, 0x48, 0x85, 0xc9};
+const uint8_t SlotItemEntry[16] = {0x48, 0x89, 0x5c, 0x24, 0x10, 0x48, 0x89, 0x6c, 0x24, 0x18, 0x56, 0x57, 0x41, 0x56, 0x48, 0x83};
+const uint8_t ItemUsableEntry[16] = {0x40, 0x53, 0x48, 0x83, 0xec, 0x20, 0x48, 0x8b, 0xd9, 0x48, 0x85, 0xc9, 0x0f, 0x84, 0xc5, 0x00};
+const uint8_t ItemTypeEntry[16] = {0x48, 0x89, 0x5c, 0x24, 0x10, 0x48, 0x89, 0x6c, 0x24, 0x18, 0x48, 0x89, 0x74, 0x24, 0x20, 0x57};
+const uint8_t DualClassEntry[16] = {0x40, 0x53, 0x48, 0x83, 0xec, 0x20, 0x48, 0x8b, 0xd9, 0xe8, 0x22, 0x00, 0x00, 0x00, 0x85, 0xc0};
+const uint8_t StateTestEntry[16] = {0x40, 0x53, 0x48, 0x83, 0xec, 0x20, 0x48, 0x8b, 0xd9, 0xe8, 0x82, 0x3e, 0x01, 0x00, 0x0f, 0xb6};
+const Site TraceSites[6] = {
+	{InventoryRva, InventoryEntry, sizeof(InventoryEntry), "the inventory getter"},
+	{SlotItemRva, SlotItemEntry, sizeof(SlotItemEntry), "the slot item getter"},
+	{ItemUsableRva, ItemUsableEntry, sizeof(ItemUsableEntry), "the item usable test"},
+	{ItemTypeRva, ItemTypeEntry, sizeof(ItemTypeEntry), "the item type test"},
+	{DualClassRva, DualClassEntry, sizeof(DualClassEntry), "the dual-wield class test"},
+	{StateTestRva, StateTestEntry, sizeof(StateTestEntry), "the state test"},
+};
+bool g_traceCalls = false;  // the six entries above matched
+
+// One line for the two hand slots as the step reads them (0x3885e0(inventory, 5 or 6)): the pointer, whether it passes the usable
+// test (0x36ad20) and the weapon type test (0x373890(item, 0x2d)), the item flags [[item+0x10]+0x18], the GUID [item+8]; and the
+// inventory's current-weapon GUID [inventory+0x38]. Slot 5 null: that GUID matches no hand. flags & 0x4000: requirements not met.
+void LogSlots(void* unit) noexcept {
+	const auto* exe = reinterpret_cast<const uint8_t*>(g_exe);
+	void* inv = reinterpret_cast<void* (*)(void*, const void*, int32_t)>(g_exe + InventoryRva)(unit, exe + InventoryFileRva, 0xf4c);
+	if (inv == nullptr) {
+		plog::Info("dualwield: slots: unit=%p inv=null", unit);
+		return;
+	}
+	const uint32_t current = *reinterpret_cast<const uint32_t*>(static_cast<const uint8_t*>(inv) + 0x38);
+	char text[2][160];
+	for (int32_t slot = 5; slot <= 6; ++slot) {
+		void* item = reinterpret_cast<void* (*)(void*, uint8_t)>(g_exe + SlotItemRva)(inv, static_cast<uint8_t>(slot));
+		if (item == nullptr) {
+			std::snprintf(text[slot - 5], sizeof(text[0]), "s%d=null", slot);
+			continue;
+		}
+		const int32_t usable = reinterpret_cast<int32_t (*)(const void*)>(g_exe + ItemUsableRva)(item);
+		const int32_t weapon = reinterpret_cast<int32_t (*)(const void*, int32_t)>(g_exe + ItemTypeRva)(item, 0x2d);
+		const void* data = *reinterpret_cast<void* const*>(static_cast<const uint8_t*>(item) + 0x10);
+		const uint32_t flags = data != nullptr ? *reinterpret_cast<const uint32_t*>(static_cast<const uint8_t*>(data) + 0x18) : 0xffffffffu;
+		const uint32_t guid = *reinterpret_cast<const uint32_t*>(static_cast<const uint8_t*>(item) + 8);
+		std::snprintf(text[slot - 5], sizeof(text[0]), "s%d=%p ok=%d t2d=%d flags=%08x guid=%08x", slot, item, usable, weapon, flags, guid);
+	}
+	plog::Info("dualwield: slots: unit=%p inv=%p cur=%08x %s %s", unit, inv, current, text[0], text[1]);
 }
 
 using BodyFn = uint64_t (*)(void* unit, void* a2, uint64_t a3) noexcept;
@@ -326,33 +376,25 @@ auto TraceBody(void* unit, void* a2, uint64_t a3) noexcept -> uint64_t {
 		// an attack-mode rate that did not reach the averaging step: tells why a swing has no dualwield line
 		const int32_t type = *reinterpret_cast<const int32_t*>(unit);
 		const int32_t mode = *reinterpret_cast<const int32_t*>(static_cast<const uint8_t*>(unit) + 0xc);
-		if (type == 0 && (mode == 7 || mode == 8 || mode == 11 || mode == 12 || mode == 0x12)) {
+		if (type == 0 && (mode == 7 || mode == 8 || mode == 11 || mode == 12 || mode == 15 || mode == 0x12)) {
 			int32_t ws = -1;
 			int32_t sk = -1;
 			if (g_skill != nullptr) {
 				g_skill(unit, &ws, &sk);
 			}
-			// why: the conditions in front of the step (0x3484e0: dual-wield class and no shifted state; 0x336250: the state test), the
-			// swinging item and whether the item tests at 0x36ad20 / 0x373890(item, 0x2d) pass
-			int32_t canDual = -1;
-			int32_t stateHit = -1;
-			int32_t itemOk = -1;
-			int32_t itemTyp = -1;
-			int32_t dur = -1;
-			const void* item = nullptr;
-			if (g_exe != 0) {
-				canDual = reinterpret_cast<uint8_t (*)(void*)>(g_exe + 0x3484e0)(unit);
-				stateHit = reinterpret_cast<int32_t (*)(void*)>(g_exe + 0x336250)(unit);
-				item = g_swing != nullptr ? g_swing(unit) : nullptr;
-				if (item != nullptr) {
-					itemOk = reinterpret_cast<int32_t (*)(const void*)>(g_exe + 0x36ad20)(item);
-					itemTyp = reinterpret_cast<int32_t (*)(const void*, int32_t)>(g_exe + 0x373890)(item, 0x2d);
-					dur = g_getStat(const_cast<void*>(item), 72, 0);
-				}
+			// why: the conditions in front of the step (0x3484e0: dual-wield class and no shifted state; 0x336250: the state test), then
+			// both hand slots as the step reads them. Only when the entries of the called functions passed their byte check.
+			const int32_t final = *reinterpret_cast<const int32_t*>(static_cast<const uint8_t*>(unit) + 0x54);
+			if (g_exe != 0 && g_traceCalls) {
+				const int32_t canDual = reinterpret_cast<uint8_t (*)(void*)>(g_exe + DualClassRva)(unit);
+				const int32_t stateHit = reinterpret_cast<int32_t (*)(void*)>(g_exe + StateTestRva)(unit);
+				const void* item = g_swing != nullptr ? g_swing(unit) : nullptr;
+				plog::Info("dualwield: no averaging step: unit=%p type=%d mode=%d ws=%d sk=%d dual=%d state=%d swing=%p final=%d", unit, type, mode, ws, sk,
+				           canDual, stateHit, item, final);
+				LogSlots(unit);
+			} else {
+				plog::Info("dualwield: no averaging step: unit=%p type=%d mode=%d ws=%d sk=%d final=%d", unit, type, mode, ws, sk, final);
 			}
-			plog::Info("dualwield: no averaging step: unit=%p type=%d mode=%d ws=%d sk=%d dual=%d state=%d item=%p ok=%d t2d=%d dur=%d final=%d", unit, type, mode,
-			           ws, sk, canDual, stateHit, item, itemOk, itemTyp, dur,
-			           *reinterpret_cast<const int32_t*>(static_cast<const uint8_t*>(unit) + 0x54));
 		}
 	}
 	return r;
@@ -457,6 +499,13 @@ void InstallDualWield(const D2RL::PluginContext* context, char* report, size_t s
 		return;
 	}
 	if (g_trace) {
+		g_traceCalls = true;
+		for (const Site& site : TraceSites) {
+			if (std::memcmp(image + site.rva, site.bytes, site.size) != 0) {
+				g_traceCalls = false;
+				plog::Warn("dualwield: trace: bytes differ at exe+0x%llx (%s), the miss trace calls nothing", static_cast<unsigned long long>(site.rva), site.what);
+			}
+		}
 		g_bodyHooked = context->InstallInlineHook(RateBodyRva, RateBody, sizeof(RateBody), TraceBody, &g_originalBody);
 		const bool command = context->RegisterConsoleCommand("dw-baseline", BaselineCommand, "Test only: dw-baseline 0|1 switches the dual-wield rate between 1.09d's rule (0) and D2R's own value (1) (dwtrace).");
 		plog::Info("dualwield: trace on, body hook %s, dw-baseline %s", g_bodyHooked ? "in" : "FAILED (final rate not logged)", command ? "registered" : "FAILED");
