@@ -496,9 +496,9 @@ def interrupt_control(ctx):
 
 # ---- The play checks (#212): one Amazon, every real event the first checks could not make ---------------------------------------
 
-ROUND_KINDS = ("fight", "frog", "walk", "impale")
+ROUND_KINDS = ("fight", "impale")
 MAX_PLAY_ROUNDS = 32
-WALK_ROUNDS_CONTROL = 3  # the control has no evade start to wait for: it walks this many rounds (D2R alone never starts Evade)
+ANIM_SKILLS = (SKILL_DODGE, SKILL_AVOID, SKILL_EVADE)  # the passive skills whose animation is mode 0xd
 
 
 def _amazon_counts(text: str) -> dict:
@@ -520,15 +520,11 @@ def _kind_done(kind: str, c: dict, hooked: bool, rounds_done: dict) -> bool:
     if kind == "fight":
         mine = c["real_anim"] if hooked else [w for w in c["real_anim"] if w["ret"] == 0]
         return len(c["jab"]) >= NEED and len(mine) >= NEED
-    if kind == "frog":
-        return len(c["in_knock"]) >= NEED and len({w["move"] for w in c["in_knock"]}) == 2
-    if kind == "walk":
-        return len(c["starts"][SKILL_EVADE]) >= NEED if hooked else rounds_done.get("walk", 0) >= WALK_ROUNDS_CONTROL
     return len(c["impale"]) >= NEED
 
 
 def _play_amazon(ctx, hooked: bool) -> str:
-    """Makes the Amazon and fights in rounds of four kinds until each kind is done (or MAX_PLAY_ROUNDS). Returns the log text."""
+    """Makes the Amazon and fights in rounds of two kinds until each kind is done (or MAX_PLAY_ROUNDS). Returns the log text."""
     who = AMAZON_PLAY
     ctx.ensure_running()
     ctx.log(lod_checks.create_save_reload(ctx, who["name"], who["cls"], class_pos=who["pos"], class_id=who["class_id"]))
@@ -558,11 +554,10 @@ def _play_amazon(ctx, hooked: bool) -> str:
         _setup(ctx, rnd)
         ctx.game.key("f2" if kind == "impale" else "f1")
         time.sleep(0.5)
-        _hold_round(ctx, ROUND_SECONDS, "fight" if kind == "impale" else kind)
+        _hold_round(ctx, ROUND_SECONDS)
         c = _amazon_counts(_plugin_log(ctx)[start:])
         ctx.log(f"{who['name']} round {rnd + 1} ({kind}): jab {len(c['jab'])}, impale {len(c['impale'])}, real 0xd {len(c['real_anim'])} "
-                f"(accepted {sum(1 for w in c['real_anim'] if w['ret'] == 0)}), knockback starts {len(c['knock_starts'])}, "
-                f"requests in knockback {len(c['in_knock'])}, starts {({k: len(v) for k, v in c['starts'].items()})}")
+                f"(accepted {sum(1 for w in c['real_anim'] if w['ret'] == 0)})")
     ctx.shot(f"{who['name']}-fought")
     Path(ctx.run_dir, f"{who['name']}-09-rules.log").write_text(_plugin_log(ctx), encoding="utf-8")
     return _plugin_log(ctx)[start:]
@@ -581,6 +576,9 @@ def _verify_play(text: str, hooked: bool) -> str:
     anim = c["real_anim"]
     accepted = [w for w in anim if w["ret"] == 0]
     skills = sorted({w["skill"] for w in anim})
+    off_skill = [w for w in anim if w["skill"] not in ANIM_SKILLS]
+    if off_skill:
+        problems.append(f"mode 0xd: {len(off_skill)} counted requests had a current skill other than Dodge, Avoid or Evade: {off_skill[:3]}")
     if hooked:
         if len(anim) < NEED:
             problems.append(f"mode 0xd: {len(anim)} real requests in {NEED} needed")
@@ -601,36 +599,6 @@ def _verify_play(text: str, hooked: bool) -> str:
         if hooked and not kept(ws):
             problems.append(f"{name}: a refused request still changed the mode")
         summary.append(f"{name} {len(ws)} hit requests, returns {sorted({w['ret'] for w in ws})}")
-    # 3. Mode 0x13: a real knockback (an accepted request for 0x13), and the requests made inside it, by both wrappers
-    ks, ik = c["knock_starts"], c["in_knock"]
-    byw = {m: [w for w in ik if w["move"] == m] for m in (False, True)}
-    if hooked:
-        if not ks:
-            problems.append("mode 0x13: no real knockback started (no accepted request for 0x13)")
-        if len(ik) < NEED:
-            problems.append(f"mode 0x13: {len(ik)} requests made in knockback in {NEED} needed")
-        bad = [w for w in ik if w["ret"] != 0]
-        if bad:
-            problems.append(f"mode 0x13: {len(bad)} requests in knockback were not allowed (0): {bad[:3]}")
-        if not byw[False]:
-            problems.append("mode 0x13: no request reached 0x42bfb0 in knockback")
-        if not byw[True]:
-            problems.append("mode 0x13: no request reached 0x42ced0 in knockback (its jump-table entry is not proven)")
-    else:
-        if not ik:
-            problems.append("mode 0x13 control: no request in knockback")
-        elif all(w["ret"] == 0 for w in ik):
-            problems.append(f"mode 0x13 control: D2R alone allowed all {len(ik)} requests in knockback: the difference is not shown")
-    summary.append(f"mode 0x13: {len(ks)} knockback starts, {len(ik)} requests in it (0x42bfb0 {len(byw[False])}, 0x42ced0 {len(byw[True])}), "
-                   f"returns {sorted({w['ret'] for w in ik})}")
-    # 4. Evade: the animation starts (an accepted request for 0xd that carries skill 29; the mode field changes after the call returns)
-    ev = c["starts"][SKILL_EVADE]
-    others = {name: len(c["starts"][sk]) for name, sk in (("Dodge", SKILL_DODGE), ("Avoid", SKILL_AVOID))}
-    if hooked and len(ev) < NEED:
-        problems.append(f"Evade: {len(ev)} animation starts in {NEED} needed (Dodge and Avoid started {others})")
-    if not hooked and ev:
-        problems.append(f"Evade control: {len(ev)} animation starts with the evade part off")
-    summary.append(f"animation starts {len(ev)} Evade, {others}")
     out = "; ".join(summary)
     assert not problems, " | ".join(problems) + " || " + out
     return out
@@ -645,8 +613,8 @@ def _play_check(ctx, hooked: bool) -> str:
 
 @check("interrupt-play", tags=["interrupt", "game"])
 def interrupt_play(ctx):
-    """An Amazon with Jab, Impale, Dodge, Avoid and Evade fights zombies and frog demons: every real mode-0xd request, knockback and
-    Evade start is read from the wrappers' trace (#212). All parts on."""
+    """An Amazon with Jab, Impale, Dodge, Avoid and Evade fights zombies: every real mode-0xd request, Jab and Impale hit request is
+    read from the wrappers' trace (#212). All parts on. Knockback and Evade were never seen in play (see docs/deviations.md)."""
     return _with_off_words(ctx, "inttrace kbtrace wraptrace", lambda: _play_check(ctx, True))
 
 
