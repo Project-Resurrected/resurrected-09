@@ -266,7 +266,6 @@ hireling	125	Barbarian	placeholder	no 1.09d row; no disable column: row stays as
 hireling	130	Barbarian	placeholder	no 1.09d row; no disable column: row stays as D2R's
 hireling	131	Barbarian	placeholder	no 1.09d row; no disable column: row stays as D2R's
 hireling	134	Barbarian	placeholder	no 1.09d row; no disable column: row stays as D2R's
-itemstatcost	83	item_addclassskills	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	84	unsentparam1	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	85	item_addexperience	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	86	item_healafterkill	placeholder	no 1.09d row; no disable column: row stays as D2R's
@@ -281,10 +280,8 @@ itemstatcost	101	skill_poison_override_length	placeholder	no 1.09d row; no disab
 itemstatcost	103	skill_bypass_undead	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	104	skill_bypass_demons	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	106	skill_bypass_beasts	placeholder	no 1.09d row; no disable column: row stays as D2R's
-itemstatcost	107	item_singleskill	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	108	item_restinpeace	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	109	curse_resistance	placeholder	no 1.09d row; no disable column: row stays as D2R's
-itemstatcost	126	item_elemskill	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	131	thorns_percent	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	151	item_aura	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	152	item_indesctructible	placeholder	no 1.09d row; no disable column: row stays as D2R's
@@ -297,7 +294,6 @@ itemstatcost	184	create_season	placeholder	no 1.09d row; no disable column: row 
 itemstatcost	185	bonus_mindamage	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	186	bonus_maxdamage	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	187	item_pierce_cold_immunity	placeholder	no 1.09d row; no disable column: row stays as D2R's
-itemstatcost	188	item_addskill_tab	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	189	item_pierce_fire_immunity	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	190	item_pierce_light_immunity	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	191	item_pierce_poison_immunity	placeholder	no 1.09d row; no disable column: row stays as D2R's

@@ -20,14 +20,25 @@ Beyond the toolkit gate it also checks that:
 `--out` is the folder `merge_109d.py --out` wrote (MERGE_109D_OUT also names it, so a merge is not repeated). Without
 either, the merge runs once into a temporary folder and the committed placeholders list must equal the one it wrote.
 
+The built tables (the patches/ pass): the build applies patches/ after the merge, so the gate runs a second pass over
+what the patches change. `--built <excel folder>` names the modkit build output (the folder holding the built tables and
+its `base/`, e.g. `<slot mod folder>/Resurrected09.mpq/data/global/excel`), which is reused as it stands. Without it
+the patches' table ops (set, add_row, clone_row, delete_row) are run by modkit's own code on a copy of the merge
+output, so the gate needs no build; the `skill` op and any op the gate does not know need `--built`. Every cell the built tables hold differently from the merge output
+must match a Gate pattern on docs/deviations.md, else it is an open difference (`table.row.column`). BLIND SPOT: ops
+on JSON and HD files are not compared (BLIND_SPOT below names it; the report repeats it); a `layout` or `copy` op is skipped unless it writes an excel .txt (apply_table_ops).
+
 The deviation list's Gate column holds the patterns (`table.row.column`, fnmatch, lower case; see the toolkit's diff.py).
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
+import posixpath
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -42,10 +53,12 @@ import merge_109d as MG  # noqa: E402
 sys.path.insert(0, str(M.require_toolkit()))
 from shared.classic_import import diff, ids, tables as TB  # noqa: E402
 from shared.classic_import.ids import Table  # noqa: E402
+import modkit.project as P  # noqa: E402  (the toolkit's, read-only: the patches' table ops run through its code)
 
 ROOT = HERE.parent
 DEVIATIONS = ROOT / "docs" / "deviations.md"
 PLACEHOLDERS = MG.PLACEHOLDERS
+PATCHES = ROOT / "patches"
 STATUSES = ("kept", "cut", "not a deviation", "not yet")  # docs/deviations.md's, in its order
 LISTED = ("placeholder", "kept")  # the placeholders-list statuses that name a merged row with no 1.09d row
 EXIT_FAIL, EXIT_REFUSED = 1, 2
@@ -128,6 +141,77 @@ def check_placeholders(src_excel: Path, mod_excel: Path, listed: list[tuple[str,
     return opened
 
 
+# 1.09d splits some item stats over several rows; D2R keeps one (parameterised) stat. The merge's id list
+# (merge/ids-itemstatcost.tsv) points the first 1.09d row of each group at D2R's stat and leaves the rest out. The gate
+# states the groups itself, independently of the list: D2R's stat -> the 1.09d rows it takes in, first one merged, the
+# others left out. A line of the list that differs from this is an open difference.
+COLLAPSED = {
+    "item_addclassskills": ["item_addamaskillpoints", "item_addpalskillpoints", "item_addnecskillpoints",
+                            "item_addsorskillpoints", "item_addbarskillpoints", "item_adddruskillpoints",
+                            "item_addassskillpoints"],
+    "item_singleskill": ["item_singleskill1", "item_singleskill2", "item_singleskill3",
+                         *[f"item_addskill_single{n}" for n in range(4, 11)]],
+    "item_elemskill": ["item_fireskill"],
+    "item_addskill_tab": [f"item_addskill_tab{n}" for n in range(1, 7)],
+    "item_skillonattack": [f"item_skillonattack{n}" for n in (1, 2, 3)],
+    "item_skillonhit": [f"item_skillonhit{n}" for n in (1, 2, 3)],
+    "item_skillongethit": [f"item_skillongethit{n}" for n in (1, 2, 3)],
+    "item_charged_skill": [f"item_charged_skill{n}" for n in range(10)],
+}
+CAST_STATS = {"item_skillonattack", "item_skillonhit", "item_skillongethit", "item_charged_skill"}
+
+
+def check_collapsed(lists: dict, d2r_excel: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences between the itemstatcost id list and COLLAPSED: each group's first 1.09d row must go to D2R's
+    stat (its name and row number), the rest of the group must be left out, and no other 1.09d row may take a collapsed
+    stat's row number."""
+    path = d2r_excel / "itemstatcost.txt"
+    if not (select("itemstatcost") and lists.get("itemstatcost") and path.is_file()):
+        return []
+    d2r = Table(path, None)
+    d2r_id = {r[0].lower(): n for n, r in enumerate(d2r.rows)}
+    line = {p.lower(): (i, n) for p, i, n in lists["itemstatcost"]}
+    opened, taken = [], {}
+    for stat, group in COLLAPSED.items():
+        want = d2r_id.get(stat)
+        for k, source in enumerate(group):
+            got = line.get(source.lower())
+            expected = (want, stat) if k == 0 else (ids.LEFT_OUT, "")
+            if got != expected:
+                opened.append((f"itemstatcost.{source}.id-list", f"{expected[0]} {expected[1]}".strip(),
+                               "no line" if got is None else f"{got[0]} {got[1]}".strip()))
+        taken[want] = group[0].lower()
+    for source, (i, n) in line.items():
+        if i in taken and taken[i] != source:
+            opened.append((f"itemstatcost.{source}.id-list", "left out or another id", f"{i} {n}"))
+    return opened
+
+
+# Charms play like 1.09d (#61) only while no unique charm and no set charm can drop: every uniqueitems row on these
+# base items is disabled and no setitems row names one. Stated here, not read from the merge.
+CHARM_CODES = ("cm1", "cm2", "cm3")
+
+
+def check_charms(mod_excel: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences: a `uniqueitems` row on a charm that is not disabled, or a `setitems` row naming a charm."""
+    opened = []
+    path = mod_excel / "uniqueitems.txt"
+    if select("uniqueitems") and path.is_file():
+        t = Table(path, None)
+        head = [h.lower() for h in t.header]
+        for n, r in enumerate(t.rows):
+            if r[head.index("code")].lower() in CHARM_CODES and r[head.index("disabled")] != "1":
+                opened.append((f"uniqueitems.{r[0].lower()}.disabled", "1", r[head.index("disabled")]))
+    path = mod_excel / "setitems.txt"
+    if select("setitems") and path.is_file():
+        t = Table(path, None)
+        head = [h.lower() for h in t.header]
+        for r in t.rows:
+            if r[head.index("item")].lower() in CHARM_CODES:
+                opened.append((f"setitems.{r[0].lower()}.item", "not a charm", r[head.index("item")]))
+    return opened
+
+
 # What the merge writes in a column 1.09d has no cell for (ids.source_columns maps nothing onto it). The merge keeps
 # D2R's cell on a row D2R has, a blank on a row only 1.09d has, and writes the deliberate values below. They are stated
 # here, not imported from merge_109d.py, so the gate checks the merge rather than repeating it.
@@ -148,6 +232,23 @@ ITEM_EVENTS = ("itemevent1", "itemeventfunc1", "itemevent2", "itemeventfunc2")  
 DRAIN = ("drain", "drain(n)", "drain(h)")  # 100 where 1.09d's CanStealFrom is true, else 0 (monsters 1.09d has)
 CANSTEAL = ("1", "true")
 EXP_RATIO = "1024"  # no experience penalty from level 70
+SKILL_ROWS = 319  # the skills 1.09d has: rows 0-318 (later rows are unreachable D2R placeholders)
+ES_MANA_UNIT = 4  # Energy Shield's Param5: 1.09d counts mana per damage in fourths, D2R in sixteenths
+# The skill cells the gate states itself, in columns 1.09d has none for (see docs/deviations.md):
+#  - the Energy Shield's absorbed percent and mana cost;
+#  - the Valkyrie: 1.09d's summon handler gives her Param2 / Param4 percent damage / to-hit per level above 1, no
+#    strength, dexterity, flat attack rating or resists (D2R's own formulas read Param2 and Param4 as strength and
+#    dexterity, add ToHitCalc and give resists).
+SKILL_CELLS = {
+    ("energy shield", "calc1"): "min(par3+((110*lvl)/(lvl+6)*(par4-par3)/100),par4)",
+    ("energy shield", "calc2"): "par5",
+    ("valkyrie", "aurastat1"): "damagepercent", ("valkyrie", "aurastatcalc1"): "par2 * (lvl - 1)",
+    ("valkyrie", "aurastat2"): "item_tohit_percent", ("valkyrie", "aurastatcalc2"): "par4 * (lvl - 1)",
+    **{("valkyrie", f"{k}{n}"): "" for n in (3, 4, 5, 6) for k in ("aurastat", "aurastatcalc")},
+    ("valkyrie", "passivestat2"): "", ("valkyrie", "passivecalc2"): "",
+}
+# The skill tab's Energy Shield absorbed percent reads the skill's calc1 (D2R's min(edmn,95) reads EMin, 0 here)
+DESC_CELLS = {("energy shield", "desccalca2"): "clc1"}
 # D2R rows that keep every cell as D2R has them: 1.09d's split item-event stats collapsed onto them
 D2R_KEPT = [
     ("itemstatcost", "Stat", {"item_skillonattack", "item_skillonhit", "item_skillongethit", "item_charged_skill"}),
@@ -219,7 +320,7 @@ def check_untouched(mod: Path, d2r: Path, name: str) -> list[tuple[str, str, str
 
 
 def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int, str],
-                   steal: "list[str] | None") -> list[tuple[str, str, str]]:
+                   steal: "list[str] | None", skills: "Table | None" = None) -> list[tuple[str, str, str]]:
     """Open differences in the columns of a merged table that 1.09d has no column for, the 1.09d header being `st`'s.
     Skipped: `*` columns (comments the game skips)."""
     cmap = ids.source_columns(name, st.header, mt.header)
@@ -227,6 +328,14 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
     dlow = {h.lower(): i for i, h in reversed(list(enumerate(dt.header)))}
     mlow = {h.lower(): i for i, h in reversed(list(enumerate(mt.header)))}
     opened = []
+    delay: list[int] = []  # skills: 1.09d's Delay by record number (one shared timer: D2R's globaldelay)
+    if name == "skills" and "delay" in (sh := [h.lower() for h in st.header]):
+        delay = [int(st.rows[i][sh.index("delay")] or 0) for i in st.records()]
+    users: dict[str, set[str]] = {}  # skilldesc: the skills that use each description
+    if name == "skilldesc" and skills is not None:
+        sk = [h.lower() for h in skills.header].index("skilldesc")
+        for r in skills.rows:
+            users.setdefault(r[sk].lower(), set()).add(norm(r[0]))
     for row, theirs, n in paired(name, mt, dt):
         placeholder = theirs is not None and listed.get(n) == "placeholder"
         for j in unmapped:
@@ -237,6 +346,10 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
                     want = ""
                 elif "blvl" in want:
                     want = strip_synergy(want, row[0] if name == "skills" else row[mlow.get("skill", 0)])
+            elif name == "skilldesc" and "blvl" in want and skills is not None:
+                d = row[mlow["skilldesc"]].lower()  # 1.09d has no synergies: another skill's level reads 0
+                own = users.get(d, set()) | {norm(d)}
+                want = SKILL_TERM.sub(lambda m: m.group(0) if norm(m.group(1)) in (*own, *OWN_PASSIVES) else "0", want)
             elif name == "experience" and h == "expratio" and row[mlow["level"]].isdigit():
                 want = EXP_RATIO
             elif name == "monstats" and h in DRAIN and steal is not None and n is not None and n < len(steal):
@@ -247,6 +360,12 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
                 want = ""
             elif name in ITEM_TABLES and h == "namestr" and theirs is None:
                 want = row[mlow["code"]]  # D2R's name string key is the item's code, on every D2R row
+            if name == "skills" and h == "globaldelay" and n is not None and n < min(SKILL_ROWS, len(delay)):
+                want = str(delay[n])
+            if name == "skills" and (label(mt, row), h) in SKILL_CELLS:
+                want = SKILL_CELLS[(label(mt, row), h)]
+            if name == "skilldesc" and (label(mt, row), h) in DESC_CELLS:
+                want = DESC_CELLS[(label(mt, row), h)]
             if placeholder and h in DISABLED.get(name, {}):
                 want = DISABLED[name][h]
             if want != row[j]:
@@ -274,8 +393,9 @@ def check_d2r_kept(src_excel: Path, mod_excel: Path, d2r_excel: Path, listed: li
             opened += check_untouched(p, d2r, name)
             continue
         mt, dt = Table(p, ids.KEY.get(name)), Table(d2r, ids.KEY.get(name))
+        skills = Table(mod_excel / "skills.txt", None) if (mod_excel / "skills.txt").is_file() else None
         opened += check_unmapped(name, Table(src_excel / p.name, ids.KEY.get(name)), mt, dt,
-                                 by_table.get(name, {}), steal)
+                                 by_table.get(name, {}), steal, skills)
     for name, key, rows in D2R_KEPT:
         mod, d2r = mod_excel / f"{name}.txt", d2r_excel / f"{name}.txt"
         if not (mod.is_file() and d2r.is_file() and select(name)):
@@ -333,6 +453,10 @@ def expected_values(props: dict[str, str]):
                 fn = prop
             if fn is not None and h.lower() in src:
                 want[j] = fn(pr[src[h.lower()]])
+            if name == "skills" and h.lower() == "param5" and pr[0] == "Energy Shield" and h.lower() in src:
+                want[j] = str(int(pr[src[h.lower()]]) * ES_MANA_UNIT)
+            if name == "skills" and h.lower() == "localdelay":  # 1.09d has one shared timer, no per-skill delay (#39)
+                want[j] = "0"
     return fix
 
 
@@ -370,10 +494,146 @@ def gate(src_excel: Path, mod_excel: Path, d2r_excel: Path, deviation_list: Path
             raise diff.GateError(f"{deviation_list.name} covers every cell of {r.table} with `{r.table.lower()}.*.*`: "
                                  "name the cells that differ (`[*]` matches the literal * of a missing row or column)")
     extra_res = diff.Result("(row counts and table sets)", check_placeholders(src_excel, mod_excel, listed, lists, select)
-                            + check_d2r_kept(src_excel, mod_excel, d2r_excel, listed, steal, select),
+                            + check_d2r_kept(src_excel, mod_excel, d2r_excel, listed, steal, select)
+                            + check_collapsed(lists, d2r_excel, select)
+                            + check_charms(mod_excel, select),
                             source="merged")
     rep.results.append(diff.triage(extra_res, patterns))
     return rep
+
+
+def patch_ops(patches: Path) -> list[tuple[str, dict]]:
+    """(patch file name, op) of every op of every patches/*.json, in file name order (modkit's order). A patch is
+    {"ops": [...]} or a bare list, as modkit reads it."""
+    out = []
+    for f in sorted(patches.glob("*.json")):
+        data = json.loads(f.read_text("utf-8"))
+        out += [(f.name, op) for op in (data if isinstance(data, list) else data["ops"])]
+    return out
+
+
+# Ops modkit applies that touch no table (strings, layouts, sprites, files, JSON), by name. ANY other op is treated as
+# touching tables: the table ops go through modkit's own code, the rest raise. Never a block-list: the next op modkit
+# adds must fail the gate until someone has looked at it.
+NON_TABLE_OPS = ("string", "layout", "sprite", "panel", "copy", "json", "missile_hd", "item_hd", "hd_sequence")
+MODELLED_OPS = ("set", "add_row", "clone_row", "delete_row")  # modkit's own op_* run on the copy of the merge output
+
+# Not compared at all (the known blind spot): the JSON files under data/hd/global/excel/ that `json` ops edit, e.g.
+# patch 24's desecratedzones.json (Terror Zones and Heralds), and `item_hd`/`missile_hd`. See merge/README.md.
+BLIND_SPOT = ("Not compared: ops on JSON and HD files (`json`, `item_hd`, `missile_hd`), e.g. patch 24's edits of "
+              "data/hd/global/excel/desecratedzones.json (Terror Zones and Heralds). Only the tables are gated.")
+
+
+class _Build:
+    """The two methods modkit's table ops use (`banks`, `table`), over a copy of the merge output's excel folder."""
+
+    def __init__(self, excel: Path):
+        self.excel = excel
+        self.tables: dict[tuple[str, str], object] = {}
+
+    def _path(self, name: str, bank: str) -> Path:
+        return (self.excel / "base" if bank == "base" else self.excel) / f"{name.lower()}.txt"
+
+    def banks(self, name: str, which: str = "both") -> list[str]:
+        return [b for b in (["excel", "base"] if which == "both" else [which]) if self._path(name, b).is_file()]
+
+    def table(self, name: str, bank: str = "excel"):
+        if (name.lower(), bank) not in self.tables:
+            self.tables[(name.lower(), bank)] = P.Table.parse(name, self._path(name, bank).read_text("latin-1"))
+        return self.tables[(name.lower(), bank)]
+
+    def write(self) -> None:
+        for (name, bank), t in self.tables.items():
+            self._path(name, bank).write_bytes(t.text().encode("latin-1"))
+
+
+def op_target(op: dict) -> str | None:
+    """The path under data/ a `copy` or `layout` op writes, as modkit (toolkit.version) resolves it: `copy` writes `to`;
+    `layout` uses `file` when it starts with `data/`, else data/global/ui/layouts/<file>. Lower case, forward slashes,
+    `.`/`..` resolved, as a path the build writes (None for another op or a missing field)."""
+    if op.get("op") == "copy":
+        rel = op.get("to")
+    elif op.get("op") == "layout":
+        f = op.get("file")
+        rel = f if isinstance(f, str) and f.startswith("data/") else f"data/global/ui/layouts/{f}"
+    else:
+        return None
+    return posixpath.normpath(str(rel).replace("\\", "/")).lower() if rel else None
+
+
+def writes_excel_table(op: dict) -> bool:
+    """True when a `copy` or `layout` op writes data/global/excel/**.txt: modkit's finish() writes blobs and texts after
+    the tables, so such an op replaces that table in the build."""
+    t = op_target(op)
+    return t is not None and t.startswith("data/global/excel/") and t.endswith(".txt")
+
+
+def apply_table_ops(excel: Path, patches: Path) -> None:
+    """Applies the patches' table ops to the tables under `excel` (and `excel/base/`) with modkit's own `op_set`,
+    `op_add_row`, `op_clone_row` and `op_delete_row` (imported read-only from the toolkit), so `where` case, Expansion
+    rows, formula and bool values, bare-list patches and every error are modkit's. An op in NON_TABLE_OPS is skipped,
+    except a `copy` or `layout` that writes data/global/excel/*.txt (it replaces that table in the build, after the
+    table ops): it raises like the ops below. Any other op (the `skill` op among them: it edits skills, skilldesc, missiles and states) raises: gate the build
+    output (--built) then."""
+    b = _Build(excel)
+    for name, op in patch_ops(patches):
+        kind = op.get("op")
+        if kind in NON_TABLE_OPS and not writes_excel_table(op):
+            continue
+        if kind not in MODELLED_OPS:
+            why = "it writes an excel table" if kind in NON_TABLE_OPS else "it may change tables"
+            raise diff.GateError(f"{name}: the {kind} op is not modelled ({why}); pass --built <excel folder>")
+        try:
+            P.OPS[kind](b, op)
+        except (P.BuildError, KeyError, ValueError) as e:
+            raise diff.GateError(f"{name}: {kind} on {op.get('table')}: {e}") from e
+    b.write()
+
+
+def check_built(merged: Path, built: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences between the merge output's tables (`merged`, an excel folder with its base/) and the built
+    ones (`built`): each changed cell as `table.row.column` (merged value, built value), a table or column only one side
+    has, and a different row count. The rows pair by position, so a patch that adds or removes rows is a `table.*.+rows`
+    difference. Rows are named by their first column, as the gate names them. excel/base/ cells are named like excel/'s."""
+    opened = []
+    for bank in ("", "base"):
+        mdir, bdir = (merged / bank, built / bank) if bank else (merged, built)
+        for fname in sorted({q.name for q in (*bdir.glob("*.txt"), *mdir.glob("*.txt"))}):
+            p, name = bdir / fname, Path(fname).stem
+            if not select(name):
+                continue
+            if not (mdir / fname).is_file():
+                opened.append((f"{name}.*.+table", "", "built only"))
+                continue
+            if not p.is_file():
+                opened.append((f"{name}.*.+table", "merged only", "missing from the build"))
+                continue
+            mt, bt = Table(mdir / p.name, None), Table(p, None)
+            if mt.header != bt.header:
+                opened.append((f"{name}.*.+columns", ",".join(mt.header), ",".join(bt.header)))
+                continue
+            if len(mt.rows) != len(bt.rows):
+                opened.append((f"{name}.*.+rows", f"{len(mt.rows)} rows", f"{len(bt.rows)} rows"))
+                continue
+            for k, a, b in zip(TB.row_keys(mt, "name"), mt.rows, bt.rows):
+                opened += [(f"{name}.{k}.{c}", x, y) for c, x, y in zip(mt.header, a, b) if x != y]
+    return opened
+
+
+def check_patches(out: Path, patches: Path, built: Path | None, select=lambda table: True,
+                  deviation_list: Path = DEVIATIONS) -> diff.Result:
+    """The second pass: the tables the patches leave (the build output `built`, else the merge output `out` with the
+    patches' set ops applied) against the merge output, triaged by the deviation list."""
+    patterns, _ = diff.deviations(deviation_list, STATUSES)
+    if built is not None:
+        res = check_built(ids.excel(out), built, select)
+    else:
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / "excel"
+            shutil.copytree(ids.excel(out), copy)
+            apply_table_ops(copy, patches)
+            res = check_built(ids.excel(out), copy, select)
+    return diff.triage(diff.Result("(tables after patches/)", res, source="built"), patterns)
 
 
 def prepare(tmp: Path) -> tuple[Path, dict, dict, list[str]]:
@@ -387,7 +647,8 @@ def prepare(tmp: Path) -> tuple[Path, dict, dict, list[str]]:
     return src_root, lists, MG.ids_of(lists, src_root, nums), steal
 
 
-def run(out: Path, d2r: Path, placeholders: Path, tables: set[str] | None, prepared=None) -> diff.Report:
+def run(out: Path, d2r: Path, placeholders: Path, tables: set[str] | None, prepared=None,
+        built: Path | None = None, patches: Path = PATCHES) -> diff.Report:
     """The gate over the merge output `out` (the install must already have passed verify_install). `prepared` is
     prepare()'s result, to gate several outputs without extracting the 1.09d tables again."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -398,6 +659,7 @@ def run(out: Path, d2r: Path, placeholders: Path, tables: set[str] | None, prepa
     sets = diff.Result("(table sets)", check_sets(out), source="merged")
     patterns, _ = diff.deviations(DEVIATIONS, STATUSES)
     rep.results.append(diff.triage(sets, patterns))
+    rep.results.append(check_patches(out, patches, built, lambda t: tables is None or t in tables))
     return rep
 
 
@@ -407,6 +669,8 @@ def main() -> int:
     ap.add_argument("--d2r", type=Path, default=None, help="D2R data root (the folder holding global/)")
     ap.add_argument("--install", type=Path, default=None, help="the 1.09d install (default: 09-baseline.json's)")
     ap.add_argument("--report", type=Path, default=None, help="also write the markdown report here")
+    ap.add_argument("--built", type=Path, default=None, help="the modkit build output's excel folder (holding base/); "
+                    "default: apply patches/'s set ops to the merge output")
     ap.add_argument("--tables", default=None, help="only these tables, comma separated")
     a = ap.parse_args()
     t0 = time.process_time()
@@ -425,7 +689,8 @@ def main() -> int:
             read = lambda p: p.read_text("utf-8").splitlines()  # noqa: E731
             if read(placeholders_new) != read(PLACEHOLDERS):
                 raise diff.GateError("merge/placeholders-109d.tsv is stale: run python merge/merge_109d.py and commit it")
-        rep = run(out, a.d2r or MG.find_d2r(), placeholders, set(a.tables.split(",")) if a.tables else None)
+        rep = run(out, a.d2r or MG.find_d2r(), placeholders, set(a.tables.split(",")) if a.tables else None,
+                  built=a.built)
     except InstallMismatch as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return EXIT_REFUSED
@@ -433,6 +698,8 @@ def main() -> int:
         print(f"error: {e}", file=sys.stderr)
         return EXIT_FAIL
     text = diff.report(rep, "all" if not a.tables else a.tables, diff.commit_of(ROOT), source="1.09d")
+    text += ("\n\nIn the `(tables after patches/)` rows the two values are the merge output's and the build's, "
+             "not 1.09d's and the mod's; an excel/ and an excel/base/ cell carry the same name.\n" + BLIND_SPOT)
     if a.report:
         a.report.write_text(text + "\n", "utf-8")
     print(text)

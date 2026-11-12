@@ -4,8 +4,9 @@ Run in a slot you locked (README.md "Game checks"):
   python <toolkit>/testing/game_checks.py --path <this repo>/tests/game --module merge_checks run merge --slot 10
 
   merge-tables-installed  data check on the mod folder the slot runs: both table sets are identical, the Token of
-                          Absolution recipe is enabled, and no placeholder item or monster is reachable from an
-                          enabled monster's treasure classes or the monster lists of a level that is not itself a placeholder.
+                          Absolution recipe is the enabled four-essence one and its essences drop, no placeholder item or
+                          monster is reachable (monster, superunique and chest treasure classes, minions, level monster
+                          lists), and no placeholder unique, set item or runeword can still spawn or complete.
   merge-lod-game-starts   a new Expansion (Lord of Destruction) character enters a game and saves on exit.
   merge-rotw-game-starts  a new Reign of the Warlock character enters a game and saves on exit.
 
@@ -21,6 +22,7 @@ import game_checks
 import game_ctl
 from game_checks import check
 
+from merge_data import live_dead_rows, reachable_placeholders, token_problems
 from skeleton_checks import (BARBARIAN, CREATE, CREATE_NEW, EXPANSION, NAME_FIELD, SAVE_AND_EXIT, VERSION_LIST,
                              _plugin_log)
 
@@ -43,54 +45,6 @@ def _placeholders():
     return rows
 
 
-def reachable_placeholders(tables, placeholders):
-    """Placeholder item codes and monsters reachable from enabled monsters / levels. `tables(name)` gives a Table."""
-    dead = {t: {r[2].lower() for r in placeholders if r[0] == t and r[3] == "placeholder"}
-            for t in ("weapons", "armor", "misc", "monstats", "uniqueitems", "setitems", "runes")}
-    items = dead["weapons"] | dead["armor"] | dead["misc"]
-    tc = tables("treasureclassex")
-    th = tc.header
-    item_cols = [i for i, c in enumerate(th) if c.startswith("Item")]
-    by_name = {r[0].lower(): r for r in tc.rows}
-    ms = tables("monstats")
-    mh = ms.header
-    tc_cols = [i for i, c in enumerate(mh) if c.startswith("TreasureClass")]
-    found = []
-    seen = set()
-
-    def walk(name, via):
-        if name.lower() in seen:
-            return
-        seen.add(name.lower())
-        row = by_name.get(name.lower())
-        if row is None:
-            if name.lower() in items:
-                found.append((via, name))
-            return
-        for i in item_cols:
-            if row[i]:
-                walk(row[i], via)
-
-    enabled = [r for r in ms.rows if r[mh.index("enabled")] == "1"]
-    for r in enabled:
-        for i in tc_cols:
-            if r[i]:
-                walk(r[i], r[0])
-    # a placeholder monster named by an area's monster lists
-    lv = tables("levels")
-    lh = lv.header
-    mons = [i for i, c in enumerate(lh) if c.lower() in {f"mon{n}" for n in range(1, 26)}
-            or c.lower() in {f"nmon{n}" for n in range(1, 26)} or c.lower() in {f"umon{n}" for n in range(1, 26)}]
-    dead_levels = {r[2].lower() for r in placeholders if r[0] == "levels" and r[3] == "placeholder"}
-    for r in lv.rows:
-        if r[0].lower() in dead_levels:  # a placeholder area: its portals' keys no longer drop
-            continue
-        for i in mons:
-            if r[i] and r[i].lower() in dead["monstats"]:
-                found.append((r[0], r[i]))
-    return found
-
-
 @check("merge-tables-installed", tags=["merge", "data"])
 def tables_installed(ctx):
     ids, root = _tables(ctx)
@@ -101,13 +55,14 @@ def tables_installed(ctx):
         with open(os.path.join(root, n), "rb") as a, open(os.path.join(base, n), "rb") as b:
             assert a.read() == b.read(), f"{n} differs between excel/ and excel/base/"
     T = lambda name: ids.Table(Path(root) / (name + ".txt"), ids.KEY.get(name))  # noqa: E731
-    cm = T("cubemain")
-    out, en = cm.header.index("output"), cm.header.index("enabled")
-    token = [r[en] for r in cm.rows if r[out] == "toa"]
-    assert token == ["1"], f"Token of Absolution recipe enabled flags: {token}"
-    bad = reachable_placeholders(T, _placeholders())
+    placeholders = _placeholders()
+    bad = token_problems(T, placeholders)
+    assert not bad, f"Token of Absolution recipe: {bad}"
+    bad = reachable_placeholders(T, placeholders)
     assert not bad, f"{len(bad)} placeholder rows reachable, e.g. {bad[:5]}"
-    return f"{len(names)} tables identical in both sets, Token recipe enabled, no placeholder item or monster reachable"
+    bad = live_dead_rows(T, placeholders)
+    assert not bad, f"{len(bad)} unique, set or runeword rows wrong, e.g. {bad[:5]}"
+    return f"{len(names)} tables identical in both sets, Token recipe intact, no placeholder row reachable"
 
 
 def _start_game(ctx, which: str, version) -> str:

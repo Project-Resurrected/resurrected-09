@@ -63,9 +63,11 @@ class Synthetic(unittest.TestCase):
             def get(self, row, column):
                 return row[0]
 
-        sk = ["MinLevDam3", "MinLevDam4", "MinLevDam5", "DmgSymPerCalc", "EDmgSymPerCalc", "ELenSymPerCalc"]
+        sk = ["MinLevDam3", "MinLevDam4", "MinLevDam5", "DmgSymPerCalc", "EDmgSymPerCalc", "ELenSymPerCalc", "skilldesc",
+              "localdelay", "globaldelay"]
         self.res.tables = {
-            "skills": table(sk, [["7", "1", "2", "syn", "syn", "syn"]]),
+            "skills": table(sk, [["7", "1", "2", "syn", "syn", "syn", "d", "30", ""]]),
+            "skilldesc": table(["skilldesc"], [["d"]]),
             "missiles": table(["MinLevDam3", "MinLevDam4", "MinLevDam5"], [["4", "0", "0"]]),
             "experience": table(["Level", "ExpRatio"], [["MaxLvl", "10"], ["1", "0"]]),
             "monstats": table(["Id", "Drain", "Drain(N)", "Drain(H)"], [["a", "", "", ""], ["b", "", "", ""]]),
@@ -101,6 +103,54 @@ class Synthetic(unittest.TestCase):
         self.assertEqual(codes, ["a", "Expansion", "dgr"])  # 'new' leaves the pool, the dagger comes back
 
 
+class SkillFormulas(unittest.TestCase):
+    def test_energy_shield_and_valkyrie(self):
+        head = ["skill", "calc1", "calc2", "Param5"] + [f"{k}{n}" for n in range(1, 7) for k in ("aurastat", "aurastatcalc")] \
+            + ["passivestat2", "passivecalc2"]
+        t = Table.of(head, [["Energy Shield", "min(edmn,95)", "par5-0", "8"] + [""] * 14,
+                            ["Valkyrie", "", "", ""] + ["strength", "lvl * par2", "dexterity", "lvl * par4"]
+                            + ["fireresist", "min(lvl,85)"] * 4 + ["tohit", "toht"]], "\r\n")
+        MG.skill_formulas(t)
+        es, val = t.rows
+        self.assertEqual(es[1:4], [MG.ES_ABSORB, "par5", "32"])
+        # 1.09d: Param2 and Param4 are percent damage and to-hit per level above 1; no resists, no flat attack rating
+        self.assertEqual(val[4:], ["damagepercent", "par2 * (lvl - 1)", "item_tohit_percent", "par4 * (lvl - 1)"]
+                         + [""] * 8 + ["", ""])
+
+    def test_energy_shield_tooltip_reads_calc1(self):
+        skills = Table.of(["skill", "skilldesc"], [["Energy Shield", "energy shield"]], "\r\n")
+        desc = Table.of(["skilldesc", "desccalca2"], [["energy shield", "min(edmn,95)"], ["other", "min(edmn,95)"]], "\r\n")
+        MG.drop_description_synergies(skills, desc)
+        self.assertEqual([r[1] for r in desc.rows], ["clc1", "min(edmn,95)"])
+
+
+class CastingDelay(unittest.TestCase):
+    def test_delay_moves_to_the_shared_timer_on_rows_0_to_318_only(self):
+        rows = [[f"s{i}", "0", ""] for i in range(MG.ID_TABLES["skills"])]
+        rows[1:4] = [["Blizzard", "45", ""], ["Meteor", "30", ""], ["Werewolf", "25", "25"]]
+        rows.insert(2, ["Expansion", "", ""])  # not a record
+        late = ["Apocalypse", "45", "9"]  # row 319 and up: unreachable, keeps D2R's cells
+        t = Table.of(["skill", "localdelay", "globaldelay"], rows + [late], "\r\n")
+        MG.share_casting_delay(t)
+        got = {r[0]: r[1:] for r in t.rows}
+        self.assertEqual(got["Blizzard"], ["0", "45"])
+        self.assertEqual(got["Meteor"], ["0", "30"])
+        self.assertEqual(got["Werewolf"], ["0", "25"])  # D2R's own 25 now comes from the rule
+        self.assertEqual(got["s0"], ["0", "0"])
+        self.assertEqual(got["Apocalypse"], ["45", "9"])
+
+
+class DescriptionSynergies(unittest.TestCase):
+    def test_other_skills_levels_are_zero_in_descriptions(self):
+        skills = Table.of(["skill", "skilldesc"], [["Bone Wall", "bone wall"], ["Dodge", "dodge"]], "\r\n")
+        desc = Table.of(["skilldesc", "desccalca1"],
+                        [["bone wall", "ln12 + (skill('Bone Armor'.blvl) + skill('Bone Wall'.blvl)) * par8"],
+                         ["dodge", "skill('Dodge'.blvl) + skill('Evade'.blvl)"]], "\r\n")
+        MG.drop_description_synergies(skills, desc)
+        self.assertEqual(desc.rows[0][1], "ln12 + (0 + skill('Bone Wall'.blvl)) * par8")
+        self.assertEqual(desc.rows[1][1], "skill('Dodge'.blvl) + skill('Evade'.blvl)")  # shared passives stay
+
+
 @unittest.skipUnless(M.installs_present(),
                      "needs the 1.09d and 1.13c installs and D2R's data")
 class RealMerge(unittest.TestCase):
@@ -129,6 +179,16 @@ class RealMerge(unittest.TestCase):
 
     def t(self, name):
         return Table(self.ex / f"{name}.txt", ids.KEY.get(name))
+
+    def test_casting_delay_is_one_shared_timer(self):
+        t = self.t("skills")
+        jl, jg = t.header.index("localdelay"), t.header.index("globaldelay")
+        got = {r[0]: (r[jl], r[jg]) for r in t.rows}
+        for skill, delay in (("Blizzard", "45"), ("Meteor", "30"), ("Frozen Orb", "25"), ("Wearwolf", "25"),
+                             ("Wearbear", "25"), ("Fire Bolt", "0")):
+            self.assertEqual(got[skill], ("0", delay), skill)
+        for i in t.records()[:319]:  # 1.09d's skills: no per-skill timer
+            self.assertEqual(t.rows[i][jl], "0", t.rows[i][0])
 
     def test_committed_placeholders_list_is_not_stale(self):
         if not self.fresh:
@@ -232,10 +292,17 @@ class RealMerge(unittest.TestCase):
         dead_stats = {k.lower() for t, _, k, st, _ in (ln.split("	") for ln in self.listed.read_text("utf-8").splitlines()[1:])
                       if t == "itemstatcost" and st == "placeholder"}
         checked = 0
+        rw = self.t("runes")
+        for r in rw.rows:
+            if r[rw.header.index("complete")] == "1":
+                used |= {r[i].lower() for i, c in enumerate(rw.header) if re.fullmatch(r"T1Code\d", c) and r[i]}
+        gm = self.t("gems")
+        for r in gm.rows:
+            used |= {r[i].lower() for i, c in enumerate(gm.header) if re.fullmatch(r"(weapon|helm|shield)Mod\dCode", c) and r[i]}
         for code in used:
             for stat in by_code.get(code, []):
-                if code in ("hit-skill", "gethit-skill", "att-skill", "charged"):  # the stats 1.09d splits across rows
-                    self.assertNotIn(stat.lower(), dead_stats, f"property {code}: stat {stat} is a placeholder")
+                # every property a 1.09d row uses must reach a live stat, not a D2R-only placeholder
+                self.assertNotIn(stat.lower(), dead_stats, f"property {code}: stat {stat} is a placeholder")
                 if any(events(d2r_stats, stat)):
                     self.assertTrue(any(events(out_stats, stat)), f"property {code}: stat {stat} lost its events")
                     checked += 1

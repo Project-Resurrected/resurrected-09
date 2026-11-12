@@ -16,7 +16,7 @@
 //    boss set is the monstats boss flag (record +0x3c & 0x40, D2R 0x3aeff0(0, monster)) plus monster type flag 2, Super
 //    Unique (0x38e870(monster, 2), a bool in AL); champions and plain uniques take the plain divisor. (A pet, D2R 0x3af240, gets the
 //    params' pet divisor first: as 1.09d.) The hook widens the set to 1.09d's: the boss flag or the type flags 2 Super
-//    Unique, 4 Champion, 8 Unique; a Minion (0x10) stays out. A Herald is spawned through 0x49e980, carries 1|8|0x200 and would take /10 (Heralds are off in this mod, #24).
+//    Unique, 4 Champion, 8 Unique; a Minion (0x10) stays out. The boss flag is corrected by class id to 1.09d's set (ClassRule). A Herald is spawned through 0x49e980, carries 1|8|0x200 and would take /10 (Heralds are off in this mod, #24).
 //  - a monster divisor grows with the players in the game: + divisor * 50 * (players - 1) / 100 (0 for one player, one
 //    step less for 9+ players) before the ranged doubling. 1.09d has no such term.
 //  - the blow plays overlay 0x93 (cosmetic).
@@ -25,7 +25,10 @@
 // 10, so the sink's own doubling makes 10; an odd pet divisor is left unchanged), and the pet divisor itself for a
 // champion or a unique, which the sink does not double. The player-count term is cut by patching the
 // imm8 of the sink's "imul ecx, edx, 0x32" (0x3ced39) to 0. Everything else (the roll, the resist, the life write, the
-// kill flag, the damage event) stays D2RCore's. The overlay stays (docs/deviations.md).
+// kill flag, the damage event) stays D2RCore's. The resist step of a blow of 0x100001 or more (D2RCore takes (blow / 100) * resist, up to
+// 99 * resist / 100 fixed-point points less than 1.09d) is made exact by turning the "jl" over it into a "jmp" (0x3cedec) onto the
+// small-blow code, which is 1.09d's step, 32-bit multiply included: it wraps as 1.09d's does once blow * resist reaches 2^31
+// (a blow of 21.4 million fixed-point points at resist 100, a target of about 335000 life at /4). The overlay stays (docs/deviations.md).
 #include <D2RLPlugin/api.h>
 
 #include "d2r.h"
@@ -68,13 +71,41 @@ inline auto TypeHas(TypeQuery query, void* monster, uint16_t mask) noexcept -> b
 	return (query(monster, mask) & 0xff) != 0;
 }
 
+// Class ids (the monstats rows with the "Expansion" separator row not counted, 1.09d's own numbering) where the monstats
+// boss flag and 1.09d's boss set (#139) differ. 1.09d D2Game 0x6fc5f9b0 switches on the class id less out2, where out2
+// comes from D2Common ordinal 10592 (0x6fd5ac70): the table 0x6fd5ad40 builds from runs of consecutive monstats rows with
+// the same BaseId (record +0x168). So a switch case reaches every class of its BaseId run, keyed on the run's first class.
+// It flags a monster's spawn record through 0x6fc64e60(.., 0x16, 1) for the runs starting at: Andariel 156, Duriel 211,
+// Mephisto 242 (via 0x6fc600f3), Diablo 243, Izual 256, Bloodraven 267, the Maggot Queen run 284-288 (the queens 285-288
+// share BaseId 114), Compelling Orb 366, The Smith 402, Nihlathak 526, the Ancients 540-542 (541 and 542 reach case 540)
+// and Baal 544 (via 0x6fc60291). The merge maps 1.09d's eBoss onto the boss flag, which also marks 333, Baal Throne 543,
+// the Putrid Defilers 546-550, 559 and 570 (not flagged in 1.09d: /4) and misses 284-288, 366, 402 and 540-542 (flagged:
+// /10). The Defilers 546-550 are a run whose head, 546, is in no switch.
+enum class ClassRule : uint8_t { Default, Boss, NotBoss };
+
+auto RuleForClass(int classId) noexcept -> ClassRule {
+	switch (classId) {
+		case 284: case 285: case 286: case 287: case 288: case 366: case 402: case 540: case 541: case 542:
+			return ClassRule::Boss;
+		case 333: case 543: case 546: case 547: case 548: case 549: case 550: case 559: case 570:
+			return ClassRule::NotBoss;
+		default:
+			return ClassRule::Default;
+	}
+}
+
+// The monstats boss flag as 1.09d has it: the class rule wins over the flag. The type flags are separate (Classify).
+auto BossFlagFor(ClassRule rule, bool monstatsFlag) noexcept -> bool {
+	return rule == ClassRule::Boss || (rule == ClassRule::Default && monstatsFlag);
+}
+
 struct Kind {
-	bool boss;         // takes the boss divisor: the monstats boss flag or any of BossTypeFlags
-	bool sinkDoubles;  // D2R's own sink doubles the divisor for it: the boss flag or Super Unique
+	bool boss;         // takes the boss divisor: the (class-corrected) boss flag or any of BossTypeFlags
+	bool sinkDoubles;  // D2R's own sink doubles the divisor for it: its own boss flag (the monstats one, uncorrected) or Super Unique
 };
 
-auto Classify(bool bossFlag, void* monster, TypeQuery query) noexcept -> Kind {
-	return {bossFlag || TypeHas(query, monster, BossTypeFlags), bossFlag || TypeHas(query, monster, TypeSuper)};
+auto Classify(bool bossFlag, bool sinkFlag, void* monster, TypeQuery query) noexcept -> Kind {
+	return {bossFlag || TypeHas(query, monster, BossTypeFlags), sinkFlag || TypeHas(query, monster, TypeSuper)};
 }
 
 // The type flags (2, 4, 8, 0x10) a monster has, for the trace: one question per bit.
@@ -88,9 +119,16 @@ auto TypeBits(void* monster, TypeQuery query) noexcept -> int {
 
 // The base to hand the sink so that it ends at the divisor 1.09d uses for a boss (the same 10 as for a hireling). Where
 // the sink doubles the base (Kind::sinkDoubles) the base is half the divisor; for a champion or a unique, which the sink does
-// not double, it is the divisor itself. Any other target keeps the base unchanged.
+// not double, it is the divisor itself. A monster the sink doubles but 1.09d does not count as a boss (the Putrid Defilers...)
+// is fed half the base so the doubling ends at it. Any other target keeps the base unchanged.
 auto BossBase(int targetType, bool pet, bool boss, bool sinkDoubles, int32_t base, int32_t bossDivisor) noexcept -> int32_t {
-	if (targetType != 1 || pet || !boss || bossDivisor < 1) {
+	if (targetType != 1 || pet) {
+		return base;
+	}
+	if (!boss) {
+		return sinkDoubles && base % 2 == 0 ? base / 2 : base;
+	}
+	if (bossDivisor < 1) {
 		return base;
 	}
 	if (!sinkDoubles) {
@@ -119,9 +157,18 @@ constexpr uint64_t BossDoubleRva = 0x3ced0e;  // add ebx, ebx: the boss doubling
 constexpr uint8_t BossDouble[] = {0x01, 0xdb};
 constexpr uint64_t PlayerTermRva = 0x3ced39;  // imul ecx, edx, 0x32: the player-count term, the imm8 is patched to 0
 constexpr uint8_t PlayerTerm[] = {0x6b, 0xca, 0x32};
+// The resist step: "cmp edi, 0x100001 / jl 0x3cee08" (0x3cede6, 0x3cedec). The fall-through (0x3cedee..0x3cedff) takes
+// (blow / 100) * resist, the target 0x3cee08 blow * resist / 100 (32-bit imul, then a signed divide by 100) as 1.09d's
+// 0x6fce44f0 does. The jl's opcode becomes jmp short (same rel8 0x1a), so every blow takes the exact step.
+constexpr uint64_t ResistBranchRva = 0x3cedec;
+constexpr uint8_t ResistBranch[] = {0x7c, 0x1a};
+constexpr uint8_t ResistBranchPatched = 0xeb;
+constexpr uint64_t ResistExactRva = 0x3cee08;  // mov eax, r13d / imul eax, edi / cdqe / imul rax, rax, 0x51eb851f ...
+constexpr uint8_t ResistExact[] = {0x44, 0x89, 0xe8, 0x0f, 0xaf, 0xc7, 0x48, 0x98};
 // D2R main module: the predicates the sink calls (entry bytes in the comments at the call, checked by the image stamp)
 constexpr uint64_t MonsterFlag = 0x3aeff0;  // (statsRecord or 0, monster) -> monstats flag & mask
 constexpr uint64_t MonsterType = 0x38e870;  // (monster, mask) -> bool in AL: any of the mask's bits set
+constexpr uint64_t UnitClassId = 0x349860;  // (unit, file, line) -> class id (the assert pair is only used on a bad unit)
 constexpr uint64_t IsPet = 0x3af240;        // (monster) -> non-zero for a pet or hireling
 constexpr int StatLife = 6;
 constexpr int StatDamageResist = 36;
@@ -130,6 +177,7 @@ constexpr int StatPlayerCount = 100;
 using SinkFn = int32_t (*)(void* gameRef, Unit* attacker, Unit* target, Params* params) noexcept;
 using MonsterFlagFn = uint64_t (*)(const void* record, Unit* monster) noexcept;
 using MonsterTypeFn = uint64_t (*)(Unit* monster, uint16_t mask) noexcept;
+using UnitClassFn = int32_t (*)(Unit* unit, const char* file, int line) noexcept;
 using IsPetFn = int32_t (*)(Unit* monster) noexcept;
 
 SinkFn g_original = nullptr;
@@ -154,8 +202,10 @@ auto Hooked(void* gameRef, Unit* attacker, Unit* target, Params* params) noexcep
 	const int targetType = At<int32_t>(target, d2r::rva::UnitType);
 	const bool pet = targetType == 1 && d2r::Engine<IsPetFn>(IsPet)(target) != 0;
 	const bool monster = targetType == 1 && !pet;
-	const bool flag = monster && BossFlag(target);
-	const crushing_blow::Kind kind = monster ? crushing_blow::Classify(flag, target, QueryType)
+	const int classId = monster ? d2r::Engine<UnitClassFn>(UnitClassId)(target, "crushing_blow.cpp", 0) : -1;
+	const bool sinkFlag = monster && BossFlag(target);
+	const bool flag = monster && crushing_blow::BossFlagFor(crushing_blow::RuleForClass(classId), sinkFlag);
+	const crushing_blow::Kind kind = monster ? crushing_blow::Classify(flag, sinkFlag, target, QueryType)
 	                                              : crushing_blow::Kind {false, false};
 	const bool boss = kind.boss;
 	Params own = *params;
@@ -165,9 +215,9 @@ auto Hooked(void* gameRef, Unit* attacker, Unit* target, Params* params) noexcep
 	if (g_trace) {
 		const uint32_t n = ++g_calls;
 		const int types = monster ? crushing_blow::TypeBits(target, QueryType) : 0;
-		plog::Info("crushblow: target %d pet %d boss %d types %d base %d -> %d player %d pet divisor %d missile %d players %d "
+		plog::Info("crushblow: target %d class %d pet %d boss %d types %d base %d -> %d player %d pet divisor %d missile %d players %d "
 		           "resist %d life %d -> %d result %d (blow %u)",
-		           targetType, pet, boss, types, params->base, own.base, params->player, params->pet, params->missile,
+		           targetType, classId, pet, boss, types, params->base, own.base, params->player, params->pet, params->missile,
 		           d2r::api.unitStat(target, StatPlayerCount, 0), d2r::api.unitStat(target, StatDamageResist, 0),
 		           lifeBefore, d2r::api.unitStat(target, StatLife, 0), result, n);
 	}
@@ -176,7 +226,7 @@ auto Hooked(void* gameRef, Unit* attacker, Unit* target, Params* params) noexcep
 
 // Hooks the sink in D2RCore.dll by hand (the plugin API hooks the game image only): the first StolenBytes bytes are
 // copied to a trampoline that jumps back behind them, and the entry becomes an absolute jump to Hooked. The player
-// count term's imm8 becomes 0. All bytes are checked before any is written; fails closed. Runs at plugin load, before
+// count term's imm8 becomes 0, and the resist branch's jl becomes a jmp so a big blow takes 1.09d's resist step (#155). All bytes are checked before any is written; fails closed. Runs at plugin load, before
 // any game exists, which is why the 14-byte write need not be atomic.
 auto PatchSink(char* detail, size_t size) noexcept -> bool {
 	HMODULE core = GetModuleHandleW(L"D2RCore.dll");
@@ -195,9 +245,12 @@ auto PatchSink(char* detail, size_t size) noexcept -> bool {
 	}
 	uint8_t* entry = base + SinkRva;
 	uint8_t* term = base + PlayerTermRva;
+	uint8_t* branch = base + ResistBranchRva;
 	if (std::memcmp(entry, SinkEntry, sizeof(SinkEntry)) != 0 ||
 	    std::memcmp(base + BossDoubleRva, BossDouble, sizeof(BossDouble)) != 0 ||
-	    std::memcmp(term, PlayerTerm, sizeof(PlayerTerm)) != 0) {
+	    std::memcmp(term, PlayerTerm, sizeof(PlayerTerm)) != 0 ||
+	    std::memcmp(branch, ResistBranch, sizeof(ResistBranch)) != 0 ||
+	    std::memcmp(base + ResistExactRva, ResistExact, sizeof(ResistExact)) != 0) {
 		std::snprintf(detail, size, "bytes differ in D2RCore.dll near +0x%llx, left unpatched",
 		              static_cast<unsigned long long>(SinkRva));
 		return false;
@@ -222,8 +275,8 @@ auto PatchSink(char* detail, size_t size) noexcept -> bool {
 	}
 	std::memcpy(trampoline, entry, StolenBytes);
 	jump(trampoline + StolenBytes, entry + StolenBytes);
-	// One range covers the entry and the term (both on D2RCore's page 0x3ce000), so the page is restored once
-	const size_t span = static_cast<size_t>((term + sizeof(PlayerTerm)) - entry);
+	// One range covers the entry, the term and the resist branch (all on D2RCore's page 0x3ce000), so the page is restored once
+	const size_t span = static_cast<size_t>((branch + sizeof(ResistBranch)) - entry);
 	DWORD old = 0, ignored = 0;
 	if (!VirtualProtect(trampoline, 64, PAGE_EXECUTE_READ, &ignored) ||
 	    !VirtualProtect(entry, span, PAGE_EXECUTE_READWRITE, &old)) {
@@ -233,6 +286,7 @@ auto PatchSink(char* detail, size_t size) noexcept -> bool {
 	}
 	g_original = reinterpret_cast<SinkFn>(trampoline);
 	term[2] = 0;  // imul ecx, edx, 0: no extra divisor for the players in the game
+	branch[0] = ResistBranchPatched;  // jmp short: the resist step is blow * resist / 100 for every blow
 	jump(entry, reinterpret_cast<const void*>(&Hooked));
 	std::memset(entry + 14, 0x90, StolenBytes - 14);
 	VirtualProtect(entry, span, old, &ignored);
@@ -250,6 +304,6 @@ void InstallCrushingBlow(const D2RL::PluginContext* context, char* report, size_
 		std::snprintf(report, size, "failed: %s", detail);
 		return;
 	}
-	std::snprintf(report, size, "on: 1.09d boss divisor and no player-count term (D2RCore 0x%llx)%s",
+	std::snprintf(report, size, "on: 1.09d boss divisor, no player-count term and exact resist rounding (D2RCore 0x%llx)%s",
 	              static_cast<unsigned long long>(SinkRva), g_trace ? ", tracing blows" : "");
 }

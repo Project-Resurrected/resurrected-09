@@ -82,33 +82,33 @@ item_goldbonus	79	item_goldbonus
 item_magicbonus	80	item_magicbonus
 item_knockback	81	item_knockback
 item_timeduration	82	item_timeduration
-item_addamaskillpoints	368	item_addamaskillpoints
-item_addpalskillpoints	369	item_addpalskillpoints
-item_addnecskillpoints	370	item_addnecskillpoints
-item_addsorskillpoints	371	item_addsorskillpoints
-item_addbarskillpoints	372	item_addbarskillpoints
+item_addamaskillpoints	83	item_addclassskills
+item_addpalskillpoints	-	
+item_addnecskillpoints	-	
+item_addsorskillpoints	-	
+item_addbarskillpoints	-	
 item_doubleherbduration	88	item_doubleherbduration
 item_lightradius	89	item_lightradius
 item_lightcolor	90	item_lightcolor
 item_req_percent	91	item_req_percent
-item_fastattackrate	373	item_fastattackrate
+item_fastattackrate	368	item_fastattackrate
 item_fasterattackrate	93	item_fasterattackrate
-item_fastestattackrate	374	item_fastestattackrate
-item_fastmovevelocity	375	item_fastmovevelocity
+item_fastestattackrate	369	item_fastestattackrate
+item_fastmovevelocity	370	item_fastmovevelocity
 item_fastermovevelocity	96	item_fastermovevelocity
-item_fastestmovevelocity	376	item_fastestmovevelocity
-item_fastgethitrate	377	item_fastgethitrate
+item_fastestmovevelocity	371	item_fastestmovevelocity
+item_fastgethitrate	372	item_fastgethitrate
 item_fastergethitrate	99	item_fastergethitrate
-item_fastestgethitrate	378	item_fastestgethitrate
-item_fastblockrate	379	item_fastblockrate
+item_fastestgethitrate	373	item_fastestgethitrate
+item_fastblockrate	374	item_fastblockrate
 item_fasterblockrate	102	item_fasterblockrate
-item_fastestblockrate	380	item_fastestblockrate
-item_fastcastrate	381	item_fastcastrate
+item_fastestblockrate	375	item_fastestblockrate
+item_fastcastrate	376	item_fastcastrate
 item_fastercastrate	105	item_fastercastrate
-item_fastestcastrate	382	item_fastestcastrate
-item_singleskill1	383	item_singleskill1
-item_singleskill2	384	item_singleskill2
-item_singleskill3	385	item_singleskill3
+item_fastestcastrate	377	item_fastestcastrate
+item_singleskill1	107	item_singleskill
+item_singleskill2	-	
+item_singleskill3	-	
 item_poisonlengthresist	110	item_poisonlengthresist
 item_normaldamage	111	item_normaldamage
 item_howl	112	item_howl
@@ -125,12 +125,12 @@ item_undeaddamage_percent	122	item_undeaddamage_percent
 item_demon_tohit	123	item_demon_tohit
 item_undead_tohit	124	item_undead_tohit
 item_throwable	125	item_throwable
-item_fireskill	386	item_fireskill
+item_fireskill	126	item_elemskill
 item_allskills	127	item_allskills
 item_attackertakeslightdamage	128	item_attackertakeslightdamage
 ironmaiden_level	129	ironmaiden_level
 lifetap_level	130	lifetap_level
-thorns_level	387	thorns_level
+thorns_level	378	thorns_level
 bonearmor	132	bonearmor
 bonearmormax	133	bonearmormax
 item_freeze	134	item_freeze
@@ -150,8 +150,8 @@ item_absorbmagic	147	item_absorbmagic
 item_absorbcold_percent	148	item_absorbcold_percent
 item_absorbcold	149	item_absorbcold
 item_slow	150	item_slow
-item_blessedaim	388	item_blessedaim
-item_defiance	389	item_defiance
+item_blessedaim	379	item_blessedaim
+item_defiance	380	item_defiance
 item_cannotbefrozen	153	item_cannotbefrozen
 item_staminadrainpct	154	item_staminadrainpct
 item_reanimate	155	item_reanimate
@@ -178,21 +178,21 @@ goldlost	175	goldlost
 conversion_level	176	conversion_level
 conversion_maxhp	177	conversion_maxhp
 unit_dooverlay	178	unit_dooverlay
-item_adddruskillpoints	390	item_adddruskillpoints
-item_addassskillpoints	391	item_addassskillpoints
-item_addskill_single4	392	item_addskill_single4
-item_addskill_single5	393	item_addskill_single5
-item_addskill_single6	394	item_addskill_single6
-item_addskill_single7	395	item_addskill_single7
-item_addskill_single8	396	item_addskill_single8
-item_addskill_single9	397	item_addskill_single9
-item_addskill_single10	398	item_addskill_single10
-item_addskill_tab1	399	item_addskill_tab1
-item_addskill_tab2	400	item_addskill_tab2
-item_addskill_tab3	401	item_addskill_tab3
-item_addskill_tab4	402	item_addskill_tab4
-item_addskill_tab5	403	item_addskill_tab5
-item_addskill_tab6	404	item_addskill_tab6
+item_adddruskillpoints	-	
+item_addassskillpoints	-	
+item_addskill_single4	-	
+item_addskill_single5	-	
+item_addskill_single6	-	
+item_addskill_single7	-	
+item_addskill_single8	-	
+item_addskill_single9	-	
+item_addskill_single10	-	
+item_addskill_tab1	188	item_addskill_tab
+item_addskill_tab2	-	
+item_addskill_tab3	-	
+item_addskill_tab4	-	
+item_addskill_tab5	-	
+item_addskill_tab6	-	
 item_numsockets	194	item_numsockets
 item_skillonattack1	195	item_skillonattack
 item_skillonattack2	-	
