@@ -62,6 +62,24 @@ Engine behaviour the tables cannot carry, built in the 09-rules plugin. Each rul
 |---|---|---|
 | Atma heals on talk (D2R) | cut | 1.09d heals only for classes 148, 178, 255, 405, 513 (D2Game 0x6fcb8d60); 09-rules' atma part clears Atma's heal flag in D2R's built-in NPC table (0x237eb46) |
 
+### Open wounds ([#27](https://github.com/synpoox/resurrected-09/issues/27))
+
+| Deviation | Status | Why |
+|---|---|---|
+| Open wounds (D2R) | not yet | 09-rules `openwounds` part reserved, not built yet |
+
+### Monster level in Nightmare and Hell ([#59](https://github.com/synpoox/resurrected-09/issues/59))
+
+| Deviation | Status | Why |
+|---|---|---|
+| Monster level in Nightmare and Hell (D2R) | not yet | 09-rules `monlevel` part reserved, not built yet |
+
+### Charms skip the unique and set roll ([#61](https://github.com/synpoox/resurrected-09/issues/61))
+
+| Deviation | Status | Why |
+|---|---|---|
+| Charms roll as unique or set items (D2R) | not yet | 09-rules `charmroll` part reserved, not built yet |
+
 ## Skill functions
 
 From [#53](https://github.com/synpoox/resurrected-09/issues/53) ([docs/research/skill-functions.md](research/skill-functions.md)): every skill whose server or client functions differ from 1.09d, or whose comparison could not be settled (not settled). The owner's call on #53: each is a kept deviation that uses the D2R function instead of a port. Missiles are listed in the research file.
