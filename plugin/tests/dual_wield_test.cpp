@@ -203,7 +203,13 @@ int main() {
 	Check(Hook(nullptr, &itemA, &itemB, v, 99) == 99, "hook: a null unit keeps the unchanged rate");
 	Check(g_statCalls == 0, "hook: a null item is never passed to GetStat");
 	g_baseline = 1;
-	Check(Hook(&unit, nullptr, &itemB, v, 99) == 105, "hook with dwbaseline: a null hand gives D2R's average");
+	g_weapselValue = 3;
+	Check(Hook(&unit, nullptr, &itemB, v, 99) == 105, "hook with dwbaseline, weapsel 3: a null hand gives D2R's average");
+	g_weapselValue = 0;
+	Check(Hook(&unit, nullptr, &itemB, v, 99) == 99 && Hook(&unit, &itemA, nullptr, v, 99) == 99,
+	      "hook with dwbaseline, weapsel 0: a null hand (the monster path) gives D2R's unchanged rate");
+	g_weapselValue = 1;
+	Check(Hook(&unit, nullptr, nullptr, v, 99) == 99, "hook with dwbaseline, weapsel 1: a null hand gives D2R's unchanged rate");
 	g_weapselValue = 0;
 	Check(Hook(&unit, &itemA, &itemB, v, 99) == 99, "hook with dwbaseline, weapsel 0 (Attack): D2R's unchanged rate");
 	g_weapselValue = 1;
