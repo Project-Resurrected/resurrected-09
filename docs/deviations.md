@@ -42,214 +42,140 @@ From [#53](https://github.com/synpoox/resurrected-09/issues/53) ([docs/research/
 
 | Deviation | Status | Why |
 |---|---|---|
-| 0 Attack: Common skill code not compared (unresolved) (cltdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 1 Kick: Common skill code not compared (unresolved) (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
+| 0 Attack: Common skill code differs: srvst D2R drops 1.09d 0x8b/0x8c Assassin special-skill branches and the plain melee attack-struct path; keys on state 0x27 instead; cltdo D2R drops FUN_6fab94f0 check and the facing-direction fallback target; uses one get-target helper | kept | uses the D2R function, owner decision #53 |
+| 1 Kick: Common skill code differs: srvdo D2R adds skill-record driven state/stat/cooldown steps around the hit; 1.09d only sets flag and does melee hit | kept | uses the D2R function, owner decision #53 |
 | 2 Throw: Common skill code differs (cltdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 3 Unsummon: Common skill code not compared (unresolved) (cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
 | 4 Left Hand Throw: Common skill code differs (cltdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 5 Left Hand Swing: Common skill code not compared (unresolved) (cltdo, cltst, srvst) | kept | uses the D2R function, owner decision #53 |
-| 8 Inner Sight: Amazon skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 10 Jab: Amazon skill code not compared (unresolved) (cltdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 12 Multiple Shot: Amazon skill code not compared (unresolved) (cltst, srvst) | kept | uses the D2R function, owner decision #53 |
-| 14 Power Strike: Amazon skill code not compared (unresolved) (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 15 Poison Javelin: Amazon skill code not compared (unresolved) (cltst) | kept | uses the D2R function, owner decision #53 |
-| 17 Slow Missiles: Amazon skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 19 Impale: Amazon skill code not compared (unresolved) (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 22 Guided Arrow: Amazon skill code not compared (unresolved) (srvst) | kept | uses the D2R function, owner decision #53 |
-| 24 Charged Strike: Amazon skill code not compared (unresolved) (cltdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 25 Plague Javelin: Amazon skill code not compared (unresolved) (cltst) | kept | uses the D2R function, owner decision #53 |
-| 30 Fend: Amazon skill code not compared (unresolved) (cltst, srvst) | kept | uses the D2R function, owner decision #53 |
+| 5 Left Hand Swing: Common skill code differs: srvst same as Attack: D2R drops Assassin 0x8b/0x8c branches and plain attack-struct path; keys on state 0x27; cltdo same as Attack: D2R drops FUN_6fab94f0 check and direction fallback target | kept | uses the D2R function, owner decision #53 |
+| 10 Jab: Amazon skill code differs: srvst D2R stub only returns record!=0; melee attack and state set-up of 1.09d start not in stub, attack happens in D2R do function | kept | uses the D2R function, owner decision #53 |
+| 12 Multiple Shot: Amazon skill code differs: srvst D2R drops the ranged-weapon (Ordinal_10890) refusal; keeps the out-of-range approach steps | kept | uses the D2R function, owner decision #53 |
+| 14 Power Strike: Amazon skill code differs: srvdo D2R adds skill-record driven state/stat/cooldown steps around the hit; 1.09d only sets flag and does melee hit | kept | uses the D2R function, owner decision #53 |
+| 15 Poison Javelin: Amazon skill code differs: cltst D2R drops the client effect 0x8b8 trigger (level-scaled); returns only a helper result | kept | uses the D2R function, owner decision #53 |
+| 19 Impale: Amazon skill code differs: srvdo D2R adds skill-record driven state/stat/cooldown steps around the hit; 1.09d only sets flag and does melee hit | kept | uses the D2R function, owner decision #53 |
+| 22 Guided Arrow: Amazon skill code differs: srvst 1.09d only returns whether FUN_6fcec5c0 > 0; D2R runs approach steps (FUN_14042bde0/bcb0) and returns 0 | kept | uses the D2R function, owner decision #53 |
+| 25 Plague Javelin: Amazon skill code differs: cltst D2R drops the client effect 0x8b8 trigger (level-scaled); returns only a helper result | kept | uses the D2R function, owner decision #53 |
+| 30 Fend: Amazon skill code differs: cltst D2R drops client effect 0x8cb; otherwise stores count/type/id and faces target | kept | uses the D2R function, owner decision #53 |
 | 34 Lightning Strike: Amazon skill code differs (cltdo, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
 | 40 Frozen Armor: Sorceress skill code differs (cltst) | kept | uses the D2R function, owner decision #53 |
-| 41 Inferno: Sorceress skill code not compared (unresolved) (cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 42 Static Field: Sorceress skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
+| 41 Inferno: Sorceress skill code differs: srvdo 1.09d 6fcef9d0 (id 0x29) vs D2R record-driven delegate 554460: step/target rules differ in the shared helper | kept | uses the D2R function, owner decision #53 |
 | 43 Telekinesis: Sorceress skill code differs (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
 | 46 Blaze: Sorceress skill code differs (srvdo) | kept | uses the D2R function, owner decision #53 |
 | 50 Shiver Armor: Sorceress skill code differs (cltst) | kept | uses the D2R function, owner decision #53 |
 | 52 Enchant: Sorceress skill code differs (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 56 Meteor: Sorceress skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
-| 57 Thunder Storm: Sorceress skill code not compared (unresolved) (srvst) | kept | uses the D2R function, owner decision #53 |
+| 56 Meteor: Sorceress skill code differs: cltdo 1.09d sets flag and plays effect 0x985 on child unit 0x65; D2R instead spawns a skill-slot effect via generic helper | kept | uses the D2R function, owner decision #53 |
+| 57 Thunder Storm: Sorceress skill code differs: srvst 1.09d also calls FUN_6fc345a0(game,unit,8) after setting slot (-1/1); D2R only sets slot fields | kept | uses the D2R function, owner decision #53 |
 | 58 Energy Shield: Sorceress skill code differs (cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
 | 60 Chilling Armor: Sorceress skill code differs (cltst) | kept | uses the D2R function, owner decision #53 |
 | 64 Frozen Orb: Sorceress skill code differs (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 66 Amplify Damage: Necromancer skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
-| 67 Teeth: Necromancer skill code not compared (unresolved) (cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 68 Bone Armor: Necromancer skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 70 Raise Skeleton: Necromancer skill code not compared (unresolved) (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 71 Dim Vision: Necromancer skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
-| 72 Weaken: Necromancer skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
-| 73 Poison Dagger: Necromancer skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 74 Corpse Explosion: Necromancer skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 75 Clay Golem: Necromancer skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 76 Iron Maiden: Necromancer skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
-| 77 Terror: Necromancer skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
+| 66 Amplify Damage: Necromancer skill code differs: cltdo 1.09d curse helper 6fac30c0 uses fixed radius; D2R 2b05d0 applies a -3 offset and min-2 clamp to the radius | kept | uses the D2R function, owner decision #53 |
+| 67 Teeth: Necromancer skill code differs: srvdo D2R splits teeth into groups with flag 0x20000 using extra calcs 0x198/0x1a0; 1.09d fires one uniform line of N missiles 0x72 | kept | uses the D2R function, owner decision #53 |
+| 71 Dim Vision: Necromancer skill code differs: cltdo Same curse client helper difference: D2R 2b05d0 radius has -3 offset and min-2 clamp not in 1.09d 6fac30c0 | kept | uses the D2R function, owner decision #53 |
+| 72 Weaken: Necromancer skill code differs: cltdo Same curse client helper difference: D2R 2b05d0 radius has -3 offset and min-2 clamp not in 1.09d 6fac30c0 | kept | uses the D2R function, owner decision #53 |
+| 75 Clay Golem: Necromancer skill code not settled: srvdo Golem: D2R 55c080->55ef80/55fb50 is record-driven (stats, states, mastery HP); iron-golem item conversion path of 1.09d 6fce9240 not located in D2R | kept | uses the D2R function, owner decision #53 |
+| 76 Iron Maiden: Necromancer skill code differs: cltdo Same curse client helper difference: D2R 2b05d0 radius has -3 offset and min-2 clamp not in 1.09d 6fac30c0 | kept | uses the D2R function, owner decision #53 |
+| 77 Terror: Necromancer skill code differs: cltdo Same curse client helper difference: D2R 2b05d0 radius has -3 offset and min-2 clamp not in 1.09d 6fac30c0 | kept | uses the D2R function, owner decision #53 |
 | 78 Bone Wall: Necromancer skill code differs (cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 80 Raise Skeletal Mage: Necromancer skill code not compared (unresolved) (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 81 Confuse: Necromancer skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
-| 82 Life Tap: Necromancer skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
-| 83 Poison Explosion: Necromancer skill code not compared (unresolved) (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 84 Bone Spear: Necromancer skill code not compared (unresolved) (cltst) | kept | uses the D2R function, owner decision #53 |
-| 85 BloodGolem: Necromancer skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
+| 81 Confuse: Necromancer skill code differs: cltdo Same curse client helper difference: D2R 2b05d0 radius has -3 offset and min-2 clamp not in 1.09d 6fac30c0 | kept | uses the D2R function, owner decision #53 |
+| 82 Life Tap: Necromancer skill code differs: cltdo Same curse client helper difference: D2R 2b05d0 radius has -3 offset and min-2 clamp not in 1.09d 6fac30c0 | kept | uses the D2R function, owner decision #53 |
 | 86 Attract: Necromancer skill code differs (cltdo, cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 87 Decrepify: Necromancer skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
-| 88 Bone Prison: Necromancer skill code not compared (unresolved) (cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 90 IronGolem: Necromancer skill code not compared (unresolved) (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 91 Lower Resist: Necromancer skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
-| 94 FireGolem: Necromancer skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 95 Revive: Necromancer skill code not compared (unresolved) (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
+| 87 Decrepify: Necromancer skill code differs: cltdo Same curse client helper difference: D2R 2b05d0 radius has -3 offset and min-2 clamp not in 1.09d 6fac30c0 | kept | uses the D2R function, owner decision #53 |
+| 88 Bone Prison: Necromancer skill code differs: srvdo 1.09d spawns bone walls at 10 offsets with life scaled by level; D2R loops 12 offsets via helper FUN_14055fd60 | kept | uses the D2R function, owner decision #53 |
+| 90 IronGolem: Necromancer skill code differs: srvst D2R adds item lookup in owner's item list with state 0x804 refusal, level<0x33, item mode and quality checks; 1.09d only type/flag check; srvdo D2R repeats the extra item checks and builds the golem from the item; 1.09d only item type/flag check then generic golem 0x5a; cltst D2R adds item mode 3, flag 0x10, owner and slot checks; 1.09d only checks item type | kept | uses the D2R function, owner decision #53 |
+| 91 Lower Resist: Necromancer skill code differs: cltdo Same curse client helper difference: D2R 2b05d0 radius has -3 offset and min-2 clamp not in 1.09d 6fac30c0 | kept | uses the D2R function, owner decision #53 |
 | 96 Sacrifice: Paladin skill code differs (cltdo, cltst, srvst) | kept | uses the D2R function, owner decision #53 |
 | 97 Smite: Paladin skill code differs (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 99 Prayer: Paladin skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 102 Holy Fire: Paladin skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
 | 103 Thorns: Paladin skill code differs (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 106 Zeal: Paladin skill code not compared (unresolved) (cltdo, cltst, srvst) | kept | uses the D2R function, owner decision #53 |
-| 107 Charge: Paladin skill code not compared (unresolved) (cltdo, cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
+| 106 Zeal: Paladin skill code differs: srvst No target and none found: 1.09d returns 0 (start fails); D2R sets hit count 0 and returns 1 | kept | uses the D2R function, owner decision #53 |
+| 107 Charge: Paladin skill code differs: srvdo D2R adds skill-record extra effect (0x19c calc/0x284 flag) and per-monster-class hit mode table; 1.09d only special-cases class 0xd3; cltdo D2R drops 1.09d per-monster frame events (0xd3 frame 5 anim, 0x1b9 frame 0x10 effect, 0x49 start effect) | kept | uses the D2R function, owner decision #53 |
 | 108 Blessed Aim: Paladin skill code differs (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 109 Cleansing: Paladin skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
+| 109 Cleansing: Paladin skill code differs: srvdo 1.09d real work in 6fcf3680 vs D2R aura body 563d90: aura state/stat set-up differs | kept | uses the D2R function, owner decision #53 |
 | 111 Vengeance: Paladin skill code differs (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 114 Holy Freeze: Paladin skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 115 Vigor: Paladin skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
 | 116 Conversion: Paladin skill code differs (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 117 Holy Shield: Paladin skill code not compared (unresolved) (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 118 Holy Shock: Paladin skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 119 Sanctuary: Paladin skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 123 Conviction: Paladin skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 124 Redemption: Paladin skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
+| 118 Holy Shock: Paladin skill code differs: srvdo 1.09d sets aura stat 0x32 to 1 when caster has lightning min damage; D2R generic aura lacks that step | kept | uses the D2R function, owner decision #53 |
 | 126 Bash: Barbarian skill code differs (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 131 Find Potion: Barbarian skill code not compared (unresolved) (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 132 Leap: Barbarian skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
-| 133 Double Swing: Barbarian skill code not compared (unresolved) (cltdo, cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 137 Taunt: Barbarian skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 138 Shout: Barbarian skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
+| 132 Leap: Barbarian skill code differs: cltdo D2R adds flag-0x2 branch (restores anim state and clears flags; special-cases class 0x4e) absent from 1.09d | kept | uses the D2R function, owner decision #53 |
+| 133 Double Swing: Barbarian skill code differs: srvst 1.09d fails with no target and prepares attack data; D2R just sets attack-rate from calc and succeeds without target; cltst 1.09d sets anim speed and fires start effect; D2R only sets anim speed from calc | kept | uses the D2R function, owner decision #53 |
 | 139 Stun: Barbarian skill code differs (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 140 Double Throw: Barbarian skill code not compared (unresolved) (cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 142 Find Item: Barbarian skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 143 Leap Attack: Barbarian skill code not compared (unresolved) (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
+| 142 Find Item: Barbarian skill code differs: srvdo Failed chance roll: D2R returns 0 (corpse already marked); 1.09d marks corpse and returns 1 | kept | uses the D2R function, owner decision #53 |
+| 143 Leap Attack: Barbarian skill code differs: srvdo Leap: D2R 568920 uses 56b5e0/56ad90/56bb10 vs 1.09d 6fcdd060/760/fb0; phase handling and landing hit differ; cltdo D2R adds flag-0x2 branch (restore anim state) and overlay/sound trigger on landing absent from 1.09d | kept | uses the D2R function, owner decision #53 |
 | 144 Concentrate: Barbarian skill code differs (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 146 Battle Cry: Barbarian skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
 | 147 Frenzy: Barbarian skill code differs (cltdo, cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 149 Battle Orders: Barbarian skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
-| 150 Grim Ward: Barbarian skill code not compared (unresolved) (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 151 Whirlwind: Barbarian skill code not compared (unresolved) (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
+| 150 Grim Ward: Barbarian skill code differs: cltst 1.09d records corpse target and totem object id (0xf9/0xfc/0xff) by monster class; D2R only checks target is dead | kept | uses the D2R function, owner decision #53 |
+| 151 Whirlwind: Barbarian skill code differs: srvst D2R also applies optional skill-record state stat list and queues two follow-up events; 1.09d only sets path/target and stat 0x12; srvdo Whirlwind: D2R 568f40 per-frame loop differs from 1.09d hit loop in target and step rules | kept | uses the D2R function, owner decision #53 |
 | 152 Berserk: Barbarian skill code differs (cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 154 War Cry: Barbarian skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
-| 155 Battle Command: Barbarian skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
+| 154 War Cry: Barbarian skill code differs: cltdo 1.09d also calls FUN_6fb2e550(unit,0xaa,0) after the overlay; D2R generic path has no such call | kept | uses the D2R function, owner decision #53 |
 | 156 Fire Hit: Monster skill code differs (cltdo, srvst) | kept | uses the D2R function, owner decision #53 |
 | 159 MaggotEgg: Monster skill code differs (cltdo, cltst, srvst) | kept | uses the D2R function, owner decision #53 |
 | 161 MagottUp: Monster skill code differs (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 162 MagottDown: Monster skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 163 MagottLay: Monster skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 164 AndrialSpray: Monster skill code not compared (unresolved) (cltdo, cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 167 Nest: Monster skill code not compared (unresolved) (cltst) | kept | uses the D2R function, owner decision #53 |
-| 168 Quick Strike: Monster skill code not compared (unresolved) (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
+| 162 MagottDown: Monster skill code differs: srvdo 1.09d drops HP to max/10 if below 75% of max; D2R heals HP by calc percent capped at max HP | kept | uses the D2R function, owner decision #53 |
+| 164 AndrialSpray: Monster skill code differs: srvdo D2R loops over every step between previous and current frame spawning each; 1.09d spawns one object per call; cltst No target: 1.09d returns 1; D2R returns 0 (also needs skill state); cltdo D2R loops over every missed step spawning effect each (effect id from record); 1.09d one fixed effect 0x20 per call | kept | uses the D2R function, owner decision #53 |
+| 168 Quick Strike: Monster skill code differs: srvst D2R builds attack struct and attacks only with a target; 1.09d 6fc5b650 attack set-up steps absent without target; srvdo D2R returns 0 without target and adds optional srvmissile spawn; 1.09d attacks if target then FUN_6fc5bbd0, returns 1 | kept | uses the D2R function, owner decision #53 |
 | 169 VampireFireball: Monster skill code differs (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 170 VampireFirewall: Monster skill code not compared (unresolved) (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 171 VampireMeteor: Monster skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
-| 172 GargoyleTrap: Monster skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
+| 170 VampireFirewall: Monster skill code differs: srvdo D2R uses calc1 level per missile and registers hook, no 0x40 flag; 1.09d sets 0x40; both make three missiles; cltdo D2R reads cltmissile record, extra FUN_1402150c0 check, optional collision skip, hook, no 0x40; 1.09d sets 0x40 | kept | uses the D2R function, owner decision #53 |
+| 171 VampireMeteor: Monster skill code differs: cltdo 1.09d makes fixed object 0x85 mode 4 with sound 0x985 and flag; D2R creates data-driven client missile | kept | uses the D2R function, owner decision #53 |
 | 173 SpiderLay: Monster skill code differs (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 177 FetishAura: Monster skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
+| 177 FetishAura: Monster skill code differs: cltdo 1.09d spawns fixed 0x8e effect with (level>>1)+3; D2R spawns record client missile with calc params min 1 | kept | uses the D2R function, owner decision #53 |
 | 178 FetishInferno: Monster skill code differs (cltdo, cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
 | 179 ZakarumHeal: Monster skill code differs (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
 | 181 Resurrect: Monster skill code differs (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
 | 182 Bestow: Monster skill code differs (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 183 MissileSkill1: Monster skill code not compared (unresolved) (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
+| 183 MissileSkill1: Monster skill code differs: srvdo 1.09d per-skill switch (form remaps, stat counts); D2R generic form remap, requires target, alt create path by flag; cltdo 1.09d per-skill client remaps; D2R generic form remap with alternate path by skill flag | kept | uses the D2R function, owner decision #53 |
 | 185 PrimeLightning: Monster skill code differs (srvdo) | kept | uses the D2R function, owner decision #53 |
 | 187 PrimeBlaze: Monster skill code differs (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 188 PrimeFirewall: Monster skill code not compared (unresolved) (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
+| 188 PrimeFirewall: Monster skill code differs: srvdo Same pair as 170 srv_use: calc1 level per missile, hook, no 0x40 on D2R; cltdo Same pair as 170 clt_do: record missile, extra check, hook, no 0x40 on D2R | kept | uses the D2R function, owner decision #53 |
 | 189 PrimeSpike: Monster skill code differs (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 191 PrimePoisonball: Monster skill code not compared (unresolved) (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 192 PrimePoisonNova: Monster skill code not compared (unresolved) (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 193 DiabLight: Monster skill code not compared (unresolved) (cltdo, cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 194 DiabCold: Monster skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 196 FingerMageSpider: Monster skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
+| 191 PrimePoisonball: Monster skill code differs: srvdo 1.09d one missile 0xab plus 3 random-offset ones; D2R fires calc-count line toward target with calc params; cltdo Same client-side contrast as srv_use: fixed random pattern vs calc-count line | kept | uses the D2R function, owner decision #53 |
+| 193 DiabLight: Monster skill code differs: srvdo 1.09d picks missile and mode length by monster class; D2R generic from record with calc cooldown; cltst 1.09d only zeroes counter; D2R also sets calc-based interval; cltdo 1.09d fires every call; D2R gated by counter vs calc interval, needs valid position, increments index | kept | uses the D2R function, owner decision #53 |
+| 194 DiabCold: Monster skill code differs: srvdo 1.09d damage from 0xc2 missile table and target mode 6; D2R damage from skill record plus optional state +0x6e | kept | uses the D2R function, owner decision #53 |
 | 199 DiabPrison: Monster skill code differs (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
 | 200 PoisonBallTrap: Monster skill code differs (srvdo) | kept | uses the D2R function, owner decision #53 |
 | 201 AndyPoisonBolt: Monster skill code differs (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 202 HireableMissile: Monster skill code not compared (unresolved) (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 204 ArcaneTower: Monster skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 205 MonBlizzard: Monster skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
+| 202 HireableMissile: Monster skill code differs: srvdo D2R requires target unit and has alternate create path by flag; 1.09d neither | kept | uses the D2R function, owner decision #53 |
+| 205 MonBlizzard: Monster skill code differs: cltdo 1.09d creates object 0x6a without 0x40; D2R sets flag and adds FUN_1402150c0 check (minor) | kept | uses the D2R function, owner decision #53 |
 | 207 CursedBallTrapRight: Monster skill code differs (srvdo) | kept | uses the D2R function, owner decision #53 |
 | 208 CursedBallTrapLeft: Monster skill code differs (srvdo) | kept | uses the D2R function, owner decision #53 |
 | 209 MonFrozenArmor: Monster skill code differs (cltst) | kept | uses the D2R function, owner decision #53 |
-| 210 MonBoneArmor: Monster skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 212 MonCurseCast: Monster skill code not compared (unresolved) (cltdo, cltst) | kept | uses the D2R function, owner decision #53 |
 | 213 HellMeteor: Monster skill code differs (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 214 RegurgitatorEat: Monster skill code not compared (unresolved) (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
+| 214 RegurgitatorEat: Monster skill code differs: srvdo Both need dead monster target; D2R removes corpse and heals caster by calc% of corpse HP, extra check; 1.09d no heal; cltdo 1.09d spawns objects with random +-3 offset; D2R at unit position, no offset, optional second effect | kept | uses the D2R function, owner decision #53 |
 | 215 MonFrenzy: Monster skill code differs (cltdo, cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 222 Plague Poppy: Druid skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 223 Wearwolf: Druid skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 225 Firestorm: Druid skill code not compared (unresolved) (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 226 Oak Sage: Druid skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 227 Summon Spirit Wolf: Druid skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 228 Wearbear: Druid skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 230 Arctic Blast: Druid skill code not compared (unresolved) (cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 231 Cycle of Life: Druid skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 232 Feral Rage: Druid skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 233 Maul: Druid skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 234 Eruption: Druid skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
-| 235 Cyclone Armor: Druid skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 236 Heart of Wolverine: Druid skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 237 Summon Fenris: Druid skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 238 Rabies: Druid skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 239 Fire Claws: Druid skill code not compared (unresolved) (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 240 Twister: Druid skill code not compared (unresolved) (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 241 Vines: Druid skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
+| 223 Wearwolf: Druid skill code differs: srvdo 1.09d toggles form states 0x8b/0x8c with revert; D2R generic toggle with calc duration, stats 0x15e/0x15f, HP scaling | kept | uses the D2R function, owner decision #53 |
+| 226 Oak Sage: Druid skill code differs: srvdo 1.09d creeper helper 6fcdfd70 uses fixed pet/count/skills; D2R generic record-driven summon (mapping ok) differs in count/level/skill rules | kept | uses the D2R function, owner decision #53 |
+| 227 Summon Spirit Wolf: Druid skill code differs: srvdo 1.09d spirit wolf kills old pet types 0xf/0xc and scales via 6fcdf0d0; D2R generic summon has no such cull or scaling | kept | uses the D2R function, owner decision #53 |
+| 228 Wearbear: Druid skill code differs: srvdo Same as 223: state toggle with revert vs generic calc-duration toggle with stats | kept | uses the D2R function, owner decision #53 |
+| 232 Feral Rage: Druid skill code differs: srvdo 1.09d fixed-constant summon path (6fcee690) vs D2R 576160 shared with 233; summon level/count/skill rules differ | kept | uses the D2R function, owner decision #53 |
+| 233 Maul: Druid skill code differs: srvdo Same D2R fn as 232; 1.09d per-skill constants and pet level cap (6fceebb0, 20) not mirrored in D2R | kept | uses the D2R function, owner decision #53 |
+| 236 Heart of Wolverine: Druid skill code differs: srvdo 1.09d fixed pet constants via 6fcdf6d0; D2R generic summon (mapping ok) uses record count/level formulas instead | kept | uses the D2R function, owner decision #53 |
+| 237 Summon Fenris: Druid skill code differs: srvdo 1.09d dedicated summon helper with own count/level rules; D2R generic summon differs (record calc +0x114/+0x194) | kept | uses the D2R function, owner decision #53 |
+| 238 Rabies: Druid skill code differs: srvdo 1.09d applies timed poison state 0x70 plus sub-effect; D2R builds combat struct with form check, missile and damage | kept | uses the D2R function, owner decision #53 |
+| 239 Fire Claws: Druid skill code differs: srvst 1.09d validates unit and builds fire damage struct; D2R uses record flags and calc damage via FUN_14044c030; srvdo Both set flag and attack; D2R also applies optional state +0x6e and timed state +0xa2 with calc duration | kept | uses the D2R function, owner decision #53 |
 | 242 Hunger: Druid skill code differs (cltdo, cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
 | 244 Volcano: Druid skill code differs (cltdo) | kept | uses the D2R function, owner decision #53 |
-| 245 Tornado: Druid skill code not compared (unresolved) (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 246 Spirit of Barbs: Druid skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 248 Fury: Druid skill code not compared (unresolved) (cltdo, cltst, srvst) | kept | uses the D2R function, owner decision #53 |
-| 249 Armageddon: Druid skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
+| 246 Spirit of Barbs: Druid skill code differs: srvdo 1.09d fixed-constant summon helper; D2R generic record-driven summon (mapping ok) differs in count/level/skills | kept | uses the D2R function, owner decision #53 |
+| 248 Fury: Druid skill code differs: srvst No target: 1.09d tries to create one and returns 0 on failure; D2R falls back then zeroes count and returns 1 (minor); cltdo D2R queues action with hit parity for skill 0xf8 and sets skill-based anim; 1.09d simple mode change | kept | uses the D2R function, owner decision #53 |
 | 251 Fire Trauma: Assassin skill code differs (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 253 Psychic Hammer: Assassin skill code not compared (unresolved) (cltdo, cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 254 Tiger Strike: Assassin skill code not compared (unresolved) (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 255 Dragon Talon: Assassin skill code not compared (unresolved) (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 259 Fists of Fire: Assassin skill code not compared (unresolved) (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 260 Dragon Claw: Assassin skill code not compared (unresolved) (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 261 Charged Bolt Sentry: Assassin skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 262 Wake of Fire Sentry: Assassin skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 265 Cobra Strike: Assassin skill code not compared (unresolved) (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 266 Blade Fury: Assassin skill code not compared (unresolved) (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 269 Claws of Thunder: Assassin skill code not compared (unresolved) (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 270 Dragon Tail: Assassin skill code not compared (unresolved) (cltst, srvst) | kept | uses the D2R function, owner decision #53 |
-| 271 Lightning Sentry: Assassin skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 272 Inferno Sentry: Assassin skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 273 Mind Blast: Assassin skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 274 Blades of Ice: Assassin skill code not compared (unresolved) (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 275 Dragon Flight: Assassin skill code not compared (unresolved) (cltst, srvst) | kept | uses the D2R function, owner decision #53 |
-| 276 Death Sentry: Assassin skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 277 Blade Shield: Assassin skill code not compared (unresolved) (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 280 Royal Strike: Assassin skill code not compared (unresolved) (srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
+| 253 Psychic Hammer: Assassin skill code differs: srvdo D2R adds per-target-type chance flag (cols 0x194-0x19c), caps damage by target life stat, drops hit-class 9 and mode-6 set; cltst Same target/dead/type 0-1 checks but D2R adds an extra FUN_1400971e0 target validity check; cltdo 1.09d sets mode 0xbe and spawns overlay 0x950; D2R only re-checks target and sets flag 1, no effect | kept | uses the D2R function, owner decision #53 |
+| 266 Blade Fury: Assassin skill code differs: cltst Client state 0xc refresh: 1.09d 6fac46e0 timer 6, create timer 0x14, mode 8, flag 0x500; D2R 2b3c20 timer 7 plus record effect/sound | kept | uses the D2R function, owner decision #53 |
+| 275 Dragon Flight: Assassin skill code differs: srvst 1.09d only requires a target; D2R adds range check, target type 0/1 and dead checks, resets counter; cltst 1.09d only checks target type 0/1; D2R adds dead-unit checks for both and extra FUN_1400971e0 check | kept | uses the D2R function, owner decision #53 |
+| 277 Blade Shield: Assassin skill code differs: srvst 1.09d sets state 8 timer and weapon check then spawns missile; D2R spawns missile with stats 0x15e/0x15f/0xca, no state-8 timer; srvdo 1.09d maintains state 0x9e expiry and hits units in radius; D2R only calls area-attack helper, no state upkeep | kept | uses the D2R function, owner decision #53 |
 | 281 Wake Of Destruction Sentry: Expansion monster skill code differs (cltdo, cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 282 Imp Inferno: Expansion monster skill code not compared (unresolved) (cltdo) | kept | uses the D2R function, owner decision #53 |
+| 282 Imp Inferno: Expansion monster skill code differs: cltdo 1.09d spawns two Imp Inferno objects in a loop; D2R spawns a single object using skill-record speed and range | kept | uses the D2R function, owner decision #53 |
 | 283 Imp Fireball: Expansion monster skill code differs (srvdo) | kept | uses the D2R function, owner decision #53 |
 | 284 Baal Taunt: Expansion monster skill code differs (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
 | 285 Baal Corpse Explode: Expansion monster skill code differs (cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
 | 286 Baal Monster Spawn: Expansion monster skill code differs (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
 | 287 Catapult Charged Ball: Expansion monster skill code differs (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
 | 288 Catapult Spike Ball: Expansion monster skill code differs (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 289 Suck Blood: Expansion monster skill code not compared (unresolved) (srvst) | kept | uses the D2R function, owner decision #53 |
-| 292 Teleport 2: Expansion monster skill code not compared (unresolved) (cltdo, cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
+| 292 Teleport 2: Expansion monster skill code differs: srvdo 1.09d is monster-id specific (0x1ec) with target teleport and effects; D2R generic teleport to position | kept | uses the D2R function, owner decision #53 |
 | 294 Vine Attack: Expansion monster skill code differs (cltdo, cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 295 Overseer Whip: Expansion monster skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 296 Barbs Aura: Expansion monster skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 297 Wolverine Aura: Expansion monster skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 298 Oak Sage Aura: Expansion monster skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 300 Impregnate: Expansion monster skill code not compared (unresolved) (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 301 Siege Beast Stomp: Expansion monster skill code not compared (unresolved) (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 302 MinionSpawner: Expansion monster skill code not compared (unresolved) (srvst) | kept | uses the D2R function, owner decision #53 |
+| 301 Siege Beast Stomp: Expansion monster skill code differs: cltdo Same screen shake from skill values; D2R drops the extra effect call FUN_6fb59550(0xc5) | kept | uses the D2R function, owner decision #53 |
 | 303 CatapultBlizzard: Expansion monster skill code differs (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
 | 304 CatapultPlague: Expansion monster skill code differs (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
 | 305 CatapultMeteor: Expansion monster skill code differs (cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
-| 307 CorpseCycler: Expansion monster skill code not compared (unresolved) (cltst, srvst) | kept | uses the D2R function, owner decision #53 |
-| 308 DeathMaul: Expansion monster skill code not compared (unresolved) (cltdo, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 309 Defense Curse: Expansion monster skill code not compared (unresolved) (cltdo, cltst) | kept | uses the D2R function, owner decision #53 |
-| 310 Blood Mana: Expansion monster skill code not compared (unresolved) (cltdo, cltst) | kept | uses the D2R function, owner decision #53 |
+| 307 CorpseCycler: Expansion monster skill code differs: srvst D2R marks target with state 0x76 (1.09d 0x9a), adds already-marked and corpse lookup checks, spawns via missile helper | kept | uses the D2R function, owner decision #53 |
 | 311 inferno sentry: Expansion monster skill code differs (cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 312 death sentry: Expansion monster skill code not compared (unresolved) (cltdo, cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
+| 312 death sentry: Expansion monster skill code differs: srvdo 1.09d 6fce8e90: two area hits with halved dmg, missile 0x73, corpse removed; D2R 55da50 record-driven elem conversion, state 0x68, cb 55a350 | kept | uses the D2R function, owner decision #53 |
 | 313 sentry lightning: Expansion monster skill code differs (srvdo) | kept | uses the D2R function, owner decision #53 |
-| 314 fenris rage: Expansion monster skill code not compared (unresolved) (cltdo, cltst, srvdo) | kept | uses the D2R function, owner decision #53 |
-| 317 Baal Inferno: Expansion monster skill code not compared (unresolved) (cltdo, cltst, srvdo, srvst) | kept | uses the D2R function, owner decision #53 |
+| 317 Baal Inferno: Expansion monster skill code differs: srvst 1.09d Baal Inferno start vs D2R 57dba0: different set-up steps/checks; srvdo 1.09d fires batch of missiles in one use; D2R fires one missile per tick as a timed channel; cltst Client Baal Inferno start: state/timer handling differs from D2R 224b70; cltdo 1.09d spawns the whole batch at once; D2R spawns per tick timer-gated with incrementing index | kept | uses the D2R function, owner decision #53 |
 
 ## Tables
 
