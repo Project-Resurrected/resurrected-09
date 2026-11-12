@@ -9,6 +9,10 @@
 //
 // The map exists once the front end is up, so a short-lived thread polls for it. Before writing, the node's key
 // ("Warlock"), class id (7) and current min version (3) are checked, and the map must hold the 8 classes.
+//
+// Not covered: this only gates IsClassAvailable. Function 0x1552e00 has an `id == 7` branch of its own, and the
+// selected-class getter 0x154ee60 is not gated at all. Only the layout patch (#75), which removes the Warlock's
+// widget, keeps those two unreachable; without it they would be live.
 #include "warlock.h"
 
 #include "log.h"
@@ -134,6 +138,34 @@ auto Hide(uint8_t* endNode, char* detail, size_t size) noexcept -> Result {
 	return Result::Hidden;
 }
 
+void Poll(const PollEnv& env) noexcept {
+	char detail[256] = "";
+	char status[512];
+	int mismatches = 0;
+	for (int i = 0; i < Tries; ++i) {
+		const Result r = env.hide(detail, sizeof(detail));
+		if (r == Result::Hidden || r == Result::AlreadyHidden) {
+			std::snprintf(status, sizeof(status),
+			              r == Result::Hidden ? "on: write applied, %s" : "on: already hidden, nothing written, %s", detail);
+			env.status(status, true, false);
+			return;
+		}
+		if (r == Result::Mismatch && ++mismatches >= MismatchTries) {
+			std::snprintf(status, sizeof(status), "skipped: %s (%d reads in a row); nothing written", detail, mismatches);
+			env.status(status, true, true);
+			return;
+		}
+		if (r != Result::Mismatch) {
+			mismatches = 0;
+		}
+		std::snprintf(status, sizeof(status), "waiting for the front end: %s", detail);
+		env.status(status, false, false);
+		env.sleep(IntervalMs);
+	}
+	std::snprintf(status, sizeof(status), "skipped: gave up after %d s (%s); nothing written", Tries * IntervalMs / 1000, detail);
+	env.status(status, true, true);
+}
+
 }  // namespace warlock
 
 // --- the plugin part ------------------------------------------------------------------------------------------------
@@ -149,33 +181,19 @@ void SetStatus(const char* text) noexcept {
 	std::snprintf(g_status, sizeof(g_status), "%s", text);
 }
 
-DWORD WINAPI Poll(LPVOID) {
-	constexpr int IntervalMs = 500;
-	constexpr int Tries = 600;  // five minutes: the front end is up long before
-	char detail[256] = "";
-	char status[512];
-	for (int i = 0; i < Tries; ++i) {
-		const warlock::Result r = warlock::Hide(g_endNode, detail, sizeof(detail));
-		if (r == warlock::Result::Hidden || r == warlock::Result::AlreadyHidden) {
-			std::snprintf(status, sizeof(status),
-			              r == warlock::Result::Hidden ? "on: write applied, %s" : "on: already hidden, nothing written, %s", detail);
-			SetStatus(status);
-			plog::Info("warlock %s", status);
-			return 0;
+DWORD WINAPI PollThread(LPVOID) {
+	warlock::PollEnv env;
+	env.hide = [](char* detail, size_t size) { return warlock::Hide(g_endNode, detail, size); };
+	env.sleep = [](int ms) { Sleep(static_cast<DWORD>(ms)); };
+	env.status = [](const char* text, bool final, bool warn) {
+		SetStatus(text);
+		if (final && warn) {
+			plog::Warn("warlock %s", text);
+		} else if (final) {
+			plog::Info("warlock %s", text);
 		}
-		if (r == warlock::Result::Mismatch) {
-			std::snprintf(status, sizeof(status), "skipped: %s; nothing written", detail);
-			SetStatus(status);
-			plog::Warn("warlock %s", status);
-			return 0;
-		}
-		std::snprintf(status, sizeof(status), "waiting for the front end: %s", detail);
-		SetStatus(status);
-		Sleep(IntervalMs);
-	}
-	std::snprintf(status, sizeof(status), "skipped: gave up after %d s (%s); nothing written", Tries * IntervalMs / 1000, detail);
-	SetStatus(status);
-	plog::Warn("warlock %s", status);
+	};
+	warlock::Poll(env);
 	return 0;
 }
 
@@ -189,7 +207,7 @@ void WarlockStatus(char* report, size_t size) noexcept {
 void InstallWarlock(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
 	g_endNode = reinterpret_cast<uint8_t*>(context->exeBase + warlock::MapRva);
 	SetStatus("waiting for the front end");  // before the thread starts: its final status must not be overwritten
-	if (HANDLE t = CreateThread(nullptr, 0, Poll, nullptr, 0, nullptr)) {
+	if (HANDLE t = CreateThread(nullptr, 0, PollThread, nullptr, 0, nullptr)) {
 		CloseHandle(t);
 	} else {
 		SetStatus("failed: could not start the thread, left alone");

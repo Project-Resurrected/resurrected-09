@@ -4,6 +4,8 @@
 
 #include <cstdio>
 #include <cstring>
+#include <string>
+#include <vector>
 
 namespace {
 
@@ -50,6 +52,81 @@ struct Map {
 		}
 	}
 };
+
+// The poll loop with a scripted Hide and a fake clock (sleep adds to `ms`; nothing really waits).
+struct FakePoll {
+	std::vector<warlock::Result> script;  // results in order; the last one repeats
+	int calls = 0, finals = 0, statuses = 0;
+	long ms = 0;
+	bool warn = false;
+	std::string last;
+	void Run() {
+		warlock::PollEnv env;
+		env.hide = [this](char* detail, size_t size) {
+			std::snprintf(detail, size, "call %d", calls);
+			const size_t i = static_cast<size_t>(calls++) < script.size() ? static_cast<size_t>(calls - 1) : script.size() - 1;
+			return script[i];
+		};
+		env.sleep = [this](int n) { ms += n; };
+		env.status = [this](const char* text, bool final, bool w) {
+			++statuses;
+			last = text;
+			finals += final ? 1 : 0;
+			warn = w;
+		};
+		warlock::Poll(env);
+	}
+};
+
+void TestPoll() {
+	using R = warlock::Result;
+	{
+		FakePoll p;
+		p.script = {R::NotReady, R::NotReady, R::Hidden};
+		p.Run();
+		Check(p.calls == 3 && p.finals == 1 && !p.warn && p.last.rfind("on: write applied", 0) == 0, "poll: waits, then reports the write");
+		Check(p.ms == 2L * warlock::IntervalMs, "poll: sleeps the interval between tries only");
+	}
+	{
+		FakePoll p;
+		p.script = {R::AlreadyHidden};
+		p.Run();
+		Check(p.calls == 1 && p.ms == 0 && p.last.rfind("on: already hidden", 0) == 0, "poll: already hidden ends at once");
+	}
+	{
+		FakePoll p;
+		p.script = {R::Mismatch, R::Mismatch, R::Hidden};
+		p.Run();
+		Check(p.calls == 3 && p.finals == 1 && !p.warn && p.last.rfind("on:", 0) == 0, "poll: a torn Mismatch is retried and then hides");
+	}
+	{
+		FakePoll p;
+		p.script = {R::Mismatch};
+		p.Run();
+		Check(p.calls == warlock::MismatchTries && p.finals == 1 && p.warn && p.last.rfind("skipped:", 0) == 0,
+		      "poll: a Mismatch that stays gives up after MismatchTries, with a warning");
+	}
+	{
+		FakePoll p;
+		p.script = {R::Mismatch, R::Mismatch, R::Mismatch, R::Mismatch, R::NotReady, R::Mismatch, R::Mismatch, R::Hidden};
+		p.Run();
+		Check(p.calls == 8 && p.last.rfind("on:", 0) == 0, "poll: Mismatches are counted in a row; NotReady resets the count");
+	}
+	{
+		FakePoll p;
+		p.script = {R::NotReady};
+		p.Run();
+		Check(p.calls == warlock::Tries && p.finals == 1 && p.warn, "poll: gives up after the cap");
+		Check(p.ms == static_cast<long>(warlock::Tries) * warlock::IntervalMs && p.ms == 300000, "poll: the cap is five minutes");
+		Check(p.last.find("gave up after 300 s") != std::string::npos, "poll: the status says it gave up");
+	}
+	{
+		FakePoll p;
+		p.script = {R::NotReady};
+		p.Run();
+		Check(p.statuses == warlock::Tries + 1, "poll: one status per try plus the final one");
+	}
+}
 
 }  // namespace
 
@@ -126,5 +203,6 @@ int main() {
 		std::memcpy(m.n[7].b + 0x10, &self, 8);  // a cycle back to the root
 		Check(warlock::Hide(m.end.b, d, sizeof(d)) == warlock::Result::NotReady, "a cycle back to the root is retried");
 	}
+	TestPoll();
 	return g_failures == 0 ? 0 : 1;
 }

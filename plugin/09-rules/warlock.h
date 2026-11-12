@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 
 namespace warlock {
 
@@ -25,5 +26,20 @@ enum class Result {
 // Finds "Warlock" in the map whose end node is at `endNode`, checks its class id and min version, and sets the min
 // version to 0. Every read is guarded: a bad pointer gives NotReady, never a crash. `detail` says what was found.
 auto Hide(uint8_t* endNode, char* detail, size_t size) noexcept -> Result;
+
+// The poll loop, with its effects passed in so a test can fake them. It calls `hide` every IntervalMs until the map
+// is hidden (or found already hidden), until `hide` says Mismatch MismatchTries times in a row (a walk torn by a
+// rebalance can count 8 nodes and miss the Warlock, so one Mismatch is not final), or until Tries calls have gone
+// by (five minutes). Every status change goes to `status`; the last call has `final` set.
+constexpr int IntervalMs = 500;
+constexpr int Tries = 600;
+constexpr int MismatchTries = 5;
+
+struct PollEnv {
+	std::function<Result(char* detail, size_t size)> hide;
+	std::function<void(int ms)> sleep;
+	std::function<void(const char* text, bool final, bool warn)> status;
+};
+void Poll(const PollEnv& env) noexcept;
 
 }  // namespace warlock
