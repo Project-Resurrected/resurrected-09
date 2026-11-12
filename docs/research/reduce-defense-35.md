@@ -40,9 +40,9 @@ Function `FUN_6fcb0510` in D2Game (RVA 0x80510; fastcall, ECX attacker, EDX defe
    TEST EAX,EAX ; JNZ skip                          ; umbrella flag set: ITD refused
    XOR EBX,EBX                                      ; defense = 0
    ```
-   `0x6fc61810` is `if ecx == 0 return 0; return [ecx+0x10]`. This is the same `+0x10` umbrella flag as the crushing blow boss test (see `docs/deviations.md`, the crushing blow boss row, and `plugin/09-rules/crushing_blow.cpp`). Minions (`+0x14`) are not in it. A player defender fails the `[EBP]==1` test, so its defense stays.
+   `0x6fc61810` is `if ecx == 0 return 0; return [ecx+0x10]`. This is the `+0x10` half of the crushing blow boss test (see `docs/deviations.md`, the crushing blow boss row, and `plugin/09-rules/crushing_blow.cpp`). 1.09d crushing blow tests `+0xc` **or** `+0x10`; ITD tests only `+0x10`. The two sets are still equal, because every setter that writes `+0xc` also writes `+0x10`: the champion setter `0x6fc64f10` writes `+0xc`, `+0x10` and `+4` together, and the other setters write `+0x10`: `0x6fc63e20` (gold and super uniques), `0x6fc64f90` (promoted monsters) and `0x6fc64e60` with its flag argument set (act and quest bosses). Minions (`+0x14`) are not in it. A player defender fails the `[EBP]==1` test, so its defense stays.
 4. Reduce defense, `0x805aa`..`0x805cc`: if stat 116 is non-zero, `EBX = stat * EBX / 100` (`IMUL`, then the `0x51eb851f` divide-by-100 sequence). There is no monster or boss test. So the stat is the fraction of defense that **remains**; the 1.09d data stores 50 for "-50%", which leaves 50%.
-5. Negative result, `0x80678`..`0x8068c`: if `EBX < 0` then `EDI -= EBX` (attack rating gains the magnitude) and `EBX = 0`. A negative stat 116 therefore acts like ITD on **any** target, bosses included, and gives attack rating. The gain is added after the AR percent step (`0x80660`..`0x80676`).
+5. Negative result, `0x80678`..`0x8068c`: if `EBX < 0` then `EDI -= EBX` (attack rating gains the magnitude) and `EBX = 0`. A negative stat 116 therefore acts like ITD on **any** target, bosses included, and gives attack rating. The gain is added after the AR percent step (`0x80660`..`0x80676`; the negative-defense step is `0x80678`..`0x8068c`).
 
 GetUnitStat (Ordinal 10520, RVA 0x67fd0) sums the stat over the stat list chain, so stat 116 from several items adds before the multiply. Two -50% items give 100, so 100% remains, which is no reduction at all. Not settled whether this is intended; it is what the code does.
 
@@ -54,7 +54,16 @@ To-hit function `FUN_14044ba60` (RVA 0x44ba60, `D2Game\src\Unit\SUnitDmg.cpp`). 
 - Reduce defense (stat 0x74): `v = stat`. If `v < 1` nothing happens. `v /= 2` if the defender is a player, or a monster with the boss flag, or Super type, or a pet. Then `v` is clamped to 0..100 and `defense -= defense * v / 100`. Here `v` is the fraction **removed**.
 - Then stats 0x7b and 0x7c are added to attack rating for demons and undead (same as 1.09d's stats 0x7b/0x7c; not compared line by line).
 
-Prologue bytes of `0x4503c0`: `48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 57 41 56 41 57 48 83 ec 20 ...`.
+Prologue bytes of `0x4503c0`: `48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 57 41 56 41 57 48 83 ec 20 ...`. The first 15 bytes (`mov [rsp+8],rbx; mov [rsp+10h],rbp; mov [rsp+18h],rsi`) have no RIP-relative operand, so a byte-checked inline hook (as `leech.cpp` and `monster_hp.cpp` do it) fits.
+
+**Order of effects in the caller `0x44ba60`** (read in the disassembly). `local_484` is the base attack rating (`*ar`, stack `[rsp+0x34]`, loaded into `EBP`) and `local_488` is the defense (`*defense`, `[rsp+0x30]`, loaded into `EBX`). After `0x44bb2c` (`CALL 0x4503c0`) returns, the caller:
+1. reads the stat `0x77` AR percent and applies it to the base AR (`0x44bc4a`..`0x44bd0e`: `pct*ar/100`, then `LEA EAX,[RDX+RBP]`, i.e. `ar + ar*pct/100`);
+2. then, at `0x44bd11`..`0x44bd1b`, `if (def < 0) { ar = ar - def; def = 0; }` (`TEST EBX,EBX; JNS; SUB EAX,EBX; XOR EBP,EBP; MOV EBX,EBP`);
+3. then `if (ar < 0) { def -= ar; ar = 0; }`, clamps `def` at 0 and computes `ar*100/(ar+def)`.
+
+This is the same order as 1.09d (percent step `0x80660`..`0x80676`, then negative-defense step `0x80678`..`0x8067e`). So the stock D2R caller already gives the 1.09d AR gain, as long as the helper leaves a negative value in `*defense`.
+
+**How `0x4503c0` is reached.** Its only code caller is `0x44bb2c` in `0x44ba60`; the other reference is the `.pdata` entry. `0x44ba60` is called from `0x44b720` and `0x4639a0`, each with about 15 to 30 static callers (melee code `0x463100`, the skill functions in `0x55xxxx`..`0x57xxxx`). D2RCore's list of 24-byte detour entries (file `0x70f258`..`0x70f510`, 30 entries; the list that holds `0x581bd0` and `0x4523e0`) has none of `0x4503c0`, `0x44ba60`, `0x44b720`, `0x4639a0` or their direct callers. The single dword hit for `0x4503c0` in D2RCore is a RIP-relative displacement (`movaps [rip+0x4503c0]` at `0x38bd49`), not a reference. No code in D2RCore loads stat 0x73 and then 0x74 (byte-pattern search); the exe has exactly one such site, `0x4503e8`.
 
 ## Treatment by target
 
@@ -90,20 +99,20 @@ Data: no table change fixes any of these. The 1.09d property rows come through t
 Replace `FUN_1404503c0` (exe RVA 0x4503c0) with a hook that has the signature `void(void* attacker, void* defender, int* ar, uint32_t* defense)`. The plugin API hooks the game image, and this function is in the exe, so no hand-made D2RCore hook is needed (`crushing_blow.cpp` needs one only because its sink is in D2RCore). The hook should:
 
 1. ITD: `if stat115 != 0 && type(defender)==1 && !umbrella(defender)` then `*defense = 0`, with `umbrella = (TypeQuery(defender, Super|Champion|Unique) != 0) || BossFlagFor(RuleForClass(classId), monstatsFlag)`, i.e. the crushing-blow boss definition (`BossTypeFlags` plus the class rule). Drop the pet test.
-2. Reduce: `if stat116 != 0`, `*defense = stat116 * *defense / 100` in signed 64-bit arithmetic, with no halving and no monster test. If the result is negative, `*ar -= result` and `*defense = 0`.
+2. Reduce: `if stat116 != 0`, `*defense = stat116 * *defense / 100` in **32-bit** arithmetic (1.09d uses `IMUL EAX,EBX`, which wraps), with no halving and no monster test. Write only `*defense`. Leave a negative result there: do **not** touch `*ar`. `*ar` is the base AR; the caller applies the AR percent to it after the helper returns and then runs its own `if (def < 0) { ar -= def; def = 0; }`, which is 1.09d's order. Moving the gain into `*ar` in the hook would scale it by the AR percent, which 1.09d does not do.
 3. Copy the stat 0x7b and 0x7c demon and undead lines unchanged.
 
 Not settled before building:
 
-- The AR-gain ordering. In 1.09d the gain is added after the AR percent step. Where D2R's caller applies AR percent is not read yet, so the Eth rune gain may be slightly off even after the hook. The effect is small (25% of the target's defense, in AR).
-- Whether the umbrella flag of 1.09d is exactly `Super|Champion|Unique` plus promoted monsters. The crushing-blow research settled the boss set, and this reuses it, but the ITD refusal was read only from the single flag test above.
-- Whether D2RCore.dll or the loader patches `0x4503c0` or `0x44ba60`. The dump shows ordinary code at both, and a byte scan of D2RCore.dll for the two RVAs found no reference (the one hit is inside unrelated data). The dump may have been taken before the loader patched the image, so a runtime check of the first bytes is still advised.
+- (Settled: the AR-gain ordering. See "Order of effects in the caller" above; the hook leaves the negative defense for the caller.)
+- (Settled for the setters: the 1.09d umbrella is the set written by `0x6fc64f10`, `0x6fc63e20`, `0x6fc64f90` and `0x6fc64e60` (flag set), the same set crushing blow uses. Not re-derived here is whether any other writer of `+0x10` exists.)
+- Whether the loader patches `0x4503c0` or `0x44ba60` at runtime. D2RCore's detour list has neither (see above), and the dump shows ordinary code at both. The dump may have been taken before the loader patched the image, so a runtime check of the first bytes is still advised.
 - Stat 120 (`dmg-ac`, "-# to Monster Defense Per Hit"; the 1.09d values are -10 to -100): its per-hit handling was not read in either build.
 - Other readers of stats 115 and 116 beyond the to-hit function (skills, the monster-attacks-player path). Both builds gate the to-hit effects on a player attacker; no other reader was found, but a full cross-reference of the stats was not completed.
 
 ## Where it lives
 
-The exe: `FUN_1404503c0` and its caller `FUN_14044ba60`. The stat getter `FUN_1402f5c60` is a trampoline (`jmp [0x143e2a220]`) provided by the loader, not by D2RCore's crushing blow code. D2RCore.dll is not involved so far (see above for the remaining doubt).
+The exe: `FUN_1404503c0` and its caller `FUN_14044ba60`. The stat getter `FUN_1402f5c60` is a trampoline (`jmp [0x143e2a220]`) provided by the loader, not by D2RCore's crushing blow code. D2RCore.dll is not involved so far: its detour list has no entry for either function (see "How `0x4503c0` is reached").
 
 ## Runtime test (needed before building; not run)
 
