@@ -194,7 +194,8 @@ def _phase(ctx, cp: ClientPlayer, kind: str, seconds: float, need_clicks: int, n
     return classified
 
 
-def _session(ctx, rule_on: bool) -> str:
+def _enter(ctx, rule_on: bool) -> int:
+    """Start the game, enter Hell, set the character up (shield, block chance, life), and return the log mark for the trace."""
     ctx.log(build_stamp.stamp(ctx))
     _unlock_hell(ctx)
     ctx.ensure_running()
@@ -218,7 +219,11 @@ def _session(ctx, rule_on: bool) -> str:
     _equip_shield(ctx)
     ctx.game.click(0.5, 0.62)  # `goto` leaves the unit in town-neutral mode 5; a click on the ground walks, into the field's modes
     time.sleep(3)
-    mark = len(_plugin_log(ctx))
+    return len(_plugin_log(ctx))
+
+
+def _session(ctx, rule_on: bool) -> str:
+    mark = _enter(ctx, rule_on)
     cp = ClientPlayer(ctx)
     result = []
     try:
