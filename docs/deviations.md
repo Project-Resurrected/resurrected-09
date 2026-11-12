@@ -40,6 +40,17 @@ Decided on [#18](https://github.com/synpoox/resurrected-09/issues/18). None of t
 
 Engine behaviour the tables cannot carry, built in the 09-rules plugin. Each rule ticket edits only its own block below. To delete a block, delete from its `###` heading through the blank line after its table.
 
+### Leech ([#29](https://github.com/synpoox/resurrected-09/issues/29))
+
+| Deviation | Status | Why |
+|---|---|---|
+| Life and mana leech on a monster: D2R shifts the percent << 6 and divides by the difficulty's LifeStealDivisor / ManaStealDivisor (3% in Nightmare steals 1.5%); now the percent is integer-divided first and the fraction dropped (3% in Nightmare steals 1%), as 1.09d | cut | 09-rules `leech` hooks D2R 0x450c90 and hands its own steps the percent that makes them give 1.09d's amount (`pct / d * d` for a player's hit); the game check compares every uncapped life add with 1.09d's formula |
+| Leech by a missile: 1.09d adds nothing for an attacker of unit type 3, and the hook feeds one `pct / d` | not a deviation | 1.09d's missile hit (0x6fc53310, call at 0x6fc53481) looks up the missile's owner (0x6fcac060) and passes the owner as the attacker, so a player's missile leeches as the player in 1.09d; no type 3 attacker reaches the leech. D2R's missile hit 0x462e40 does the same, by the review's reading of the code: it gets the owner from 0x490300 (owner type +0xe8, owner id +0xec) and calls 0x44ce80(game, owner, target, 1, dmg) at 0x4630ac, which passes the owner unchanged to 0x450c90; the area-damage path 0x4576b0 -> 0x464610 also passes the owner. D2R's 0x33a1f0, which the leech calls for an attacker that is neither player nor pet, resolves a unit's disguise form, not a missile's owner |
+| 1.09d adds no leeched life to a leecher in state 0x5c, or one that its test at D2Game 0x6fcad880 catches; D2R's life add has no such block | not yet | the hook leaves D2R's life add as it is; the block would need a check in the add itself |
+| The caller (D2R 0x44ce80, after the leech) drains the target's mana and stamina by the leech fields, which the hook leaves as stock D2R leaves them (percent << 6, divided only for a player); 1.09d leaves `pct / d` in the block, so its drain differs by the shift | not yet | not compared with 1.09d's caller yet; the effect is below one mana point |
+| Monster Drain scales the leeched amount (D2R multiplies by monstats Drain / 100 for the difficulty) | not yet | still D2R's step; it gives 1.09d's result only once the 1.09d monstats import makes Drain 100 or 0 (the `monstats.Drain` row under Tables) |
+| Leech by a unit that is neither a player nor a pet but resolves to a player through D2R's disguise table (0x33a1f0) takes D2R's player branch | not yet | 1.09d has no such branch; the hook only mirrors the branch in the fields it leaves for the caller |
+
 ### Crushing blow ([#28](https://github.com/synpoox/resurrected-09/issues/28))
 
 | Deviation | Status | Why |
