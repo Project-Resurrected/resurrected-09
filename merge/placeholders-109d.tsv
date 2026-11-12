@@ -251,12 +251,12 @@ cubemain	223	1 Mal Rune + 1 Perfect Diamond + 1 Northern Worldstone Shard + 1 La
 cubemain	224	1 Mal Rune + 1 Perfect Diamond + 1 Northern Worldstone Shard + 1 Grand Charm -> Mystical Grand Charm	placeholder	D2R recipe, 1.09d has no recipe at this number; enabled=0
 cubemain	225	1 Mal Rune + 1 Perfect Diamond + 1 Uber Ancient Summon Material Act5 + 1 Black Cleft -> Mystical Black Cleft	placeholder	D2R recipe, 1.09d has no recipe at this number; enabled=0
 cubemain	226	1 Uber Ancient Summon Material from Act 1 + Act2 + Act3 + Act 4 + Act 5 -> Portal to Colossal Summit	placeholder	D2R recipe, 1.09d has no recipe at this number; enabled=0
-hireling	51	Desert Mercenary	placeholder	no 1.09d row; no disable column: row stays as D2R's
-hireling	52	Desert Mercenary	placeholder	no 1.09d row; no disable column: row stays as D2R's
-hireling	53	Desert Mercenary	placeholder	no 1.09d row; no disable column: row stays as D2R's
-hireling	54	Desert Mercenary	placeholder	no 1.09d row; no disable column: row stays as D2R's
-hireling	55	Desert Mercenary	placeholder	no 1.09d row; no disable column: row stays as D2R's
-hireling	56	Desert Mercenary	placeholder	no 1.09d row; no disable column: row stays as D2R's
+hireling	57	Desert Mercenary	placeholder	no 1.09d row; no disable column: row stays as D2R's
+hireling	58	Desert Mercenary	placeholder	no 1.09d row; no disable column: row stays as D2R's
+hireling	59	Desert Mercenary	placeholder	no 1.09d row; no disable column: row stays as D2R's
+hireling	60	Desert Mercenary	placeholder	no 1.09d row; no disable column: row stays as D2R's
+hireling	61	Desert Mercenary	placeholder	no 1.09d row; no disable column: row stays as D2R's
+hireling	62	Desert Mercenary	placeholder	no 1.09d row; no disable column: row stays as D2R's
 hireling	66	Desert Mercenary	placeholder	no 1.09d row; no disable column: row stays as D2R's
 hireling	67	Desert Mercenary	placeholder	no 1.09d row; no disable column: row stays as D2R's
 hireling	68	Desert Mercenary	placeholder	no 1.09d row; no disable column: row stays as D2R's
