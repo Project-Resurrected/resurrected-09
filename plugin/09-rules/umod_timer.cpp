@@ -223,6 +223,8 @@ using DispatchFn = uint64_t (*)(void* game, void* unit, void* r8, int32_t event,
 SlotFn g_originalSlot[64] = {};
 DispatchFn g_originalDispatch = nullptr;
 volatile LONG g_timers = 0;
+using GetModsFn = const uint8_t* (*)(void* unit) noexcept;  // 0x38e310: a monster's 9 mod bytes
+GetModsFn g_getMods = nullptr;
 
 // umod-force: D2R's add-mod function 0x4995e0(game, unit, id, unique flag) appends the id to the unit's 9 mod bytes and runs
 // the mod's set-up handler.
@@ -234,12 +236,29 @@ volatile LONG g_armed = 0;
 
 void HookedAddMod(void* game, void* unit, int32_t id, int32_t flag) noexcept {
 	g_originalAddMod(game, unit, id, flag);
-	if (InterlockedCompareExchange(&g_armed, 0, 1) == 1) {  // the first add after `umod-force`
-		for (LONG i = 0; i < g_forceCount; ++i) {
-			g_originalAddMod(game, unit, g_forceIds[i], flag);
-		}
-		plog::Info("umodtrace: forced %ld mod(s) on unit=%p after mod %d", static_cast<long>(g_forceCount), unit, id);
+	if (g_armed != 0) {
+		plog::Info("umodtrace: add-mod id=%d unit=%p flag=%d (armed)", id, unit, flag);
 	}
+}
+
+// The unique creator 0x499880(game, room, 0, row, roll, x, y, 0, 0) returns the new unit: `umod-force` gives that unit the mods.
+using CreateFn = void* (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t) noexcept;
+CreateFn g_originalCreate = nullptr;
+
+void* HookedCreate(uint64_t game, uint64_t room, uint64_t a3, uint64_t row, uint64_t roll, uint64_t x, uint64_t y, uint64_t a8,
+                   uint64_t a9) noexcept {
+	void* unit = g_originalCreate(game, room, a3, row, roll, x, y, a8, a9);
+	if (InterlockedCompareExchange(&g_armed, 0, 1) == 1) {
+		if (unit != nullptr) {
+			for (LONG i = 0; i < g_forceCount; ++i) {
+				g_originalAddMod(reinterpret_cast<void*>(game), unit, g_forceIds[i], 1);
+			}
+			plog::Info("umodtrace: forced %ld mod(s) on unit=%p", static_cast<long>(g_forceCount), unit);
+		} else {
+			plog::Info("umodtrace: the unique creator returned no unit");
+		}
+	}
+	return unit;
 }
 
 auto ForceCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContext* command, void* userData) noexcept
@@ -252,7 +271,7 @@ auto ForceCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContext* 
 	int32_t ids[8] = {};
 	LONG n = 0;
 	const char* p = command->args;
-	while (*p != ' ' && n < 8) {
+	while (*p != '\0' && n < 8) {
 		char* end = nullptr;
 		const long v = std::strtol(p, &end, 10);
 		if (end == p) {
@@ -286,7 +305,12 @@ constexpr auto SlotWrappers(std::index_sequence<I...>) noexcept -> std::array<Sl
 // The dispatcher 0x49d240(game, unit, r8, event, mod id): event 2 is the timer.
 auto TraceDispatch(void* game, void* unit, void* r8, int32_t event, int32_t mod) noexcept -> uint64_t {
 	if (event == 2) {
-		plog::Info("umodtrace: timer id=%d unit=%p (%ld)", mod, unit, static_cast<long>(InterlockedIncrement(&g_timers)));
+		const uint8_t* m = g_getMods != nullptr && unit != nullptr ? g_getMods(unit) : nullptr;  // the unit's 9 mod bytes
+		char mods[40] = "?";
+		if (m != nullptr) {
+			std::snprintf(mods, sizeof(mods), "%u,%u,%u,%u,%u,%u,%u,%u,%u", m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]);
+		}
+		plog::Info("umodtrace: timer id=%d unit=%p mods=%s (%ld)", mod, unit, mods, static_cast<long>(InterlockedIncrement(&g_timers)));
 	}
 	return g_originalDispatch(game, unit, r8, event, mod);
 }
@@ -297,11 +321,15 @@ constexpr uint64_t DispatchRva = 0x49d240;
 // mov [rsp+0x18],rbx / push rbp / push rsi / push r14 / sub rsp,0x20 / movsxd rbp,r8d: the add-mod function's entry
 constexpr uint8_t AddModEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x18, 0x55, 0x56, 0x41, 0x56, 0x48, 0x83, 0xec, 0x20, 0x49, 0x63, 0xe8};
 constexpr uint64_t AddModRva = 0x4995e0;
+// mov [rsp+0x10],rdx / push rbp / push r12 / push r13 / push r15 / lea rbp,[rsp-0x17]: the unique creator's entry
+constexpr uint8_t CreateEntry[] = {0x48, 0x89, 0x54, 0x24, 0x10, 0x55, 0x41, 0x54, 0x41, 0x55, 0x41, 0x57, 0x48, 0x8d, 0x6c, 0x24, 0xe9};
+constexpr uint64_t CreateRva = 0x499880;
 
 void InstallTrace(const D2RL::PluginContext* context) noexcept {
 	const auto* image = reinterpret_cast<const uint8_t*>(context->exeBase);
 	static const auto Wrappers = SlotWrappers(std::make_index_sequence<sizeof(TraceIds) / sizeof(TraceIds[0])>());
 	int wrapped = 0;
+	g_getMods = reinterpret_cast<GetModsFn>(const_cast<uint8_t*>(image) + 0x38e310);
 	for (size_t i = 0; i < Wrappers.size(); ++i) {
 		const uint32_t id = TraceIds[i];
 		const uint64_t rva = umod_timer::TableRva + id * umod_timer::TableStride + umod_timer::Slot2Offset;
@@ -319,7 +347,8 @@ void InstallTrace(const D2RL::PluginContext* context) noexcept {
 	}
 	const bool hooked = context->InstallInlineHook(DispatchRva, DispatchEntry, sizeof(DispatchEntry), TraceDispatch, &g_originalDispatch);
 	const bool addHooked = context->InstallInlineHook(AddModRva, AddModEntry, sizeof(AddModEntry), HookedAddMod, &g_originalAddMod);
-	const bool registered = addHooked && context->RegisterConsoleCommand("umod-force", ForceCommand, "Test only: umod-force <id>[,<id>...] gives the next monster that gets a mod these mods too (umodtrace).");
+	const bool createHooked = context->InstallInlineHook(CreateRva, CreateEntry, sizeof(CreateEntry), HookedCreate, &g_originalCreate);
+	const bool registered = addHooked && createHooked && context->RegisterConsoleCommand("umod-force", ForceCommand, "Test only: umod-force <id>[,<id>...] gives the next unique the creator makes these mods too (umodtrace).");
 	plog::Info("umodtrace: %d slot 2 entries wrapped, dispatcher hook %s, add-mod hook %s, umod-force %s", wrapped, hooked ? "in" : "FAILED",
 	           addHooked ? "in" : "FAILED", registered ? "registered" : "FAILED");
 }
