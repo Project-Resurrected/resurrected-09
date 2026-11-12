@@ -31,7 +31,7 @@ Research only. Nothing was built and the game was not run. Both builds were read
 | Monster drop | `FUN_140447b80` (0x447b80) | Base TC id from `FUN_143e2b45a(game, monster, difficulty, desecrated)` (call at 0x447c81). That is a `jmp [0x143e2aa60]`; the pointer holds D2RCore RVA 0x40e7a0, a Herald (Terror Zone) TC override. Then the quest override: if monstats +0xf0 is set, +0xc6+diff*0x10 is non-zero, there is a killer player, and that player lacks the quest (`FUN_140325c50`), the TC becomes the monstats Quest TC. |
 | TC step | `FUN_140441300` (0x441300) | Calls `FUN_140397290(dataFlag, tcId, level)`, then the TC drop `FUN_1404404f0` (0x4404f0, "Spawn From %d"). |
 | TC record | `FUN_140397290` (0x397290) | Stride 0x150. ushort +0 is `group`, ushort +2 is `level`. With level above 0 and group non-zero it walks forward through consecutive rows of the same group and returns the last whose level is at or below the argument. It never moves backward. |
-| Level argument | in 0x441300 | The monster's stat 0xc (plus a `FUN_140542ea0` bonus when unit flag 0x600 is set), only for unit type 1. **Zero (no upgrade) when** game byte `game+0x106 == 1`, **or** difficulty `game+0x104 == 0`, **or** no monstats record, **or** monstats byte +0x3c has mask 4 (`noRatio`) or 0x40 (`boss`) — in each case unless the unit has state 0xbd (189, desecrated; `FUN_1403af200`). |
+| Level argument | in 0x441300 | The monster's stat 0xc (plus a `FUN_140542ea0` bonus when monster type flags 0x200|0x400 is set), only for unit type 1. **Zero (no upgrade) when** game byte `game+0x106 == 1`, **or** difficulty `game+0x104 == 0`, **or** no monstats record, **or** monstats byte +0x3c has mask 4 (`noRatio`) or 0x40 (`boss`) — in each case unless the unit has state 0xbd (189, desecrated; `FUN_1403af200`). |
 | Nested picks | 0x4404f0 at 0x4408e8 and 0x440d36 | Call the TC lookup with level 0, so nested TCs get no upgrade. |
 | Monster level | `FUN_140543b50` (0x543b50) | Expansion, difficulty above 0, neither `noRatio` nor `boss`: the area level (`FUN_140508f80`). Otherwise the monstats Level at +0xfc+diff*2. Desecrated: `FUN_140508da0`. |
 | Item level | `FUN_14043e8a0` (0x43e8a0) | Stat 0xc for a monster, same as 1.09d. |
@@ -46,7 +46,7 @@ The gate is duplicated in `FUN_14043df20` (0x43df20). Other users of the TC look
 | Source of the base TC | monstats column by type and difficulty | same columns (0x447070, no level input), reached through a D2RCore Herald override that calls 0x447070 when no override applies, plus a quest-TC override and a flag-0x200 column | yes for the quest override and the 0x200 column; otherwise same, except the open point on minions below |
 | Level input to the TC lookup | none | monster level | yes |
 | Upgrade within a `group` | none (no columns) | forward walk to the last row at or below the level | yes |
-| Minion TC | regular column (flag +0x14 is not read) | regular column (no minion branch) | same; D2R's spawner was not read, so a minion that also carried flag 8 would differ |
+| Minion TC | regular column (flag +0x14 is not read) | regular column (no minion branch) | same; review evidence ([PR #173 review](https://github.com/synpoox/resurrected-09/pull/173#issuecomment-6825883202)): D2R never sets flag 8 on a minion, so a minion cannot reach the unique column |
 | Upgrade for nested TCs | none | none (level 0) | same |
 | Monster level of a guest | monstats Level by difficulty | area level in Nightmare and Hell, unless `noRatio` or `boss` | yes; owned by #59 |
 | Item level | monster stat 0xc | monster stat 0xc | same |
@@ -76,10 +76,10 @@ The mechanism is code, but every input to it is data, and the repo already contr
 - Whether D2RCore detours 0x4479a0 or other drop functions at runtime. The D2RCore table lists 0x447070 (0x707e20), 0x543b50 (0x707f28), 0x4479a0 (0x707e80) and others, and the call at 0x447c81 is the D2RCore detour of the base pick, so that part is settled. It has no entry for 0x447b80, 0x4404f0, 0x441300, 0x397290, 0x43e8a0 or 0x3af200. D2RCore also detours the monster level function 0x543b50, which this doc reads from the dump; any D2RCore change to it is not read. The 0x40e7a0 body was read through the first return path only.
 - Other readers of treasureclassex `group` and `level`. Only the TC lookup was found.
 - What `game+0x106 == 1` selects. `game+0x106` is the data-set selector (the first argument of every table getter: 0x976e0, 0x397290, 0x300a90), not a game-type byte. Which data set is 1 was not read; the level is 0 for it, so if the mod runs on that set the upgrade is off there anyway.
-- What unit flag 0x600 and the `FUN_140542ea0` bonus are (a level bonus added when the flag is set).
+- What monster type flags 0x200|0x400 and the `FUN_140542ea0` bonus are (a level bonus added when the flag is set).
 - Whether 1.09d adjusts a guest's level anywhere else. None was found.
-- Whether the `monlevel` part is on in every shipped configuration, and whether its report line reads "on" in every run (see game check step 1).
-- Minions. 1.09d sends only the unique flag (+0x10) to the unique TC; minions keep the regular column. 0x447070 has no minion branch either. Both agree, but D2R's spawner (which sets the type flags tested at monster data +0x1a) was not read, so a minion that also carries flag 8 would go to the unique column in D2R only.
+- Whether the `monlevel` part is on in every shipped configuration, and whether its report line reads "on" in every run (see game check step 0).
+- Minions: settled. 1.09d sends only the unique flag (+0x10) to the unique TC; minions keep the regular column, and 0x447070 has no minion branch either. The review evidence ([PR #173 review](https://github.com/synpoox/resurrected-09/pull/173#issuecomment-6825883202)): D2R never sets flag 8 on a minion.
 
 ## Runtime test (needs a game slot; not run)
 
