@@ -36,6 +36,28 @@ Decided on [#18](https://github.com/synpoox/resurrected-09/issues/18). None of t
 | D2R's built-in Loot Filter and its profiles | cut | the Pyre loot filter ships as a companion plugin instead |
 | The Warlock on the character create screen, on HD graphics (legacy graphics still show it) | not a deviation | 1.09d has no Warlock, so hiding it restores 1.09d's class list. The HD layouts make its widget inert in every game version (`patches/75-hide-warlock.json`, [#75](https://github.com/synpoox/resurrected-09/issues/75)); the version dropdown is untouched and keeps Classic, Expansion and Reign of the Warlock |
 
+## Engine rules
+
+Engine behaviour the tables cannot carry, built in the 09-rules plugin. Each rule ticket edits only its own block below.
+
+### Crushing blow ([#28](https://github.com/synpoox/resurrected-09/issues/28))
+
+| Deviation | Status | Why |
+|---|---|---|
+| Crushing blow: D2R's behaviour not yet compared with 1.09d | not yet | build ticket #28 |
+
+### Corpse experience ([#41](https://github.com/synpoox/resurrected-09/issues/41))
+
+| Deviation | Status | Why |
+|---|---|---|
+| Experience from a monster corpse: D2R's behaviour not yet compared with 1.09d | not yet | build ticket #41 |
+
+### Atma ([#50](https://github.com/synpoox/resurrected-09/issues/50))
+
+| Deviation | Status | Why |
+|---|---|---|
+| Atma: D2R's behaviour not yet compared with 1.09d | not yet | build ticket #50 |
+
 ## Skill functions
 
 From [#53](https://github.com/synpoox/resurrected-09/issues/53) ([docs/research/skill-functions.md](research/skill-functions.md)): every skill whose server or client functions differ from 1.09d, or were not compared (unresolved). The owner's call on #53: each is a kept deviation that uses the D2R function instead of a port. Missiles are listed in the research file.
