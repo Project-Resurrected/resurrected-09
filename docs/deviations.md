@@ -50,7 +50,7 @@ Engine behaviour the tables cannot carry, built in the 09-rules plugin. Each rul
 
 | Deviation | Status | Why |
 |---|---|---|
-| Corpse experience: a corpse holds 50% of the lost experience (D2R: 75%) | matched | patches the 75 at D2R 0x42c71d to 50; the 5% / 10% death penalty itself is the difficultylevels table |
+| Corpse experience: a corpse holds 50% of the lost experience (D2R: 75%) | cut | patches the 75 at D2R 0x42c71d to 50; the 5% / 10% death penalty itself is the difficultylevels table |
 
 ### Atma ([#50](https://github.com/synpoox/resurrected-09/issues/50))
 
