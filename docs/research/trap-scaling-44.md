@@ -67,6 +67,10 @@ Owner: **data patch** in `merge/merge_109d.py`; no plugin part for the damage it
 - Other callers of `0x337f40` (`0x338a80`, `0x338c10`, `0x28f1b0`) and the `0x3b5160` calc evaluator were not read.
 - Pierce cells on the sentry rows: left to #33/#34.
 
+## Blade Sentinel (issue #192)
+
+Skill 257 (`summon bladecreeper`, `pettype assassintrap`) uses skill function 44 (srvdo `0x56f370`, D2R dump stamp `0x6ab3782c`, read with capstone). It reaches the same owner-to-pet copy as the sentries. `0x56f370` checks the skill record (`0x97790`), the target (`0x433800`, `0x432b70`), then calls the shared summon creator `0x56e6a0` at `0x56f455` with the same argument layout as the sentries' function 45 (`0x5714e0`, call at `0x571565`): caller, owner, then on the stack the skill record, skill id, skill level and a count. `0x56e6a0` calls `0x55fb50` at `0x56e989` and `0x55ef80` at `0x56e9b0` for every pet it creates, with no test on the skill. `0x55ef80` then runs its 14-slot loop over the skill record's stat ids (record `+0xba`) and calcs (`+0xd8`), evaluating each calc in the owner's context (`0x3b5160`) and writing the value onto the pet (`0x2f34f0`, `0x438570`). So the creeper holds the owner's `tohit`, `item_pierce_*_immunity`, `passive_*_mastery` and `passive_*_pierce` values, and 1.09d has no such step and no passive columns. The merge blanks all 14 pairs on row 257 (`SENTRY_CELLS`); the gate states them. The masteries probably do nothing on a physical creeper (`0x337f40` maps that element to 0, see above), but `tohit` and the physical-immunity pierce differ from 1.09d, so the whole list goes. Not run in game: like the sentries the difference is latent.
+
 ## Runtime test
 
 Written, not run. Use a build with the data fix and one without (or toggle the cells), same character, same target.

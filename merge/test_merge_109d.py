@@ -119,16 +119,17 @@ class SkillFormulas(unittest.TestCase):
 
     def test_trap_sentries_carry_no_owner_passives(self):
         """#44: D2R copies passivestat/passivecalc onto the sentry; named cells blank, passivestate and other rows stay."""
-        head = ["skill", "passivestate"] + [f"{k}{n}" for n in range(1, 8) for k in ("passivestat", "passivecalc")]
-        full = ["x"] * 14
+        head = ["skill", "passivestate"] + [f"{k}{n}" for n in range(1, 15) for k in ("passivestat", "passivecalc")]
+        full = ["x"] * 28
         names = ["Charged Bolt Sentry", "Wake of Fire Sentry", "Lightning Sentry", "Inferno Sentry", "Death Sentry",
-                 "Fire Trauma", "Shock Field"]
+                 "Blade Sentinel", "Fire Trauma", "Shock Field"]
         t = Table.of(head, [[n, "keep"] + full for n in names], "\r\n")
         MG.skill_formulas(t)
         for r in t.rows[:4]:  # passivestat1-3 / passivecalc1-3 only (columns 2-7), the rest stays
-            self.assertEqual(r[1:], ["keep"] + [""] * 6 + ["x"] * 8, r[0])
-        self.assertEqual(t.rows[4][1:], ["keep"] + [""] * 14, "Death Sentry")
-        for r in t.rows[5:]:  # player missiles: nothing to blank
+            self.assertEqual(r[1:], ["keep"] + [""] * 6 + ["x"] * 22, r[0])
+        self.assertEqual(t.rows[4][1:], ["keep"] + [""] * 14 + ["x"] * 14, "Death Sentry")
+        self.assertEqual(t.rows[5][1:], ["keep"] + [""] * 28, "Blade Sentinel (#192): all 14 pairs")
+        for r in t.rows[6:]:  # player missiles: nothing to blank
             self.assertEqual(r[1:], ["keep"] + full, r[0])
 
     def test_shapeshift_switch_goes_through_human_form(self):
