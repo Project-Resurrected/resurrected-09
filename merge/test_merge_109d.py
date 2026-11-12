@@ -33,6 +33,14 @@ class Synthetic(unittest.TestCase):
         self.assertEqual([r[1] for r in t.rows], ["1", "0", "1"])  # b disabled, toa kept enabled
         self.assertEqual([(p[1], p[3]) for p in self.res.placeholders], [(1, "placeholder"), (2, "kept")])
 
+    def test_hireling_d2r_only_rows_do_not_come_first(self):
+        # Version, Act, Difficulty, Id: D2R lists its own Act 2 Nightmare rows (30, 31) ahead of 1.09d's (9, 10)
+        t = table(["Version", "Act", "Difficulty", "Id"],
+                  [["100", "2", "1", "6"], ["100", "2", "2", "30"], ["100", "2", "2", "31"], ["100", "2", "2", "9"],
+                   ["100", "2", "2", "10"], ["100", "2", "3", "33"], ["100", "5", "1", "24"], ["100", "5", "1", "36"]])
+        MG.hire_rows_in_1_09d_order(t, {1, 2, 5, 7})
+        self.assertEqual([r[3] for r in t.rows], ["6", "9", "10", "30", "31", "33", "24", "36"])
+
     def test_mark_table_without_a_disable_column_lists_the_row(self):
         t = table(["name", "x"], [["a", "1"]])
         MG.mark(self.res, "states", t, [0], "no 1.09d row")

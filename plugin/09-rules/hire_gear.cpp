@@ -106,8 +106,10 @@ namespace {
 using ClassFn = uint32_t (*)(void* unit) noexcept;
 
 // Test only: `hiregear-probe <class>` calls the function the call site calls now with a fake monster unit of that class
-// (type 1 at +0, the class at +4, no hireling flag) and logs what it returns: 4 for 560 and 561 and 8 otherwise when the
-// cave is in, 8 for everything on D2R as shipped (0x3473d0 on a unit without the hireling flag).
+// (type 1 at +0, the class at +4, flag 0x200 at +0x124 as a hireling has it) and logs what it returns: 4 for 560 and 561 and 8
+// otherwise when the cave is in; on D2R as shipped 0x3473d0 answers the hireling row's equivalentcharclass (4 for 560 and 561,
+// 0 for the Rogue 271, 8 for a class with an empty column or no row). Without the flag it answers 8 for every class, which
+// hides the Rogue's difference.
 auto ProbeCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContext* command, void* userData) noexcept
 	-> D2RL::ConsoleCommandResult {
 	(void)client;
@@ -128,6 +130,8 @@ auto ProbeCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContext* 
 	const auto id = static_cast<uint32_t>(cls);
 	std::memcpy(unit, &type, sizeof(type));
 	std::memcpy(unit + 4, &id, sizeof(id));
+	const uint32_t hirelingFlag = 0x200;
+	std::memcpy(unit + 0x124, &hirelingFlag, sizeof(hirelingFlag));
 	const uint32_t got = reinterpret_cast<ClassFn>(target)(unit);
 	plog::Info("hiregear: probe class %ld -> %u (target %s)", cls, got,
 	           target == reinterpret_cast<uint64_t>(image) + hire_gear::ClassFunction ? "0x3473d0, D2R's" : "the cave");
