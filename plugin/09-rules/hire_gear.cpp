@@ -105,6 +105,17 @@ namespace {
 
 using ClassFn = uint32_t (*)(void* unit) noexcept;
 
+// Calls the class getter on the fake unit; false when it faults (0x3473d0 on a hireling-flagged unit reads the hireling table
+// chosen by the byte at +0x1bd, which a fake unit must name rightly).
+auto TryCall(uint64_t target, void* unit, uint32_t& answer) noexcept -> bool {
+	__try {
+		answer = reinterpret_cast<ClassFn>(target)(unit);
+		return true;
+	} __except (EXCEPTION_EXECUTE_HANDLER) {
+		return false;
+	}
+}
+
 // Test only: `hiregear-probe <class>` calls the function the call site calls now with a fake monster unit of that class
 // (type 1 at +0, the class at +4, flag 0x200 at +0x124 as a hireling has it) and logs what it returns: 4 for 560 and 561 and 8
 // otherwise when the cave is in; on D2R as shipped 0x3473d0 answers the hireling row's equivalentcharclass (4 for 560 and 561,
@@ -132,9 +143,24 @@ auto ProbeCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContext* 
 	std::memcpy(unit + 4, &id, sizeof(id));
 	const uint32_t hirelingFlag = 0x200;
 	std::memcpy(unit + 0x124, &hirelingFlag, sizeof(hirelingFlag));
-	const uint32_t got = reinterpret_cast<ClassFn>(target)(unit);
+	// 0x3473d0 (flag set) passes the byte at +0x1bd and (byte != 1) to the row finder 0x396730, the game's table selector; the
+	// byte 0 of an untouched fake unit faulted there (null table), so try the values a game can hold: 1, 2, 0.
+	uint32_t got = 0;
+	int used = -1;
+	for (const uint8_t selector : {uint8_t{1}, uint8_t{2}, uint8_t{0}}) {
+		unit[0x1bd] = selector;
+		if (TryCall(target, unit, got)) {
+			used = selector;
+			break;
+		}
+	}
+	if (used < 0) {
+		plog::Info("hiregear: probe class %ld faulted for every selector byte", cls);
+		return D2RL::ConsoleCommandResult::Failed;
+	}
 	plog::Info("hiregear: probe class %ld -> %u (target %s)", cls, got,
 	           target == reinterpret_cast<uint64_t>(image) + hire_gear::ClassFunction ? "0x3473d0, D2R's" : "the cave");
+	plog::Info("hiregear: probe class %ld selector byte %d", cls, used);
 	return D2RL::ConsoleCommandResult::Handled;
 }
 
