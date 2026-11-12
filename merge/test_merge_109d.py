@@ -252,6 +252,25 @@ class RealMerge(unittest.TestCase):
         for i in t.records()[:319]:  # 1.09d's skills: no per-skill timer
             self.assertEqual(t.rows[i][jl], "0", t.rows[i][0])
 
+    def test_form_only_druid_skills_need_the_wolf_or_bear_state(self):
+        """#188: 1.09d's State1-3 are form codes (1 wolf, 2 bear). The seven restrict-2 skills require the form state,
+        not the freeze / poison states the code numbers name as states.txt rows; the 1.09d '0, 1, 2' rows hold
+        wolf / bear and no freeze / poison anywhere."""
+        t = self.t("skills")
+        h = {c.lower(): j for j, c in enumerate(t.header)}
+        got = {r[0]: (r[h["restrict"]], *(r[h[f"state{i}"]] for i in (1, 2, 3))) for r in t.rows[:319]}
+        want = {"Feral Rage": "wolf", "Rabies": "wolf", "Fury": "wolf", "Maul": "bear", "Shock Wave": "bear"}
+        for n, s in want.items():
+            self.assertEqual(got[n], ("2", s, "", ""), n)
+        for n in ("Fire Claws", "Hunger"):
+            self.assertEqual(got[n], ("2", "wolf", "bear", ""), n)
+        for n in ("Wearwolf", "Wearbear", "Attack", "Raven"):
+            self.assertEqual(got[n][1:], ("", "wolf", "bear"), n)
+        states = {c for v in got.values() for c in v[1:]}
+        self.assertLessEqual(states, {"", "wolf", "bear"})
+        d2r_states = {r[0] for r in Table(ids.excel(self.d2r) / "states.txt").rows}
+        self.assertTrue({"wolf", "bear"} <= d2r_states)
+
     def test_committed_placeholders_list_is_not_stale(self):
         if not self.fresh:
             self.skipTest("set MERGE_109D_PLACEHOLDERS to the list the MERGE_109D_OUT merge wrote")
