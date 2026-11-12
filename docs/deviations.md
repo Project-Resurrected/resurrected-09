@@ -38,7 +38,7 @@ Decided on [#18](https://github.com/synpoox/resurrected-09/issues/18). None of t
 
 ## Engine rules
 
-Engine behaviour the tables cannot carry, built in the 09-rules plugin. Each rule ticket edits only its own block below.
+Engine behaviour the tables cannot carry, built in the 09-rules plugin. Each rule ticket edits only its own block below. To delete a block, delete from its `###` heading through the blank line after its table.
 
 ### Crushing blow ([#28](https://github.com/synpoox/resurrected-09/issues/28))
 
