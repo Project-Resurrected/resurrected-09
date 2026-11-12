@@ -1,10 +1,9 @@
 """Regenerate the 1.09d -> 1.13c excel column map (109d-to-113c-column-map.json and .tsv, beside this file).
 
-Run `python merge/column_map.py`; never hand-edit the map. Change a curated rule in `build` and rerun. Sources: README.md.
+Run `python merge/column_map.py`; never hand-edit the map. Change a curated rule in `build` and rerun. Sources: merge/README.md.
 """
 import hashlib
 import json
-import os
 import struct
 import sys
 from collections import Counter, defaultdict
@@ -15,8 +14,11 @@ BASELINE = json.loads((HERE.parent / "09-baseline.json").read_text(encoding="utf
 I109 = Path(BASELINE["install"])
 I113 = I109.parent / "1.13c"
 PATCH_113C = "b976e7847dda696f54198a9477819f96579c4894f54381c72afb4937e919e0a9"  # 1.13c Patch_D2.mpq
-# d2rAI-toolkit's MPQ reader (shared/classic_import): the sibling ..\d2rAI-toolkit at README.md's pin, or D2R_TOOLKIT
-TOOLKIT = Path(os.environ.get("D2R_TOOLKIT") or HERE.parents[1] / "d2rAI-toolkit")
+# d2rAI-toolkit's MPQ reader (shared/classic_import), found by the toolkit finder and checked against toolkit.version
+sys.path.insert(0, str(HERE.parent))
+import toolkit_boot  # noqa: E402
+
+TOOLKIT = toolkit_boot.find(HERE)
 MPQ_READER = TOOLKIT / "shared" / "classic_import" / "mpq.py"
 EXCEL = "data\\global\\excel\\"
 JSON_OUT, TSV_OUT = HERE / "109d-to-113c-column-map.json", HERE / "109d-to-113c-column-map.tsv"

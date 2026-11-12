@@ -18,7 +18,10 @@ import game_checks
 import game_ctl
 from game_checks import check
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+import toolkit_boot  # noqa: E402
+
+sys.path.insert(0, str(toolkit_boot.find(os.path.dirname(os.path.abspath(__file__)))))  # toolkit root
 from tools.dump_image import PROCESS_QUERY_INFORMATION, PROCESS_VM_READ, k32, psapi, read  # noqa: E402
 
 from skeleton_checks import _plugin_log  # noqa: E402
