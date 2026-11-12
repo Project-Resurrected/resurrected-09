@@ -19,8 +19,9 @@
 // A live status line rewrites the `report` buffer the part was given in Install<Part>; it does not edit StatusCommand.
 // A part that turns out not to be needed reports "off: not needed (#n)" and keeps its row; once every reserved part has
 // landed, such rows and their stubs are removed in one follow-up.
-// All three reserved parts so far are real: crushblow (crushing_blow.cpp, #28), corpseexp (corpse_exp.cpp, #41) and atma
-// (atma.cpp, #50).
+// Reserved parts: crushblow (crushing_blow.cpp, #28), corpseexp (corpse_exp.cpp, #41) and atma (atma.cpp, #50), all built;
+// openwounds (open_wounds.cpp, #27), monlevel (monster_level.cpp, #59) and charmroll (charm_roll.cpp, #61), reserved by #120.
+// A part's own status line says whether it is built.
 #include <D2RLPlugin/api.h>
 
 #include "build_guard.h"

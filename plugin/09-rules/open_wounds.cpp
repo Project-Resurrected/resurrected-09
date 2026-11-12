@@ -1,4 +1,4 @@
-// open_wounds: reserved for #27 open wounds (#27). The ticket replaces this stub.
+// open_wounds: Open wounds (#27). Reserved stub: the ticket for #27 fills in this file (and tests/open_wounds_test.cpp), nothing else.
 #include <D2RLPlugin/api.h>
 
 #include <cstdio>

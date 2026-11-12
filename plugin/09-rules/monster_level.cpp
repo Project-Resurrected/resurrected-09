@@ -1,4 +1,4 @@
-// monster_level: reserved for #59 monster level in Nightmare and Hell (#59). The ticket replaces this stub.
+// monster_level: Monster level in Nightmare and Hell (#59). Reserved stub: the ticket for #59 fills in this file (and tests/monster_level_test.cpp), nothing else.
 #include <D2RLPlugin/api.h>
 
 #include <cstdio>
