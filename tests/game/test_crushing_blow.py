@@ -21,6 +21,15 @@ class CrushingBlowTest(unittest.TestCase):
         self.assertEqual(cb.classic(1000, 150), 1000)
         self.assertEqual(cb.classic(1000, -20), 750)  # a negative resist is not applied
 
+    def test_sink_rounds_a_big_blow_resist_down_first(self):
+        # The run that failed: life 19469256, boss, resist 50: blow 1946925, 1.09d takes 973462 off the blow, the sink 973450
+        self.assertEqual(cb.classic(19469256, 50, boss=True), 18495793)
+        self.assertEqual(cb.sink(19469256, 50, boss=True), 18495781)
+        self.assertEqual(cb.sink(1000, 50), cb.classic(1000, 50))  # a small blow is the same
+        self.assertEqual(cb.sink(19469256, 0, boss=True), cb.classic(19469256, 0, boss=True))
+        self.assertEqual(cb.sink(0x100000 * 4, 50), cb.classic(0x100000 * 4, 50))  # one below the threshold
+        self.assertEqual(cb.sink(0x100001 * 4, 99), 0x100001 * 4 - (0x100001 - 0x100001 // 100 * 99))
+
     def test_life_never_below_zero(self):
         self.assertEqual(cb.classic(0, 0), 0)
 

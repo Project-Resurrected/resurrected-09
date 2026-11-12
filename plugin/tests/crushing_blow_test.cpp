@@ -71,8 +71,8 @@ int main() {
 	using crushing_blow::BossFlagFor;
 	using crushing_blow::RuleForClass;
 	auto flagged = [](int classId, bool monstatsFlag) { return BossFlagFor(RuleForClass(classId), monstatsFlag); };
-	for (const int id : {284, 366, 402, 540, 541, 542}) {
-		Check(flagged(id, false), "a class 1.09d flags that the boss flag misses (Maggot Queen, Compelling Orb, Smith, Ancients) is a boss");
+	for (const int id : {284, 285, 286, 287, 288, 366, 402, 540, 541, 542}) {
+		Check(flagged(id, false), "a class 1.09d flags that the boss flag misses (Maggot Queens 284-288, Compelling Orb, Smith, Ancients) is a boss");
 	}
 	for (const int id : {333, 543, 546, 547, 548, 549, 550, 559, 570}) {
 		Check(!flagged(id, true), "a class the boss flag marks and 1.09d does not (Baal Throne, Defilers, ...) is not a boss");
