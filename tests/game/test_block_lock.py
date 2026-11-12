@@ -18,6 +18,11 @@ class BlockLockTest(unittest.TestCase):
         self.assertEqual(rs[2]["flags"], 0x8010)
         self.assertEqual(rs[0]["fbr"], 40)
 
+    def test_hits_parse(self):
+        text = ("09-rules: blocklock: hit frame 628 call 3 mode 5 flags 5\n"
+                "09-rules: blocklock: hit frame 9 call 4 mode 1 flags 8010\n")
+        self.assertEqual(bl.hits(text), [(5, 5), (1, 0x8010)])
+
     def test_starts_and_gaps(self):
         rs = bl.rolls(TEXT)
         self.assertEqual(bl.starts(rs), [100, 112, 140])

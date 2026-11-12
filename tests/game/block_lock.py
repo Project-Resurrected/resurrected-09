@@ -9,6 +9,14 @@ import re
 LINE = re.compile(r"blocklock: roll frame (\d+) mode (-?\d+) class (-?\d+) flags ([0-9a-f]+) started (\d) last (\d+) fbr (-?\d+)")
 
 
+HIT = re.compile(r"blocklock: hit frame (\d+) call (\d+) mode (-?\d+) flags ([0-9a-f]+)")
+
+
+def hits(text: str) -> list[tuple[int, int]]:
+    """(unit mode, damage flags) of the first player hits the part logged, block roll or not."""
+    return [(int(m.group(3)), int(m.group(4), 16)) for m in HIT.finditer(text)]
+
+
 def rolls(text: str) -> list[dict]:
     """Every traced block roll on a player, in log order."""
     keys = ("frame", "mode", "cls", "flags", "started", "last", "fbr")

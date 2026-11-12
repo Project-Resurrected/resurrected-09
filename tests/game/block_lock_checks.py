@@ -53,11 +53,12 @@ def _setup(ctx, want_state: str, want_line: str):
     _unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
-    time.sleep(5)
+    time.sleep(15)  # the main menu answers clicks late after a fresh install (run 1 clicked Play at 5 s and never left the menu)
     ctx.game.click(*PLAY)
-    time.sleep(3)
+    time.sleep(4)
     ctx.game.click(*HELL)
-    time.sleep(14)
+    time.sleep(16)
+    ctx.shot("entered")
     log = _plugin_log(ctx)
     assert f"{PLUGIN}: blocklock {want_state}" in log, (
         f"09-rules' blocklock part is not {want_state} (off-file, image or bytes?): "
@@ -68,6 +69,10 @@ def _setup(ctx, want_state: str, want_line: str):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(0.5)
     ctx.game.console(f"cheat stat item_fasterblockrate,{BLOCK_SPEED}")  # read back from the trace (fbr)
+    time.sleep(3)
+    # `goto` leaves the player in town-neutral mode 5 (run 3 logged every hit in mode 5 with flags 5, never a block roll);
+    # a click on the ground walks, which puts the unit in the field's modes
+    ctx.game.click(0.5, 0.62)
     time.sleep(3)
 
 
@@ -105,7 +110,8 @@ def _summary(rs, pairs) -> str:
 def _need_blocks(rs, pairs):
     starts = len(block_lock.starts(rs))
     assert starts >= MIN_STARTS, (
-        f"only {starts} block starts logged ({len(rs)} block rolls): no block chance or no hits? {_summary(rs, pairs)}")
+        f"only {starts} block starts logged ({len(rs)} block rolls): no block chance or no hits? {_summary(rs, pairs)}; "
+        f"first hits (mode, flags) {block_lock.hits(_plugin_log(ctx))[:8]}")
 
 
 @check("block-lock", tags=["block-lock", "game"])

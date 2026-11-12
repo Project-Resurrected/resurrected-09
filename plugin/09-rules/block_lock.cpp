@@ -184,6 +184,16 @@ auto BlockLockRefused(Unit* unit) noexcept -> bool {
 }
 
 auto TracedHit(Game* game, void* arg2, Unit* unit, uint8_t* damage) noexcept -> uint64_t {
+	// Proof that the entry hook fires: the first calls, and the first player hits whatever their flags (docs/research/block-lock-36.md, runtime step 1)
+	static int calls = 0, playerHits = 0;
+	++calls;
+	if (unit != nullptr && damage != nullptr && At<int32_t>(unit, d2r::rva::UnitType) == 0 && playerHits < 40) {
+		++playerHits;
+		plog::Info("blocklock: hit frame %d call %d mode %d flags %x", At<int32_t>(game, GameFrameOffset), calls,
+		           At<int32_t>(unit, UnitModeOffset), At<uint16_t>(damage, DamageFlagsOffset));
+	} else if (calls <= 5 || calls % 500 == 0) {
+		plog::Info("blocklock: call %d (not a player hit)", calls);
+	}
 	const bool player = unit != nullptr && damage != nullptr && At<int32_t>(unit, d2r::rva::UnitType) == 0 &&
 	                    (At<uint16_t>(damage, DamageFlagsOffset) & BlockFlags) != 0;
 	const int32_t before = player ? d2r::api.unitStat(unit, StatLastBlock, 0) : 0;
