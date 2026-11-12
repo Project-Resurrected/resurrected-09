@@ -341,11 +341,15 @@ VALKYRIE_CELLS = {
 # The trap sentries (#44). D2R copies the summoning skill's `passivestat`/`passivecalc` list onto each sentry (0x55ef80),
 # which gives it the owner's +% elemental skill damage (stats 329/330, `passive_*_mastery`) and pierces; 1.09d has no
 # such step. Named cells, not a `passivestat*` pattern (that also matches `passivestate`). The whole list is blanked,
-# pierce pairs included, as the research doc's fix says (docs/research/trap-scaling-44.md).
+# pierce pairs included, as the research doc's fix says (docs/research/trap-scaling-44.md). Blade Sentinel (#192) goes
+# through the same copy: its function 44 (0x56f370) calls the shared summon creator 0x56e6a0 like the sentries' function
+# 45 does, and that calls 0x55ef80 on every pet, so its whole 14-pair list (tohit at lvl*5, the pierces, the masteries)
+# is blanked too.
 SENTRY_CELLS = {
     **{(n, f"{k}{i}"): "" for n in ("Charged Bolt Sentry", "Wake of Fire Sentry", "Lightning Sentry", "Inferno Sentry")
        for i in (1, 2, 3) for k in ("passivestat", "passivecalc")},
     **{("Death Sentry", f"{k}{i}"): "" for i in range(1, 8) for k in ("passivestat", "passivecalc")},
+    **{("Blade Sentinel", f"{k}{i}"): "" for i in range(1, 15) for k in ("passivestat", "passivecalc")},
 }
 # Werewolf and Werebear (#32). 1.09d's skill functions (0x6fcdeac0, 0x6fcdecd0) only remove the other form and start the
 # delay, so a switch takes two casts; D2R's function (0x5775b0) morphs in the same cast when `Param12` is 1, and its

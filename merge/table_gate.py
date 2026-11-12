@@ -251,10 +251,11 @@ SKILL_CELLS = {
     ("valkyrie", "passivestat2"): "", ("valkyrie", "passivecalc2"): "",
     ("valkyrie", "passivestat1"): "skill_armor_percent",  # #151: Param3 * (level-1) to stat 171, as 1.09d
     # #44: the trap sentries carry nothing copied from the owner (1.09d has no such step): passivestat/passivecalc 1-3 on
-    # four sentries, 1-7 on Death Sentry
+    # four sentries, 1-7 on Death Sentry; #192: all 14 pairs on Blade Sentinel (same copy, skill function 44)
     **{(n, f"{k}{i}"): "" for n in ("charged bolt sentry", "wake of fire sentry", "lightning sentry", "inferno sentry")
        for i in (1, 2, 3) for k in ("passivestat", "passivecalc")},
     **{("death sentry", f"{k}{i}"): "" for i in range(1, 8) for k in ("passivestat", "passivecalc")},
+    **{("blade sentinel", f"{k}{i}"): "" for i in range(1, 15) for k in ("passivestat", "passivecalc")},
     # #32: Param12 0 (D2R's remove-only branch) so a form-to-form cast removes the form and a second cast morphs, as 1.09d
     ("wearwolf", "param12"): "0", ("wearbear", "param12"): "0",
     # #33: Conviction's resist amounts without D2R's 150 cap, and Lower Resist's magic resist (1.09d lowers stat 0x25 too)
