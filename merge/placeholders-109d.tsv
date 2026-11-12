@@ -309,7 +309,6 @@ itemstatcost	199	item_skillonlevelup	placeholder	no 1.09d row; no disable column
 itemstatcost	200	item_charge_noconsume	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	202	modifierlist_castid	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	203	passive_mastery_item_req_percent	placeholder	no 1.09d row; no disable column: row stays as D2R's
-itemstatcost	204	item_charged_skill	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	205	item_noconsume	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	206	passive_mastery_noconsume	placeholder	no 1.09d row; no disable column: row stays as D2R's
 itemstatcost	207	passive_mastery_replenish_oncrit	placeholder	no 1.09d row; no disable column: row stays as D2R's

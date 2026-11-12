@@ -47,3 +47,5 @@ python merge/merge_109d.py            # merge, write generated/data and the plac
 python -m unittest discover -s merge  # the real-merge tests merge into a temp folder unless MERGE_109D_OUT is set
 modkit build .                        # then slot_install.py and tests/game/merge_checks.py (game_checks.py run merge --slot N)
 ```
+
+`ids-itemstatcost.tsv` is hand-curated, no longer purely seeded: 1.09d's split stats `item_skillonattack1-3`, `item_skillonhit1-3`, `item_skillongethit1-3` and `item_charged_skill0-9` are collapsed onto D2R's `item_skillonattack` (195), `item_skillonhit` (198), `item_skillongethit` (201) and `item_charged_skill` (204), the other lines of each group being `-`. Re-seeding the list (`--seed-ids` on an empty folder) would give them new rows again and strip D2R's item events from those stats; the tests fail if that happens.

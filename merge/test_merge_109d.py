@@ -133,7 +133,8 @@ class RealMerge(unittest.TestCase):
     def test_committed_placeholders_list_is_not_stale(self):
         if not self.fresh:
             self.skipTest("set MERGE_109D_PLACEHOLDERS to the list the MERGE_109D_OUT merge wrote")
-        self.assertEqual((HERE / "placeholders-109d.tsv").read_bytes(), Path(self.fresh).read_bytes(),
+        read = lambda p: Path(p).read_text("utf-8").splitlines()  # noqa: E731  (a checkout may convert line endings)
+        self.assertEqual(read(HERE / "placeholders-109d.tsv"), read(self.fresh),
                          "merge/placeholders-109d.tsv is stale: run python merge/merge_109d.py and commit it")
 
     def test_the_two_sets_are_byte_identical(self):
@@ -226,11 +227,15 @@ class RealMerge(unittest.TestCase):
             for r in t.rows:
                 if r[t.header.index("spawnable")] != "0":
                     used |= {r[i].lower() for i, c in enumerate(t.header) if re.fullmatch(r"mod\dcode", c) and r[i]}
-        for code in ("hit-skill", "gethit-skill", "att-skill"):
+        for code in ("hit-skill", "gethit-skill", "att-skill", "charged"):
             self.assertIn(code, used, code)
+        dead_stats = {k.lower() for t, _, k, st, _ in (ln.split("	") for ln in self.listed.read_text("utf-8").splitlines()[1:])
+                      if t == "itemstatcost" and st == "placeholder"}
         checked = 0
         for code in used:
             for stat in by_code.get(code, []):
+                if code in ("hit-skill", "gethit-skill", "att-skill", "charged"):  # the stats 1.09d splits across rows
+                    self.assertNotIn(stat.lower(), dead_stats, f"property {code}: stat {stat} is a placeholder")
                 if any(events(d2r_stats, stat)):
                     self.assertTrue(any(events(out_stats, stat)), f"property {code}: stat {stat} lost its events")
                     checked += 1

@@ -203,16 +203,16 @@ item_skillonhit3	-
 item_skillongethit1	201	item_skillongethit
 item_skillongethit2	-	
 item_skillongethit3	-	
-item_charged_skill0	405	item_charged_skill0
-item_charged_skill1	406	item_charged_skill1
-item_charged_skill2	407	item_charged_skill2
-item_charged_skill3	408	item_charged_skill3
-item_charged_skill4	409	item_charged_skill4
-item_charged_skill5	410	item_charged_skill5
-item_charged_skill6	411	item_charged_skill6
-item_charged_skill7	412	item_charged_skill7
-item_charged_skill8	413	item_charged_skill8
-item_charged_skill9	414	item_charged_skill9
+item_charged_skill0	204	item_charged_skill
+item_charged_skill1	-	
+item_charged_skill2	-	
+item_charged_skill3	-	
+item_charged_skill4	-	
+item_charged_skill5	-	
+item_charged_skill6	-	
+item_charged_skill7	-	
+item_charged_skill8	-	
+item_charged_skill9	-	
 item_armor_perlevel	214	item_armor_perlevel
 item_armorpercent_perlevel	215	item_armorpercent_perlevel
 item_hp_perlevel	216	item_hp_perlevel
