@@ -61,6 +61,7 @@ void InstallReduceDefense(const D2RL::PluginContext* context, char* report, size
 void InstallCowPortal(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cow_portal.cpp (#163)
 void InstallHireGear(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hire_gear.cpp (#42)
 void InstallHireLevel(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hire_level.cpp (#42)
+void InstallWereform(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // wereform.cpp (#31)
 
 namespace {
 
@@ -122,6 +123,7 @@ Part g_parts[] = {
 	{"cowportal", true, InstallCowPortal, ""},  // #163
 	{"hiregear", true, InstallHireGear, ""},  // #42
 	{"hirelevel", true, InstallHireLevel, ""},  // #42
+	{"wereform", true, InstallWereform, ""},  // #31
 };
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {
