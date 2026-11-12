@@ -15,13 +15,15 @@
 //  - a boss is doubled, not set to 10: the divisor is the params' base, doubled for a boss to 8 (the 1.13c rule). D2R's
 //    boss set is the monstats boss flag (record +0x3c & 0x40, D2R 0x3aeff0(0, monster)) plus monster type flag 2, Super
 //    Unique (0x38e870(monster, 2)); champions and plain uniques take the plain divisor. (A pet, D2R 0x3af240, gets the
-//    params' pet divisor first: as 1.09d.)
+//    params' pet divisor first: as 1.09d.) The hook widens the set to 1.09d's: the boss flag or the type flags 2 Super
+//    Unique, 4 Champion, 8 Unique; a Minion (0x10) and the Heralds (0x200, 0x400) stay out.
 //  - a monster divisor grows with the players in the game: + divisor * 50 * (players - 1) / 100 (0 for one player, one
 //    step less for 9+ players) before the ranged doubling. 1.09d has no such term.
 //  - the blow plays overlay 0x93 (cosmetic).
 //
-// The hook hands the sink params whose base is half the pet divisor for a boss monster (5 for the usual 10, so the
-// sink's own doubling makes 10; an odd pet divisor is left unchanged). The player-count term is cut by patching the
+// The hook hands the sink params whose base is half the pet divisor for a boss monster the sink doubles (5 for the usual
+// 10, so the sink's own doubling makes 10; an odd pet divisor is left unchanged), and the pet divisor itself for a
+// champion or a unique, which the sink does not double. The player-count term is cut by patching the
 // imm8 of the sink's "imul ecx, edx, 0x32" (0x3ced39) to 0. Everything else (the roll, the resist, the life write, the
 // kill flag, the damage event) stays D2RCore's. The overlay stays (docs/deviations.md).
 #include <D2RLPlugin/api.h>
@@ -53,13 +55,31 @@ struct Params {
 };
 static_assert(offsetof(Params, base) == 0x8 && offsetof(Params, pet) == 0x10 && offsetof(Params, missile) == 0x14);
 
-// The base to hand the sink so that its own doubling for a boss gives the divisor 1.09d uses for a boss (the same 10 as
-// for a hireling). Any other target keeps the base unchanged.
-auto BossBase(int targetType, bool pet, bool boss, int32_t base, int32_t bossDivisor) noexcept -> int32_t {
-	if (targetType != 1 || pet || !boss || bossDivisor < 2 || bossDivisor % 2 != 0) {
+// Monster type flags (D2R 0x38e870): Super Unique, Champion, Unique. 1.09d gives life / 10 to all three (and to the quest
+// and act bosses), not to a Minion.
+constexpr uint16_t BossTypeFlags = 0x2 | 0x4 | 0x8;
+
+// Whether a monster takes the boss divisor: the monstats boss flag, or any of the BossTypeFlags in its type flags.
+auto IsBossKind(bool bossFlag, uint16_t typeFlags) noexcept -> bool {
+	return bossFlag || (typeFlags & BossTypeFlags) != 0;
+}
+
+// Whether D2R's own sink doubles the divisor for this monster: the monstats boss flag or type flag 2, Super Unique.
+auto SinkDoubles(bool bossFlag, uint16_t typeFlags) noexcept -> bool {
+	return bossFlag || (typeFlags & 0x2) != 0;
+}
+
+// The base to hand the sink so that it ends at the divisor 1.09d uses for a boss (the same 10 as for a hireling). Where
+// the sink doubles the base (SinkDoubles) the base is half the divisor; for a champion or a unique, which the sink does
+// not double, it is the divisor itself. Any other target keeps the base unchanged.
+auto BossBase(int targetType, bool pet, bool boss, bool sinkDoubles, int32_t base, int32_t bossDivisor) noexcept -> int32_t {
+	if (targetType != 1 || pet || !boss || bossDivisor < 1) {
 		return base;
 	}
-	return bossDivisor / 2;
+	if (!sinkDoubles) {
+		return bossDivisor;
+	}
+	return bossDivisor < 2 || bossDivisor % 2 != 0 ? base : bossDivisor / 2;
 }
 
 }  // namespace crushing_blow
@@ -99,9 +119,13 @@ SinkFn g_original = nullptr;
 bool g_trace = false;  // "cbtrace" in 09-rules-off.txt: log every blow (the game check turns it on)
 std::atomic<uint32_t> g_calls {0};
 
-auto IsBoss(Unit* monster) noexcept -> bool {
-	return static_cast<int32_t>(d2r::Engine<MonsterFlagFn>(MonsterFlag)(nullptr, monster)) != 0 ||
-	       (d2r::Engine<MonsterTypeFn>(MonsterType)(monster, 2) & 0xff) != 0;
+// The monster type flags 2 (Super Unique), 4 (Champion), 8 (Unique) and 0x10 (Minion) of a monster.
+auto TypeFlags(Unit* monster) noexcept -> uint16_t {
+	return static_cast<uint16_t>(d2r::Engine<MonsterTypeFn>(MonsterType)(monster, 0x1e) & 0x1e);
+}
+
+auto BossFlag(Unit* monster) noexcept -> bool {
+	return static_cast<int32_t>(d2r::Engine<MonsterFlagFn>(MonsterFlag)(nullptr, monster)) != 0;
 }
 
 auto Hooked(void* gameRef, Unit* attacker, Unit* target, Params* params) noexcept -> int32_t {
@@ -113,16 +137,20 @@ auto Hooked(void* gameRef, Unit* attacker, Unit* target, Params* params) noexcep
 	}
 	const int targetType = At<int32_t>(target, d2r::rva::UnitType);
 	const bool pet = targetType == 1 && d2r::Engine<IsPetFn>(IsPet)(target) != 0;
-	const bool boss = targetType == 1 && !pet && IsBoss(target);
+	const bool monster = targetType == 1 && !pet;
+	const bool flag = monster && BossFlag(target);
+	const uint16_t types = monster ? TypeFlags(target) : 0;
+	const bool boss = monster && crushing_blow::IsBossKind(flag, types);
 	Params own = *params;
-	own.base = crushing_blow::BossBase(targetType, pet, boss, params->base, params->pet);
+	own.base = crushing_blow::BossBase(targetType, pet, boss, crushing_blow::SinkDoubles(flag, types), params->base,
+	                                   params->pet);
 	const int32_t lifeBefore = g_trace ? d2r::api.unitStat(target, StatLife, 0) : 0;
 	const int32_t result = g_original(gameRef, attacker, target, &own);
 	if (g_trace) {
 		const uint32_t n = ++g_calls;
-		plog::Info("crushblow: target %d pet %d boss %d base %d -> %d player %d pet divisor %d missile %d players %d "
+		plog::Info("crushblow: target %d pet %d boss %d types %d base %d -> %d player %d pet divisor %d missile %d players %d "
 		           "resist %d life %d -> %d result %d (blow %u)",
-		           targetType, pet, boss, params->base, own.base, params->player, params->pet, params->missile,
+		           targetType, pet, boss, types, params->base, own.base, params->player, params->pet, params->missile,
 		           d2r::api.unitStat(target, StatPlayerCount, 0), d2r::api.unitStat(target, StatDamageResist, 0),
 		           lifeBefore, d2r::api.unitStat(target, StatLife, 0), result, n);
 	}
