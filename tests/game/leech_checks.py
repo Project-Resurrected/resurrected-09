@@ -6,9 +6,11 @@ Run after the skeleton checks, which make the character `lodcheck` (README.md "G
 
 The check closes the game, unlocks Hell on `lodcheck` (save progression byte 0x15, difficulty bytes 0x98-0x9a), enters
 Hell, sets life steal and mana steal 5%, a big max life and a small max mana (30; lowering max mana empties the pool,
-raising it fills it) with the cheats, spawns zombies in the Blood Moor and x the hit's damage and the attacker's life and mana around D2R's leech. Every hit whose add is not
-capped must add exactly leech.classic(), 1.09d's amount, and some of them must differ from stock D2R's (leech.d2r()).
-The cap is the attacker's max life / max mana that the leech part logs for the hit, not an assumed cheat value.
+raising it fills it) with the cheats, spawns zombies in the Blood Moor and shift-attacks around the character.
+09-rules' leech part logs each hit: the steal percents, the difficulty divisors, the target's Drain, the hit's damage
+and the attacker's life and mana around D2R's leech. Every hit whose add is not capped must add exactly
+leech.classic(), 1.09d's amount, and some of them must differ from stock D2R's (leech.d2r()). The cap is the
+attacker's max life / max mana that the leech part logs for the hit, not an assumed cheat value.
 Leech is not random: each hit is checked exactly, so stats.py is not needed.
 """
 import math
