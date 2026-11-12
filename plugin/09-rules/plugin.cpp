@@ -50,6 +50,8 @@ void InstallAncientsXp(const D2RL::PluginContext* context, char* report, size_t 
 void InstallLootFilter(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // loot_filter.cpp (#134)
 void InstallUmodTimer(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // umod_timer.cpp (#40)
 
+void InstallColdMasteryPct(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cold_mastery_pct.cpp (#172)
+
 namespace {
 
 constexpr const char* PluginName = R09_PLUGIN_NAME;
@@ -99,6 +101,7 @@ Part g_parts[] = {
 	{"ancientsxp", true, InstallAncientsXp, ""},  // #51
 	{"lootfilter", true, InstallLootFilter, ""},  // #134
 	{"umodtimer", true, InstallUmodTimer, ""},  // #40
+	{"coldmastery", true, InstallColdMasteryPct, ""},  // #172
 };
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {

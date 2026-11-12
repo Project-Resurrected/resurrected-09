@@ -300,19 +300,26 @@ ES_MANA_UNIT = 4  # 1.09d's Param5 is mana per damage in fourths (8 = 2 mana); D
 # item_tohit_percent (119), and Param1 * (level-1) percent to her hit points. Nothing else: no resists (her monstats
 # row sets them, 0), no strength, dexterity or flat attack rating. D2R's row feeds Param2 and Param4 to strength and
 # dexterity (`aurastat1/2`), adds its own flat attack rating (`passivestat2`, ToHitCalc), and gives resists
-# (`aurastat3-6`). Here Param2 and Param4 go to the two percent stats 1.09d uses, and the rest is blank.
+# (`aurastat3-6`). Param3 goes to stat 171 in `passivestat1`. Here Param2 and Param4 go to the two percent stats 1.09d uses, and the rest is blank.
 VALKYRIE_CELLS = {
     "aurastat1": "damagepercent", "aurastatcalc1": "par2 * (lvl - 1)",
     "aurastat2": "item_tohit_percent", "aurastatcalc2": "par4 * (lvl - 1)",
     **{f"{k}{n}": "" for n in (3, 4, 5, 6) for k in ("aurastat", "aurastatcalc")},
     "passivestat2": "", "passivecalc2": "",
+    "passivestat1": "skill_armor_percent",  # Param3 * (level-1) goes to stat 171, not item_armor_percent (16) (#151)
 }
 ES_DESC = "clc1"  # the skill tab's absorbed percent: skills.txt calc1 (D2R's skilldesc had min(edmn,95), EMin is 0 here)
+# Cold Mastery's percent in 1.09d (D2Common Ordinal 11034, which D2Game's resist loop 0x6fcae350 calls with the skill's
+# level): the same curve over Param1 and Param2 (10 and 100). The merge keeps D2R's passivecalc1 `ln12`, which reads the
+# same two cells as par1 + (lvl-1)*par2: a flat 10, 110, ... 1910 (#172). 09-rules' coldmastery part applies the stat as
+# a percent of the target's resist.
+COLD_MASTERY_PCT = "min(par1+((110*lvl)/(lvl+6)*(par2-par1)/100),par2)"
+COLD_DESC = "clc1"  # the skill tab's percent: skills.txt calc1 (D2R's ln12 would show the flat value)
 
 
 def skill_formulas(t: Table) -> None:
-    """The skills D2R computes differently from 1.09d's code: Energy Shield's absorption and mana cost, and the
-    Valkyrie's per-level strength, dexterity, attack rating and resists (VALKYRIE_CELLS)."""
+    """The skills D2R computes differently from 1.09d's code: Energy Shield's absorption and mana cost, Cold Mastery's
+    percent and the Valkyrie's per-level strength, dexterity, attack rating and resists (VALKYRIE_CELLS)."""
     for r in t.rows:
         if r[0] == "Energy Shield":
             r[col(t, "calc1")] = ES_ABSORB
@@ -322,6 +329,9 @@ def skill_formulas(t: Table) -> None:
         elif r[0] == "Valkyrie":
             for c, v in VALKYRIE_CELLS.items():
                 r[col(t, c)] = v
+        elif r[0] == "Cold Mastery":
+            r[col(t, "calc1")] = COLD_MASTERY_PCT
+            r[col(t, "passivecalc1")] = COLD_MASTERY_PCT
 
 
 def share_casting_delay(t: Table) -> None:
@@ -353,6 +363,8 @@ def drop_description_synergies(skills: Table, desc: Table) -> None:
                                      else "0", v)
         if r[jd].lower() == "energy shield":
             r[col(desc, "desccalca2")] = ES_DESC
+        elif r[jd].lower() == "cold mastery":
+            r[col(desc, "desccalca1")] = COLD_DESC
 
 
 def hardcoded(res: Result, t9) -> None:
