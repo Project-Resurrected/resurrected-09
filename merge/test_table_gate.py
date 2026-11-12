@@ -502,6 +502,13 @@ class RealTables(unittest.TestCase):
         ("itemstatcost", "Stat", "item_singleskill", "Save Param Bits", lambda v: str(int(v) + 1)),
         ("itemstatcost", "Stat", "item_elemskill", "Save Bits", lambda v: str(int(v) + 1)),
         ("itemstatcost", "Stat", "item_addskill_tab", "Save Param Bits", lambda v: str(int(v) + 1)),
+        # #39: one shared casting delay: globaldelay is 1.09d's Delay, localdelay is clear
+        ("skills", "skill", "Blizzard", "globaldelay", lambda v: "46"),
+        ("skills", "skill", "Blizzard", "localdelay", lambda v: "45"),
+        ("skills", "skill", "Meteor", "globaldelay", lambda v: ""),
+        ("skills", "skill", "Wearwolf", "globaldelay", lambda v: "0"),
+        ("skills", "skill", "Wearbear", "localdelay", lambda v: "25"),
+        ("skills", "skill", "Fire Bolt", "globaldelay", lambda v: "15"),
         # #124: the appended armor row holds those columns blank until its values are decided
         ("armor", "code", "nec", "reqdex", lambda v: "5"),
     ]
@@ -530,7 +537,8 @@ class RealTables(unittest.TestCase):
                 finally:
                     path.write_bytes(original)
                 self.assertFalse(rep.ok, f"{table_name}.{row_key}.{column} {old!r} -> {row[j]!r} passed")
-                self.assertTrue(any(k.lower().endswith("." + column.lower()) and k.lower().startswith(table_name + ".")
+                shown = {"localdelay": "delay"}.get(column.lower(), column.lower())  # the gate names the 1.09d column
+                self.assertTrue(any(k.lower().endswith("." + shown) and k.lower().startswith(table_name + ".")
                                     for k, *_ in rep.open()), rep.open())
 
     def test_a_change_in_a_column_1_09d_lacks_fails_in_every_merged_table(self):
