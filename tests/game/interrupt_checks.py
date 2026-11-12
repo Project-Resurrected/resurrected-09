@@ -7,7 +7,7 @@ Run after the skeleton checks (README.md "Game checks"), in a slot you locked:
 
 Both checks make two Lord of Destruction characters like pets_checks does (a new character through the create screen, the
 game closed, the save edited): Assassin `intkick` with Dragon Talon (255, a kick: mode 0xc) on F1, and Amazon `intjab` with
-Jab (10, a sequence skill: mode 0x12) on F1 and Dodge (13) at level 20. Each fights in Hell: `cheat goto 2`, then 4 zombies
+Jab (10, a sequence skill: mode 0x12) on F1 and Dodge (13) at level 20. Each fights in Hell, one act per round (`cheat goto <act>`), then 4 zombies
 (`cheat mspawn zombie1,4`) every 5 s, max life 500 topped up every ~0.3 s (a hit needs damage of at least max life / 16 to
 cause get-hit; `nokillbydamage` so a hit cannot kill; no `god`, no `invincible`: they stop the damage that sets the get-hit
 flag). Run pr198n spawned 8 to 12 zombies at once and the character died under them within three rounds, after which no
