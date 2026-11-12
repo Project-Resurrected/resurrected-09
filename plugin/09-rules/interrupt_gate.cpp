@@ -126,8 +126,10 @@ constexpr uint32_t ProbeEvery = 4;  // every 4th player request is followed by o
 constexpr uint32_t ProbeMax = 40;   // rounds in a session
 
 // Test only: the start wrapper's answer for a request made as if the unit were in `mode`. The unit's mode field is set for the
-// one call and put back; nothing is started (the wrapper is a gate), so the game goes on as it was. Runs on the game thread,
-// from inside the hook of a real request. False when the call faulted.
+// one call and put back; nothing is started (the wrapper is a gate). It is not free of effects: D2R's 0x42d840 (reached for
+// mode 0xd when intgate is off) rolls the unit's seed in its bear (state 0x8c) and concentration (0x2a) branches, so a unit
+// with either state would have its seed advanced. Runs on the game thread, from inside the hook of a real request. False when
+// the call faulted. The current skill is not set, so D2R's Dodge / Param8 branch is not what the mode-0xd answers test.
 auto QueryAsMode(void* game, uint8_t* unit, int32_t mode, int32_t requested, int32_t* answer) noexcept -> bool {
 	auto* field = reinterpret_cast<volatile int32_t*>(unit + d2r::rva::UnitMode);
 	const int32_t saved = *field;

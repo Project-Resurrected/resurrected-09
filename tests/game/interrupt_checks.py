@@ -25,20 +25,26 @@ every player request to 0x42bfb0 with the return value, current mode, class, cur
   interrupt-control  `intgate` in the off-file, wrapper trace still on: the same requests are made (at least 3 each) and
                      every one returns 0, the way D2R alone answers.
 
-Modes 0xd and 0x13 (probes, the test words `intprobe` and `kbprobe` in the off-file). The harness cannot hold a player in
-them: zombies do not knock back, and the client sends no command while the Dodge animation plays. So the plugin asks D2R's
-own functions the question with the unit's mode field set for that one call and put back, from inside a real request
+Mode 0x13 and extra mode-0xd evidence (probes, the test words `intprobe` and `kbprobe` in the off-file). The harness cannot
+hold a player in knockback: zombies do not knock back. So the plugin asks D2R's own functions the question with the unit's
+mode field set for that one call and put back (the call can advance the unit's seed: 0x42d840's bear (state 0x8c) and
+concentration (0x2a) branches roll it; the Amazon here has neither), from inside a real request
 (`intprobe`: after every 4th player request, the start wrapper's answer for requests 2, 3, 7, 10 as in mode 0xd (Amazon
 only) and 4, 9, 2 as in mode 0x13) or a real hit (`kbprobe`: 0x34ce40 called from the reaction function, return 0x44adfb,
 as in mode 0x13). Nothing is started, so the game goes on as it was. Each character:
-  mode 0x13   at least 3 of each of the requests 4, 9 and 2, all returning 0 (the jump-table slot skips the hit-recovery
-              gate; 1.09d's request gate allows every request above mode 0x12); at least 3 probes of 0x34ce40 from the
-              reaction function, all D2R 1 -> hook 0 (in both checks: the knockback part is on in the control too).
-  mode 0xd    the Amazon: at least 3 of each of the requests 2, 3, 7 and 10; with `intgate` on every one returns 1 (1.09d
-              refuses for classId 0); in the control the answers are recorded, not asserted (the probe cannot set the
-              current skill, so D2R's own answer for the Jab is not a stated rule).
-A real mode-0xd request or a real mode-0x13 knockback, if the game makes one, is recorded and checked too (0xd: refused
-for class 0; 0x34ce40 answered false).
+  mode 0x13   probe-verified, not played: at least 3 of each of the requests 4, 9 and 2, all returning 0. That only reads
+              back the byte patch (0x42c108 -> 0x42c06a, a plain return 0) of 0x42bfb0, not 0x42ced0; and at least 3 probes
+              of 0x34ce40 from the reaction function, all D2R 1 -> hook 0, where the 0 is computed by the probe from
+              Answer(): the reaction function never sees mode 0x13. Both hold in both checks (the knockback part is on in
+              the control too).
+  mode 0xd    the Amazon, probe: at least 3 of each of the requests 2, 3, 7 and 10; with `intgate` on every one returns 1
+              (1.09d refuses for classId 0); in the control the answers are recorded, not asserted.
+The played mode-0xd arm: the Amazon's Dodge does happen, and the client does send commands during the animation (run
+pr198n-era logs and run i212a: requested 0x12 and 0x2 in mode 0xd). `interrupt` asserts at least 3 of those real requests
+(the round loop waits for them, up to MAX_ROUNDS), all returned 1 with the mode kept; `interrupt-control` records them.
+The 0xd probe is extra evidence only: it keeps the Jab as the current skill, so D2R's passive Dodge / Param8 branch of
+0x42d840 never runs in it, and in the control D2R alone mostly answers 1 to it too. A real mode-0x13 knockback was never
+made by the game (zombies do not knock back); it is recorded if it appears (0x34ce40 answered false).
 Not checked here: Evade playing its animation, the optional Sorceress Inferno control.
 """
 import ctypes
@@ -289,9 +295,12 @@ def _play(ctx, who: dict, hooked: bool, mark_text: dict) -> dict:
         got = _hit_requests(lines, mode, cls, skill)
         ctx.log(f"{who['name']} round {rnd + 1}: {len(lines)} player requests, {len(got)} hit requests in mode 0x{mode:x}, "
                 f"returns {sorted({w[5] for w in got})}")
-        if len(got) >= NEED and _probes_enough(who, _plugin_log(ctx)[start:]):
+        text = _plugin_log(ctx)[start:]
+        real_anim = len(_real_anim(_wrapper_lines(text))) if (hooked and who is JAB) else NEED
+        if len(got) >= NEED and real_anim >= NEED and _probes_enough(who, text):
             break
     ctx.shot(f"{who['name']}-fought")
+    Path(ctx.run_dir, f"{who['name']}-09-rules.log").write_text(_plugin_log(ctx), encoding="utf-8")  # the game's next start rewrites it
     return {"text": _plugin_log(ctx)[start:], "log": _plugin_log(ctx)}
 
 
@@ -357,14 +366,23 @@ def _verify_probes(who: dict, text: str, hooked: bool) -> str:
     return out
 
 
+ALWAYS_PASS = (0, 1, 5, 0x11)  # requested modes 1.09d's request gate lets through whatever the current mode is
+
+
+def _real_anim(lines) -> list[tuple[int, ...]]:
+    """The requests the game itself made for an Amazon in the Dodge animation (mode 0xd): a walk, run, attack or a sequence
+    skill (0x12), as the client sends them. Requests 0, 1, 5 and 0x11 pass 1.09d's gate, so they say nothing about the rule."""
+    return [w for w in lines if w[0] == 0xd and w[1] == 0 and w[2] not in ALWAYS_PASS]
+
+
 def _arms(text: str) -> str:
     """The two arms the harness may not reach: recorded, and checked when they do appear. Never counts as a pass."""
     lines = _wrapper_lines(text)
-    anim = [w for w in lines if w[0] == 0xd and w[1] == 0 and w[2] in (2, 3, 7)]
+    anim = _real_anim(lines)
     anim_any = [w for w in lines if w[0] == 0xd]
     knock = [(int(m[1], 16), int(m[2], 16), int(m[3]), int(m[4])) for m in KNOCKBACK.finditer(text) if int(m[2], 16) == 0x13]
     kb_req = [w for w in lines if w[0] == 0x13]
-    return (f"mode 0xd: {len(anim_any)} player requests made in Dodge, {len(anim)} for walk/run (returns {sorted({w[5] for w in anim})}); "
+    return (f"mode 0xd: {len(anim_any)} player requests made in Dodge, {len(anim)} that 1.09d's gate decides (requested {sorted({hex(w[2]) for w in anim})}, returns {sorted({w[5] for w in anim})}); "
             f"mode 0x13: {len(knock)} 0x34ce40 calls in knockback (answers {sorted({k[3] for k in knock})}), {len(kb_req)} "
             f"wrapper requests from it (returns {sorted({w[5] for w in kb_req})})")
 
@@ -400,9 +418,12 @@ def _run(ctx, hooked: bool):
             if out != want:
                 problems.append(f"34ce40 from the reaction function, mode 0x{mode:x}: D2R {orig} -> {out}, want {want}")
     arms = _arms(texts[JAB["name"]])
-    anim = [w for w in _wrapper_lines(texts[JAB["name"]]) if w[0] == 0xd and w[1] == 0 and w[2] in (2, 3, 7)]
-    if hooked and not all(w[5] == 1 for w in anim):
-        problems.append(f"a walk/run request in mode 0xd for class 0 was not refused: {anim[:3]}")
+    anim = _real_anim(_wrapper_lines(texts[JAB["name"]]))
+    if hooked:  # the played 0xd arm: the game's own requests during a real Dodge animation
+        if len(anim) < NEED:
+            problems.append(f"intjab: {len(anim)} real requests in mode 0xd for class 0 in {NEED} needed")
+        if not all(w[5] == 1 and w[6] == 0xd for w in anim):
+            problems.append(f"a real request in mode 0xd for class 0 was not refused (1, mode kept): {anim[:3]}")
     for m in KNOCKBACK.finditer(texts[JAB["name"]]):
         if int(m[2], 16) == 0x13 and int(m[1], 16) == REACTION_RETURN and int(m[4]) != 0:
             problems.append(f"34ce40 in knockback answered {m[4]}, want 0")
