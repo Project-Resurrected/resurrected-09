@@ -230,7 +230,8 @@ auto ArmProbeCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContex
 	}
 	int32_t extra[4] = {};
 	size_t extras = 0;
-	for (const char* at = end; extras < 4;) {
+	const char* at = end;
+	for (; extras < 4;) {
 		char* next = nullptr;
 		const long v = std::strtol(at, &next, 10);
 		if (next == at) {
@@ -241,6 +242,13 @@ auto ArmProbeCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContex
 		}
 		extra[extras++] = static_cast<int32_t>(v);
 		at = next;
+	}
+	if (extras == 4) {  // a fifth type would be dropped silently: refuse it
+		char* more = nullptr;
+		(void)std::strtol(at, &more, 10);
+		if (more != at) {
+			return D2RL::ConsoleCommandResult::InvalidArguments;
+		}
 	}
 	if (std::memcmp(image + ArmTypesRva, ArmTypesEntry, sizeof(ArmTypesEntry)) != 0 ||
 	    std::memcmp(image + TypeTestRva, TypeTestEntry, sizeof(TypeTestEntry)) != 0) {
