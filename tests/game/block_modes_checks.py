@@ -73,7 +73,7 @@ MODE_KICK, MODE_SKILL1, MODE_SKILL3, MODE_SEQUENCE = 0xc, 0xd, 0xf, 0x12
 BLADE_FURY, ARCTIC_BLAST, RABIES, WEARWOLF = 266, 230, 238, 223
 JAB, LIGHTNING, INFERNO, SHAPE_SHIFTING = 10, 49, 41, 224
 
-SORC_PORTRAIT = (0.700, 0.46)  # the sixth portrait on the create screen (pets_checks lists the order); measure it before trusting it
+SORC_PORTRAIT = (0.695, 0.46)  # the sixth portrait on the create screen (pets_checks lists the order); a probe click at 0.68 selected her
 
 # name, class name, portrait on the create screen (pets_checks, interrupt_checks), class byte, first class skill id,
 # [(skill id, level)], [F1, F2, ...]
