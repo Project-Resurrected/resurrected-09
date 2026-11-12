@@ -251,10 +251,11 @@ SKILL_CELLS = {
     ("valkyrie", "passivestat2"): "", ("valkyrie", "passivecalc2"): "",
     ("valkyrie", "passivestat1"): "skill_armor_percent",  # #151: Param3 * (level-1) to stat 171, as 1.09d
     # #44: the trap sentries carry nothing copied from the owner (1.09d has no such step): passivestat/passivecalc 1-3 on
-    # four sentries, 1-7 on Death Sentry
+    # four sentries, 1-7 on Death Sentry; #192: all 14 pairs on Blade Sentinel (same copy, skill function 44)
     **{(n, f"{k}{i}"): "" for n in ("charged bolt sentry", "wake of fire sentry", "lightning sentry", "inferno sentry")
        for i in (1, 2, 3) for k in ("passivestat", "passivecalc")},
     **{("death sentry", f"{k}{i}"): "" for i in range(1, 8) for k in ("passivestat", "passivecalc")},
+    **{("blade sentinel", f"{k}{i}"): "" for i in range(1, 15) for k in ("passivestat", "passivecalc")},
     # #32: Param12 0 (D2R's remove-only branch) so a form-to-form cast removes the form and a second cast morphs, as 1.09d
     ("wearwolf", "param12"): "0", ("wearbear", "param12"): "0",
     # #33: Conviction's resist amounts without D2R's 150 cap, and Lower Resist's magic resist (1.09d lowers stat 0x25 too)
@@ -436,6 +437,18 @@ def check_d2r_kept(src_excel: Path, mod_excel: Path, d2r_excel: Path, listed: li
 EL_MODE = {"0": "", "4": "A1", "5": "A2", "14": "xx"}
 EL_TYPE = {"0": "", "1": "fire", "2": "ltng", "4": "cold", "5": "pois", "7": "mana", "8": "stam", "9": "stun", "10": "rand"}
 ITEMRATIO_MIN = ("uniquemin", "raremin", "setmin", "magicmin")  # 1.09d ignores them: 0 on every row
+# skills.State1-3 are 1.09d's form codes (1 wolf, 2 bear, 0 none), not states rows (#188), so freeze (row 1) and poison
+# (row 2) are wrong. The source set is already converted, so the gate states every skill that has a state: the seven
+# form-only Druid skills (restrict 2) need the form, and the eighteen listed for forms 0-2 hold wolf and bear in State2/3.
+FORM_STATES = {
+    "feral rage": ("wolf", "", ""), "rabies": ("wolf", "", ""), "fury": ("wolf", "", ""),
+    "maul": ("bear", "", ""), "shock wave": ("bear", "", ""),
+    "fire claws": ("wolf", "bear", ""), "hunger": ("wolf", "bear", ""),
+    **{n: ("", "wolf", "bear") for n in (
+        "attack", "unsummon", "scroll of identify", "book of identify", "scroll of townportal", "book of townportal",
+        "raven", "plague poppy", "wearwolf", "oak sage", "summon spirit wolf", "wearbear", "cycle of life",
+        "heart of wolverine", "summon fenris", "vines", "spirit of barbs", "summon grizzly")},
+}
 PROP_COLUMN = re.compile(r"a?prop\d+[ab]?", re.I)
 WHOLE_TABLE_OK = {"sounds", "overlay", "soundenviron"}  # whole-table `table.*.*` patterns allowed (art and sound ids)
 
@@ -469,6 +482,8 @@ def expected_values(props: dict[str, str]):
                 want[j] = fn(pr[src[h.lower()]])
             if name == "skills" and h.lower() == "param5" and pr[0] == "Energy Shield" and h.lower() in src:
                 want[j] = str(int(pr[src[h.lower()]]) * ES_MANA_UNIT)
+            if name == "skills" and h.lower() in ("state1", "state2", "state3"):  # form codes, not states rows (#188)
+                want[j] = FORM_STATES.get(pr[0].lower(), ("", "", ""))[int(h[-1]) - 1]
             if name == "skills" and h.lower() == "localdelay":  # 1.09d has one shared timer, no per-skill delay (#39)
                 want[j] = "0"
     return fix

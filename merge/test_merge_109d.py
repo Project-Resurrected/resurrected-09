@@ -33,6 +33,14 @@ class Synthetic(unittest.TestCase):
         self.assertEqual([r[1] for r in t.rows], ["1", "0", "1"])  # b disabled, toa kept enabled
         self.assertEqual([(p[1], p[3]) for p in self.res.placeholders], [(1, "placeholder"), (2, "kept")])
 
+    def test_hireling_d2r_only_rows_do_not_come_first(self):
+        # Version, Act, Difficulty, Id: D2R lists its own Act 2 Nightmare rows (30, 31) ahead of 1.09d's (9, 10)
+        t = table(["Version", "Act", "Difficulty", "Id"],
+                  [["100", "2", "1", "6"], ["100", "2", "2", "30"], ["100", "2", "2", "31"], ["100", "2", "2", "9"],
+                   ["100", "2", "2", "10"], ["100", "2", "3", "33"], ["100", "5", "1", "24"], ["100", "5", "1", "36"]])
+        MG.hire_rows_in_1_09d_order(t, {1, 2, 5, 7})
+        self.assertEqual([r[3] for r in t.rows], ["6", "9", "10", "30", "31", "33", "24", "36"])
+
     def test_mark_table_without_a_disable_column_lists_the_row(self):
         t = table(["name", "x"], [["a", "1"]])
         MG.mark(self.res, "states", t, [0], "no 1.09d row")
@@ -119,16 +127,17 @@ class SkillFormulas(unittest.TestCase):
 
     def test_trap_sentries_carry_no_owner_passives(self):
         """#44: D2R copies passivestat/passivecalc onto the sentry; named cells blank, passivestate and other rows stay."""
-        head = ["skill", "passivestate"] + [f"{k}{n}" for n in range(1, 8) for k in ("passivestat", "passivecalc")]
-        full = ["x"] * 14
+        head = ["skill", "passivestate"] + [f"{k}{n}" for n in range(1, 15) for k in ("passivestat", "passivecalc")]
+        full = ["x"] * 28
         names = ["Charged Bolt Sentry", "Wake of Fire Sentry", "Lightning Sentry", "Inferno Sentry", "Death Sentry",
-                 "Fire Trauma", "Shock Field"]
+                 "Blade Sentinel", "Fire Trauma", "Shock Field"]
         t = Table.of(head, [[n, "keep"] + full for n in names], "\r\n")
         MG.skill_formulas(t)
         for r in t.rows[:4]:  # passivestat1-3 / passivecalc1-3 only (columns 2-7), the rest stays
-            self.assertEqual(r[1:], ["keep"] + [""] * 6 + ["x"] * 8, r[0])
-        self.assertEqual(t.rows[4][1:], ["keep"] + [""] * 14, "Death Sentry")
-        for r in t.rows[5:]:  # player missiles: nothing to blank
+            self.assertEqual(r[1:], ["keep"] + [""] * 6 + ["x"] * 22, r[0])
+        self.assertEqual(t.rows[4][1:], ["keep"] + [""] * 14 + ["x"] * 14, "Death Sentry")
+        self.assertEqual(t.rows[5][1:], ["keep"] + [""] * 28, "Blade Sentinel (#192): all 14 pairs")
+        for r in t.rows[6:]:  # player missiles: nothing to blank
             self.assertEqual(r[1:], ["keep"] + full, r[0])
 
     def test_shapeshift_switch_goes_through_human_form(self):
@@ -242,6 +251,25 @@ class RealMerge(unittest.TestCase):
             self.assertEqual(got[skill], ("0", delay), skill)
         for i in t.records()[:319]:  # 1.09d's skills: no per-skill timer
             self.assertEqual(t.rows[i][jl], "0", t.rows[i][0])
+
+    def test_form_only_druid_skills_need_the_wolf_or_bear_state(self):
+        """#188: 1.09d's State1-3 are form codes (1 wolf, 2 bear). The seven restrict-2 skills require the form state,
+        not the freeze / poison states the code numbers name as states.txt rows; the 1.09d '0, 1, 2' rows hold
+        wolf / bear and no freeze / poison anywhere."""
+        t = self.t("skills")
+        h = {c.lower(): j for j, c in enumerate(t.header)}
+        got = {r[0]: (r[h["restrict"]], *(r[h[f"state{i}"]] for i in (1, 2, 3))) for r in t.rows[:319]}
+        want = {"Feral Rage": "wolf", "Rabies": "wolf", "Fury": "wolf", "Maul": "bear", "Shock Wave": "bear"}
+        for n, s in want.items():
+            self.assertEqual(got[n], ("2", s, "", ""), n)
+        for n in ("Fire Claws", "Hunger"):
+            self.assertEqual(got[n], ("2", "wolf", "bear", ""), n)
+        for n in ("Wearwolf", "Wearbear", "Attack", "Raven"):
+            self.assertEqual(got[n][1:], ("", "wolf", "bear"), n)
+        states = {c for v in got.values() for c in v[1:]}
+        self.assertLessEqual(states, {"", "wolf", "bear"})
+        d2r_states = {r[0] for r in Table(ids.excel(self.d2r) / "states.txt").rows}
+        self.assertTrue({"wolf", "bear"} <= d2r_states)
 
     def test_committed_placeholders_list_is_not_stale(self):
         if not self.fresh:
