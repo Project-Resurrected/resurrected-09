@@ -123,7 +123,7 @@ Engine behaviour the tables cannot carry, built in the 09-rules plugin. Each rul
 | Cold Mastery took a flat amount off a monster's cold resist (D2R subtracts the stat 335 value, `0x44fa67` / `0x44fa7b`); now `res -= pct * res / 100` when the resist is at least 1 (a resist of 0 or below is not pushed down), as 1.09d `0x6fcae350` | cut | 09-rules `coldmastery` hooks the entry of `0x44f8b0` (bytes checked, off on a mismatch) and, for stat 335 only, turns D2R's flat result into the percent. Game check: a 50% resist went 50 -> 39 at level 1 and 50 -> 8 at level 20 |
 | Cold Mastery against a cold-immune monster (total 100 or more): untouched | not a deviation | D2R skips a defender at 100 or more when `ctx+0x24` is set (a monster), as 1.09d; game check: a Frozen Horror at 100 came out 100 |
 | Item "-% enemy cold resistance" (`pierce-cold`) is the same stat 335 in D2R, so it takes the percent too | kept | 1.09d has no item pierce; no merged item carries the property |
-| A hireling at 100 or more cold resist is pierced (1.09d skips it, unit type 1); the state's entries count at 1/5 when the defender's base resist is 100 or more (practically unreachable) | not yet | accepted in the #34 research (rows 1 and 3), no patch |
+| A hireling at 100 or more cold resist is pierced (1.09d skips it, unit type 1); the state's entries count at 1/5 when the defender's base resist is 100 or more (practically unreachable) | kept | accepted in the #34 research (rows 1 and 3), no patch. Kept: owner decision 2026-11-12, D2R 3.3 behaviour stays (practically unreachable) |
 
 ### Block lock ([#36](https://github.com/synpoox/resurrected-09/issues/36))
 
