@@ -520,6 +520,13 @@ class RealTables(unittest.TestCase):
         # #32: shapeshift switching goes through human form
         ("skills", "skill", "Wearwolf", "Param12", lambda v: "1"),
         ("skills", "skill", "Wearbear", "Param12", lambda v: "1"),
+        # #188: form codes, not states rows
+        ("skills", "skill", "Feral Rage", "State1", lambda v: "freeze"),
+        ("skills", "skill", "Maul", "State1", lambda v: "poison"),
+        ("skills", "skill", "Fire Claws", "State2", lambda v: "poison"),
+        ("skills", "skill", "Hunger", "State1", lambda v: "freeze"),
+        ("skills", "skill", "Wearwolf", "State2", lambda v: "freeze"),
+        ("skills", "skill", "Attack", "State3", lambda v: "poison"),
         # #33: Conviction's cap and Lower Resist's missing magic resist
         ("skills", "skill", "Conviction", "aurastatcalc2", lambda v: "-min(ln34,150)"),
         ("skills", "skill", "Conviction", "aurastatcalc3", lambda v: "-min(ln34,150)"),

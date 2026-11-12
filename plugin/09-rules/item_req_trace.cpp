@@ -42,6 +42,7 @@ constexpr size_t Seen = 4096;  // open-addressing set of the (item, result) keys
 using ReqFn = uint64_t (*)(void* item, void* player, uint64_t r8, uint64_t r9) noexcept;
 ReqFn g_original = nullptr;
 std::atomic<uint32_t> g_lines {0};
+std::atomic<bool> g_probing {false};  // set around the probe's call, so its forced quality 8 leaves no "itemreq:" line
 std::atomic<uint64_t> g_seen[Seen];
 uint8_t* g_core = nullptr;
 
@@ -49,7 +50,9 @@ uint8_t* g_core = nullptr;
 // (the client asks with and without a player) alternated in one cell, and logged both again: about 400 repeats per item in run pr45.
 // Here every key keeps its own cell (linear probing); a full table stops the trace, not the game.
 auto FirstTime(uint64_t key) noexcept -> bool {
-	key |= 1;  // 0 is an empty cell
+	if (key == 0) {
+		key = 1;  // 0 is an empty cell; item pointers are 16-aligned and the key is (item << 8) | value, so only item 0 / value 0 gets here
+	}
 	size_t at = static_cast<size_t>(((key >> 4) * 0x9e3779b97f4a7c15ull) >> 40) % Seen;
 	for (size_t tries = 0; tries < Seen; ++tries, at = (at + 1) % Seen) {
 		uint64_t cell = g_seen[at].load();
@@ -99,8 +102,8 @@ auto ReadPtr(const void* p) noexcept -> const uint8_t* {
 uint64_t Hooked(void* item, void* player, uint64_t r8, uint64_t r9) noexcept {
 	const uint64_t result = g_original(item, player, r8, r9);
 	const uint32_t value = static_cast<uint32_t>(result);
-	if (item != nullptr && ReadU32(item, 0) == 4 && g_lines.load() < MaxLines) {
-		if (FirstTime((reinterpret_cast<uint64_t>(item) << 8) ^ value)) {
+	if (item != nullptr && ReadU32(item, 0) == 4 && g_lines.load() < MaxLines && !g_probing.load()) {  // the probe's own calls (quality forced to 8) log as itemreq-probe lines
+		if (FirstTime((reinterpret_cast<uint64_t>(item) << 8) | value)) {
 			const uint8_t* data = ReadPtr(static_cast<const uint8_t*>(item) + 0x10);
 			const uint32_t quality = data != nullptr ? ReadU32(data, 0xff) : 0xff;
 			++g_lines;
@@ -190,11 +193,13 @@ auto ProbeCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContext* 
 		if (!VirtualProtect(data, 4, PAGE_READWRITE, &old)) {
 			continue;
 		}
+		g_probing = true;  // before the quality write, so the whole window is covered
 		const uint32_t crafted = 8;
 		std::memcpy(data, &crafted, sizeof(crafted));
 		const int v = static_cast<int>(static_cast<uint32_t>(req(item, player, 0, 0)));
 		std::memcpy(data, &quality, sizeof(quality));
 		VirtualProtect(data, 4, old, &ignored);
+		g_probing = false;
 		plog::Info("itemreq-probe: item %p quality %u affixes %u %u %u %u %u %u n %d top %d crafted %d", static_cast<void*>(item), quality,
 		           ids[0], ids[1], ids[2], ids[3], ids[4], ids[5], n, top, v);
 		++probed;

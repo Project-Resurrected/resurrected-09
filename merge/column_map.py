@@ -172,7 +172,8 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     cur("skills", "monanim", ["monanim", "*monanim 1.09d"], "recode", "value_maps['skills.monanim']: 1.09d mode words -> monmode codes; a1/attack share A1, "
         "so the 1.09d word also goes to the comment column")
     for i in (1, 2, 3):
-        cur("skills", f"State{i}", f"State{i}", "recode", "1.09d states row number (0 = none) -> states name")
+        cur("skills", f"State{i}", f"State{i}", "recode",
+            "1.09d form code (0 = none, 1 = wolf, 2 = bear), not a states row number -> the form's states name (#188)")
     cur("skills", "skill", "skill", "recode", "row key: 1.13c's name of the same record (same Id). 1.10 renamed 311 inferno sentry -> "
         "mon inferno sentry and 312 death sentry -> mon death sentry, which differ from the assassin's Inferno/Death Sentry only "
         "in case; every reference to a skill (row number or name) takes the 1.13c name too")

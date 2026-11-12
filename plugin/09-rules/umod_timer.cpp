@@ -31,6 +31,7 @@
 
 #include "log.h"
 #include "off_switch.h"
+#include "trace_hooks.h"
 
 #define NOMINMAX
 #include <windows.h>
@@ -257,6 +258,9 @@ void* HookedCreate(uint64_t game, uint64_t room, uint64_t a3, uint64_t row, uint
 				g_originalAddMod(reinterpret_cast<void*>(game), unit, g_forceIds[i], 1);
 			}
 			plog::Info("umodtrace: forced %ld mod(s) on unit=%p", static_cast<long>(g_forceCount), unit);
+			if (g_afterUniqueCreated != nullptr) {
+				g_afterUniqueCreated(reinterpret_cast<void*>(game), unit);
+			}
 		} else {
 			plog::Info("umodtrace: the unique creator returned no unit");
 		}
