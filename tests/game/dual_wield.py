@@ -7,6 +7,11 @@ skills whose weapsel is above 1); a non-null swing item that is neither hand kee
 `base` (the rate before the step) for weapsel 0 and 1, and the average above that.
 """
 import re
+from datetime import datetime
+
+STAMP = re.compile(r"^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3})\]")
+NO_STEP = re.compile(r"dualwield: no averaging step: unit=(\S+) type=(-?\d+) mode=(-?\d+)")
+BURST_MS = 150  # rate lines of one unit no further apart than this belong to one swing's burst; a swing is 400 ms or more
 
 LINE = re.compile(
     r"dualwield: unit=(\S+) type=(-?\d+) mode=(-?\d+) swing=(first|second|none) ws=(-?\d+) sk=(-?\d+) A=(-?\d+) B=(-?\d+) v1=(-?\d+) v2=(-?\d+) "
@@ -44,6 +49,53 @@ def expected(e: dict, patched: bool) -> int:
     return classic(v_swing, e["A"], e["B"])
 
 
+def stamp_ms(line: str) -> float | None:
+    """The log line's own time in milliseconds, None when it has none."""
+    m = STAMP.match(line)
+    return datetime.strptime(m.group(1), "%Y-%m-%d %H:%M:%S.%f").timestamp() * 1000 if m else None
+
+
+def burst_misses(log: str, unit: str | None = None, gap_ms: float = BURST_MS) -> tuple[list[dict], list[dict]]:
+    """Splits the 'no averaging step' lines (a rate call that did not reach the averaging step) into (persistent, transient).
+
+    Every type 0 rate line of a unit, reached or missed, is put in time order; a burst is a run of one unit's lines no more than
+    `gap_ms` apart. A miss is transient when a later line of the same burst reached the step: the server's equip re-check (0x470ca0)
+    marks worn items 0x4000 for one round, and the same unit reaches the step a few ms later (run dw211-r3). It is persistent when the
+    burst's last line for that unit is a miss: the swing kept a rate from outside the step. A line without a time is its own burst.
+    `unit` limits the judgement to one unit. Each returned dict has unit, mode, n (line number), t and miss."""
+    by_unit: dict[str, list[dict]] = {}
+    for n, line in enumerate(log.splitlines(), 1):
+        miss = NO_STEP.search(line)
+        hit = None if miss else LINE.search(line)
+        m = miss or hit
+        if not m or (unit is not None and m.group(1) != unit) or int(m.group(2)) != 0:
+            continue
+        by_unit.setdefault(m.group(1), []).append(
+            {"unit": m.group(1), "mode": int(m.group(3)), "n": n, "t": stamp_ms(line), "miss": miss is not None})
+    persistent, transient = [], []
+    for seq in by_unit.values():
+        bursts: list[list[dict]] = []
+        for c in seq:
+            prev = bursts[-1][-1] if bursts else None
+            if prev and prev["t"] is not None and c["t"] is not None and c["t"] - prev["t"] <= gap_ms:
+                bursts[-1].append(c)
+            else:
+                bursts.append([c])
+        for b in bursts:
+            for i, c in enumerate(b):
+                if c["miss"]:
+                    (transient if any(not later["miss"] for later in b[i + 1:]) else persistent).append(c)
+    return sorted(persistent, key=lambda c: c["n"]), sorted(transient, key=lambda c: c["n"])
+
+
+def second_hand_rule_lines(evs: list[dict]) -> list[dict]:
+    """The swing=second lines whose out is the rule's value for the second hand, v2 - A + trunc(s/2), and not D2R's average.
+
+    For the first hand the rule's value equals the average in this setup (v2 - v1 = B - A), so only a second-hand line can show the
+    rule apart from the baseline."""
+    return [e for e in evs if e["swing"] == "second" and e["out"] == classic(e["v2"], e["A"], e["B"]) and e["out"] != e["avg"]]
+
+
 def events(log: str) -> list[dict]:
     out = []
     for n, line in enumerate(log.splitlines(), 1):
@@ -55,7 +107,7 @@ def events(log: str) -> list[dict]:
             "unit": m.group(1), "type": int(m.group(2)), "mode": int(m.group(3)), "swing": m.group(4), "ws": int(m.group(5)), "skill": int(m.group(6)),
             "A": int(m.group(7)), "B": int(m.group(8)), "v1": int(m.group(9)), "v2": int(m.group(10)),
             "avg": int(m.group(11)), "base": int(m.group(12)), "out": int(m.group(13)), "baseline": m.group(14) is not None,
-            "final": None if final == "?" else int(final), "n": n,
+            "final": None if final == "?" else int(final), "n": n, "t": stamp_ms(line),
         })
     return out
 
