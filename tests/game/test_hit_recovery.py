@@ -41,6 +41,12 @@ class HitRecoveryTest(unittest.TestCase):
         with self.assertRaises(AssertionError):
             hr.verdict(hr.calls(ON + line(4, 2, 1, 0, 1)), 5, True)
 
+    def test_non_walk_minimum(self):
+        with self.assertRaises(AssertionError) as e:
+            hr.verdict(hr.calls(ON), 5, True, need_non_walk=9)
+        self.assertIn("attack or cast", str(e.exception))
+        self.assertIn("accepted after the hook 0", hr.verdict(hr.calls(ON), 5, True, need_non_walk=5))
+
     def test_control_passes_on_d2r_alone(self):
         self.assertIn("D2R accepted 6", hr.verdict(hr.calls(D2R), 5, False))
 

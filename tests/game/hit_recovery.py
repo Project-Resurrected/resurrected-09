@@ -38,7 +38,7 @@ def accepted(cs: list[dict]) -> list[dict]:
     return [c for c in judged(cs) if c["final"] == 0]
 
 
-def verdict(cs: list[dict], need: int, hooked: bool) -> str:
+def verdict(cs: list[dict], need: int, hooked: bool, need_non_walk: int = 0) -> str:
     """Raises AssertionError unless the trace shows the rule (hooked) or D2R's window (control). Returns a summary."""
     w, acc = window(cs), accepted(cs)
     lefts = sorted({c["left"] for c in w})
@@ -46,6 +46,8 @@ def verdict(cs: list[dict], need: int, hooked: bool) -> str:
                f"final answers on those {sorted({c['final'] for c in w})}, accepted after the hook {len(acc)}")
     assert len(w) >= need, f"only {len(w)} requests D2R accepts in get-hit or block, {need} needed: {summary}"
     if hooked:
+        non_walk = [c for c in w if c["req"] not in (2, 3, 6)]
+        assert len(non_walk) >= need_non_walk, f"only {len(non_walk)} attack or cast requests judged, {need_non_walk} needed: {summary}"
         assert not acc, f"{len(acc)} requests accepted in get-hit or block with a mode-end timer pending: {acc[:3]}: {summary}"
         for c in w:
             walk = c["req"] in (2, 3, 6)

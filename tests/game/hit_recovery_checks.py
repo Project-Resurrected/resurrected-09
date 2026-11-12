@@ -2,10 +2,10 @@
 get-hit (4) or block (9) until the mode-end event has run; D2R 0x42d700 accepts at 1 frame left or less.
 
 Two checks, one game run each, the same setup (docs/research/hit-recovery-38.md, runtime steps 2 to 4):
-  hit-recovery          09-rules' `hitrec` part on, tracing (`hitrectrace`): no request outside 0, 1, 5, 0x11 is accepted while
+  hit-recovery          09-rules' `hitrec` part opted in (`hitrecon`) and tracing (`hitrectrace`): no request outside 0, 1, 5, 0x11 is accepted while
                         the unit is in mode 4 or 9 with a mode-end timer pending, and at least NEED requests that D2R accepts
                         were refused (4 for walk and run, else 1)
-  hit-recovery-control  the hook installed but answering D2R's result (`hitrecpass`): the same requests are accepted, so the
+  hit-recovery-control  the hook installed but answering D2R's result (default: opt-in, no `hitrecon`; `hitrecpass` still forces it): the same requests are accepted, so the
                         first check's refusals come from the rule and not from the setup. Running the first check's verdict
                         on this trace fails (tests/game/test_hit_recovery.py), and so does running it with `hitrec` in the
                         off-file (no hook, no trace line).
@@ -21,8 +21,8 @@ character, who holds shift and the left button on points around himself (an atta
 
 The count of requests is random (hits and clicks meet by chance): the check asks for NEED requests D2R accepts, up to
 MAX_ROUNDS rounds, and every one of them is judged, so the assertion on the accepted ones is not statistical.
-Recorded, never asserted: the frames left of the requests D2R accepts (the client's early send), and how many calls follow a
-refused request in the same get-hit (does the client resend a held click).
+Recorded, never asserted: the frames left of the requests D2R accepts (the client's early send). A resend after a refusal cannot
+be seen here: the unit is in mode 1 by then and a request from mode 1 never reaches 0x42d700 (research step 5 needs the start-wrapper trace).
 """
 import ctypes
 import math
@@ -49,7 +49,8 @@ MAX_LIFE, LIFE = 500, 500
 TOPUP = 0.3  # seconds between life top-ups
 ZOMBIES, SPAWN_EVERY = 3, 5.0  # a few at a time: the character must not die under a pile (run pr198)
 NEED = 10
-MAX_ROUNDS, ROUND_SECONDS = 8, 30
+NEED_NON_WALK = 3  # attack or cast requests among them (run pr38a-3 had 1: most clicks were walks)
+MAX_ROUNDS, ROUND_SECONDS = 12, 30
 ENTRY_GATE = bytes.fromhex("48895c2408" "48896c2410" "4889742420")  # D2R's entry at 0x42d700
 
 
@@ -124,14 +125,6 @@ def _with_words(ctx, words: str, run):
             off.write_text(before, encoding="utf-8")
 
 
-def _resends(cs: list[dict]) -> str:
-    """Informational: among the requests D2R accepts, how many are followed by another call in the same get-hit (same
-    mode-end frame), i.e. the client asked again."""
-    w = hit_recovery.window(cs)
-    again = sum(1 for a, b in zip(cs, cs[1:]) if a in w and b["end"] == a["end"] and b["mode"] in (4, 9))
-    return f"{again} of {len(w)} early requests are followed by another call in the same get-hit"
-
-
 def _fight(ctx, pass_through: bool) -> str:
     _unlock_hell(ctx)
     ctx.ensure_running()
@@ -144,12 +137,12 @@ def _fight(ctx, pass_through: bool) -> str:
     ctx.shot("entered")
     log = _plugin_log(ctx)
     lines = [l for l in log.splitlines() if " hitrec " in l]
-    assert any(" hitrec on:" in l for l in lines), f"09-rules' hitrec part is not on: {lines[:3]}"
+    want = "built, opt-in" if pass_through else "on (hitrecon)"
+    assert any(f" hitrec {want}" in l for l in lines), f"09-rules' hitrec part is not '{want}': {lines[:3]}"
     assert any("tracing calls" in l for l in lines), "09-rules did not read hitrectrace from its off-file"
-    assert any("hitrecpass" in l for l in lines) == pass_through, f"hitrecpass state is not as the run wants ({pass_through}): {lines[:3]}"
     assert _gate_bytes(ctx) != ENTRY_GATE, "0x42d700 still holds D2R's entry bytes (not hooked)"
     for cmd in ("debug_mode", "cheat goto 2", f"cheat stat maxhp,{MAX_LIFE}", f"cheat stat hitpoints,{LIFE}", "cheat nokillbydamage 1",
-                "cheat invincible 0", "cheat god 0", "cheat clearinventory"):
+                "cheat invincible 0", "cheat god 0"):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(0.5)
     time.sleep(3)
@@ -162,21 +155,22 @@ def _fight(ctx, pass_through: bool) -> str:
         _hold_round(ctx, ROUND_SECONDS)
         cs = hit_recovery.calls(_plugin_log(ctx)[mark:])
         ctx.log(f"round {rnd + 1}: {len(cs)} gate calls in get-hit or block, D2R accepted {len(hit_recovery.window(cs))}")
-        if len(hit_recovery.window(cs)) >= NEED:
+        w = hit_recovery.window(cs)
+        if len(w) >= NEED and sum(c["req"] not in (2, 3, 6) for c in w) >= NEED_NON_WALK:
             break
     ctx.shot("fought")
-    summary = hit_recovery.verdict(cs, NEED, hooked=not pass_through)
+    summary = hit_recovery.verdict(cs, NEED, hooked=not pass_through, need_non_walk=NEED_NON_WALK)
     modes = sorted({c["mode"] for c in hit_recovery.window(cs)})
-    return f"{summary}; modes {modes}; {_resends(cs)}"
+    return f"{summary}; modes {modes}"
 
 
 @check("hit-recovery", tags=["hit-recovery", "game"])
 def hit_recovery_rule(ctx):
     """With the part on, no request outside 0, 1, 5, 0x11 is accepted in get-hit or block while the mode-end timer is pending."""
-    return _with_words(ctx, "hitrectrace", lambda: _fight(ctx, False))
+    return _with_words(ctx, "hitrectrace hitrecon", lambda: _fight(ctx, False))
 
 
 @check("hit-recovery-control", tags=["hit-recovery", "game"])
 def hit_recovery_control(ctx):
     """With the hook answering D2R's result, D2R accepts those requests at 1 frame left or less."""
-    return _with_words(ctx, "hitrectrace hitrecpass", lambda: _fight(ctx, True))
+    return _with_words(ctx, "hitrectrace", lambda: _fight(ctx, True))

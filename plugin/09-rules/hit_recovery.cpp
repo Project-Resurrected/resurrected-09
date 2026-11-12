@@ -18,8 +18,15 @@
 // this hook never sees mode 0x13 in play, and it does not act on it. The takeover gate 0x42d840 (interrupt_gate.cpp) and
 // the start wrappers' other sites are different addresses.
 //
-// Diagnosis words in 09-rules-off.txt: `hitrectrace` logs every call that has a player in mode 4 or 9 (the game check reads
-// the lines); `hitrecpass` keeps the hook installed but answers D2R's own result (the control run).
+// OPT-IN until runtime step 5 of the research (#38): the D2R client probably sends a click made in get-hit once, 1 frame
+// before the mode end, so refusing it may lose the click where 1.09d may run it late. By default the hook answers D2R's own
+// result. The rule applies only when the word `hitrecon` is in 09-rules-off.txt.
+//
+// Words in 09-rules-off.txt: `hitrecon` applies the rule; `hitrectrace` logs every call that has a player in mode 4 or 9 (the
+// game check reads the lines); `hitrecpass` forces the pass-through even with `hitrecon` (the control run).
+//
+// Out of scope: 1.09d's first test in the request gate (a cursor item refuses every request but 0 and 0x11) and kick mode 12
+// (refuses like get-hit; #37's `intgate` handles kick on the takeover gate).
 #include <D2RLPlugin/api.h>
 
 #include "d2r.h"
@@ -64,7 +71,7 @@ using EventFrameFn = int32_t (*)(void* game, uint8_t* unit, int64_t type, int64_
 
 GateFn g_original = nullptr;
 bool g_trace = false;
-bool g_pass = false;
+bool g_pass = true;  // default: D2R's answer; hitrecon turns the rule on
 
 auto Hooked(void* game, uint8_t* unit, int32_t requested, uint64_t flag) noexcept -> int32_t {
 	const int32_t original = g_original(game, unit, requested, flag);
@@ -89,11 +96,15 @@ auto Hooked(void* game, uint8_t* unit, int32_t requested, uint64_t flag) noexcep
 
 void InstallHitRecovery(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
 	g_trace = off_switch::Off("hitrectrace");
-	g_pass = off_switch::Off("hitrecpass");
+	g_pass = !off_switch::Off("hitrecon") || off_switch::Off("hitrecpass");
 	const bool ok = context->InstallInlineHook(Gate, GateEntry, sizeof(GateEntry), Hooked, &g_original);
-	std::snprintf(report, size,
-	              ok ? "on: a player in get-hit or block takes no new action until the mode-end event (0x%llx)%s%s"
-	                 : "FAILED: bytes differ at 0x%llx, the hit-recovery gate stays D2R's%s%s",
-	              static_cast<unsigned long long>(Gate), g_pass ? ", answering D2R's result (hitrecpass)" : "",
-	              g_trace ? ", tracing calls" : "");
+	const unsigned long long rva = static_cast<unsigned long long>(Gate);
+	if (!ok) {
+		std::snprintf(report, size, "FAILED: bytes differ at 0x%llx, the hit-recovery gate stays D2R's", rva);
+		return;
+	}
+	std::snprintf(report, size, "%s (0x%llx)%s",
+	              g_pass ? "built, opt-in: answering D2R's result (hitrecon turns the rule on, #38 step 5)"
+	                     : "on (hitrecon): a player in get-hit or block takes no new action until the mode-end event",
+	              rva, g_trace ? ", tracing calls" : "");
 }
