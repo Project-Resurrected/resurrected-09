@@ -108,5 +108,35 @@ class SecondHandTest(unittest.TestCase):
         self.assertEqual(dw.second_hand_rule_lines(evs), [])
 
 
+class SwingCountTest(unittest.TestCase):
+    def test_a_swing_is_a_burst_of_lines(self):
+        lines = "\n".join([_hit("01.000"), _hit("01.010"), _hit("01.020"), _hit("01.950"), _hit("01.960"), _hit("02.900")])
+        self.assertEqual(dw.swing_count(dw.events(lines), "A"), 3)
+
+    def test_units_are_counted_apart(self):
+        lines = "\n".join([_hit("01.000", unit="A"), _hit("01.005", unit="B"), _hit("01.900", unit="A")])
+        evs = dw.events(lines)
+        self.assertEqual((dw.swing_count(evs, "A"), dw.swing_count(evs, "B")), (2, 1))
+
+
+class FirstHandIdentityTest(unittest.TestCase):
+    def test_rule_for_the_first_hand_is_d2rs_average(self):
+        """The reason a mode 18 line with swing=first cannot tell the rule from D2R (#211): D2R computes mode 18's rate once, at frame 0,
+        when its hand chooser (0x34b000 -> 0x345060) still says first hand. With v1 = A + c and v2 = B + c (the hands differ by their
+        own stat 0x44 only), the rule's value for the first hand, v1 - A + trunc(s/2), is the average trunc((v1 + v2)/2) whenever s = A + B
+        is not negative and odd (then trunc and floor of s/2 differ and the rule is 1 higher). Only the second hand's value differs."""
+        for c in (60, 100, 175):
+            for a in range(-40, 41):
+                for b in range(-40, 41):
+                    v1, v2 = a + c, b + c
+                    odd_negative = a + b < 0 and (a + b) % 2 != 0
+                    if odd_negative:
+                        self.assertEqual(dw.classic(v1, a, b), dw.d2r_average(v1, v2) + 1, (c, a, b))
+                    else:
+                        self.assertEqual(dw.classic(v1, a, b), dw.d2r_average(v1, v2), (c, a, b))
+                    if abs(b - a) >= 2:
+                        self.assertNotEqual(dw.classic(v2, a, b), dw.d2r_average(v1, v2), (c, a, b))
+
+
 if __name__ == "__main__":
     unittest.main()
