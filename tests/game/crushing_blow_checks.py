@@ -5,15 +5,23 @@ Run after the skeleton checks, which make the character `lodcheck` (README.md "G
   python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module crushing_blow_checks run crushing-blow --slot N
 
 The check closes the game, unlocks Hell on `lodcheck`, enters Hell, sets crushing blow 100% (the roll is D2R's own and
-untouched, so a certain proc makes every hit a sample) and a big max life, spawns zombies and Andariel and
-shift-attacks. 09-rules' crushing_blow part logs each blow (cbtrace in the off-file): target type, pet, boss, the base
+untouched, so a certain proc makes every hit a sample) and a big max life, spawns zombies (no boss fight: at most 4
+rounds of 8 swings, 9 minutes) and shift-attacks. 09-rules' crushing_blow part logs each blow (cbtrace in the off-file): target type, pet, boss, the base
 fed to D2R's code, the life around it and the target's resist. Every logged blow is checked exactly against the model.
+
+The boss branch is not fought. The check reads the running process instead (as dr_cap_checks.py does): D2RCore's stamp,
+the `ff 25` jump at the sink's entry into the 09-rules DLL, the three D2RCore import slots the sink calls its boss
+predicates through (they must be the D2R functions the hook calls), the boss doubling `add ebx, ebx` and the player
+count term's imm8 (0).
 """
+import ctypes
 import math
 import os
+import struct
 import re
 import sys
 import time
+from ctypes import wintypes
 from pathlib import Path
 
 import game_checks
@@ -24,6 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks._
 from modkit.saves import finalize  # noqa: E402
 
 import crushing_blow  # noqa: E402
+from tools.dump_image import PROCESS_QUERY_INFORMATION, PROCESS_VM_READ, k32, psapi, read  # noqa: E402
 from skeleton_checks import CHAR, PLAY, PLUGIN, _plugin_log  # noqa: E402
 
 HELL = (0.5, 0.542)  # in the Select Difficulty dialog after Play
@@ -33,6 +42,9 @@ MAX_LIFE, LIFE = 100000, 50000
 WANT_NORMAL, WANT_BOSS = 5, 0
 MAX_SECONDS = 540  # hard wall-clock cap for the fight
 MAX_ROUNDS = 4  # 8 attacks each: at most 32 swings
+CORE_STAMP = 0x6ab37824  # D2RCore.dll of D2RLoader 1.3.1
+SINK, BOSS_DOUBLE, PLAYER_TERM = 0x3cec90, 0x3ced0e, 0x3ced39
+SLOTS = ((0x707ff8, 0x38e870), (0x7080d0, 0x3af240), (0x7080e8, 0x3aeff0))  # D2RCore import slot -> D2R function RVA
 LINE = re.compile(r"crushblow: target (-?\d+) pet (\d) boss (\d) base (-?\d+) -> (-?\d+) player (-?\d+) pet divisor "
                   r"(-?\d+) missile (-?\d+) players (-?\d+) resist (-?\d+) life (-?\d+) -> (-?\d+) result (-?\d+)")
 
@@ -61,9 +73,56 @@ def _attack_round(ctx) -> None:
     hn.set_mods([])
 
 
-def _verify(blows) -> tuple[int, int, int]:
-    """Asserts each monster blow is 1.09d's. Returns (normal blows, boss blows, blows where stock D2R differs)."""
-    normal = boss = differ = 0
+def _modules(h) -> dict[str, tuple[int, int]]:
+    """Lower-cased module name -> (base, size) of the process."""
+    mods = (ctypes.c_void_p * 1024)()
+    needed = wintypes.DWORD()
+    psapi.EnumProcessModulesEx.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD,
+                                           ctypes.POINTER(wintypes.DWORD), wintypes.DWORD]
+    psapi.GetModuleBaseNameW.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_wchar_p, wintypes.DWORD]
+    assert psapi.EnumProcessModulesEx(h, mods, ctypes.sizeof(mods), ctypes.byref(needed), 0x03), "EnumProcessModulesEx"
+    out = {}
+    for m in mods[: needed.value // ctypes.sizeof(ctypes.c_void_p)]:
+        name = ctypes.create_unicode_buffer(260)
+        psapi.GetModuleBaseNameW(h, m, name, 260)
+        head = read(h, m, 0x400)
+        image = struct.unpack_from("<I", head, struct.unpack_from("<I", head, 0x3C)[0] + 0x50)[0]
+        out[name.value.lower()] = (m, image)
+    return out
+
+
+def _check_patch(ctx) -> str:
+    """The running process holds the hook and the patch where the boss branch needs them."""
+    h = k32.OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, False, ctx.game.pids()[0])
+    assert h, f"OpenProcess failed ({ctypes.get_last_error()})"
+    try:
+        mods = _modules(h)
+        exe = next(v for k, v in mods.items() if k.startswith("d2r") and k.endswith(".exe"))[0]
+        core, _ = mods["d2rcore.dll"]
+        rules, rules_size = mods["09-rules.dll"]
+        head = read(h, core, 0x400)
+        stamp = struct.unpack_from("<I", head, struct.unpack_from("<I", head, 0x3C)[0] + 8)[0]
+        assert stamp == CORE_STAMP, f"D2RCore stamp 0x{stamp:x}, expected 0x{CORE_STAMP:x}"
+        entry = read(h, core + SINK, 14)
+        target = struct.unpack_from("<Q", entry, 6)[0]
+        assert entry[:6] == bytes.fromhex("ff2500000000"), f"sink entry {entry.hex()} is not ff 25 00000000 <addr>"
+        assert rules <= target < rules + rules_size, (
+            f"sink jumps to 0x{target:x}, outside 09-rules.dll (0x{rules:x}+0x{rules_size:x})")
+        for slot, rva in SLOTS:
+            got = struct.unpack("<Q", read(h, core + slot, 8))[0]
+            assert got == exe + rva, f"D2RCore+0x{slot:x} is 0x{got:x}, expected exe+0x{rva:x} = 0x{exe + rva:x}"
+        assert read(h, core + BOSS_DOUBLE, 2) == bytes.fromhex("01db"), "boss doubling is not add ebx, ebx"
+        term = read(h, core + PLAYER_TERM, 3)
+        assert term == bytes.fromhex("6bca00"), f"player-count term is {term.hex()}, expected 6b ca 00 (imul ecx,edx,0)"
+        return (f"D2RCore stamp ok, sink 0x{SINK:x} jumps into 09-rules (0x{target:x}), predicate slots = exe+"
+                f"{'/'.join(hex(r) for _, r in SLOTS)}, boss doubling add ebx,ebx, player term imul ecx,edx,0")
+    finally:
+        k32.CloseHandle(h)
+
+
+def _verify(blows) -> tuple[int, int]:
+    """Asserts each monster blow is 1.09d's. Returns (normal blows, boss blows)."""
+    normal = boss = 0
     for target, pet, is_boss, base, fed, player, petdiv, missile, players, resist, l0, l1, result in blows:
         if target != 1 or pet or l0 <= 0 or players != 1:
             continue
@@ -73,8 +132,7 @@ def _verify(blows) -> tuple[int, int, int]:
                             f"leaves {want}, stock D2R {stock}")
         normal += not is_boss
         boss += bool(is_boss)
-        differ += want != stock
-    return normal, boss, differ
+    return normal, boss
 
 
 @check("crushing-blow", tags=["crushing-blow", "game"])
@@ -105,6 +163,7 @@ def _run(ctx):
     mark = len(_plugin_log(ctx))
     log = _plugin_log(ctx)
     assert f"{PLUGIN}: crushblow on" in log, "09-rules' crushblow part is not on (off-file, image or D2RCore bytes?)"
+    patch = _check_patch(ctx)
     assert "tracing blows" in log, "09-rules did not read cbtrace from its off-file"
     for cmd in ("debug_mode", "cheat invincible 0", "cheat goto 2", f"cheat stat maxhp,{MAX_LIFE}",
                 f"cheat stat item_crushingblow,{CHANCE}"):
@@ -119,13 +178,14 @@ def _run(ctx):
             ctx.game.console(cmd)
         time.sleep(3)
         _attack_round(ctx)
-        normal, boss, _ = _verify(_blows(ctx, mark))
+        normal, boss = _verify(_blows(ctx, mark))
         if normal >= WANT_NORMAL and boss >= WANT_BOSS:
             break
     ctx.shot("fought")
     blows = _blows(ctx, mark)
     assert blows, "no blow logged by 09-rules' crushblow part"
-    normal, boss, differ = _verify(blows)
+    normal, boss = _verify(blows)
     assert normal >= WANT_NORMAL, f"{normal} normal-monster blows of {len(blows)} logged, want {WANT_NORMAL}"
     assert boss >= WANT_BOSS, f"{boss} boss blows of {len(blows)} logged, want {WANT_BOSS}"
-    return (f"{len(blows)} blows logged: {normal} normal monster blows all life/4 less resist, {boss} boss blows (boss branch: the C++ unit test)")
+    return (f"{len(blows)} blows logged: {normal} normal monster blows all life/4 less resist, {boss} boss blows (boss branch: the C++ unit test); "
+            f"{patch}")
