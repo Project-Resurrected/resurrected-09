@@ -123,6 +123,8 @@ class Hooks:
         L = {
             "skill": refs("skills row", skill_names, "0"),
             "state": refs("states row", states, "0"),
+            # skills.State1-3 are not states rows: 1.09d's skill code reads them as form codes (#188)
+            "form": Lookup("skills form code", {"0": "", "1": "wolf", "2": "bear"}),
             "missile": refs("missiles row", missile_by_record, "65535"),
             "monster": refs("monstats row", ids, None),
             "critter": refs("monstats row", ids, "0"),
@@ -199,7 +201,7 @@ class Hooks:
         R["skills.reqskill1"] = (lambda v, row: skill_rename.fwd(v) if v else "",
                                  lambda c, n: skill_rename.inv(c["reqskill1"]) if c["reqskill1"] else "")
         for i in (1, 2, 3):
-            lk(f"skills.State{i}", L["state"])
+            lk(f"skills.State{i}", L["form"])
         R["skills.SrcDam"] = (lambda v, row: times16(v), lambda c, n: by16(c["SrcDam"]))
         snd_fwd, snd_inv = strip("ESOUND_")
         R["sounds.Handle"] = (lambda v, row: snd_fwd(v), lambda c, n: snd_inv(c["Sound"]))

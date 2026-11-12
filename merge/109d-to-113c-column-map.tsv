@@ -2391,9 +2391,9 @@ skills	reqvit	skills	reqvit	same
 skills	reqskill1	skills	reqskill1	recode	same encoding (skill name), renamed as skills.skill
 skills	reqskill2	skills	reqskill2	same	
 skills	reqskill3	skills	reqskill3	same	
-skills	State1	skills	State1	recode	1.09d states row number (0 = none) -> states name
-skills	State2	skills	State2	recode	1.09d states row number (0 = none) -> states name
-skills	State3	skills	State3	recode	1.09d states row number (0 = none) -> states name
+skills	State1	skills	State1	recode	1.09d form code (0 = none, 1 = wolf, 2 = bear), not a states row number -> the form's states name (#188)
+skills	State2	skills	State2	recode	1.09d form code (0 = none, 1 = wolf, 2 = bear), not a states row number -> the form's states name (#188)
+skills	State3	skills	State3	recode	1.09d form code (0 = none, 1 = wolf, 2 = bear), not a states row number -> the form's states name (#188)
 skills	Delay	skills	delay	rename	case only
 skills	SkillPage	skilldesc	SkillPage	moved	row: skilldesc named by 1.13c's skills.skilldesc for the skill (else its name); a name an earlier skill took gets ' #<Id>'
 skills	SkillRow	skilldesc	SkillRow	moved	row: skilldesc named by 1.13c's skills.skilldesc for the skill (else its name); a name an earlier skill took gets ' #<Id>'

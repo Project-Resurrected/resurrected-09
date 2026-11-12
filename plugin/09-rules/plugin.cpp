@@ -54,6 +54,10 @@ void InstallItemReqCap(const D2RL::PluginContext* context, char* report, size_t 
 void InstallItemReqLog(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // item_req_trace.cpp (#45, trace only)
 
 void InstallColdMasteryPct(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cold_mastery_pct.cpp (#172)
+void InstallEvade(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // evade.cpp (#37)
+void InstallInterruptGate(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // interrupt_gate.cpp (#37)
+void InstallInterruptWrapperTrace(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // interrupt_gate.cpp (#37)
+void InstallKnockbackGate(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // knockback_gate.cpp (#37)
 void InstallDualWield(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // dual_wield.cpp (#30)
 void InstallBlockLock(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // block_lock.cpp (#36)
 void InstallCurseImmune(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // curse_immune.cpp (#33)
@@ -62,6 +66,7 @@ void InstallCowPortal(const D2RL::PluginContext* context, char* report, size_t s
 void InstallHireGear(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hire_gear.cpp (#42)
 void InstallHireLevel(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hire_level.cpp (#42)
 void InstallWereform(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // wereform.cpp (#31)
+void InstallCursed(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cursed_amplify.cpp (#179)
 
 namespace {
 
@@ -114,6 +119,10 @@ Part g_parts[] = {
 	{"lootfilter", true, InstallLootFilter, ""},  // #134
 	{"umodtimer", true, InstallUmodTimer, ""},  // #40
 	{"coldmastery", true, InstallColdMasteryPct, ""},  // #172
+	{"evade", true, InstallEvade, ""},  // #37
+	{"intgate", true, InstallInterruptGate, ""},  // #37
+	{"intwrap", true, InstallInterruptWrapperTrace, ""},  // #37: a trace, idle unless the word wraptrace is in the off-file
+	{"knockback", true, InstallKnockbackGate, ""},  // #37
 	{"dualwield", true, InstallDualWield, ""},  // #30
 	{"itemreq", true, InstallItemReqCap, ""},  // #45
 	{"itemreqlog", true, InstallItemReqLog, ""},  // #45: a trace, idle unless the word itemreqtrace is in the off-file
@@ -124,6 +133,7 @@ Part g_parts[] = {
 	{"hiregear", true, InstallHireGear, ""},  // #42
 	{"hirelevel", true, InstallHireLevel, ""},  // #42
 	{"wereform", true, InstallWereform, ""},  // #31
+	{"cursed", true, InstallCursed, ""},  // #179
 };
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {
