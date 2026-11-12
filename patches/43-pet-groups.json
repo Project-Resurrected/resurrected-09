@@ -1,0 +1,29 @@
+{
+ "about": "#43: 1.09d keeps one of Spirit Wolf, Fenris and Grizzly: each of the three handlers kills the other two types' pets when its own pet is made. D2R's pettype.txt has no group on any row, so all three coexist; a shared group makes adding one remove the other two (D2R 0x501550, group short at +0xc via loader 0x3019a0). Group 1 is used by no other type.",
+ "ops": [
+  {
+   "op": "set",
+   "table": "pettype",
+   "key": "spiritwolf",
+   "set": {
+    "group": 1
+   }
+  },
+  {
+   "op": "set",
+   "table": "pettype",
+   "key": "fenris",
+   "set": {
+    "group": 1
+   }
+  },
+  {
+   "op": "set",
+   "table": "pettype",
+   "key": "grizzly",
+   "set": {
+    "group": 1
+   }
+  }
+ ]
+}

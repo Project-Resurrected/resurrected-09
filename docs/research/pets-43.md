@@ -89,7 +89,7 @@ Those three rows are the whole difference. A shared group makes adding one of th
 - The shared follow routine `0x6fcc0050` (called by the golem / skeleton AI `0x6fcbf6c0`, and by the wolf AI) picks a follow mode from the distance: `3` if the distance is more than `0x32` (50), else `1`, `2` or `4`. It then calls `0x6fcbf910`, whose case 3 looks up a spot near the owner (`0x6fc5de70`, with `0x16b`), places the pet there (`0x6fcadeb0`), sets the unit flag `0x10000` and goes to mode 5.
 - The spirit wolf AI (`0x6fccfd00`, only for monster class `0x1a4`) also casts skill `0x124` (292, "Teleport 2" in `skills.txt`) at the owner's position when the distance is more than 50. Other wolf classes go to `0x6fcd00a0`, which I did not read.
 
-D2R. Pet AI `0x5c1080` (the NecroPet AI `0x5c1400` dispatches to `0x5c1080` or `0x5c1b20`) calls `0x5bc940(game, owner, pet, 3, ...)` when the distance (`0x596720`) is more than `0x32`. Case 3 of that function calls `0x596d40`, which finds a spot next to the owner (`0x509cc0` / `0x38dfb0`), places the unit (`0x491ca0`), and goes to mode 5 (`0x4a6d10(.., 5)`). The wolf AI `0x5ca070` casts the monstats skill slot (`+0x1c4`) at the owner when the distance (`0x324fc0`) is more than `0x32`, for every wolf, where 1.09d does it for class `0x1a4` only.
+D2R. Pet AI `0x5c1080` (the NecroPet AI `0x5c1400` dispatches to `0x5c1080` or `0x5c1b20`) calls `0x5bc940(game, owner, pet, 3, ...)` when the distance (`0x596720`) is more than `0x32`. Case 3 of that function calls `0x596d40`, which finds a spot next to the owner (`0x509cc0` / `0x38dfb0`), places the unit (`0x491ca0`), and goes to mode 5 (`0x4a6d10(.., 5)`). The DruidWolf AI `0x5ca610` sends only class `0x1a4` to `0x5ca070`, which casts monstats Skill1 (`+0x1c4`) at the owner when the distance (`0x324fc0`) is more than `0x32`; every other wolf goes to `0x5c99b0`, which casts Skill2 (`+0x1c6`) at the owner past the same distance and goes to mode 10. That is the same split as 1.09d (`0x6fccfd00` for class `0x1a4`, `0x6fcd00a0` for the rest). Spiritwolf has Skill1 = `Teleport 2` and fenris has Skill2 = `Teleport 2`, in D2R and the merged build.
 
 Same threshold, same placement step, same end mode. I read both case-3 bodies. Which unit the two distance functions count in was not compared (both use 50); it reads as a tile or subtile value in both.
 
@@ -106,7 +106,7 @@ Same threshold, same placement step, same end mode. I read both case-3 bodies. W
 | Per-type max | `0x501830` and the pettype record | `0x6fc70e50`, skill-level formulas via `0x6fc407c0` |
 | Follow / teleport | `0x5c1080` -> `0x5bc940` case 3 -> `0x596d40` | `0x6fcc0050` -> `0x6fcbf910` case 3 -> `0x6fcadeb0` |
 | Teleport threshold | distance more than `0x32` | distance more than `0x32` |
-| Wolf teleport | monstats skill slot `+0x1c4`, in `0x5ca070` | skill `0x124`, class `0x1a4` only, in `0x6fccfd00` |
+| Wolf teleport | class `0x1a4` only to `0x5ca070`, which casts monstats Skill1 (`+0x1c4`); other wolves to `0x5c99b0`, Skill2 (`+0x1c6`) | class `0x1a4` only to `0x6fccfd00`, skill `0x124`; other wolves to `0x6fcd00a0`, same cast-at-owner past 50 |
 
 D2RCore.dll (`6ab37824`): I searched the file for the RVAs `0x575990`, `0x576f70`, `0x575bc0`, `0x5bc940`, `0x596d40`, `0x5c1080`, `0x5ca070`, `0x543e90`, `0x55fb50` and `0x501550` as 32-bit values. Only two hits turned up, and neither is a record in the 24-byte-stride table: `0x543e90` appears once as a lone pointer in `.data` (file offset `0x706d10`, zero-filled around it), and `0x501550` appears at `0x73afd8` in a run of consecutive function-range starts. None of the pet functions has a record there, so D2RCore adds nothing for this issue.
 
@@ -138,8 +138,8 @@ Add gate rows under `## Tables` in `docs/deviations.md` (`pettype.spiritwolf.gro
 
 1. **The trim at a cap** (`0x501ac0`, from `0x501830`) is unread, so whether D2R removes the oldest pet on a full set, as 1.09d's `0x6fc71280` does, is unconfirmed. It does not change the verdicts.
 2. **The `warp` column of `pettype.txt`** is 1 on every Druid and Necromancer summon type (and on `single`, `valkyrie`, `invis`, `demon`), blank on `dopplezon`, the traps and `hydra`; in `pettype.bin` it is bit 0 of the flags word at `+4`. I did not trace its reader. The follow path I read (`0x5c1080` -> `0x5bc940` -> `0x596d40`) does not test the pet type, so the teleport verdict does not depend on it.
-3. **Dire wolf and Grizzly AI in 1.09d**: `0x6fccfd00` handles class `0x1a4` only; the others go to `0x6fcd00a0` (unread). They reach the same mode-3 path through `0x6fcc0050` if they use it.
-4. **Which skill D2R's wolf rows hold in monstats skill slot 1** (`+0x1c4`); D2R's wolf AI casts it at the owner past 50 units. Not looked up.
+3. **Closed by the review of #174:** the other wolves go to `0x6fcd00a0`, which casts at the owner past `0x32` and goes to mode 10, the same split as D2R's `0x5c99b0`.
+4. **Closed by the review of #174:** spiritwolf has Skill1 = `Teleport 2` and fenris has Skill2 = `Teleport 2`, in D2R and the merged `monstats.txt`.
 5. **Skeleton mage and the Necromancer HP setters** (`0x6fce9c50`, `0x6fce9240`) not read; (a) is for the golem and skeleton rows and the Druid pets.
 6. **Distance units** of D2R's `0x596720` and `0x324fc0` against 1.09d's distance ordinal (inferred): both compare with 50.
 
