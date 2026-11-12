@@ -95,6 +95,14 @@ Engine behaviour the tables cannot carry, built in the 09-rules plugin. Each rul
 | D2R element damage with noRatio (D2R bug) | cut | In D2R's stat builder 0x3a26c0 the El1 to El3 damage blocks store min and max at out+0x2c/+0x30 on the ratio path but at out+0x24/+0x28 (the physical slots) on the noRatio path; the attack damage builder 0x588d50 reads +0x2c/+0x30, so every monster with element damage would lose it once noRatio is set. `monlevel` patches the six disp8 bytes (0x3a301b, 0x3a3028, 0x3a313f, 0x3a314c, 0x3a3264, 0x3a3271: 0x24 to 0x2c, 0x28 to 0x30), each store byte-checked, all or none; if one differs the part is FAILED and sets no flag. Game-checked: the element audit builds every Hell element block as the monstats record has it |
 | Item level of a monster's drops (D2R) | not yet | The part sets the level stat (12) on the unit. D2R's drop item-level source was not found, and the init data copy at +0x88 of the monster data (written by 0x543e90 from the init struct) is not updated, as D2R's handler 4 does not update it either. What the drop code reads is open |
 
+### Monster life by player count ([#60](https://github.com/synpoox/resurrected-09/issues/60))
+
+| Deviation | Status | Why |
+|---|---|---|
+| Life percent added per player (D2R) | cut | 1.09d (D2Game 0x6fc59e30, table at 0x6fd02d38) adds hp * pct / 100 with pct 0 for 1 player, then 100, 200, 275, 350, 425, 475, 525 for 2 to 8 and 525 + 50 per player past the 9th (hp / 100 * pct above 100000, capped at 0x7fffffff). D2R 3.3 fills the init struct's life percent (+0x24) from a protected helper (0x143e2b43c, unreadable) and its init (0x543e90) applies it. 09-rules' `monhp` part wraps the struct builder (0x543b50) and replaces +0x24 with 1.09d's value for the player count the helper wrote at +0x34. Five byte checks (builder entry, consumer entry and its three reads of +0x34, +0x24, +0x28) fail closed |
+| Experience percent by player count | kept | 1.09d's table (0, 75, 150, 225, 275, 300, 325, 350, then +5) is not touched; D2R's +0x28 is left as it is. Not compared |
+| That D2R's +0x34 is 1.09d's player count, D2R's own table, init structs a caller supplies (flag 0x400), whole-point life rolls (D2R) against 1/256 rolls (1.09d) | not yet | The helper cannot be read, so the count's meaning is inferred from the stat 100 the init writes. The game check (`monster-hp`, `hptrace` off-file word) passed for 1 player (lives inside the monstats MinHP(H)..MaxHP(H), percent 0). The 3 and 8 player runs could not be made: `/players N` typed into the chat box stops after the "/" (the harness' WM_CHAR input is dropped by the command autocomplete), and the harness console's `players` is accepted but has no effect. The 3 and 8 player results are unverified |
+
 ### Charms skip the unique and set roll ([#61](https://github.com/synpoox/resurrected-09/issues/61))
 
 | Deviation | Status | Why |
