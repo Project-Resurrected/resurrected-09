@@ -1,19 +1,11 @@
 // crushing_blow::Classify (which monsters are bosses) and BossBase: the base handed to D2RCore's sink so its boss doubling lands on 1.09d's divisor.
+#include "boss_set.h"
+
 #include <cstdint>
 #include <cstdio>
 #include <initializer_list>
 
 namespace crushing_blow {
-using TypeQuery = uint64_t (*)(void* monster, uint16_t mask) noexcept;
-struct Kind {
-	bool boss;
-	bool sinkDoubles;
-};
-enum class ClassRule : uint8_t { Default, Boss, NotBoss };
-auto RuleForClass(int classId) noexcept -> ClassRule;
-auto BossFlagFor(ClassRule rule, bool monstatsFlag) noexcept -> bool;
-auto Classify(bool bossFlag, bool sinkFlag, void* monster, TypeQuery query) noexcept -> Kind;
-auto TypeBits(void* monster, TypeQuery query) noexcept -> int;
 auto BossBase(int targetType, bool pet, bool boss, bool sinkDoubles, int32_t base, int32_t bossDivisor) noexcept -> int32_t;
 }
 

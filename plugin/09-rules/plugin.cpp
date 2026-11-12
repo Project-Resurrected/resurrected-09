@@ -55,6 +55,8 @@ void InstallColdMasteryPct(const D2RL::PluginContext* context, char* report, siz
 void InstallEvade(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // evade.cpp (#37)
 void InstallInterruptGate(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // interrupt_gate.cpp (#37)
 void InstallKnockbackGate(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // knockback_gate.cpp (#37)
+void InstallCurseImmune(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // curse_immune.cpp (#33)
+void InstallReduceDefense(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // reduce_defense.cpp (#35)
 
 namespace {
 
@@ -110,6 +112,8 @@ Part g_parts[] = {
 	{"evade", true, InstallEvade, ""},  // #37
 	{"intgate", true, InstallInterruptGate, ""},  // #37
 	{"knockback", true, InstallKnockbackGate, ""},  // #37
+	{"curseimmune", true, InstallCurseImmune, ""},  // #33
+	{"reducedef", true, InstallReduceDefense, ""},  // #35
 };
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {
