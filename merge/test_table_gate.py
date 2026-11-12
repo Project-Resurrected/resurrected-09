@@ -6,6 +6,7 @@ not merge again), or the test merges into a temporary folder itself.
 """
 import hashlib
 import io
+import json
 import os
 import shutil
 import subprocess
@@ -219,6 +220,143 @@ class Install(unittest.TestCase):
         self.assertIn("does not match 09-baseline.json", err.getvalue())
 
 
+class PatchedTables(unittest.TestCase):
+    """The second pass (#144): the tables after patches/ against the merge output, by the deviation list."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.out = self.root / "out"
+        self.excel = self.out / "global" / "excel"
+        (self.excel / "base").mkdir(parents=True)
+        for d in (self.excel, self.excel / "base"):
+            (d / "lvlmaze.txt").write_bytes(table("Name | MonLvl", "Rogue Encampment | 1", "Blood Moor | 2"))
+        (self.root / "patches").mkdir()
+        self.dev("")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def dev(self, rows):
+        (self.root / "deviations.md").write_text(
+            "# Deviation list\n\n| Deviation | Status | Gate | Why |\n|---|---|---|---|\n" + rows, "utf-8")
+
+    def patch(self, *ops):
+        (self.root / "patches" / "1-test.json").write_text(json.dumps({"about": "t", "ops": list(ops)}), "utf-8")
+
+    def second_pass(self, built=None):
+        return G.check_patches(self.out, self.root / "patches", built, deviation_list=self.root / "deviations.md")
+
+    SET = {"op": "set", "table": "lvlmaze", "key": "Blood Moor", "set": {"MonLvl": 9}}
+
+    def test_no_patch_changes_nothing(self):
+        self.patch({"op": "json", "file": "x.json", "path": ["a"], "value": 1})
+        self.assertEqual(self.second_pass().open, [])
+
+    def test_a_patch_changing_a_gameplay_cell_with_no_pattern_fails(self):
+        self.patch(self.SET)
+        res = self.second_pass()
+        self.assertEqual(res.open, [("lvlmaze.Blood Moor.MonLvl", "2", "9")] * 2)  # excel/ and excel/base/
+
+    def test_a_patch_changing_a_cell_a_pattern_names_passes(self):
+        self.patch(self.SET)
+        self.dev("| Blood Moor is harder | kept | `lvlmaze.blood moor.monlvl` | test |\n")
+        res = self.second_pass()
+        self.assertEqual((res.open, res.covered), ([], 2))
+
+    def test_a_pattern_for_another_cell_does_not_cover_it(self):
+        self.patch(self.SET)
+        self.dev("| Other | kept | `lvlmaze.rogue encampment.monlvl` | test |\n")
+        self.assertEqual(len(self.second_pass().open), 2)
+
+    def test_a_bank_option_limits_the_change_to_that_bank(self):
+        self.patch({**self.SET, "bank": "base"})
+        self.assertEqual(len(self.second_pass().open), 1)
+
+    def test_a_set_that_finds_no_row_fails(self):
+        self.patch({**self.SET, "key": "Nowhere"})
+        with self.assertRaisesRegex(diff.GateError, "no row .Nowhere."):
+            self.second_pass()
+
+    def test_a_delete_row_op_runs_through_modkit(self):
+        self.patch({"op": "delete_row", "table": "lvlmaze", "key": "Blood Moor"})
+        self.assertEqual([k for k, *_ in self.second_pass().open], ["lvlmaze.*.+rows"] * 2)
+
+    def test_a_skill_op_is_not_skipped(self):  # it edits skills, skilldesc, missiles and states
+        self.patch({"op": "skill", "name": "Frost Lance", "clone": "Ice Bolt", "skills": {"mindam": 99}})
+        with self.assertRaisesRegex(diff.GateError, "skill op is not modelled.*--built"):
+            self.second_pass()
+
+    def test_an_op_the_gate_does_not_know_is_not_skipped(self):
+        self.patch({"op": "next_modkit_op"})
+        with self.assertRaisesRegex(diff.GateError, "next_modkit_op op is not modelled"):
+            self.second_pass()
+
+    def test_the_skill_op_is_gated_through_the_build_output(self):
+        built = self.root / "built"
+        shutil.copytree(self.excel, built)
+        self.patch({"op": "skill", "name": "Frost Lance", "clone": "Ice Bolt"})
+        (built / "lvlmaze.txt").write_bytes(table("Name | MonLvl", "Rogue Encampment | 1", "Blood Moor | 99"))
+        self.assertEqual(self.second_pass(built).open, [("lvlmaze.Blood Moor.MonLvl", "2", "99")])
+
+    def put(self, name, *rows):
+        for d in (self.excel, self.excel / "base"):
+            (d / f"{name}.txt").write_bytes(table(*rows))
+
+    def test_where_compares_case_insensitively_as_modkit_does(self):
+        self.put("weapons", "name | type | mindam", "Hand Axe | AXE | 3", "Axe | axe | 4", "Club | club | 5")
+        self.patch({"op": "set", "table": "weapons", "where": {"type": "Axe"}, "set": {"mindam": 7}})
+        self.assertEqual(sorted(k for k, *_ in self.second_pass().open),
+                         ["weapons.Axe.mindam"] * 2 + ["weapons.Hand Axe.mindam"] * 2)
+
+    def test_where_skips_expansion_rows(self):
+        self.put("weapons", "name | type | mindam", "Expansion | | ", "Stick | | 1", "Club | club | 5")
+        self.patch({"op": "set", "table": "weapons", "where": {"type": ""}, "set": {"mindam": 7}})
+        self.assertEqual(sorted(k for k, *_ in self.second_pass().open), ["weapons.Stick.mindam"] * 2)
+
+    def test_a_formula_value_is_written_as_modkit_writes_it(self):
+        self.patch({"op": "set", "table": "lvlmaze", "key": "Blood Moor", "set": {"MonLvl": "x*-5"}})
+        self.assertEqual(self.second_pass().open[0], ("lvlmaze.Blood Moor.MonLvl", "2", "x*(0-5)"))
+
+    def test_bool_and_none_values_are_written_as_modkit_writes_them(self):
+        self.patch({"op": "set", "table": "lvlmaze", "key": "Blood Moor", "bank": "excel", "set": {"MonLvl": True}},
+                   {"op": "set", "table": "lvlmaze", "key": "Rogue Encampment", "bank": "excel", "set": {"MonLvl": None}})
+        self.assertEqual(sorted(self.second_pass().open),
+                         [("lvlmaze.Blood Moor.MonLvl", "2", "1"), ("lvlmaze.Rogue Encampment.MonLvl", "1", "")])
+
+    def test_a_bare_list_patch_is_read(self):
+        (self.root / "patches" / "1-test.json").write_text(json.dumps([self.SET]), "utf-8")
+        self.assertEqual(len(self.second_pass().open), 2)
+
+    def test_an_unknown_column_is_a_gate_error(self):
+        self.patch({**self.SET, "set": {"NoSuchColumn": 1}})
+        with self.assertRaisesRegex(diff.GateError, "no column"):
+            self.second_pass()
+
+    def test_a_table_the_build_lacks_is_reported(self):
+        built = self.root / "built"
+        shutil.copytree(self.excel, built)
+        (built / "lvlmaze.txt").unlink()
+        self.assertEqual(self.second_pass(built).open, [("lvlmaze.*.+table", "merged only", "missing from the build")])
+
+    def test_the_build_output_is_compared_as_it_stands(self):
+        built = self.root / "built"
+        shutil.copytree(self.excel, built)
+        self.assertEqual(self.second_pass(built).open, [])
+        (built / "lvlmaze.txt").write_bytes(table("Name | MonLvl", "Rogue Encampment | 1", "Blood Moor | 7"))
+        self.assertEqual(self.second_pass(built).open, [("lvlmaze.Blood Moor.MonLvl", "2", "7")])
+        (built / "lvlmaze.txt").write_bytes(table("Name | MonLvl", "Rogue Encampment | 1"))
+        self.assertEqual([k for k, *_ in self.second_pass(built).open], ["lvlmaze.*.+rows"])
+
+    def test_the_table_filter_applies_to_the_second_pass(self):
+        built = self.root / "built"
+        shutil.copytree(self.excel, built)
+        (built / "lvlmaze.txt").write_bytes(table("Name | MonLvl", "Rogue Encampment | 1", "Blood Moor | 7"))
+        res = G.check_patches(self.out, self.root / "patches", built, lambda t: t != "lvlmaze",
+                              self.root / "deviations.md")
+        self.assertEqual(res.open, [])
+
+
 @unittest.skipUnless(M.installs_present(), "needs the 1.09d and 1.13c installs and D2R's data")
 class RealTables(unittest.TestCase):
     @classmethod
@@ -243,6 +381,12 @@ class RealTables(unittest.TestCase):
 
     def test_the_reference_install_matches_the_baseline(self):
         G.verify_install(M.BASELINE, M.I109)
+
+    def test_the_real_patches_pass_on_the_tables_they_build(self):
+        res = [r for r in self.report.results if r.table == "(tables after patches/)"]
+        self.assertEqual(len(res), 1)
+        self.assertEqual(res[0].open, [])
+        self.assertGreater(res[0].covered, 0)  # patch 127's Bank Page rows
 
     def test_the_gate_passes_on_the_merged_tables(self):
         self.assertEqual(self.report.open()[:20], [])
