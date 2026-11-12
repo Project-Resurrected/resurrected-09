@@ -9,8 +9,7 @@ Run after the skeleton checks, which make the character `lodcheck` (README.md "G
 
 The check closes the game, unlocks Hell on `lodcheck`, enters Hell, sets crushing blow 100% (the roll is D2R's own and
 untouched, so a certain proc makes every hit a sample) and a big max life, hits plain zombies (no boss fight, no Andariel: at most 3 rounds of 8 swings, 9 minutes), then with `cheat nominions 1` spawns a
-plain Putrid Defiler and a Maggot Queen with `cheat monster player <id>` (no type flags, next to the character; `cheat mspawn`
-spawns at the last cheat location) and walks to and hits them (a different id each attempt), then toggles
+plain Putrid Defiler and a Maggot Queen with `cheat mspawn <name>,2` (no type flags) and walks to and hits them, then toggles
 `cheat champions` and spawns `cheat monster player unique:5` for a champion, toggles it again for a unique (respawning when the
 other kind comes out), each hit with shift-attacks, and `cheat resetnominions`. 09-rules' crushing_blow part logs each blow (cbtrace in the off-file): target type, class id, pet, boss, the monster
 type flags (2 super unique, 4 champion, 8 unique, 0x10 minion), the base fed to D2R's code, the life around it and the target's resist. Every logged blow is checked exactly against the model.
@@ -63,15 +62,17 @@ TYPE_BOSS = TYPE_SUPER | TYPE_CHAMPION | TYPE_UNIQUE
 # (life / 10); the merged boss flag also marks the rest (life / 4 in 1.09d).
 CLASS_BOSS = {284: True, 285: True, 286: True, 287: True, 288: True, 366: True, 402: True, 540: True, 541: True, 542: True,
               333: False, 543: False, 546: False, 547: False, 548: False, 549: False, 550: False, 559: False, 570: False}
-# Spawns for the class rule, `cheat monster player <id>`: a plain spawn next to the character, no type flags, at about 470 px
-# east of it on a 1920x1080 screen. `cheat mspawn <id>` was accepted in the first run and no blow on either monster was
-# logged (it spawns at the last cheat location, not at the character). The id the console takes is not the engine's class
-# id: in the second run `cheat monster player 548` came out as class 551 (a Painworm, class = id + 3), so each wanted class
-# is given by several ids, one per attempt, for the readings class = id + 3 and class = id: Putrid Defilers (class 546-550,
-# boss flag set but not flagged by 1.09d: /4) and Maggot Queens (class 284-288: 1.09d flags the run, the merged boss flag
-# does not: /10). Each is (name, the ids to give in turn, the classes the blow may be on).
+# Spawns for the class rule. `cheat monster player <number>` does not take the engine's class id: in the runs `monster player
+# 548` came out as class 551 (Painworm), 281 as class 281 and 545/543/547/282/285 as other classes, so no number is a
+# reliable way to a Defiler or a Maggot Queen. `cheat mspawn <name>,<count>` takes the monstats Id, as `mspawn zombie1,6` does
+# for the zombies, which the check hits; `cheat mspawn 547,1` (a number) was accepted in the first run and no blow on a
+# Defiler or Queen was logged. So the class monsters are spawned by name (UNPROVEN in game: the three runs of this fix cycle
+# were spent finding out that the numbers do not work), Putrid Defilers (class 546-550, boss flag set but not flagged by
+# 1.09d: /4) and Maggot Queens (class 284-288: 1.09d flags the run, the merged boss flag does not: /10). Each is (name,
+# the names to give in turn, the classes the blow may be on).
 DEFILER_CLASSES, QUEEN_CLASSES = frozenset(range(546, 551)), frozenset(range(284, 289))
-SPAWNS = (("defiler", (545, 543, 547), DEFILER_CLASSES), ("queen", (281, 282, 285), QUEEN_CLASSES))
+SPAWNS = (("defiler", ("putriddefiler1", "putriddefiler2", "putriddefiler3"), DEFILER_CLASSES),
+          ("queen", ("maggotqueen1", "maggotqueen1", "maggotqueen1"), QUEEN_CLASSES))
 CHASE = ((0.6, 0.45), (0.68, 0.45), (0.72, 0.45))  # screen points east of the character, where the monster stands
 CORE_STAMP = 0x6ab37824  # D2RCore.dll of D2RLoader 1.3.1
 SINK, BOSS_DOUBLE, PLAYER_TERM = 0x3cec90, 0x3ced0e, 0x3ced39
@@ -105,8 +106,8 @@ def _attack_round(ctx) -> None:
 
 
 def _chase_round(ctx) -> None:
-    """Walks down the line east of the character, where `cheat monster player` puts the monster (x + 5): a click on the
-    ground walks, a click on the monster attacks it."""
+    """Walks east of the character (a stationary queen was seen about 470 px east in the run); a click on the ground walks,
+    a click on a monster attacks it."""
     for x, y in CHASE:
         ctx.game.click(x, y)
         time.sleep(0.8)
@@ -271,7 +272,7 @@ def _run(ctx):
         for spawn_id in ids:
             if time.time() - begin > MAX_SECONDS or _class_blow(_blows(ctx, mark), classes):
                 break
-            for cmd in (f"cheat stat hitpoints,{LIFE}", f"cheat monster player {spawn_id}"):
+            for cmd in (f"cheat stat hitpoints,{LIFE}", f"cheat mspawn {spawn_id},2"):
                 ctx.game.console(cmd)
             time.sleep(2)
             ctx.shot(f"spawned-{name}")
