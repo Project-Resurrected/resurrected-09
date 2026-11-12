@@ -153,6 +153,7 @@ D2R_KEPT = [
     ("itemstatcost", "Stat", {"item_skillonattack", "item_skillonhit", "item_skillongethit", "item_charged_skill"}),
 ]
 D2R_KEPT_SKIP = {"damagerelated"}  # the merge sets it from 1.09d (0), not D2R
+ITEM_TABLES = ("weapons", "armor", "misc")  # a 1.09d-only row here is a droppable item: it needs a name string key
 ID_PAIRED = ("cubemain",)  # appended, not merged by key: D2R's recipes first, 1.09d's after them
 
 
@@ -244,6 +245,8 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
                 want = GAMBLE_ODDS[h]
             elif name == "itemstatcost" and h in ITEM_EVENTS and placeholder:
                 want = ""
+            elif name in ITEM_TABLES and h == "namestr" and theirs is None:
+                want = row[mlow["code"]]  # D2R's name string key is the item's code, on every D2R row
             if placeholder and h in DISABLED.get(name, {}):
                 want = DISABLED[name][h]
             if want != row[j]:
@@ -255,7 +258,7 @@ def check_d2r_kept(src_excel: Path, mod_excel: Path, d2r_excel: Path, listed: li
                    steal: "list[str] | None" = None, select=lambda table: True) -> list[tuple[str, str, str]]:
     """Open differences in what the toolkit's gate cannot see, because 1.09d has no cell to compare:
       - every column of a merged table that 1.09d has no column for holds D2R's cell on a row D2R has, the value
-        stated above where the merge writes one on purpose, and a blank on a row only 1.09d has;
+        stated above where the merge writes one on purpose, and a blank on a row only 1.09d has (but `namestr` on an item row only 1.09d has is the row's code);
       - a table the merge leaves as D2R's holds D2R's cells (properties' `set`/`val` among them);
       - the D2R rows 1.09d's split item events collapsed onto hold D2R's cells;
       - every placeholder row's disable flag holds the stated value."""

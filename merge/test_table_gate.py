@@ -379,6 +379,33 @@ class RealTables(unittest.TestCase):
         self.assertLessEqual({"skills", "missiles", "monstats", "itemstatcost", "levels", "hireling", "uniqueitems",
                               "setitems", "experience", "difficultylevels", "cubemain"}, covered)
 
+    def test_a_1_09d_only_item_row_with_a_blank_name_string_fails(self):
+        """armor.nec (Hellspawn Skull) is a droppable item only 1.09d has: its namestr is its code, never blank (#119)."""
+        src_root, lists, id_map, steal = self.prepared
+        copy = Path(self._tmp.name) / "namestr"
+        shutil.copytree(self.out, copy)
+        for name in ("armor", "weapons", "misc"):  # the merge fills it on each appended row; a blank is the bug
+            path = ids.excel(copy) / f"{name}.txt"
+            original = path.read_bytes()
+            mt = Table(path, ids.KEY.get(name))
+            dt = Table(ids.excel(self.d2r) / f"{name}.txt", ids.KEY.get(name))
+            jn, jc = mt.header.index("namestr"), mt.header.index("code")
+            rows = [r for r, theirs, _ in G.paired(name, mt, dt) if theirs is None]
+            if name == "armor":
+                self.assertIn("nec", [r[jc] for r in rows])
+            for row in rows:
+                with self.subTest(f"{name}.{row[jc]}"):
+                    self.assertEqual(row[jn], row[jc])
+                    row[jn] = ""
+                    path.write_bytes(mt.text().encode("latin-1"))
+                    try:
+                        rep = G.gate(ids.excel(src_root), ids.excel(copy), ids.excel(self.d2r), G.DEVIATIONS,
+                                     lists=lists, id_map=id_map, steal=steal, select=lambda x: x == name)
+                    finally:
+                        path.write_bytes(original)
+                    self.assertFalse(rep.ok)
+                    self.assertIn((f"{name}.{row[jc]}.namestr", row[jc], ""), rep.open())
+
     def test_every_listed_placeholder_row_is_checked_for_its_flag(self):
         listed = G.read_placeholders(G.PLACEHOLDERS)
         flagged = [(t, n) for t, n, _, s in listed if s == "placeholder" and t in G.DISABLED]
