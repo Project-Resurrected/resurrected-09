@@ -109,6 +109,39 @@ class Synthetic(unittest.TestCase):
         self.write("mod", "cubemain", "description | enabled", "a -> b | 0", "a -> b | 0")
         self.assertEqual(self.gate().open(), [("cubemain.a -> b.enabled", "1", "0")])
 
+    def test_a_column_1_09d_lacks_must_hold_d2rs_cell(self):
+        for side in ("mod", "d2r"):
+            self.write(side, "lvlmaze", "Name | MonLvl | NumMon", "Rogue Encampment | 1 | 3", "Blood Moor | 2 | 4")
+        self.write("src", "lvlmaze", "Name | MonLvl", "Rogue Encampment | 1", "Blood Moor | 2")
+        self.assertTrue(self.gate().ok, self.gate().open())
+        self.write("mod", "lvlmaze", "Name | MonLvl | NumMon", "Rogue Encampment | 1 | 3", "Blood Moor | 2 | 9")
+        self.assertEqual(self.gate().open(), [("lvlmaze.blood moor.NumMon", "4", "9")])
+
+    def test_a_row_only_1_09d_has_holds_blanks_in_a_column_it_lacks(self):
+        self.write("src", "lvlmaze", "Name | MonLvl", "Rogue Encampment | 1", "Blood Moor | 2")
+        self.write("d2r", "lvlmaze", "Name | MonLvl | NumMon", "Rogue Encampment | 1 | 3")
+        self.write("mod", "lvlmaze", "Name | MonLvl | NumMon", "Rogue Encampment | 1 | 3", "Blood Moor | 2 | ")
+        self.assertTrue(self.gate().ok, self.gate().open())
+        self.write("mod", "lvlmaze", "Name | MonLvl | NumMon", "Rogue Encampment | 1 | 3", "Blood Moor | 2 | 5")
+        self.assertEqual(self.gate().open(), [("lvlmaze.blood moor.NumMon", "", "5")])
+
+    def test_a_placeholder_row_must_hold_its_disable_flag(self):
+        self.write("src", "monstats", "Id | enabled", "rat | 1")
+        self.write("d2r", "monstats", "Id | enabled", "rat | 1", "ghost | 1")
+        self.write("mod", "monstats", "Id | enabled", "rat | 1", "ghost | 0")
+        self.placeholders("monstats\t1\tghost\tplaceholder\tno 1.09d row; enabled=0\n")
+        self.assertTrue(self.gate().ok, self.gate().open())
+        self.write("mod", "monstats", "Id | enabled", "rat | 1", "ghost | 1")
+        self.assertEqual(self.gate().open(), [("monstats.ghost.enabled", "0", "1")])
+
+    def test_a_table_the_merge_leaves_as_d2rs_must_hold_d2rs_cells(self):
+        self.same_tables()
+        self.write("d2r", "properties", "code | set1 | val1", "nec | 1 | 2")
+        self.write("mod", "properties", "code | set1 | val1", "nec | 1 | 2")
+        self.assertTrue(self.gate().ok, self.gate().open())
+        self.write("mod", "properties", "code | set1 | val1", "nec | 1 | 9")
+        self.assertIn(("properties.nec.val1", "2", "9"), self.gate().open())
+
     def test_the_two_table_sets_must_hold_the_same_bytes(self):
         out = self.root / "out"
         for sub in ("global/excel", "global/excel/base"):
@@ -222,7 +255,7 @@ class RealTables(unittest.TestCase):
             t.rows.append(list(t.rows[-1]))
             path.write_bytes(t.text().encode("latin-1"))
         rep = G.run(copy, self.d2r, G.PLACEHOLDERS, None, self.prepared)
-        self.assertEqual([k for k, *_ in rep.open()], ["misc.*.+rows"])
+        self.assertIn("misc.*.+rows", [k for k, *_ in rep.open()])
 
     def test_a_table_set_that_differs_fails(self):
         copy = Path(self._tmp.name) / "sets"
@@ -252,6 +285,36 @@ class RealTables(unittest.TestCase):
         ("itemstatcost", "Stat", "item_charged_skill", "Save Bits", lambda v: str(int(v) + 1)),
         ("properties", "code", "fire-min", "stat1", lambda v: "coldmindam"),
         ("monstats2", "Id", "cain2", "A2mv", lambda v: "31"),
+        # #119: the 13 gameplay changes in columns 1.09d has no column for that #115's review found passing
+        ("itemstatcost", "Stat", "item_extra_charges", "Save Bits", lambda v: "13"),
+        ("itemstatcost", "Stat", "item_thorns_perlevel", "Save Bits", lambda v: "12"),
+        ("itemstatcost", "Stat", "item_damage_demon_perlevel", "op base", lambda v: "strength"),
+        ("properties", "code", "nec", "val1", lambda v: "9"),
+        ("properties", "code", "ass", "val1", lambda v: "13"),
+        ("properties", "code", "color", "set1", lambda v: "8"),
+        ("skills", "skill", "Dopplezon", "srvdofunc", lambda v: "22"),
+        ("skills", "skill", "Summon Fenris", "passivestat1", lambda v: "strength"),
+        ("missiles", "Missile", "vines trail", "pSrvHitFunc", lambda v: "23"),
+        ("missiles", "Missile", "moltenboulder", "SubMissile1", lambda v: "firebolt"),
+        ("monstats", "Id", "turret2", "AI", lambda v: "Zombie"),
+        ("monstats", "Id", "tentaclehead3", "minion1", lambda v: "skeleton1"),
+        ("levels", "Name", "Act 2 - Sewer 1 B", "NumMon", lambda v: "10"),
+        # #119: the flag that makes a placeholder row a placeholder
+        ("runes", "Name", "Runeword174", "complete", lambda v: "1"),
+        ("uniqueitems", "index", "Cranebeak", "spawnable", lambda v: "1"),
+        ("uniqueitems", "index", "Cranebeak", "disabled", lambda v: "0"),
+        ("setitems", "index", "Warlord's Conquest", "disabled", lambda v: "0"),
+        ("monstats", "Id", "batdemon6", "enabled", lambda v: "1"),
+        # #119: the merge's deliberate writes in those columns
+        ("skills", "skill", "Fire Bolt", "DmgSymPerCalc", lambda v: "skill('Fire Ball'.blvl)"),
+        ("skills", "skill", "Guided Arrow", "calc1", lambda v: "ln34 + (skill('Multiple Shot'.blvl)*par8)"),
+        ("missiles", "Missile", "immolationfire", "EDmgSymPerCalc", lambda v: "5"),
+        ("experience", "Level", "70", "ExpRatio", lambda v: "976"),
+        ("difficultylevels", None, None, "GambleRare", lambda v: "10000"),
+        ("difficultylevels", None, None, "GambleUnique", lambda v: "50"),
+        ("monstats", "Id", "skeleton1", "Drain", lambda v: "100"),
+        ("monstats", "Id", "skeleton1", "Drain(H)", lambda v: "100"),
+        ("itemstatcost", "Stat", "item_healafterkill", "itemevent1", lambda v: "kill"),
     ]
 
     def test_each_wrong_value_in_a_recoded_or_listed_column_fails(self):
@@ -272,19 +335,62 @@ class RealTables(unittest.TestCase):
                 self.assertNotEqual(old, row[j])
                 path.write_bytes(t.text().encode("latin-1"))
                 try:
-                    src_root, lists, id_map = self.prepared
+                    src_root, lists, id_map, steal = self.prepared
                     rep = G.gate(ids.excel(src_root), ids.excel(copy), ids.excel(self.d2r), G.DEVIATIONS, lists=lists,
-                                 id_map=id_map, select=lambda x: x == table_name)
+                                 id_map=id_map, steal=steal, select=lambda x: x == table_name)
                 finally:
                     path.write_bytes(original)
                 self.assertFalse(rep.ok, f"{table_name}.{row_key}.{column} {old!r} -> {row[j]!r} passed")
                 self.assertTrue(any(k.lower().endswith("." + column.lower()) and k.lower().startswith(table_name + ".")
                                     for k, *_ in rep.open()), rep.open())
 
+    def test_a_change_in_a_column_1_09d_lacks_fails_in_every_merged_table(self):
+        """One cell of an unmapped column, on a row D2R also has, in each merged table that has such a column."""
+        src_root, lists, id_map, steal = self.prepared
+        copy = Path(self._tmp.name) / "unmapped"
+        shutil.copytree(self.out, copy)
+        placeholder_rows = {(t, n) for t, n, _, s in G.read_placeholders(G.PLACEHOLDERS) if s == "placeholder"}
+        covered = set()
+        for p in sorted(ids.excel(self.out).glob("*.txt")):
+            name = p.stem
+            if name in MG.SHIP_D2R or name == "gamble" or not (ids.excel(src_root) / p.name).is_file():
+                continue
+            st, dt = Table(ids.excel(src_root) / p.name, ids.KEY.get(name)), Table(ids.excel(self.d2r) / p.name, ids.KEY.get(name))
+            path = ids.excel(copy) / p.name
+            original = path.read_bytes()
+            mt = Table(path, ids.KEY.get(name))
+            cmap = ids.source_columns(name, st.header, mt.header)
+            cols = [j for j, k in enumerate(cmap) if k is None and mt.header[j] and not mt.header[j].startswith("*")]
+            if not cols:
+                continue
+            row = next(r for r, theirs, n in G.paired(name, mt, dt) if theirs is not None and (name, n) not in placeholder_rows)
+            j = cols[0]
+            old, row[j] = row[j], row[j] + "7"
+            with self.subTest(f"{name}.{mt.header[j]}"):
+                path.write_bytes(mt.text().encode("latin-1"))
+                try:
+                    rep = G.gate(ids.excel(src_root), ids.excel(copy), ids.excel(self.d2r), G.DEVIATIONS, lists=lists,
+                                 id_map=id_map, steal=steal, select=lambda x: x == name)
+                finally:
+                    path.write_bytes(original)
+                self.assertIn((f"{name}.{G.label(mt, row)}.{mt.header[j]}", old, row[j]), rep.open())
+            covered.add(name)
+        self.assertGreaterEqual(len(covered), 30)
+        self.assertLessEqual({"skills", "missiles", "monstats", "itemstatcost", "levels", "hireling", "uniqueitems",
+                              "setitems", "experience", "difficultylevels", "cubemain"}, covered)
+
+    def test_every_listed_placeholder_row_is_checked_for_its_flag(self):
+        listed = G.read_placeholders(G.PLACEHOLDERS)
+        flagged = [(t, n) for t, n, _, s in listed if s == "placeholder" and t in G.DISABLED]
+        self.assertGreater(len(flagged), 500)
+        self.assertEqual(G.check_flags(ids.excel(self.out), listed), [])
+        for table_name in ("uniqueitems", "monstats", "runes", "cubemain", "armor"):
+            self.assertTrue(any(t == table_name for t, _ in flagged), table_name)
+
     def test_a_table_star_star_pattern_on_a_gameplay_table_is_refused(self):
         dev = Path(self._tmp.name) / "star.md"
         dev.write_text("| Deviation | Status | Gate | Why |\n|---|---|---|---|\n| x | kept | `weapons.*.*` | x |\n", "utf-8")
-        src_root, lists, id_map = self.prepared
+        src_root, lists, id_map, _ = self.prepared
         with self.assertRaisesRegex(diff.GateError, r"weapons\.\*\.\*"):
             G.gate(ids.excel(src_root), ids.excel(self.out), ids.excel(self.d2r), dev, lists=lists, id_map=id_map,
                    select=lambda x: x == "weapons")
