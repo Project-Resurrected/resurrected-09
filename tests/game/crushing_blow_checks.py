@@ -1,21 +1,26 @@
 """Game check for crushing blow (#28, #117): the divisors are 1.09d's. A boss, champion or unique loses life / 10 (stock
 D2R: life / 8 for a boss, life / 4 for a champion or unique), any other monster life / 4, less the target's damage
-resist percent.
+resist percent. A blow of 0x100001 or more rounds the resist step the way D2RCore's sink does, ((blow / 100) * resist, not
+1.09d's blow * resist / 100: a `not yet` row in docs/deviations.md), so the check compares against `crushing_blow.sink`, which
+models that; the divisor is what is measured.
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
   python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module crushing_blow_checks run crushing-blow --slot N
 
 The check closes the game, unlocks Hell on `lodcheck`, enters Hell, sets crushing blow 100% (the roll is D2R's own and
-untouched, so a certain proc makes every hit a sample) and a big max life, hits plain zombies (no boss fight, no Andariel: at most 3 rounds of 8 swings, 9 minutes), then with `cheat nominions 1` toggles
+untouched, so a certain proc makes every hit a sample) and a big max life, hits plain zombies (no boss fight, no Andariel: at most 3 rounds of 8 swings, 9 minutes), then with `cheat nominions 1` spawns a
+plain Putrid Defiler and a Maggot Queen with `cheat mspawn <name>,2` (no type flags) and walks to and hits them, then toggles
 `cheat champions` and spawns `cheat monster player unique:5` for a champion, toggles it again for a unique (respawning when the
-other kind comes out), each hit with shift-attacks, and `cheat resetnominions`. 09-rules' crushing_blow part logs each blow (cbtrace in the off-file): target type, pet, boss, the monster
+other kind comes out), each hit with shift-attacks, and `cheat resetnominions`. 09-rules' crushing_blow part logs each blow (cbtrace in the off-file): target type, class id, pet, boss, the monster
 type flags (2 super unique, 4 champion, 8 unique, 0x10 minion), the base fed to D2R's code, the life around it and the target's resist. Every logged blow is checked exactly against the model.
 
 Required, each exactly on the model: normal-monster blows (type flags 0, life / 4), a champion blow (bit 4 set, life / 10) and
 a unique blow (bit 8 set, bits 2 and 4 clear, life / 10). The type flags are tested by bit, never by equality: a unique made
 by the console carries 1|8, a champion 1|4|8. The hook queries D2R's 0x38e870 once per flag, and it answers a bool; a run
 where no champion or no unique was hit fails.
-An act boss is not fought. The check also reads the running process instead (as dr_cap_checks.py does): D2RCore's stamp,
+A plain Defiler blow (class 546-550, no type flags: life / 4, not flagged by 1.09d) and a Maggot Queen blow (class 284-288:
+life / 10, fed base 10) are required too. The console spawns the queen with type flag 8, so her blow proves the divisor and
+the fed base, not the class rule, which only the C++ unit test covers. An act boss is not fought. The check also reads the running process instead (as dr_cap_checks.py does): D2RCore's stamp,
 the `ff 25` jump at the sink's entry into the 09-rules DLL, the three D2RCore import slots the sink calls its boss
 predicates through (they must be the D2R functions the hook calls), the boss doubling `add ebx, ebx` and the player
 count term's imm8 (0).
@@ -52,10 +57,27 @@ MAX_SECONDS = 540  # hard wall-clock cap from the start of the run (the whole ch
 MAX_ROUNDS = 3  # 8 attacks each: at most 24 swings
 TYPE_SUPER, TYPE_CHAMPION, TYPE_UNIQUE = 0x2, 0x4, 0x8  # D2R monster type flags (0x38e870); 0x10 is a minion
 TYPE_BOSS = TYPE_SUPER | TYPE_CHAMPION | TYPE_UNIQUE
+# Class ids (#139) where 1.09d's boss set and the monstats boss flag differ, with 1.09d's answer for a monster without type
+# flags. 1.09d D2Game 0x6fc5f9b0 switches on the head of a class's BaseId run, so it flags 284-288, 366, 402 and 540-542
+# (life / 10); the merged boss flag also marks the rest (life / 4 in 1.09d).
+CLASS_BOSS = {284: True, 285: True, 286: True, 287: True, 288: True, 366: True, 402: True, 540: True, 541: True, 542: True,
+              333: False, 543: False, 546: False, 547: False, 548: False, 549: False, 550: False, 559: False, 570: False}
+# Spawns for the class rule. `cheat monster player <number>` does not take the engine's class id: in the runs `monster player
+# 548` came out as class 551 (Painworm), 281 as class 281 and 545/543/547/282/285 as other classes, so no number is a
+# reliable way to a Defiler or a Maggot Queen. `cheat mspawn <name>,<count>` takes the monstats Id, as `mspawn zombie1,6` does
+# for the zombies, which the check hits; `cheat mspawn 547,1` (a number) was accepted in the first run and no blow on a
+# Defiler or Queen was logged. So the class monsters are spawned by name (UNPROVEN in game: the three runs of this fix cycle
+# were spent finding out that the numbers do not work), Putrid Defilers (class 546-550, boss flag set but not flagged by
+# 1.09d: /4) and Maggot Queens (class 284-288: 1.09d flags the run, the merged boss flag does not: /10). Each is (name,
+# the names to give in turn, the classes the blow may be on).
+DEFILER_CLASSES, QUEEN_CLASSES = frozenset(range(546, 551)), frozenset(range(284, 289))
+SPAWNS = (("defiler", ("putriddefiler1", "putriddefiler2", "putriddefiler3"), DEFILER_CLASSES),
+          ("queen", ("maggotqueen1", "maggotqueen1", "maggotqueen1"), QUEEN_CLASSES))
+CHASE = ((0.6, 0.45), (0.68, 0.45), (0.72, 0.45))  # screen points east of the character, where the monster stands
 CORE_STAMP = 0x6ab37824  # D2RCore.dll of D2RLoader 1.3.1
 SINK, BOSS_DOUBLE, PLAYER_TERM = 0x3cec90, 0x3ced0e, 0x3ced39
 SLOTS = ((0x707ff8, 0x38e870), (0x7080d0, 0x3af240), (0x7080e8, 0x3aeff0))  # D2RCore import slot -> D2R function RVA
-LINE = re.compile(r"crushblow: target (-?\d+) pet (\d) boss (\d) types (\d+) base (-?\d+) -> (-?\d+) player (-?\d+) pet divisor "
+LINE = re.compile(r"crushblow: target (-?\d+) class (-?\d+) pet (\d) boss (\d) types (\d+) base (-?\d+) -> (-?\d+) player (-?\d+) pet divisor "
                   r"(-?\d+) missile (-?\d+) players (-?\d+) resist (-?\d+) life (-?\d+) -> (-?\d+) result (-?\d+)")
 
 
@@ -81,6 +103,14 @@ def _attack_round(ctx) -> None:
         ctx.game.click(PLAYER[0] + 0.045 * math.cos(a), PLAYER[1] + 0.07 * math.sin(a))
         time.sleep(0.4)
     hn.set_mods([])
+
+
+def _chase_round(ctx) -> None:
+    """Walks east of the character (a stationary queen was seen about 470 px east in the run); a click on the ground walks,
+    a click on a monster attacks it."""
+    for x, y in CHASE:
+        ctx.game.click(x, y)
+        time.sleep(0.8)
 
 
 def _modules(h) -> dict[str, tuple[int, int]]:
@@ -144,19 +174,32 @@ def _kind(types: int) -> str:
 def _verify(blows) -> dict[str, int]:
     """Asserts each monster blow is 1.09d's: life / 10 for a champion, unique or super unique, life / 4 for a normal
     monster or minion. Returns the number of checked blows by kind (normal, champion, unique, super, minion)."""
-    count = dict.fromkeys(("normal", "champion", "unique", "super", "minion"), 0)
-    for target, pet, is_boss, types, base, fed, player, petdiv, missile, players, resist, l0, l1, result in blows:
+    count = dict.fromkeys(("normal", "champion", "unique", "super", "minion", "class", "defiler", "queen", "queen_plain"), 0)
+    for target, cls, pet, is_boss, types, base, fed, player, petdiv, missile, players, resist, l0, l1, result in blows:
         if target != 1 or pet or l0 <= 0 or players != 1:
             continue
         kind = _kind(types)
         assert bool(is_boss) or not types & TYPE_BOSS, f"type flags {types:#x} but boss {is_boss}: the hook missed a boss kind"
-        assert not (kind == "normal" and is_boss), f"a normal monster (types 0) took the boss divisor (boss {is_boss})"
-        want = crushing_blow.classic(l0, resist, boss=bool(is_boss), missile=missile)
+        assert not (kind == "normal" and is_boss and not CLASS_BOSS.get(cls)), (
+            f"a normal monster (types 0, class {cls}) took the boss divisor (boss {is_boss})")
+        if not types & TYPE_BOSS and cls in CLASS_BOSS:
+            assert bool(is_boss) == CLASS_BOSS[cls], f"class {cls} (types {types:#x}): boss {is_boss}, 1.09d has {CLASS_BOSS[cls]}"
+            count["class"] += 1
+            count["defiler"] += cls in DEFILER_CLASSES
+            count["queen_plain"] += cls in QUEEN_CLASSES
+        want = crushing_blow.sink(l0, resist, boss=bool(is_boss), missile=missile)
         stock = crushing_blow.d2r(l0, resist, boss=bool(is_boss), missile=missile)
-        assert l1 == want, (f"{kind} types {types:#x} boss {is_boss} life {l0} resist {resist} missile {missile}: life became "
-                            f"{l1}, 1.09d leaves {want}, stock D2R {stock}")
+        assert l1 == want, (f"{kind} types {types:#x} class {cls} boss {is_boss} life {l0} resist {resist} missile {missile}: life "
+                            f"became {l1}, the sink model leaves {want}, exact 1.09d "
+                            f"{crushing_blow.classic(l0, resist, boss=bool(is_boss), missile=missile)}, stock D2R {stock}")
         count[kind] += 1
+        count["queen"] += cls in QUEEN_CLASSES
     return count
+
+
+def _class_blow(blows, classes) -> bool:
+    """A blow on a monster of one of the classes."""
+    return any(b[1] in classes and b[0] == 1 and b[12] > 0 for b in blows)
 
 
 def _fight_typed(ctx, mark: int, want: str, toggle: bool) -> int:
@@ -199,11 +242,12 @@ def _run(ctx):
     _unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
-    time.sleep(5)
+    time.sleep(15)  # the main menu answers clicks late after a fresh install (a click at 5 s did nothing in the run before)
     ctx.game.click(*PLAY)
-    time.sleep(3)
+    time.sleep(4)
     ctx.game.click(*HELL)
-    time.sleep(14)
+    time.sleep(16)
+    ctx.shot("entered")
     mark = len(_plugin_log(ctx))
     log = _plugin_log(ctx)
     assert f"{PLUGIN}: crushblow on" in log, "09-rules' crushblow part is not on (off-file, image or D2RCore bytes?)"
@@ -223,7 +267,18 @@ def _run(ctx):
         _attack_round(ctx)
         if _verify(_blows(ctx, mark))["normal"] >= WANT_NORMAL:
             break
-    ctx.game.console("cheat nominions 1")  # no minions or pack mates around the typed monster
+    ctx.game.console("cheat nominions 1")  # no minions or pack mates around the queen, the defiler or the typed monster
+    for name, ids, classes in SPAWNS:  # classes where 1.09d's boss set differs from the boss flag
+        for spawn_id in ids:
+            if time.time() - begin > MAX_SECONDS or _class_blow(_blows(ctx, mark), classes):
+                break
+            for cmd in (f"cheat stat hitpoints,{LIFE}", f"cheat mspawn {spawn_id},2"):
+                ctx.game.console(cmd)
+            time.sleep(2)
+            ctx.shot(f"spawned-{name}")
+            _chase_round(ctx)
+            _attack_round(ctx)
+        ctx.shot(f"fought-{name}")
     try:
         if time.time() - begin < MAX_SECONDS:
             _fight_typed(ctx, mark, "champion", toggle=True)  # forced champion roll on
@@ -235,12 +290,17 @@ def _run(ctx):
     blows = _blows(ctx, mark)
     assert blows, "no blow logged by 09-rules' crushblow part"
     count = _verify(blows)
-    kinds = sorted({b[3] for b in blows})
+    kinds = sorted({b[4] for b in blows})
     assert count["champion"] >= WANT_TYPED, (
         f"no champion blow (bit 4) of {len(blows)} logged (type flags seen: {[hex(k) for k in kinds]}): the widened boss set is not shown")
     assert count["unique"] >= WANT_TYPED, (
         f"no unique blow (bit 8, bits 2 and 4 clear) of {len(blows)} logged (type flags seen: {[hex(k) for k in kinds]})")
+    assert count["defiler"] >= WANT_TYPED, (
+        f"no blow on a plain Putrid Defiler (class 546-550, no type flags) of {len(blows)} logged "
+        f"(classes seen: {sorted({b[1] for b in blows})}): the NotBoss direction is not shown")
+    assert count["queen"] >= WANT_TYPED, (
+        f"no blow on a Maggot Queen (class 284-288) of {len(blows)} logged (classes seen: {sorted({b[1] for b in blows})})")
     assert count["normal"] >= WANT_NORMAL, f"{count['normal']} normal-monster blows of {len(blows)} logged, want {WANT_NORMAL}"
     return (f"{len(blows)} blows logged: {count['normal']} normal monster blows all life/4 less resist, "
             f"{count['champion']} champion blows and {count['unique']} unique blows all life/10, {count['super']} super unique "
-            f"(life/10), {count['minion']} minion (life/4); type flags seen {[hex(k) for k in kinds]}; {patch}")
+            f"(life/10), {count['class']} class-corrected blows (classes {sorted({b[1] for b in blows} & set(CLASS_BOSS))}: {count['defiler']} plain Defiler, {count['queen']} Maggot Queen), {count['minion']} minion (life/4); boss-by-class not shown in game, unit test only; type flags seen {[hex(k) for k in kinds]}; {patch}")
