@@ -25,7 +25,7 @@
 //
 // Test words in 09-rules-off.txt (the game check turns them on; they need `umodtrace` of the umodtimer part for `umod-force`):
 //   cursedtrace    logs each Cursed hit handler call, its roll and the Amplify Damage level handed to the apply function:
-//                    cursedtrace: cast unit=<p> clvl=<n> roll=<0..99> curse=<0|1> level=<n> duration=<n>
+//                    cursedtrace: cast unit=<p> clvl=<n> roll=<0..99> curse=<0|1> level=<n> radius=<n>
 //                    cursedtrace: skip unit=<p> clvl=<n>            (no roll was taken: the monster's flags skip it)
 //                  by wrapping the table entry (exe 0x2396210 + 7*0x30 + 0x18) and the D2RCore pointer slot 0x708148 of the apply
 //                  function (exe 0x4346f0), and adds the console command `curse-sample <n>`: the next unique `umod-force` gives mods
@@ -137,7 +137,7 @@ volatile LONG g_lines = 0;
 constexpr LONG MaxLines = 20000;
 
 thread_local int32_t t_level = -1;  // the level the apply function was last given by the handler on this thread
-thread_local int32_t t_duration = -1;
+thread_local int32_t t_radius = -1;
 
 auto SeedOf(void* unit) noexcept -> uint64_t {
 	uint64_t seed = 0;
@@ -145,13 +145,13 @@ auto SeedOf(void* unit) noexcept -> uint64_t {
 	return seed;
 }
 
-// The apply function (game, mode 3, unit, level, duration, extra): noted when D2RCore's handler is the caller, passed on.
+// The apply function (game, mode 3, unit, level, radius, extra): noted when D2RCore's handler is the caller, passed on.
 auto TraceApply(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6) noexcept -> uint64_t {
 	const auto from = reinterpret_cast<uintptr_t>(_ReturnAddress());
 	const auto core = reinterpret_cast<uintptr_t>(g_core);
 	if (g_core != nullptr && from >= core + FunctionRva && from < core + FunctionRva + FunctionSize) {
 		t_level = static_cast<int32_t>(a4);
-		t_duration = static_cast<int32_t>(a5);
+		t_radius = static_cast<int32_t>(a5);
 	}
 	return g_originalApply(a1, a2, a3, a4, a5, a6);
 }
@@ -159,7 +159,7 @@ auto TraceApply(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5,
 void TraceSlot3(void* game, void* unit, uint64_t mod, uint64_t unique) noexcept {
 	const uint64_t before = unit != nullptr ? SeedOf(unit) : 0;
 	t_level = -1;
-	t_duration = -1;
+	t_radius = -1;
 	g_originalSlot(game, unit, mod, unique);
 	if (unit == nullptr || InterlockedIncrement(&g_lines) > MaxLines) {
 		return;
@@ -170,8 +170,8 @@ void TraceSlot3(void* game, void* unit, uint64_t mod, uint64_t unique) noexcept 
 		plog::Info("cursedtrace: skip unit=%p clvl=%d", unit, clvl);
 		return;
 	}
-	plog::Info("cursedtrace: cast unit=%p clvl=%d roll=%u curse=%d level=%d duration=%d", unit, clvl, RollOf(after), t_level >= 0 ? 1 : 0, t_level,
-	           t_duration);
+	plog::Info("cursedtrace: cast unit=%p clvl=%d roll=%u curse=%d level=%d radius=%d", unit, clvl, RollOf(after), t_level >= 0 ? 1 : 0, t_level,
+	           t_radius);
 }
 
 // umodtrace's creator hook calls this on the game thread once the forced mods are on the new unique.

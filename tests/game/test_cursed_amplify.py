@@ -2,9 +2,9 @@ import unittest
 
 import cursed_amplify as ca
 
-LOG = """09-rules: cursedtrace: cast unit=0000A1 clvl=85 roll=10 curse=0 level=-1 duration=-1
-09-rules: cursedtrace: cast unit=0000A1 clvl=85 roll=50 curse=1 level=21 duration=900
-09-rules: cursedtrace: cast unit=0000A1 clvl=85 roll=99 curse=1 level=21 duration=900
+LOG = """09-rules: cursedtrace: cast unit=0000A1 clvl=85 roll=10 curse=0 level=-1 radius=-1
+09-rules: cursedtrace: cast unit=0000A1 clvl=85 roll=50 curse=1 level=21 radius=900
+09-rules: cursedtrace: cast unit=0000A1 clvl=85 roll=99 curse=1 level=21 radius=900
 09-rules: cursedtrace: skip unit=0000A2 clvl=85
 09-rules: cursedtrace: sampled 3
 """
@@ -12,7 +12,7 @@ LOG = """09-rules: cursedtrace: cast unit=0000A1 clvl=85 roll=10 curse=0 level=-
 
 def rolls(curses, level):
     """100 rolls, 0..99, one each, at clvl 85; `curses(r)` says whether roll r cursed, `level` is the level it carries."""
-    return [{"unit": "u", "clvl": 85, "roll": r, "curse": curses(r), "level": level if curses(r) else -1, "duration": 1} for r in range(100)]
+    return [{"unit": "u", "clvl": 85, "roll": r, "curse": curses(r), "level": level if curses(r) else -1, "radius": 1} for r in range(100)]
 
 
 class CursedTest(unittest.TestCase):

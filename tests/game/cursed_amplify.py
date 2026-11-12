@@ -3,13 +3,13 @@
 1.09d (D2Game 0x6fc62270): the Cursed monster's hit curses when `rand(100) >= 50` (50%), Amplify Damage at level `clvl >> 2`, 1 when
 that is 0. D2R 3.3 (D2RCore 0x8208a0): `rand(100) < v` with v from a game table, level `clvl / 5 + 1`. The `cursed` part
 (cursed_amplify.cpp) gives D2R 1.09d's two numbers; `cursedtrace` logs one line per handler call:
-  cursedtrace: cast unit=<p> clvl=<n> roll=<0..99> curse=<0|1> level=<n> duration=<n>
+  cursedtrace: cast unit=<p> clvl=<n> roll=<0..99> curse=<0|1> level=<n> radius=<n>
   cursedtrace: skip unit=<p> clvl=<n>
 """
 import math
 import re
 
-CAST = re.compile(r"cursedtrace: cast unit=(\S+) clvl=(-?\d+) roll=(\d+) curse=([01]) level=(-?\d+) duration=(-?\d+)")
+CAST = re.compile(r"cursedtrace: cast unit=(\S+) clvl=(-?\d+) roll=(\d+) curse=([01]) level=(-?\d+) radius=(-?\d+)")
 SKIP = re.compile(r"cursedtrace: skip unit=(\S+) clvl=(-?\d+)")
 SAMPLED = re.compile(r"cursedtrace: sampled (\d+)")
 
@@ -29,7 +29,7 @@ def level_d2r(clvl: int) -> int:
 def casts(log: str) -> list[dict]:
     """Every handler call that took a roll, in log order."""
     return [{"unit": m.group(1), "clvl": int(m.group(2)), "roll": int(m.group(3)), "curse": m.group(4) == "1",
-             "level": int(m.group(5)), "duration": int(m.group(6))} for m in CAST.finditer(log)]
+             "level": int(m.group(5)), "radius": int(m.group(6))} for m in CAST.finditer(log)]
 
 
 def skips(log: str) -> int:
