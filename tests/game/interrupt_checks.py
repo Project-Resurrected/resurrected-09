@@ -73,7 +73,7 @@ HOTKEYS = 0x28  # F1-F16 in the save: u32 skill ids
 SKILL_LEVEL = 20
 MAX_LIFE = 500
 ROUND_SECONDS = 15  # a round: the hold loop, then the log is read
-MAX_ROUNDS = 20  # real mode-0xd requests and kicks hit by a zombie are rare: run 1 of lane i212c-int ran out of 8 rounds
+MAX_ROUNDS = 20  # real mode-0xd requests and kicks hit by a zombie are rare: 8 rounds were not enough (lane i212c-int)
 ZOMBIES = 4  # per spawn
 SPAWN_EVERY = 5.0  # seconds between spawns: the character kills them as fast as they come, so the pile stays small
 NEED = 3  # requests per character, in the hooked run and in the control
@@ -251,10 +251,14 @@ def _enter(ctx) -> None:
     time.sleep(16)
 
 
-def _setup(ctx) -> None:
-    """Act 2 and full life and mana; goto first (back from town after a death). The zombies come from the hold loop."""
-    for cmd in ("cheat goto 2", "cheat setmaxmana 500", f"cheat stat maxhp,{MAX_LIFE}", f"cheat stat hitpoints,{MAX_LIFE}",
-                "cheat setmana 500"):
+ACTS = (2, 3, 1, 4, 5)  # one act per round: zombies that are not killed stay behind, a pile of 150 in one place stalled the fight
+
+
+def _setup(ctx, rnd: int = 0) -> None:
+    """The round's act (a fresh area, so the zombies of earlier rounds are left behind; goto also brings a dead character
+    back from town) and full life and mana. The zombies come from the hold loop."""
+    for cmd in (f"cheat goto {ACTS[rnd % len(ACTS)]}", "cheat setmaxmana 500", f"cheat stat maxhp,{MAX_LIFE}",
+                f"cheat stat hitpoints,{MAX_LIFE}", "cheat setmana 500"):
         ctx.game.console(cmd)
         time.sleep(0.5)
     time.sleep(3)
@@ -287,7 +291,7 @@ def _play(ctx, who: dict, hooked: bool, mark_text: dict) -> dict:
     mode, cls, skill = (0xc, 6, None) if who is KICK else (0x12, 0, 10)
     start = len(log0)
     for rnd in range(MAX_ROUNDS):
-        _setup(ctx)  # goto and full life again each round: a death sends the character back to town
+        _setup(ctx, rnd)
         ctx.game.key("f1")
         time.sleep(0.5)
         _hold_round(ctx, ROUND_SECONDS)
