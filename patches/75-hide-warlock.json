@@ -1,0 +1,48 @@
+{
+ "about": "#75: the Warlock is inert on the HD character create screen (widget and warlockNames kept; the class list is hardcoded in D2R.exe). The widget's hit box and model are moved out of view, controller focus goes Sorceress <-> Druid, and Druid takes the Warlock's old slot so the seven classes keep the even spacing with no gap. Legacy graphics, consoles and the version dropdown are untouched.",
+ "ops": [
+  {
+   "op": "layout",
+   "file": "charactercreatepanelhd.json",
+   "widget": "Warlock",
+   "set": {
+    "rect": {"x": -5000, "y": -5000, "width": 0, "height": 0},
+    "player/position": [900.0, 0.1, 110.25]
+   }
+  },
+  {
+   "op": "layout",
+   "file": "charactercreatepanelhd.json",
+   "widget": "Druid",
+   "set": {
+    "rect": {"x": 765, "y": 400, "width": 400, "height": 1300},
+    "player/position": [1059.3, 0.1, 110.0]
+   }
+  },
+  {
+   "op": "layout",
+   "file": "controller/charactercreatepanelhd.json",
+   "widget": "Sorceress",
+   "occurrence": 1,
+   "set": {
+    "navigation": {
+     "left": {"name": "Paladin"},
+     "right": {"name": "Druid"},
+     "down": {"name": "GameVersionInfoButton"}
+    }
+   }
+  },
+  {
+   "op": "layout",
+   "file": "controller/charactercreatepanelhd.json",
+   "widget": "Druid",
+   "occurrence": 1,
+   "set": {
+    "navigation": {
+     "left": {"name": "Sorceress"},
+     "down": {"name": "GameVersionInfoButton"}
+    }
+   }
+  }
+ ]
+}
