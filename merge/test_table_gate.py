@@ -512,6 +512,10 @@ class RealTables(unittest.TestCase):
         ("skills", "skill", "Valkyrie", "aurastat3", lambda v: "fireresist"),
         ("skills", "skill", "Valkyrie", "aurastatcalc6", lambda v: "min(lvl*2,85)"),
         ("skilldesc", "skilldesc", "energy shield", "desccalca2", lambda v: "min(edmn,95)"),
+        # #172: Cold Mastery's percent
+        ("skills", "skill", "Cold Mastery", "passivecalc1", lambda v: "ln12"),
+        ("skills", "skill", "Cold Mastery", "calc1", lambda v: "ln12"),
+        ("skilldesc", "skilldesc", "cold mastery", "desccalca1", lambda v: "ln12"),
         ("skilldesc", "skilldesc", "bone armor", "desccalca2", lambda v: "(ln12 + (skill('Bone Wall'.blvl) + 0) * par8)"),
         ("itemstatcost", "Stat", "item_addclassskills", "Save Bits", lambda v: str(int(v) + 1)),
         ("itemstatcost", "Stat", "item_singleskill", "Save Param Bits", lambda v: str(int(v) + 1)),
