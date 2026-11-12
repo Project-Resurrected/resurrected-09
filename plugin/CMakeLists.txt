@@ -28,7 +28,7 @@ if(MSVC)
 	set_property(TARGET rules09 PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")  # static CRT, as plugin_common
 endif()
 
-# Unit tests: ctest --test-dir pluginuild -C Release
+# Unit tests: ctest --test-dir plugin/build -C Release
 enable_testing()
 add_executable(warlock_tests tests/warlock_test.cpp 09-rules/warlock.cpp)
 target_include_directories(warlock_tests PRIVATE 09-rules)

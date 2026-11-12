@@ -29,7 +29,7 @@ struct Node {
 };
 
 struct Map {
-	Node end, n[8];
+	Node end, n[8], extra[30];
 	const char* names[8] = {"Amazon", "Assassin", "Barbarian", "Druid", "Necromancer", "Paladin", "Sorceress", "Warlock"};
 	// ids in game order: Amazon 0, Sorceress 1, Necromancer 2, Paladin 3, Barbarian 4, Druid 5, Assassin 6, Warlock 7
 	void Build(uint8_t warlockId, uint8_t warlockMin, int nodes) {
@@ -99,6 +99,32 @@ int main() {
 		const uint64_t self = reinterpret_cast<uint64_t>(&m.n[0]);
 		std::memcpy(m.n[0].b + 0x8, &self, 8);  // a loop
 		Check(warlock::Hide(m.end.b, d, sizeof(d)) == warlock::Result::NotReady, "a loop is not endless");
+	}
+	const int totals[] = {9, 32};
+	for (const int total : totals) {
+		Map m;
+		m.Build(7, 3, 8);
+		// chain (total - 8) extra nodes under the Warlock: a walk that reads more than the 8 classes
+		const int more = total - 8;
+		for (int i = 0; i < more; ++i) {
+			m.extra[i].Set("Extra", 9, 1, nullptr, i + 1 < more ? &m.extra[i + 1] : nullptr);
+		}
+		m.n[7].Set("Warlock", 7, 3, nullptr, &m.extra[0]);
+		Check(warlock::Hide(m.end.b, d, sizeof(d)) == warlock::Result::NotReady, "a walk of 9 or 32 nodes is retried");
+		Check(m.n[7].b[0x50] == 3, "nothing written on a too-large walk");
+	}
+	{
+		Map m;
+		m.Build(7, 3, 8);
+		m.n[7].Set("Other", 7, 3, nullptr, nullptr);
+		Check(warlock::Hide(m.end.b, d, sizeof(d)) == warlock::Result::Mismatch, "8 nodes without a Warlock is refused");
+	}
+	{
+		Map m;
+		m.Build(7, 3, 8);
+		const uint64_t self = reinterpret_cast<uint64_t>(&m.n[3]);
+		std::memcpy(m.n[7].b + 0x10, &self, 8);  // a cycle back to the root
+		Check(warlock::Hide(m.end.b, d, sizeof(d)) == warlock::Result::NotReady, "a cycle back to the root is retried");
 	}
 	return g_failures == 0 ? 0 : 1;
 }

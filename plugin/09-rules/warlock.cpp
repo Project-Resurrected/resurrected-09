@@ -99,9 +99,13 @@ auto Hide(uint8_t* endNode, char* detail, size_t size) noexcept -> Result {
 		std::snprintf(detail, size, "the class map has %d of %d classes so far", w.count, ClassCount);
 		return Result::NotReady;
 	}
-	if (w.count != ClassCount || w.warlock == nullptr) {
-		std::snprintf(detail, size, "the class map has %d nodes and %s a Warlock node, not what build 93847 has", w.count,
-		              w.warlock != nullptr ? "holds" : "no");
+	if (w.count > ClassCount) {
+		// more than a class map has: most likely a walk torn by a rebalance while the map is built; retry
+		std::snprintf(detail, size, "the class map read as %d nodes, more than the %d classes; retrying", w.count, ClassCount);
+		return Result::NotReady;
+	}
+	if (w.warlock == nullptr) {
+		std::snprintf(detail, size, "the class map has %d nodes and no Warlock node, not what build 93847 has", w.count);
 		return Result::Mismatch;
 	}
 	uint8_t id = 0, minVersion = 0;
@@ -153,8 +157,8 @@ DWORD WINAPI Poll(LPVOID) {
 	for (int i = 0; i < Tries; ++i) {
 		const warlock::Result r = warlock::Hide(g_endNode, detail, sizeof(detail));
 		if (r == warlock::Result::Hidden || r == warlock::Result::AlreadyHidden) {
-			std::snprintf(status, sizeof(status), "on: write applied, %s (0x%llx)", detail,
-			              static_cast<unsigned long long>(warlock::MapRva + warlock::NodeMinVersion));
+			std::snprintf(status, sizeof(status),
+			              r == warlock::Result::Hidden ? "on: write applied, %s" : "on: already hidden, nothing written, %s", detail);
 			SetStatus(status);
 			plog::Info("warlock %s", status);
 			return 0;
@@ -184,9 +188,9 @@ void WarlockStatus(char* report, size_t size) noexcept {
 
 void InstallWarlock(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
 	g_endNode = reinterpret_cast<uint8_t*>(context->exeBase + warlock::MapRva);
+	SetStatus("waiting for the front end");  // before the thread starts: its final status must not be overwritten
 	if (HANDLE t = CreateThread(nullptr, 0, Poll, nullptr, 0, nullptr)) {
 		CloseHandle(t);
-		SetStatus("waiting for the front end");
 	} else {
 		SetStatus("failed: could not start the thread, left alone");
 	}

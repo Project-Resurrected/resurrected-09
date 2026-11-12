@@ -30,7 +30,9 @@ def warlock_hidden(ctx):
     except game_ctl.WaitTimeout:
         raise AssertionError("no final '09-rules: warlock' line in the plugin log: " + _plugin_log(ctx)[-600:])
     line = _warlock_line(ctx)
-    assert "warlock on: write applied" in line and "minimum version 3 -> 0" in line, line
+    applied = "warlock on: write applied" in line and "minimum version 3 -> 0" in line
+    already = "warlock on: already hidden, nothing written" in line
+    assert applied or already, line
     time.sleep(5)  # the menu takes input a little after the window shows
     ctx.game.click(*CREATE_NEW)
     time.sleep(3)
