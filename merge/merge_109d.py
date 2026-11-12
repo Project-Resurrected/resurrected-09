@@ -317,6 +317,10 @@ SENTRY_CELLS = {
        for i in (1, 2, 3) for k in ("passivestat", "passivecalc")},
     **{("Death Sentry", f"{k}{i}"): "" for i in range(1, 8) for k in ("passivestat", "passivecalc")},
 }
+# Werewolf and Werebear (#32). 1.09d's skill functions (0x6fcdeac0, 0x6fcdecd0) only remove the other form and start the
+# delay, so a switch takes two casts; D2R's function (0x5775b0) morphs in the same cast when `Param12` is 1, and its
+# remove-only branch, `Param12` 0, is the 1.09d behaviour (docs/research/shapeshift-switch-32.md).
+SHAPESHIFT_CELLS = {("Wearwolf", "Param12"): "0", ("Wearbear", "Param12"): "0"}
 ES_DESC = "clc1"  # the skill tab's absorbed percent: skills.txt calc1 (D2R's skilldesc had min(edmn,95), EMin is 0 here)
 # Cold Mastery's percent in 1.09d (D2Common Ordinal 11034, which D2Game's resist loop 0x6fcae350 calls with the skill's
 # level): the same curve over Param1 and Param2 (10 and 100). The merge keeps D2R's passivecalc1 `ln12`, which reads the
@@ -329,7 +333,7 @@ COLD_DESC = "clc1"  # the skill tab's percent: skills.txt calc1 (D2R's ln12 woul
 def skill_formulas(t: Table) -> None:
     """The skills D2R computes differently from 1.09d's code: Energy Shield's absorption and mana cost, Cold Mastery's
     percent, the Valkyrie's per-level strength, dexterity, attack rating and resists (VALKYRIE_CELLS) and the trap
-    sentries' copied passives (SENTRY_CELLS)."""
+    sentries' copied passives (SENTRY_CELLS) and the shapeshift switch (SHAPESHIFT_CELLS)."""
     for r in t.rows:
         if r[0] == "Energy Shield":
             r[col(t, "calc1")] = ES_ABSORB
@@ -342,7 +346,7 @@ def skill_formulas(t: Table) -> None:
         elif r[0] == "Cold Mastery":
             r[col(t, "calc1")] = COLD_MASTERY_PCT
             r[col(t, "passivecalc1")] = COLD_MASTERY_PCT
-        for (name, c), v in SENTRY_CELLS.items():
+        for (name, c), v in {**SENTRY_CELLS, **SHAPESHIFT_CELLS}.items():
             if r[0] == name:
                 r[col(t, c)] = v
 
