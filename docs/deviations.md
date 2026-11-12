@@ -95,7 +95,7 @@ Engine behaviour the tables cannot carry, built in the 09-rules plugin. Each rul
 
 | Deviation | Status | Why |
 |---|---|---|
-| Charms roll as unique or set items (D2R) | not yet | 09-rules `charmroll` part reserved, not built yet |
+| Charms skip the unique and set roll when the itemtypes `Rare` flag is 0 (1.09d); D2R rolls them for every type | not a deviation | Read in Ghidra, not seen in game. D2R's failed-unique fallback (0x442d60 case 7: no unique row, so rare, refused because `Rare` is 0, so magic) and failed-set fallback (case 5: no set row, so magic) give a charm magic quality, the same as 1.09d. It holds only while every `uniqueitems` row on cm1, cm2 and cm3 stays `disabled=1` (they are placeholders in `merge/placeholders-109d.tsv`) and no `setitems` row names a charm. 09-rules `charmroll` part stays off ("not needed (#61)"); a merge gate check for those two conditions is a follow-up for after #114 |
 
 ## Skill functions
 
