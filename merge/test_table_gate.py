@@ -517,6 +517,13 @@ class RealTables(unittest.TestCase):
         ("skills", "skill", "Cold Mastery", "passivecalc1", lambda v: "ln12"),
         ("skills", "skill", "Cold Mastery", "calc1", lambda v: "ln12"),
         ("skilldesc", "skilldesc", "cold mastery", "desccalca1", lambda v: "ln12"),
+        # #44: the trap sentries' copied passives
+        ("skills", "skill", "Charged Bolt Sentry", "passivestat3", lambda v: "passive_ltng_mastery"),
+        ("skills", "skill", "Wake of Fire Sentry", "passivecalc1", lambda v: "stat('item_pierce_fire_immunity'.accr)"),
+        ("skills", "skill", "Lightning Sentry", "passivestat2", lambda v: "passive_ltng_pierce"),
+        ("skills", "skill", "Inferno Sentry", "passivestat3", lambda v: "passive_fire_mastery"),
+        ("skills", "skill", "Death Sentry", "passivestat7", lambda v: "passive_fire_mastery"),
+        ("skills", "skill", "Death Sentry", "passivecalc6", lambda v: "stat('passive_ltng_mastery'.accr)"),
         ("skilldesc", "skilldesc", "bone armor", "desccalca2", lambda v: "(ln12 + (skill('Bone Wall'.blvl) + 0) * par8)"),
         ("itemstatcost", "Stat", "item_addclassskills", "Save Bits", lambda v: str(int(v) + 1)),
         ("itemstatcost", "Stat", "item_singleskill", "Save Param Bits", lambda v: str(int(v) + 1)),
