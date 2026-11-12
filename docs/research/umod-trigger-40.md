@@ -28,7 +28,7 @@ The mods with a slot 2 handler (the timer handler) are, in `monumod.txt` ids. `v
 | 33 | suicideminion_explode | `0x49d790` / `0x6fc63ab0` | explosion missile `0x1aa`/`0x1ab`/`0x1ac` by a monster field | yes |
 | 34 | ai_after_death | `0x4a1950` / `0x6fc635c0` | runs an AI event (type 2) and further death handling (not read to the end) | yes |
 | 41 | always_run_ai | `0x49d450` / `0x6fc63c10` | while alive: run AI, then **re-arm type 7 at +0x4b (75 frames)** | yes (code) |
-| 42 | lightningdeath | `0x49ff30` / `0x6fc62510` | casts skill `0x5a` on the monster, level from clvl/2+1 clamped 1..15 | yes (code) |
+| 42 | lightningdeath | `0x49ff30` / `0x6fc62510` | casts skill `0x5a` on the monster, level from clvl/2+1 clamped 1..15; **does nothing unless the unique flag is set**, in both builds (D2R `test r9d,r9d; je`; 1.09d reads the flag from `[esp+8]`) | yes (code) |
 | 43 | thinkonce_on_death | `0x4a0620` / none | schedules an AI event (type 2, +1) | **D2R only** |
 
 Corrections against the first version of this document:
@@ -58,13 +58,13 @@ I did not find a way to show that 41, 42 and 43 never sit on one monster with an
 | below 40 | a loop over the 9 mod bytes calling slot 2, **skipping mod bytes of 40 or more** |
 | any event other than 2 | unchanged: the existing loop at `0x49d3a4` (slots 0, 1, 3, 4, 5 of every mod, including ids 40 to 43) |
 
-So ids 20, 21 and 32 to 34 chain like 1.09d, and 41 to 43 keep their own timers and are never run by someone else's. That is a deliberate difference from 1.09d for monsters that carry 40 to 43; since the handler code of 40 to 42 exists in 1.09d and 41 re-arms there too, 1.09d would have had the 75-frame chain on such a monster. The threshold is one named constant (`FirstSelfScheduledMod = 40`); 40 is a no-op in slot 2 either way.
+So ids 20, 21 and 32 to 34 chain like 1.09d, and 41 to 43 keep their own timers and are never run by someone else's. That is a deliberate difference from 1.09d only for combinations that cannot occur there: no 1.09d monster carries 41, and 42 only ever alone (see item 7 of "What stays not settled"). The threshold is one named constant (`FirstSelfScheduledMod = 40`); 40 is a no-op in slot 2 either way.
 
 ### Code cave (D2R exe)
 
-A new `plugin/09-rules/umod_timer.cpp` (a new part, not written here), with the off-switch word `umodtimer` (listed in `09-rules-off.txt` like the other words; the row in `g_parts` is `{"umodtimer", true, InstallUmodTimer, ""}`, `engine = true` so it installs only on the expected image, stamp `0x6ab3782c`).
+`plugin/09-rules/umod_timer.cpp` (built by #40), with the off-switch word `umodtimer` (listed in `09-rules-off.txt` like the other words; the row in `g_parts` is `{"umodtimer", true, InstallUmodTimer, ""}`, `engine = true` so it installs only on the expected image, stamp `0x6ab3782c`).
 
-**Bytes checked before any write** (all must match, else write nothing and report `off: bytes differ at exe+0x49d299, left unpatched`):
+**Bytes checked before any write** (all must match, else write nothing and report `FAILED: bytes differ at exe+0x49d299 (the compare and the jnz being replaced), left unpatched`):
 
 | Where | Bytes | Why |
 |---|---|---|
@@ -78,9 +78,9 @@ A new `plugin/09-rules/umod_timer.cpp` (a new part, not written here), with the 
 
 **Patch site**: the 6 bytes at `0x49d29c` (`0F 85 02 01 00 00`, `jnz 0x49d3a4`) become `E9 <rel32 to the cave> 90` (`jmp cave ; nop`). The flags set by the `cmp edi,2` at `0x49d299` are still live when the cave starts. Make the page writable, write, restore protection, `FlushInstructionCache`, log.
 
-**Where the cave goes**: the cave is 88 bytes. The padding after the function (`0x49d443`..`0x49d44f`, 13 `int3`) is too small, and the `jmp` has to reach the cave with a rel32. So allocate 88 bytes executable memory (`VirtualAlloc`, RW then `PAGE_EXECUTE_READ` after writing) at an address within +-2 GB of the exe: probe upward from the image end in 64 KB steps. If none is found, or the rel32 would not fit, write nothing and report. The cave holds no pointer into the plugin, so 09-rules need not be pinned.
+**Where the cave goes**: the cave is 89 bytes. The padding after the function (`0x49d443`..`0x49d44f`, 13 `int3`) is too small, and the `jmp` has to reach the cave with a rel32. So allocate 89 bytes executable memory (`VirtualAlloc`, RW then `PAGE_EXECUTE_READ` after writing) at an address within +-2 GB of the exe: probe upward from the image end in 64 KB steps. If none is found, or the rel32 would not fit, write nothing and report. The cave holds no pointer into the plugin, so 09-rules need not be pinned.
 
-**The cave** (all offsets inside the cave; `rsi` = mod bytes, `rbp` = game, `r15b` = unique flag, `[rsp+0x68]` = unit, `[rsp+0x80]` = timer's mod id; these are the registers the original loop uses, and `rbx`, `rdi`, `r15` are saved by the function's own prologue and `0x49d294`). Disassembled and checked with capstone; the two `jae`/`je` to `+0x4a` and the `jl` back to `+0x20` are 8-bit, the other jumps are rel32 fixed up at install time:
+**The cave** (all offsets inside the cave; `rsi` = mod bytes, `rbp` = game, `r15b` = unique flag, `[rsp+0x68]` = unit, `[rsp+0x80]` = timer's mod id; these are the registers the original loop uses, and `rbx`, `rdi`, `r15` are saved by the function's own prologue and `0x49d294`). Disassembled and checked with capstone; the two `jae`/`je` to `+0x4a` and the `jmp` back to `+0x20` are 8-bit, the other jumps are rel32 fixed up at install time:
 
 ```
 +00  jne  0x14049d3a4                 ; event != 2: the existing loop, unchanged
@@ -102,11 +102,13 @@ A new `plugin/09-rules/umod_timer.cpp` (a new part, not written here), with the 
 +47  call r10                         ; r8 = mod id, as the original loop passes it
 +4a  inc  rbx                         ; N:
 +4d  cmp  rbx, 9
-+51  jl   +20
-+53  jmp  0x14049d42a                 ; common exit
++51  jge  0x14049d42a                 ; common exit (rel32)
++57  jmp  +20                         ; short, back to the loop
 ```
 
-Raw bytes with the target addresses of the three rel32 jumps left to fill in: `0F 85 <rel32>` `83 BC 24 80 00 00 00 28` `0F 83 <rel32>` `31 DB` `48 BF 10 62 39 42 01 00 00 00` `44 0F B6 04 33` `41 83 F8 28` `73 1F` `4B 8D 0C 40` `48 01 C9` `4C 8B 54 CF 10` `4D 85 D2` `74 0E` `48 8B 54 24 68` `45 89 F9` `48 89 E9` `41 FF D2` `48 FF C3` `48 83 FB 09` `7C CD` `E9 <rel32>`.
+Raw bytes with the target addresses of the three rel32 jumps left to fill in: `0F 85 <rel32>` `83 BC 24 80 00 00 00 28` `0F 83 <rel32>` `31 DB` `48 BF 10 62 39 42 01 00 00 00` `44 0F B6 04 33` `41 83 F8 28` `73 1F` `4B 8D 0C 40` `48 01 C9` `4C 8B 54 CF 10` `4D 85 D2` `74 0E` `48 8B 54 24 68` `45 89 F9` `48 89 E9` `41 FF D2` `48 FF C3` `48 83 FB 09` `0F 8D <rel32>` `EB C7`. The loop ends with a conditional jump out and a short jump back, not a final `jmp` out of the function: the version 1 unwinder reads a `jmp` to an address outside the function's range as a tail-call epilogue, so a stack walk sampled at the last instruction would be misread.
+
+Timer mod id 0 now takes the cave (it is below 40) and runs every mod below 40; in D2R as shipped it failed the explicit branch's `id-1 <= 0x2b` range check and did nothing. That is 1.09d's behaviour (its timer carries no id), and no id-0 scheduler is known (item 6 below is still open).
 
 The call sites are as the original loop makes them (rcx game, rdx unit, r8 mod id, r9 unique flag, with the stack the function already set up), so no new alignment or shadow-space concerns. The explicit branch and the old loop stay live; the explicit branch is no longer dead.
 
@@ -118,7 +120,11 @@ The call sites are as the original loop makes them (rcx game, rdx unit, r8 mod i
 4. **Spectral Hit (27), Multiple Shots (29), Poison Hit (23).** Same shape in both builds: slot 0 and slot 5 stat set-up (Spectral picks one of five elements by a seeded roll; D2R `0x4a11e0` / `0x4a0f80`, 1.09d `0x6fc62f50` / `0x6fc62fa0`), and Multiple Shots (D2R `0x4a0c40`, 1.09d `0x6fc63330`) clones the missile under a re-entry guard (D2R unit flag `0x80`, set and cleared around the two clone calls). They run when the monster **creates a missile** (slot 5), not on a hit or death, so no mod's effect is their trigger, except that a missile made by another mod's effect (bolts, explosion) goes through the same creator in both builds and so also gets slot 5. I did not read which missiles skip the creator, and I did not read Poison Hit's D2R body line by line (it has no slot 5 in D2R, see item 3). **Not settled** in detail.
 5. **Aura Enchanted (30) and Teleport (26).** No handler in either build's table. Aura is consumed when the mod list is built (`0x1e` is special-cased in the spawn code, 1.09d `0x6fc644a0`); I did not find Teleport's consumer. Neither acts on a hit or death, so neither can be set off by another mod. **Not settled** where they act.
 6. **D2RCore.dll and the type-7 events.** `D2RCore.dll` has no reference to `0x49d240`, `0x498eb0`, `0x48be80`, `0x447420`, the handler table `0x2396210` or the event table `0x1d1a7a0` (searched for the absolute 8-byte address and for the dispatcher's compare bytes). It lists `0x48b720` (the schedule function) in its data, in the same 24-byte-entry list as `0x4523e0`; the dump's prologue at `0x48b720` is the original, so D2RCore most likely calls it rather than detouring it. **Not settled**: whether D2RCore itself schedules type-7 events (which would carry whatever mod id it passes), and who gives mods 20, 21, 32 to 34 and 40 to 43 to a monster.
-7. **How a 1.09d `monumod.txt` lists 32 to 42.** The 1.09d table has the handlers (above); I had no 1.09d `monumod.txt` to see which of those rows exist and are enabled there.
+7. **What gives a monster each of the mods 20, 21, 32 to 34 and 40 to 43.** Settled by the review of #171 (code read in both builds; 1.09d has no `monumod.txt` in Patch_D2, d2exp or d2data, so the mod list is code):
+   - 1.09d add-mod function `0x6fc64e60(game, unit, id, flag)`: every direct caller passes a constant or a copied value (0xa to 0xf, 0x13 to 0x17, 0x21 to 0x23, 0x2a). 20 (scarab) by class at `0x6fc5ff90`; 21 (killself) by Dopplezon at `0x6fcd6d70`; 32 from the trap struct (`0x6fcd75fe`, `[esi+8]`) and by one loop that copies another monster's mods (`0x6fcb2009`); 33, 34 and 35 by class at `0x6fc60074`, `0x6fc6007d`, `0x6fc60086`. Superunique Mod1 to Mod3 are written directly (`0x6fc646cb`); the data never names an id above 30. No path writes 41.
+   - 1.09d gives 42 only to Shadow Warrior and Shadow Master (`0x6fcdb5c9`, `0x6fcdb831`), as their only mod, so there is nothing else for it to chain with.
+   - D2R add-mod function `0x4995e0`: no caller passes 41. 43 is given by monster class at `0x49492f`; 21 by the summon path at `0x5713b0` (with its own timer); 42 and the sentries' 32 and the Overseer Whip's 33 come from `skills.txt` `sumumod` (Shadow Warrior and Master 42, the three fire and death sentries 32, Overseer Whip 33).
+   - So no 1.09d monster runs 41 or 42 together with another slot-2 mod, and a threshold of 40 or 43 is invisible in 1.09d. 40 is kept because it is safer for combinations that exist only in D2R: a summon with killself (21) and `sumumod` 42 would otherwise cast skill `0x5a` on every +3 killself re-arm.
 
 ## Effect differences outside #40
 
@@ -137,7 +143,8 @@ All from the 1.09d code, not seen in game:
 - Two death mods (for example Fire + Cold): both slot 1 handlers schedule a timer at the same death, and **each** timer runs **both** slot 2 handlers. The explosion and the nova each fire twice (the bolts are throttled). I found no duplicate check on the timer (`0x6fc34980` only allocates and links the event). **Not settled** whether this double fire is seen in 1.09d; it follows from the code only.
 - Scarab (20) and Killself (21): any type-7 timer on such a monster runs their slot 2. Killself kills the monster unless it has state `0x36`; Scarab fires its missile ring. These match 1.09d. If a quest monster carries 21 and also another timer mod, it dies at that timer; check the ones that matter before shipping.
 - 32 to 34 run on any timer too (explosions and an AI event), as in 1.09d.
-- 40 to 43 do **not** follow 1.09d: with the filter they run only on their own timers and are never run by another mod's.
+- A killself monster with state `0x36` re-arms its timer every 3 frames, and with the loop each re-arm also runs every other slot-2 mod it has. This is 1.09d's behaviour too; on a Fire monster it gives an explosion every 3 frames.
+- 40 to 43 do **not** follow 1.09d: with the filter they run only on their own timers and are never run by another mod's. This differs from 1.09d in no case 1.09d can produce (item 7).
 
 ## Builds and addresses
 
