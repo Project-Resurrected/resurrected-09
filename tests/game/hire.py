@@ -84,6 +84,7 @@ def verify_gear(answers: dict[int, tuple[int, str]], patched: bool) -> dict:
     missing = [c for c in BARBARIAN_CLASSES if c not in answers]
     assert not missing, f"no answer for class {missing}"
     assert patched or ROGUE in answers, "the baseline has no answer for the Rogue (271), whose ama class it must show"
+    assert patched or (ACT2_CLASS in answers and ACT3_CLASS in answers), "the baseline has no answer for 338 or 359 (pal and sor since #42)"
     return {"classes": len(answers), "barbarian": [answers[c][0] for c in BARBARIAN_CLASSES]}
 
 
@@ -149,3 +150,54 @@ def verify_arm(log: str, classes: dict[str, int], cls: int, right_type: int, lef
         assert right_ok == takes, f"class {cls}: {code} right-arm test {right_ok}, wanted {takes}"
         assert not left_ok, f"class {cls}: {code} passes the left-arm test (type {left})"
     return {"right": right, "left": left, "items": dict(sorted(seen.items()))}
+
+
+# Class skill bonus and gear for the Act 2, Act 3 and Act 1 mercenaries (#42). Player class numbers as 0x3473d0 answers them.
+SORCERESS, PALADIN = 1, 3
+ACT3_CLASS = 359
+# D2R as shipped (hirebaseline) answers the hireling row's equivalentcharclass: since #42 the merge writes pal on class 338 and sor
+# on class 359 (1.09d's class skill bonus, D2Game 0xb4a60), so the unhooked callers of 0x3473d0 (0x34019b the skill level, 0x472c09
+# and 0x159ef4 the item placement checks) read them. The blank cell was 8 (no class), not 0 (Amazon): hire-rules-baseline held
+# 8 for 338 and 359 before the merge wrote the cell.
+D2R_CLASS.update({ACT2_CLASS: PALADIN, ACT3_CLASS: SORCERESS})
+
+# Per class, the items the check spawns and the expected type test answers (right arm, left arm, body armor or helm):
+# monstats arm types act2hire sppl/none, act3hire swor/shie, roguehire bow/none. The `body` answer is the item placement checks'
+# second way in (0x472b10 and 0x159e60 pass `tors` and `helm`). The refused ones are the proof: a Paladin shield (pa1, type
+# ashd, class pal) and an orb (ob1, class sor) must fail every test on the merc whose class column now says pal / sor; the
+# Amazon bow (am1, type abow, class ama) passes the Rogue's arm test (bow), so only the class check can refuse it.
+MERC_GEAR = {
+    338: {"spr": (1, 0, 0), "pa1": (0, 0, 0), "lsd": (0, 0, 0), "qui": (0, 0, 1), "cap": (0, 0, 1)},
+    359: {"lsd": (1, 0, 0), "buc": (0, 1, 0), "pa1": (0, 0, 0), "ob1": (0, 0, 0), "qui": (0, 0, 1), "cap": (0, 0, 1)},
+    271: {"sbw": (1, 0, 0), "am1": (1, 0, 0), "pa1": (0, 0, 0), "qui": (0, 0, 1)},
+}
+ARM_BODY_ITEM = re.compile(r"hirearm: item class (\d+) right ([01]) left ([01]) body ([01])")
+
+
+def arm_body_items(log: str) -> list[tuple[int, int, int, int]]:
+    return [(int(c), int(r), int(l), int(b)) for c, r, l, b in ARM_BODY_ITEM.findall(log)]
+
+
+def arm_type_records(excel: str, cls: int) -> tuple[int, int]:
+    """The itemtypes record numbers of monstats' right and left arm types for the monster whose *hcIdx is `cls`."""
+    with open(f"{excel}/monstats.txt", encoding="latin-1", newline="") as f:
+        row = next(r for r in csv.DictReader(f, delimiter="\t") if r["*hcIdx"] == str(cls))
+    return type_record(excel, row["rightArmItemType"]), type_record(excel, row["leftArmItemType"])
+
+
+def verify_merc_gear(log: str, classes: dict[str, int], cls: int, right_type: int, left_type: int) -> dict:
+    """The arm types of monster class `cls`, and for each spawned item the (right, left, body) type test answers MERC_GEAR names."""
+    arms = arm_types(log)
+    assert cls in arms, f"no hirearm answer for class {cls}"
+    assert arms[cls] == (right_type, left_type), f"class {cls}: arm types {arms[cls]}, wanted {(right_type, left_type)}"
+    by_class = {v: k for k, v in classes.items()}
+    seen: dict[str, tuple[int, int, int]] = {}
+    for c, r, l, b in arm_body_items(log):
+        assert c in by_class, f"inventory item of class {c} is not a weapon, armor or misc record"
+        assert by_class[c] in MERC_GEAR[cls], f"inventory item {by_class[c]} was not spawned by the check (clearinventory missed it?)"
+        seen[by_class[c]] = (r, l, b)
+    missing = set(MERC_GEAR[cls]) - set(seen)
+    assert not missing, f"class {cls}: no type test line for {sorted(missing)}: the spawns did not land in the inventory"
+    for code, want in MERC_GEAR[cls].items():
+        assert seen[code] == want, f"class {cls}: {code} type test (right, left, body) {seen[code]}, wanted {want}"
+    return {"items": dict(sorted(seen.items()))}

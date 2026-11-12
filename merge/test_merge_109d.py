@@ -252,6 +252,27 @@ class ItemTypeParents(unittest.TestCase):
             MG.keep_d2r_item_type_parents(res)
 
 
+class HireClassSkillBonus(unittest.TestCase):
+    HEAD = ["Hireling", "Version", "Id", "Class", "equivalentcharclass"]
+
+    def merged(self, rows):
+        res = MG.Result()
+        res.tables["hireling"] = table(self.HEAD, rows, key=0)
+        MG.hire_class_skill_bonus(res)
+        return [r[3:] for r in res.tables["hireling"].rows]
+
+    def test_338_gets_pal_359_gets_sor_and_d2rs_own_cells_stay(self):
+        got = self.merged([["Rogue", "0", "1", "271", "ama"], ["Desert", "0", "2", "338", ""], ["Desert", "100", "3", "338", ""],
+                           ["Eastern", "0", "4", "359", ""], ["Barb", "100", "5", "560", "bar"]])
+        self.assertEqual(got, [["271", "ama"], ["338", "pal"], ["338", "pal"], ["359", "sor"], ["560", "bar"]])
+
+    def test_a_missing_class_or_a_filled_cell_stops_the_merge(self):
+        with self.assertRaises(SystemExit):
+            self.merged([["Desert", "0", "2", "338", ""]])  # no 359 row
+        with self.assertRaises(SystemExit):
+            self.merged([["Desert", "0", "2", "338", "ama"], ["Eastern", "0", "4", "359", ""]])
+
+
 @unittest.skipUnless(M.installs_present(),
                      "needs the 1.09d and 1.13c installs and D2R's data")
 class RealMerge(unittest.TestCase):
@@ -320,6 +341,38 @@ class RealMerge(unittest.TestCase):
         reach = item_type_descendants(self.t("itemtypes"))
         self.assertLessEqual({"spea", "pole"}, reach[arm])
         self.assertNotIn("swor", reach[arm])
+
+    def test_act2_and_act3_mercenaries_get_the_paladin_and_sorceress_class_skill_bonus(self):
+        """#42: 1.09d gives class 338 Paladin skills and class 359 Sorceress skills (D2Game 0xb4a60); D2R reads the hireling
+        row's `equivalentcharclass`. All 45 class 338 rows and all 36 class 359 rows are written; the Rogue's and the
+        Barbarian's cells are D2R's own."""
+        t = self.t("hireling")
+        jc, je = t.header.index("Class"), t.header.index("equivalentcharclass")
+        by = {}
+        for r in t.rows:
+            by.setdefault(r[jc], []).append(r[je])
+        self.assertEqual({c: (len(v), set(v)) for c, v in by.items()},
+                         {"271": (24, {"ama"}), "338": (45, {"pal"}), "359": (36, {"sor"}), "560": (6, {"bar"}), "561": (24, {"bar"})})
+
+    def test_pal_and_sor_class_item_types_never_reach_a_mercenarys_equip_types(self):
+        """#42: with the column filled, the item placement checks 0x472b10 and 0x159e60 (unhooked callers of the class getter)
+        see Paladin and Sorceress for 338 and 359 and compare the item's class with it. They then pass an item only if it is
+        body armor (`tors`), a helm (`helm`), or of one of the monstats arm types. No item type of class `pal` or `sor` may
+        reach any of those, so a Paladin shield and an orb stay refused."""
+        it = self.t("itemtypes")
+        jc, jk = it.header.index("Code"), it.header.index("Class")
+        reach = item_type_descendants(it)
+        ms = self.t("monstats")
+        arms = set()
+        for r in ms.rows:
+            if r[0] in ("act2hire", "act3hire"):
+                arms |= {r[ms.header.index(c)] for c in ("rightArmItemType", "leftArmItemType")} - {"", "none"}
+        self.assertEqual(arms, {"sppl", "swor", "shie"})
+        wanted = arms | {"tors", "helm"}
+        classed = {r[jc] for r in it.rows if r[jk] in ("pal", "sor")}
+        self.assertLessEqual({"ashd", "pala", "orb", "sorc"}, classed)
+        reached = {(c, w) for w in wanted for c in classed if c in reach[w]}
+        self.assertEqual(reached, set())
 
     def test_sword_mastery_is_swords_only_as_1_09d(self):
         """1.09d's D2Common table at 0x6fddd968 pairs skill 127 (Sword Mastery) with item type `swor`; main kept D2R's

@@ -509,6 +509,27 @@ def keep_d2r_item_type_parents(res: Result) -> None:
         rows[0][col(t, column)] = parent
 
 
+# 1.09d gives items' class skill bonuses to the Act 2 Desert Mercenary as Paladin skills and the Act 3 Eastern Sorceror as
+# Sorceress skills (D2Game 0xb4a60, table 0xee4e0: 338 to Paladin, 359 to Sorceress). D2R's skill-level code asks the hireling
+# row's `equivalentcharclass` (exe 0x3473d0) and takes a blank as no class (8). (monster class, class code)
+HIRE_BONUS_CLASS = ((338, "pal"), (359, "sor"))
+
+
+def hire_class_skill_bonus(res: Result) -> None:
+    """Write `equivalentcharclass` on every hireling row of the Act 2 (338) and Act 3 (359) mercenary (#42). The cell is blank
+    on those rows; the Rogue's `ama` and the Barbarian's `bar` are D2R's own and stay."""
+    t = res.tables["hireling"]
+    jc, je = col(t, "Class"), col(t, "equivalentcharclass")
+    for cls, code in HIRE_BONUS_CLASS:
+        rows = [r for r in t.rows if r[jc] == str(cls)]
+        if not rows:
+            raise SystemExit(f"hireling has no row of class {cls}")
+        for r in rows:
+            if r[je]:
+                raise SystemExit(f"hireling class {cls} already has equivalentcharclass {r[je]!r}")
+            r[je] = code
+
+
 def sword_mastery_item_type(res: Result) -> None:
     """Skills row 127 is 1.09d's Sword Mastery (paired with D2R's Blade Mastery). 1.09d hard-codes its item type: the
     D2Common table at 0x6fddd968 holds (state 74, skill 127, type `swor`), so daggers and throwing knives get nothing.
@@ -688,6 +709,7 @@ def build(d2r_root: Path, src_root: Path, t9, merge_dir: Path = HERE) -> Result:
     hardcoded(res, t9)
     keep_d2r_item_type_parents(res)
     sword_mastery_item_type(res)
+    hire_class_skill_bonus(res)
     schema(res, d2r_files)
     keep_essence_drops(res, d2r_files)
     cut_placeholder_drops(res)
