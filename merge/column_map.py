@@ -18,8 +18,11 @@ PATCH_113C = "b976e7847dda696f54198a9477819f96579c4894f54381c72afb4937e919e0a9" 
 sys.path.insert(0, str(HERE.parent))
 import toolkit_boot  # noqa: E402
 
-TOOLKIT = toolkit_boot.find(HERE)
-MPQ_READER = TOOLKIT / "shared" / "classic_import" / "mpq.py"
+try:
+    TOOLKIT, TOOLKIT_ERROR = toolkit_boot.find(HERE), None
+except toolkit_boot.ToolkitUnavailable as e:  # importers (the tests) skip; the scripts exit in require_toolkit()
+    TOOLKIT, TOOLKIT_ERROR = None, str(e)
+MPQ_READER = TOOLKIT and TOOLKIT / "shared" / "classic_import" / "mpq.py"
 EXCEL = "data\\global\\excel\\"
 JSON_OUT, TSV_OUT = HERE / "109d-to-113c-column-map.json", HERE / "109d-to-113c-column-map.tsv"
 # No listfile names the excel folder, so every known table name is probed as .txt and .bin.
@@ -36,8 +39,14 @@ wanderingmon skilltree misscode itemscode""".split()
 AFFIX = {"automagic": (105, 106, 12), "rareprefix": (16, 16, 11), "raresuffix": (16, 16, 11)}
 
 
+def require_toolkit() -> Path:
+    if TOOLKIT is None:
+        sys.exit(f"error: {TOOLKIT_ERROR}")
+    return TOOLKIT
+
+
 def installs_present() -> bool:
-    return all(p.exists() for p in (*(I109 / n for n in ("Patch_D2.mpq", "d2exp.mpq", "d2data.mpq")),
+    return TOOLKIT is not None and all(p.exists() for p in (*(I109 / n for n in ("Patch_D2.mpq", "d2exp.mpq", "d2data.mpq")),
                                     I113 / "Patch_D2.mpq", MPQ_READER))
 
 
@@ -50,7 +59,7 @@ def checked(path: Path, want: str) -> Path:
 
 def stack(paths: list[Path]) -> dict[str, bytes]:
     """Excel files by name, read as the game does: the first archive (highest priority) that has a file wins."""
-    sys.path.insert(0, str(TOOLKIT))
+    sys.path.insert(0, str(require_toolkit()))
     from shared.classic_import.mpq import Archive
     arcs = [Archive(p) for p in paths]
     names = {f"{k}.{e}" for k in KNOWN for e in ("txt", "bin")}
@@ -375,6 +384,7 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
 
 
 def main():
+    require_toolkit()
     if not installs_present():
         sys.exit(f"needs {I109}, {I113} and {MPQ_READER}")
     doc, tsv = build(extract())

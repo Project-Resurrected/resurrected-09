@@ -20,7 +20,13 @@ from game_checks import check
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 import toolkit_boot  # noqa: E402
 
-sys.path.insert(0, str(toolkit_boot.find(os.path.dirname(os.path.abspath(__file__)))))  # toolkit root
+# The toolkit root is the one running game_checks.py (game_checks was imported from its testing/ folder), so a toolkit
+# worktree never mixes with the main checkout; the finder still validates it and checks toolkit.version.
+try:
+    sys.path.insert(0, str(toolkit_boot.find(os.path.dirname(os.path.abspath(__file__)),
+                                             prefer=os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))))
+except toolkit_boot.ToolkitUnavailable as e:
+    sys.exit(f"error: {e}")
 from modkit.saves import checksum  # noqa: E402
 
 PLUGIN = "09-rules"
