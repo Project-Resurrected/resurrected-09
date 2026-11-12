@@ -58,5 +58,41 @@ class HireTest(unittest.TestCase):
             hire.verify_gear({560: (4, "the cave"), 271: (4, "the cave")}, True)
 
 
+ARM_LOG = """09-rules: hirearm: class 338 right 105 left 1
+09-rules: hirearm: item class 7 right 1 left 0
+09-rules: hirearm: item class 8 right 1 left 0
+09-rules: hirearm: item class 9 right 0 left 0
+09-rules: hirearm: class 338 probed 3 items
+"""
+CLASSES = {"spr": 7, "bar": 8, "lsd": 9, "hax": 1}
+
+
+class ArmTest(unittest.TestCase):
+    def test_parse(self):
+        self.assertEqual(hire.arm_types(ARM_LOG), {338: (105, 1)})
+        self.assertEqual(hire.arm_items(ARM_LOG), [(7, True, False), (8, True, False), (9, False, False)])
+
+    def test_spear_and_polearm_pass_and_sword_does_not(self):
+        got = hire.verify_arm(ARM_LOG, CLASSES, 338, 105, 1)
+        self.assertEqual(got["items"], {"bar": (True, False), "lsd": (False, False), "spr": (True, False)})
+
+    def test_the_old_merge_fails(self):  # spear and polearm under mele, not sppl: the type test says no
+        log = ARM_LOG.replace("class 7 right 1", "class 7 right 0").replace("class 8 right 1", "class 8 right 0")
+        with self.assertRaises(AssertionError):
+            hire.verify_arm(log, CLASSES, 338, 105, 1)
+
+    def test_a_sword_that_passes_fails(self):
+        with self.assertRaises(AssertionError):
+            hire.verify_arm(ARM_LOG.replace("class 9 right 0", "class 9 right 1"), CLASSES, 338, 105, 1)
+
+    def test_a_wrong_arm_type_or_a_missing_item_fails(self):
+        with self.assertRaises(AssertionError):
+            hire.verify_arm(ARM_LOG, CLASSES, 338, 104, 1)
+        with self.assertRaises(AssertionError):
+            hire.verify_arm(ARM_LOG.replace("hirearm: item class 9 right 0 left 0\n", ""), CLASSES, 338, 105, 1)
+        with self.assertRaises(AssertionError):  # a leftover item the check did not spawn
+            hire.verify_arm(ARM_LOG + "hirearm: item class 1 right 0 left 0\n", CLASSES, 338, 105, 1)
+
+
 if __name__ == "__main__":
     unittest.main()

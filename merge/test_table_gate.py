@@ -178,6 +178,25 @@ class StatedValues(unittest.TestCase):
         self.assertEqual([k for k, *_ in got], ["setitems.odd.item"])
 
 
+    PARENTS = ("itemtype | code | equiv1 | equiv2", "Spear | spea | sppl | ", "Polearm | pole | sppl | ",
+               "Sword | swor | blde | ", "Knife | knif | blde | ", "Bow Quiver | bowq | misl | seco",
+               "Xbow Quiver | xboq | misl | seco")
+
+    def test_d2r_item_type_parents_pass(self):
+        self.assertEqual(self.check(G.check_item_type_parents, itemtypes=self.PARENTS), [])
+
+    def test_a_spear_under_mele_instead_of_sppl_fails(self):
+        rows = (self.PARENTS[0], "Spear | spea | mele | ", *self.PARENTS[2:])
+        got = self.check(G.check_item_type_parents, itemtypes=rows)
+        self.assertEqual(got, [("itemtypes.spea.equiv1", "sppl", "mele")])
+
+    def test_a_blank_quiver_equiv2_and_a_missing_row_fail(self):
+        rows = (*self.PARENTS[:5], "Bow Quiver | bowq | misl | ")
+        got = self.check(G.check_item_type_parents, itemtypes=rows)
+        self.assertEqual([k for k, *_ in got], ["itemtypes.bowq.equiv2", "itemtypes.xboq.equiv2"])
+        self.assertEqual(got[1][2], "no row")
+
+
 class Install(unittest.TestCase):
     """The gate refuses an install that does not match the baseline."""
 

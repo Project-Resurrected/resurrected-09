@@ -487,6 +487,39 @@ def hardcoded(res: Result, t9) -> None:
             r[j] = "0"
 
 
+# D2R's parents of item types whose 1.09d Equiv1 / Equiv2 is a grandparent or blank. D2R's code names these parents:
+# the Act 2 mercenary's arm type `sppl` (monstats act2hire, tested through the Equiv closure by 0x373890), Blade
+# Mastery's `passiveitype` `blde`, and `seco` (0x36e360). Each parent is itself under `mele` (or alone), so 1.09d's
+# own ancestors stay: spea -> sppl -> mele, swor -> blde -> mele. (type code, column, D2R's value)
+D2R_PARENTS = (
+    ("spea", "Equiv1", "sppl"), ("pole", "Equiv1", "sppl"),
+    ("swor", "Equiv1", "blde"), ("knif", "Equiv1", "blde"),
+    ("bowq", "Equiv2", "seco"), ("xboq", "Equiv2", "seco"),
+)
+
+
+def keep_d2r_item_type_parents(res: Result) -> None:
+    """Put D2R's parent back on the item types of D2R_PARENTS (the merge wrote 1.09d's Equiv cell over it)."""
+    t = res.tables["itemtypes"]
+    jc = col(t, "Code")
+    for code, column, parent in D2R_PARENTS:
+        rows = [r for r in t.rows if r[jc] == code]
+        if len(rows) != 1:
+            raise SystemExit(f"itemtypes has {len(rows)} rows for {code}, wanted 1")
+        rows[0][col(t, column)] = parent
+
+
+def sword_mastery_item_type(res: Result) -> None:
+    """Skills row 127 is 1.09d's Sword Mastery (paired with D2R's Blade Mastery). 1.09d hard-codes its item type: the
+    D2Common table at 0x6fddd968 holds (state 74, skill 127, type `swor`), so daggers and throwing knives get nothing.
+    `passiveitype` has no 1.09d column, so the merge kept D2R's `blde` (swords and knives); write `swor` (#42)."""
+    t = res.tables["skills"]
+    row = t.rows[t.records()[127]]
+    if row[0].lower() != "blade mastery":
+        raise SystemExit(f"skills row 127 is {row[0]!r}, wanted Blade Mastery (1.09d's Sword Mastery)")
+    row[col(t, "passiveitype")] = "swor"
+
+
 def recode(t: Table, name: str, fix) -> int:
     """Apply fix(value) to every cell of column `name` (case aside); the count of cells changed."""
     j, n = col(t, name), 0
@@ -653,6 +686,8 @@ def build(d2r_root: Path, src_root: Path, t9, merge_dir: Path = HERE) -> Result:
     merge_cubemain(res, src_root, d2r_files["cubemain"])
     merge_gamble(res, src_root, d2r_files["gamble"])
     hardcoded(res, t9)
+    keep_d2r_item_type_parents(res)
+    sword_mastery_item_type(res)
     schema(res, d2r_files)
     keep_essence_drops(res, d2r_files)
     cut_placeholder_drops(res)
