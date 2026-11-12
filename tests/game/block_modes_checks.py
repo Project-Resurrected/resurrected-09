@@ -160,8 +160,10 @@ def _equip(ctx, who: dict) -> None:
     """Clear the inventory (the equipped items too), spawn a plain level-1 tower shield at full durability and put it in the
     right hand with the cursor; the Amazon then gets a spear in the left hand (the spawned item lands in the first free cell,
     which the shield has just left)."""
-    for cmd in ("cheat clearinventory", "cheat itemspawnlevel 1", "cheat spawn tow,inv 0", "cheat idall", "cheat durability 999",
-                f"cheat stat strength,{STRENGTH}", f"cheat stat dexterity,{DEXTERITY}"):
+    for cmd in (f"cheat stat strength,{STRENGTH}", f"cheat stat dexterity,{DEXTERITY}"):  # first, with time to land: run pr204h's
+        assert ctx.game.console(cmd), f"console refused {cmd!r}"  # Assassin got "I can't use this yet" for the shield otherwise
+        time.sleep(2)
+    for cmd in ("cheat clearinventory", "cheat itemspawnlevel 1", "cheat spawn tow,inv 0", "cheat idall", "cheat durability 999"):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(1)
     ctx.game.key("i")
