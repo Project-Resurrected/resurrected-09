@@ -72,7 +72,7 @@ Engine behaviour the tables cannot carry, built in the 09-rules plugin. Each rul
 
 | Deviation | Status | Why |
 |---|---|---|
-| Monster level in Nightmare and Hell (D2R) | not yet | 09-rules `monlevel` part reserved, not built yet |
+| Monster level in Nightmare and Hell (D2R) | cut | D2R 3.3 gives a monster the area level (champions +2, uniques +3 in the stats times the monlvl percents); 1.09d reads the monstats Level(N)/Level(H) and absolute stats, with no champion or unique bonus. 09-rules' `monlevel` part wraps D2R's monster init (0x543120): it sets the monstats noRatio flag on the record, which makes D2R read the level and the stats as 1.09d does, and sets the level stat back to Level(N)/Level(H) after D2R's boss bonus (+3, in the init) and after its champion (+2) and unique (+3) modifier handler (0x495390, which also keeps its experience multiplier). Game-checked in Hell: monsters, a champion and a unique all read Level(H). Pets read Level in every difficulty. Needs the plugin; the tables alone keep the area level |
 
 ### Charms skip the unique and set roll ([#61](https://github.com/synpoox/resurrected-09/issues/61))
 
