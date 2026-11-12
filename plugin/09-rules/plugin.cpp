@@ -50,6 +50,9 @@ void InstallAncientsXp(const D2RL::PluginContext* context, char* report, size_t 
 void InstallLootFilter(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // loot_filter.cpp (#134)
 
 void InstallColdMasteryPct(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cold_mastery_pct.cpp (#172)
+void InstallEvade(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // evade.cpp (#37)
+void InstallInterruptGate(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // interrupt_gate.cpp (#37)
+void InstallKnockbackGate(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // knockback_gate.cpp (#37)
 
 namespace {
 
@@ -100,6 +103,9 @@ Part g_parts[] = {
 	{"ancientsxp", true, InstallAncientsXp, ""},  // #51
 	{"lootfilter", true, InstallLootFilter, ""},  // #134
 	{"coldmastery", true, InstallColdMasteryPct, ""},  // #172
+	{"evade", true, InstallEvade, ""},  // #37
+	{"intgate", true, InstallInterruptGate, ""},  // #37
+	{"knockback", true, InstallKnockbackGate, ""},  // #37
 };
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {

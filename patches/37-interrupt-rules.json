@@ -1,0 +1,48 @@
+{
+ "about": "#37: interrupt rules. D2R keeps a player out of a new get-hit, block or dodge for 10 frames after one ends (difficultylevels PlayerHitReactBufferVSPlayer and PlayerHitReactBufferVSMonster); 1.09d has no such period, so both are 0 on the three difficulty rows. Dodge and Avoid carry Param8 2 in D2R (interruptible animation); 0 puts them on the windowed branch of D2R's takeover gate, which the 09-rules intgate part then closes for an Amazon as 1.09d does. Evade's Param8 is blank and stays so.",
+ "ops": [
+  {
+   "op": "set",
+   "table": "difficultylevels",
+   "key": "Normal",
+   "set": {
+    "PlayerHitReactBufferVSPlayer": 0,
+    "PlayerHitReactBufferVSMonster": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "difficultylevels",
+   "key": "Nightmare",
+   "set": {
+    "PlayerHitReactBufferVSPlayer": 0,
+    "PlayerHitReactBufferVSMonster": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "difficultylevels",
+   "key": "Hell",
+   "set": {
+    "PlayerHitReactBufferVSPlayer": 0,
+    "PlayerHitReactBufferVSMonster": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "skills",
+   "key": "Dodge",
+   "set": {
+    "Param8": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "skills",
+   "key": "Avoid",
+   "set": {
+    "Param8": 0
+   }
+  }
+ ]
+}
