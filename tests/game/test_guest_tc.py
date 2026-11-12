@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -193,6 +194,71 @@ class SameTraceTest(unittest.TestCase):
     def test_another_data_set_fails(self):
         with self.assertRaises(AssertionError):
             g.same_trace(g.ids(gated(), CLS), g.ids(control(data=3), CLS))
+
+
+class GatedRecordTest(unittest.TestCase):
+    """The control's comparison with the gated run (compare_gated), keyed by slot and DLL."""
+    SHA = "a" * 64
+    PAIRS = {(557, 2)}
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.path = Path(self.dir.name) / "guest_tc_ids.json"
+
+    def test_matching_pair_passes(self):
+        g.save_gated(self.path, 10, self.SHA, "pr196", self.PAIRS)
+        note = g.compare_gated(self.path, 10, self.SHA, self.PAIRS)
+        self.assertIn("pr196", note)
+
+    def test_missing_file_fails(self):
+        with self.assertRaisesRegex(AssertionError, "no gated record"):
+            g.compare_gated(self.path, 10, self.SHA, self.PAIRS)
+
+    def test_unreadable_or_old_format_file_fails(self):
+        self.path.write_text('{"gated": [[557, 2]], "control": [[557, 2]]}', encoding="utf-8")
+        with self.assertRaisesRegex(AssertionError, "no gated record"):
+            g.compare_gated(self.path, 10, self.SHA, self.PAIRS)
+        self.path.write_text("not json", encoding="utf-8")
+        with self.assertRaisesRegex(AssertionError, "no gated record"):
+            g.compare_gated(self.path, 10, self.SHA, self.PAIRS)
+
+    def test_other_slot_fails(self):
+        g.save_gated(self.path, 9, self.SHA, "pr196", self.PAIRS)
+        with self.assertRaisesRegex(AssertionError, "no gated record for slot 10"):
+            g.compare_gated(self.path, 10, self.SHA, self.PAIRS)
+
+    def test_other_sha256_fails(self):
+        g.save_gated(self.path, 10, self.SHA, "pr196", self.PAIRS)
+        with self.assertRaisesRegex(AssertionError, "another 09-rules.dll"):
+            g.compare_gated(self.path, 10, "b" * 64, self.PAIRS)
+
+    def test_other_ids_fail(self):
+        g.save_gated(self.path, 10, self.SHA, "pr196", self.PAIRS)
+        with self.assertRaisesRegex(AssertionError, "not on the same TC id"):
+            g.compare_gated(self.path, 10, self.SHA, {(558, 2)})
+
+    def test_stale_entry_after_a_failed_gated_run_is_gone(self):
+        g.save_gated(self.path, 10, self.SHA, "old", self.PAIRS)
+        g.clear_gated(self.path, 10)  # the gated run clears first; it then fails and writes nothing
+        with self.assertRaisesRegex(AssertionError, "no gated record"):
+            g.compare_gated(self.path, 10, self.SHA, self.PAIRS)
+
+    def test_clearing_one_slot_keeps_the_other(self):
+        g.save_gated(self.path, 9, self.SHA, "a", self.PAIRS)
+        g.save_gated(self.path, 10, self.SHA, "b", self.PAIRS)
+        g.clear_gated(self.path, 10)
+        g.compare_gated(self.path, 9, self.SHA, self.PAIRS)
+
+    def test_clear_with_no_file_is_fine(self):
+        g.clear_gated(self.path, 10)
+        with self.assertRaises(AssertionError):
+            g.compare_gated(self.path, 10, self.SHA, self.PAIRS)
+
+    def test_record_holds_sha_run_id_and_time(self):
+        g.save_gated(self.path, 10, self.SHA, "pr196", self.PAIRS, now=123.0)
+        rec = json.loads(self.path.read_text(encoding="utf-8"))["gated"]["10"]
+        self.assertEqual(rec, {"sha256": self.SHA, "run_id": "pr196", "time": 123.0, "ids": [[557, 2]]})
 
 
 class ExpectTest(unittest.TestCase):

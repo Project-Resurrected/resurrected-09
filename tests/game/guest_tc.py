@@ -7,7 +7,9 @@ returned. The judge is strict: it fails when the hook never fired, when it saw n
 any such kill differs from what the tables and the mode say.
 """
 import csv
+import json
 import re
+import time
 from pathlib import Path
 
 DROP = re.compile(
@@ -141,6 +143,50 @@ def ids(log: str, monster_class: int) -> set[tuple[int, int]]:
 def same_trace(gated: set[tuple[int, int]], control: set[tuple[int, int]]) -> None:
     """Raise AssertionError unless both runs are on the same TC id and data set."""
     assert gated == control, f"the control and the gated run are not on the same TC id and data set: {sorted(control)} vs {sorted(gated)}"
+
+
+# The gated run's record, which the control has to match. One entry per slot, under "gated": the sha256 of the installed
+# 09-rules.dll, the run id, the time, and the run's (tc id, data set) pairs. The gated run clears its slot's entry before it
+# judges and writes it only on a pass; the control fails when the slot has no entry, when the sha256 is not its own, or when
+# the pairs differ.
+
+def clear_gated(path: Path, slot: int) -> None:
+    """Remove the slot's gated record (the gated run does this first, so a failed run leaves nothing behind)."""
+    saved = _load(path)
+    saved.get("gated", {}).pop(str(slot), None)
+    _store(path, saved)
+
+
+def save_gated(path: Path, slot: int, sha256: str, run_id: str, pairs: set[tuple[int, int]], now: float | None = None) -> None:
+    saved = _load(path)
+    saved.setdefault("gated", {})[str(slot)] = {
+        "sha256": sha256, "run_id": run_id, "time": time.time() if now is None else now,
+        "ids": sorted([list(p) for p in pairs])}
+    _store(path, saved)
+
+
+def compare_gated(path: Path, slot: int, sha256: str, pairs: set[tuple[int, int]]) -> str:
+    """The control's check: raise AssertionError unless the slot has a gated record of this DLL with the same pairs."""
+    rec = _load(path).get("gated", {}).get(str(slot))
+    assert isinstance(rec, dict), f"no gated record for slot {slot} in {path}: run guest-tc on this slot, then the control"
+    assert rec.get("sha256") == sha256, (
+        f"the gated record of slot {slot} (run {rec.get('run_id')}) is for another 09-rules.dll "
+        f"({rec.get('sha256')} vs {sha256}): run guest-tc again")
+    same_trace({tuple(v) for v in rec.get("ids", [])}, pairs)
+    return f"; the same tc id and data set as gated run {rec.get('run_id')} (same slot, same 09-rules.dll)"
+
+
+def _load(path: Path) -> dict:
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) and isinstance(data.get("gated"), dict) else {}
+
+
+def _store(path: Path, saved: dict) -> None:
+    saved.setdefault("gated", {})
+    Path(path).write_text(json.dumps(saved), encoding="utf-8")
 
 
 def _tsv(path: Path) -> list[dict[str, str]]:

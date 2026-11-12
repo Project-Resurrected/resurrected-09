@@ -17,8 +17,10 @@ class under test is goatman1, whose merged monstats names "Act 1 (H) H2H A" in H
 66, 68, 69, 71 and nine rows more), at Level(H) 70, in the Blood Moor (area level 67 in Hell). The rows of the TC's group are read
 from the merged monstats.txt and treasureclassex.txt in the slot, not written down here. The shape of a group does not
 identify a TC (11 TCs of the merged table have goatman1's), so the judge requires the logged `tc` to equal `regular`, on
-every drop, in both modes, and on one data set that is not 1; the control also has to be on the gated run's id and data set
-(the ids of a run are kept in a file in the temp directory for the other run to compare with).
+every drop, in both modes, and on one data set that is not 1; the control also has to be on the gated run's id and data set.
+The gated run keeps its ids in a file in the temp directory: one record per slot, with the sha256 of the installed
+09-rules.dll, its run id and the time. It clears its slot's record before it judges and writes it only on a pass. The control
+fails when the slot has no record, when the record is for another DLL, or when the ids differ.
 
 `guest-tc` (monlevel on): step 0 the report lines of `monlevel` and `tcdrop` say "on"; then goatman1 is spawned in Hell and
 killed. At least 3 Hell drops of goatman1, all with noRatio set and the boss bit clear, unit level 70, asked 0 and the TC's own
@@ -29,7 +31,7 @@ the group, which ends at row +13, on the gated run's TC id and data set. This is
 trace proves nothing.
 The judging is `guest_tc.judge`, unit-tested on log lines.
 """
-import json
+import hashlib
 import os
 import sys
 import tempfile
@@ -41,7 +43,7 @@ from game_checks import check
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
 
-from guest_tc import expected_tc, ids, judge, same_trace  # noqa: E402
+from guest_tc import clear_gated, compare_gated, expected_tc, ids, judge, save_gated  # noqa: E402
 from monster_level_checks import _enter_hell, _restore  # noqa: E402
 from skeleton_checks import PLUGIN, _plugin_log  # noqa: E402
 
@@ -71,26 +73,31 @@ def _kill_goatmen(ctx) -> str:
     return _plugin_log(ctx)[mark:]
 
 
-def _compare(gated: bool, kills: str) -> str:
-    """Keep this run's (tc id, data set) pairs in the temp directory and, when the other run left its pairs there, require
-    them to be the same. Returns a note for the summary."""
-    path = Path(tempfile.gettempdir()) / "guest_tc_ids.json"
-    try:
-        saved = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        saved = {}
-    mine = sorted(ids(kills, MONSTER_CLASS))
-    saved["gated" if gated else "control"] = mine
-    path.write_text(json.dumps(saved), encoding="utf-8")
-    other = saved.get("control" if gated else "gated")
-    if other is None:
-        return "; not compared with the other run (it has not run here)"
-    same_trace({tuple(v) for v in (mine if gated else other)}, {tuple(v) for v in (other if gated else mine)})
-    return f"; the same tc id and data set as the {'control' if gated else 'gated'} run"
+def _record_path() -> Path:
+    return Path(tempfile.gettempdir()) / "guest_tc_ids.json"
+
+
+def _dll_sha256(ctx) -> str:
+    """sha256 of the 09-rules.dll installed in the slot."""
+    dll = Path(ctx.cfg.plugins_dir(ctx.slot)) / f"{PLUGIN}.dll"
+    assert dll.is_file(), f"no {dll}: install the mod into the slot first"
+    return hashlib.sha256(dll.read_bytes()).hexdigest()
+
+
+def _compare(ctx, gated: bool, kills: str, sha256: str) -> str:
+    """The gated run records its (tc id, data set) pairs for its slot and DLL; the control requires that record."""
+    mine = ids(kills, MONSTER_CLASS)
+    if gated:
+        save_gated(_record_path(), ctx.slot, sha256, os.path.basename(os.path.normpath(ctx.run_dir)), mine)
+        return "; recorded for the control"
+    return compare_gated(_record_path(), ctx.slot, sha256, mine)
 
 
 def _run(ctx, gated: bool) -> str:
     expect = expected_tc(_excel(ctx), MONSTER)
+    sha256 = _dll_sha256(ctx)
+    if gated:
+        clear_gated(_record_path(), ctx.slot)  # before anything is judged: a failed gated run leaves no record
     off, before = _enter_hell(ctx, ("mltrace", "tctrace") if gated else ("tctrace", "monlevel"), monlevel=gated)
     try:
         log = _plugin_log(ctx)
@@ -100,7 +107,7 @@ def _run(ctx, gated: bool) -> str:
             assert not any(f"{PLUGIN}: monlevel on" in ln for ln in log.splitlines()), "the control has monlevel on"
         kills = _kill_goatmen(ctx)
         summary = judge(kills, MONSTER_CLASS, expect, gated)
-        return summary + _compare(gated, kills)
+        return summary + _compare(ctx, gated, kills, sha256)
     finally:
         _restore(off, before)
 
