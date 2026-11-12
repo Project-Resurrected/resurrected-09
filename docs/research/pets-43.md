@@ -6,11 +6,11 @@ Answers the research half of [#43](https://github.com/synpoox/resurrected-09/iss
 
 | Sub-rule from `classic-109d-vs-d2r.md` | Verdict |
 |---|---|
-| (a) Hidden random HP on Druid summons | **1.09d has it; the D2R code does not remove it.** Both builds roll a monster's life between HP min and max when the pet is spawned, and no Druid summon path in either build overwrites life with a fixed value. D2R 2.4's "no random HP" can therefore only be data (min equal to max in D2R's `monstats.txt` rows for the pets). I could not read that data. **Not settled**, and it needs one data read, not a code patch. |
-| (b) Several summon types at once | **Mechanism differs, the 1.09d rule is hardcoded and is narrow.** 1.09d keeps up to 0x13 pet types per player and only the three wolf-family handlers cull each other (Spirit Wolf, Fenris, Grizzly: one of them at a time). Raven, the spirits, the vines and the Necromancer types coexist already. D2R replaces the hardcoded cull with a per-type `group` read from the pettype record: adding a pet kills the pets of every other type with the same group. Whether D2R's shipped groups let wolf, Fenris and Grizzly coexist is a data value I did not read. **Not settled**. |
-| (c) Pets teleport to the player | **1.09d does it too. Not a D2R-only rule.** Both builds teleport a golem, skeleton or wolf-family pet to a spot next to its owner when it is further than 50 units away. The step is the same in the two builds (find a free spot near the owner, place the unit, go to mode 5). The only open point is which AI types and which wolf skill take the path in D2R. |
+| (a) Hidden random HP on Druid summons | **Settled: the merged build already has it, no change needed.** Both builds roll a pet's life between HP min and max at spawn, and no Druid summon path overwrites life. D2R's shipped `monstats.txt` has min equal to max on every Druid pet row (that is the 2.4 "removal": data, not code), but the merge writes 1.09d's absolute values into `monstats`, so in the merged build the pet rows have min below max again, the same numbers as 1.09d (table below). The Necromancer golems and skeleton are fixed life in both D2R and 1.09d, so nothing to restore there. |
+| (b) Several summon types at once | **Settled: it differs, and the merged build is more permissive than 1.09d.** 1.09d has no `pettype.txt`; its only exclusion is hardcoded in the three wolf-family handlers (Spirit Wolf, Fenris, Grizzly: one of them at a time). D2R replaces it with the `group` column of `pettype.txt`, and D2R's `group` is blank on every row, so nothing is culled: all three can be out together. The merge leaves `pettype.txt` as D2R's, so the merged build lets them coexist. Fix: a data patch giving the three rows one group (below). Every other combination already matches 1.09d. |
+| (c) Pets teleport to the player | **Settled: same in both builds, not a D2R-only rule.** Both teleport a golem, skeleton or wolf-family pet to a spot next to its owner when it is further than 50 units away: same threshold, same placement step, same end mode. No change. |
 
-So of the three, the only one that needs a fix is possibly (a), and (b) possibly. (c) needs no change, and I recommend recording it as "same" in the table.
+So only (b) needs a change, and it is data only. (a) and (c) need none; record both as "same" in the comparison table.
 
 ## Why each verdict
 
@@ -30,7 +30,25 @@ So of the three, the only one that needs a fix is possibly (a), and (b) possibly
 
 D2R. Monster init is `0x543120` -> `0x543e90`. It rolls whole points between the HP min and max (the range comes from `0x3a26c0`, a monstats lookup at the monster level) with the unit RNG `0x34a1e0`, applies the `+0x24` life percent, and multiplies by 0x100 into stats 6 and 7. The Druid summon functions (`0x575990` generic, `0x576f70` Raven, `0x575bc0` poppy / cycle / vine) and the post-create step `0x55fb50` (level, defense stat `0x1f`, attack rating stat `0x13`, see #151) and `0x55ef80` (skill-record stat lists) contain no write to the life stats. So the roll is not removed in code.
 
-The D2R monstats rows are in CASC and I did not extract them. If D2R's rows have min equal to max the pets are fixed-life without any code difference; that would be how 2.4 "removed" it.
+D2R's shipped rows (`monstats.txt`, build 93847, `excel/`; columns `minHP`, `maxHP`, `MinHP(N)`, `MaxHP(N)`, `MinHP(H)`, `MaxHP(H)`) against the merged build (`merge/merge_109d.py` run against that data; `merge/README.md` says `monstats` hit points stay 1.09d's absolute values):
+
+| Pet row | D2R shipped (min-max; Normal, Nightmare and Hell all equal unless shown) | Merged build and 1.09d (Normal / Nightmare / Hell) |
+|---|---|---|
+| spiritwolf | 130-130 | 30-41 / 45-62 / 60-82 |
+| fenris | 216-216 | 49-65 / 74-98 / 98-130 |
+| druidbear | 750-750 / 650-650 / 650-650 | 114-171 / 171-257 / 228-342 |
+| druidhawk (Raven) | 26-26 | 10-16 / 15-24 / 20-32 |
+| oaksage | 60-60 | 28-32 / 42-48 / 56-64 |
+| heartofwolverine | 136-136 | 64-72 / 96-108 / 128-144 |
+| spiritofbarbs | 213-213 | 100-113 / 150-170 / 200-226 |
+| plaguepoppy | 50-50 | 13-18 / 20-27 / 26-36 |
+| cycleoflife | 95-95 | 40-55 / 60-83 / 80-110 |
+| vinecreature | 165-165 | 69-96 / 104-144 / 138-192 |
+| valkyrie (contrast; stats are #151) | 400-480 | 275-330 / 538-645 / 888-1065 |
+| claygolem, bloodgolem, irongolem, firegolem | 100, 201, 306, 313 (Nightmare 175, 388, 595, 613; Hell 275, 637, 980, 1013), min equal to max | identical to D2R's, and to 1.09d's |
+| necroskeleton | 21-21 / 30-30 / 42-42 | identical |
+
+The Druid pet rows in the merged build equal the 1.09d rows quoted above, difficulty by difficulty. D2R's shipped rows have min equal to max, so the random part exists only in the merged build, and only because the merge keeps 1.09d's columns. The 09-rules `monlevel` part sets the monstats noRatio flag on summon classes too (deviations.md, "Monster level in Nightmare and Hell"), so D2R reads these as 1.09d absolute values and the unchanged roll in `0x543e90` produces the spread. D2R rolls whole points against 1/256 in 1.09d; the mean is the same (deviations.md, "whole-point life rolls", already `not yet`). The Raven's 1.09d values are those of the `Druid Hawk` row. The golem and skeleton rows are fixed in both, so the Necromancer needs nothing. Skeleton mage was not looked up.
 
 ### (b) Several summon types
 
@@ -49,7 +67,21 @@ So in 1.09d a Druid can hold a Raven set, one wolf-family animal, one spirit and
 
 D2R. The add is `0x4feb00`, a thunk to `0x501550`. It reads the pettype record of the new type (`FUN_14013a4f0`) and its group (`short` at `+0xc`); for every other type whose group equals it, it removes all existing pets of that type (`FUN_1404ff1a0` / `FUN_1404ffd30`), then adds through `0x501830`. The Druid summons go through the generic `0x575990` with the pet type from `0x433800` (-> `0x3b02d0`), so there are no per-skill cull lists any more: the group in `pettype.txt` replaces them.
 
-That is the whole difference in code. What the 2.4 behaviour actually is (wolf with bear with Fenris at once) is whether D2R's `pettype.txt` gives those three different groups. I did not extract the file. **Not settled.**
+That is the whole difference in code. The data: 1.09d has no `pettype.txt` (none in `Patch_D2.mpq`, `d2exp.mpq` or `d2data.mpq`), so the merge leaves D2R's table alone (the merged `pettype.txt` is byte-identical to D2R's `excel/` copy). D2R's `pettype.txt` has 22 rows and the `group` column is blank on every one of them. `pettype.bin` (200 bytes a row; group is the short at `+0xc` that `0x501550` reads) is zero there on every row. `0x501550` only culls when the new type's group is above 0, so nothing is culled, and `spiritwolf`, `fenris` and `grizzly` (three separate rows) can all be out together. Caps: `basemax` is 0 on every pet row except `single` and `hireable` (1), so the cap comes from the skill, as in 1.09d. `0x501830` stores the cap in the player's set entry (`+0xc`) and, when it is lowered, calls the trim `0x501ac0` for a type other than 7; I did not read the trim body.
+
+The culls of 1.09d against D2R, exactly:
+
+| Combination | 1.09d | D2R as shipped and merged |
+|---|---|---|
+| Spirit Wolf with Fenris | each kills the other | both stay |
+| Spirit Wolf with Grizzly | each kills the other | both stay |
+| Fenris with Grizzly | each kills the other | both stay |
+| Raven with any of them | stays | stays |
+| Oak Sage / Heart / Barbs with any other | stays; the three share one type (13) | same (one `totem` row) |
+| Poppy / Cycle / Vines with any other | stays; the three share one type (14) | same (one `vine` row) |
+| Necromancer types with the Druid's | stay | stay |
+
+Those three rows are the whole difference. A shared group makes adding one of the three remove the pets of the other two types, which is what the 1.09d handlers do right after creating the new pet.
 
 ### (c) Teleport to the owner
 
@@ -83,25 +115,38 @@ D2RCore.dll (`6ab37824`): I searched the file for the RVAs `0x575990`, `0x576f70
 | Part | Owner | What |
 |---|---|---|
 | (c) | none | Record as "same". No change. |
-| (a) | data op (`patches/`, `set` on D2R's `monstats.txt`) | After the data read below: if D2R's pet rows have min equal to max, set the Druid pet rows (Spirit Wolf, Fenris, Bear, the three spirits, poppy, cycle, vine) to the 1.09d min and max, per difficulty, as in the table above. No plugin code, since the roll is the same function. |
-| (b) | data op (`patches/`, `set` on D2R's `pettype.txt`) | After the data read: if D2R gives wolf, Fenris and Grizzly different groups, give them one shared group to match the 1.09d cull; keep the Raven, spirit and vine groups as they are. The plugin only needs to run if D2R's pettype table has no group value for a pet type that 1.09d culls. |
+| (a) | none | The merged build already has min below max on every Druid pet row (table in (a)). No patch, no plugin. |
+| (b) | `patches/` data op (a new file, e.g. `patches/43-pet-groups.json`) | Three `set` ops on `pettype`, key = the `pet type` column (the first column), one group value on the three wolf-family rows. See the JSON below. Applies to both banks like the other patches. No plugin code. |
 | Per-type caps | out of scope | 1.09d derives caps from skill-level formulas, D2R from the pettype record; this overlaps the summon rows in deviations.md (owner decision #53). |
+
+The patch, in the repo's patch shape (see `patches/47-town-portal-quest-gates.json`):
+
+```json
+{
+ "about": "#43: 1.09d keeps one of Spirit Wolf, Fenris and Grizzly. D2R pettype.txt has no group on any row, so all three coexist; a shared group makes adding one remove the other two (D2R 0x501550).",
+ "ops": [
+  {"op": "set", "table": "pettype", "key": "spiritwolf", "set": {"group": 1}},
+  {"op": "set", "table": "pettype", "key": "fenris", "set": {"group": 1}},
+  {"op": "set", "table": "pettype", "key": "grizzly", "set": {"group": 1}}
+ ]
+}
+```
+
+Add gate rows under `## Tables` in `docs/deviations.md` (`pettype.spiritwolf.group`, `pettype.fenris.group`, `pettype.grizzly.group`: 1.09d has no table, the merged value is 1) so the table-diff gate's patch pass accepts them. I did not run the gate or the build. The compile of the txt `group` column into the bin short at `+0xc` was not checked, so the first game check below is the proof.
 
 ## Not settled
 
-1. **D2R `monstats.txt` HP columns for the Druid pets.** Needed for (a). It is a data read, not code.
-2. **D2R `pettype.txt` group and max columns.** Needed for (b). I did not extract CASC. I also did not read `0x501830` (what it does when a type's own max is reached).
-3. **Dire wolf and Grizzly AI in 1.09d.** `0x6fccfd00` only handles class `0x1a4`; the rest go to `0x6fcd00a0`, which I did not read. They get the shared mode-3 path through `0x6fcc0050` if they use it, but I did not confirm it.
-4. **D2R wolf skill slot content.** Which skill sits in monstats skill slot 1 (`+0x1c4`) of the wolf rows is data. If it is not a teleport, D2R wolves only reach the owner through the `0x5bc940` path.
-5. **Necromancer absolute-HP setters** (`0x6fce9c50`, `0x6fce9240`) were not read, so I do not say whether the Necromancer pets are deterministic in 1.09d. The claim in (a) is for the Druid pets only.
-6. **Distance units** of `0x596720` / `0x324fc0` against 1.09d's `Ordinal_10397` (inferred).
+1. **The trim at a cap** (`0x501ac0`, from `0x501830`) is unread, so whether D2R removes the oldest pet on a full set, as 1.09d's `0x6fc71280` does, is unconfirmed. It does not change the verdicts.
+2. **The `warp` column of `pettype.txt`** is 1 on every Druid and Necromancer summon type (and on `single`, `valkyrie`, `invis`, `demon`), blank on `dopplezon`, the traps and `hydra`; in `pettype.bin` it is bit 0 of the flags word at `+4`. I did not trace its reader. The follow path I read (`0x5c1080` -> `0x5bc940` -> `0x596d40`) does not test the pet type, so the teleport verdict does not depend on it.
+3. **Dire wolf and Grizzly AI in 1.09d**: `0x6fccfd00` handles class `0x1a4` only; the others go to `0x6fcd00a0` (unread). They reach the same mode-3 path through `0x6fcc0050` if they use it.
+4. **Which skill D2R's wolf rows hold in monstats skill slot 1** (`+0x1c4`); D2R's wolf AI casts it at the owner past 50 units. Not looked up.
+5. **Skeleton mage and the Necromancer HP setters** (`0x6fce9c50`, `0x6fce9240`) not read; (a) is for the golem and skeleton rows and the Druid pets.
+6. **Distance units** of D2R's `0x596720` and `0x324fc0` against 1.09d's distance ordinal (inferred): both compare with 50.
 
 ## Runtime test (written, not run)
 
 Needs one D2R install with the mod and one Druid at level 30 or higher with Summon Spirit Wolf, Summon Fenris, Summon Grizzly, Raven, Oak Sage and Vines.
 
-1. (a) Summon five Spirit Wolves in a row (unsummon each time, or use five games) and read each one's life from the unit info or the debug overlay. If the five values differ, the roll is live; if they are identical the data has min equal to max. Repeat with Grizzly. Compare with 1.09d's range in the table.
-2. (b) Summon Spirit Wolf, then Fenris, then Grizzly, and after each one count the pets. In 1.09d only the newest of the three remains. Then add a Raven, an Oak Sage and a Vine and confirm those stay. Note which of the three D2R keeps.
-3. (c) Summon a Spirit Wolf and a Grizzly in turn, walk away across a screen (more than 50 units) with the pet held behind a wall or on the other side of a river, and note whether it appears next to you. Do the same with a Clay Golem. Record where it appears and whether a cast effect plays.
-
-Record which of items 1 to 6 each step answered in the PR that applies the fix.
+1. (a) Summon a Spirit Wolf in five fresh games and read its life each time. In the merged build the values should differ. The life also scales with the skill level, so compare at skill level 1 against the Normal row (30-41) or compare the ratios. Same for Grizzly.
+2. (b) Before the patch: summon Spirit Wolf, then Fenris, then Grizzly; expect all three. After the patch: expect only the last one summoned. Then add a Raven, an Oak Sage and a Vine; those must stay. This also proves the txt `group` reaches the bin.
+3. (c) Summon a Spirit Wolf and a Grizzly in turn, run across a screen (more than 50 units) with the pet held behind a wall, and note whether it appears next to you. Same with a Clay Golem.
