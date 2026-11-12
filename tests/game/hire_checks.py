@@ -9,9 +9,11 @@ every hireling it makes (row id, level, the player's level) and adds two console
   hirelevel-probe <version> <seeds>  asks the builder for hirelings of every type and difficulty for the local player;
   hiregear-probe <class>             asks the gear class check (the call at 0x36c247) about a fake monster unit of that class.
 The check enters Hell, raises the character to a high level, probes both Versions and checks every hireling's level against the
-rule (hire.verify_levels), then probes the classes 560, 561 (Act 5 Barbarian) and 559, 562, 271, 338, 359, 0 (hire.verify_gear).
+exact 1.09d window for its Act and difficulty (hire.FIRST_LEVEL: Act 2 Nightmare 31..35, ...; hire.verify_levels), then probes the
+classes 560, 561 (Act 5 Barbarian) and 559, 562, 271, 338, 359, 0 (hire.verify_gear). The fake unit carries the hireling flag 0x200.
 `hire-rules-baseline` adds `hirebaseline` (neither part writes its patch) and checks D2R as shipped: levels within diff of the
-player's, 8 (no class) for every class. The same probes fail the other rule, so each check passes with only its own build.
+player's, and the hireling row's class (4 for 560 and 561, ama = 0 for the Rogue 271, 8 for the rest). The same probes fail the
+other rule, so each check passes with only its own build.
 """
 import os
 import re
