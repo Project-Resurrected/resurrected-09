@@ -47,7 +47,8 @@ def _image(pid: int, spans: list[tuple[int, int]]) -> tuple[int, list[bytes]]:
     try:
         mods = (ctypes.c_void_p * 1)()
         needed = wintypes.DWORD()
-        assert psapi.EnumProcessModulesEx(h, mods, ctypes.sizeof(mods), ctypes.byref(needed), 0x03),             "EnumProcessModulesEx"
+        assert psapi.EnumProcessModulesEx(h, mods, ctypes.sizeof(mods), ctypes.byref(needed), 0x03), \
+            "EnumProcessModulesEx"
         base = mods[0]
         head = read(h, base, 0x400)
         stamp = struct.unpack_from("<I", head, struct.unpack_from("<I", head, 0x3C)[0] + 8)[0]

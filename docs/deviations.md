@@ -56,7 +56,7 @@ Engine behaviour the tables cannot carry, built in the 09-rules plugin. Each rul
 
 | Deviation | Status | Why |
 |---|---|---|
-| Atma does not heal on talk | not a deviation | D2R's built-in NPC table heals for Atma too; 09-rules' `atma` part clears her heal flag (`0x237eb46`), so only 1.09d's healers (classes 148, 178, 255, 405, 513) heal |
+| Atma heals on talk (D2R) | cut | 1.09d heals only for classes 148, 178, 255, 405, 513 (D2Game 0x6fcb8d60); 09-rules' atma part clears Atma's heal flag in D2R's built-in NPC table (0x237eb46) |
 
 ## Skill functions
 
