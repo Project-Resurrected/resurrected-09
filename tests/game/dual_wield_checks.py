@@ -150,8 +150,7 @@ def _swing(ctx, button: str) -> None:
     def lp(xy):
         return ((xy[1] & 0xFFFF) << 16) | (xy[0] & 0xFFFF)
 
-    # Runs dw211-ctl1..3 (right button, in a row after the setup) only walked: Shift reached the game through the harness block
-    # alone. It is also sent as a key message and in the mouse messages' wParam.
+    # Shift goes to the game through the harness block, and also as a key message and in the mouse messages' wParam.
     game_ctl.post(hwnd, game_ctl.WM_KEYDOWN, game_ctl.VK["shift"], game_ctl.key_lparam(game_ctl.VK["shift"], False, False))
     xy = _ring(ctx, 0)
     hn.move(*xy)
@@ -168,7 +167,8 @@ def _swing(ctx, button: str) -> None:
                 game_ctl.post(hwnd, game_ctl.WM_MOUSEMOVE, bit | shift, lp(xy))
                 k, last_move = k + 1, time.monotonic()
             n += 1
-            time.sleep(REPRESS)  # no console traffic while the button is held (#211): the top-ups are made once per round, before the hold
+            # no console traffic while the button is held (#211): life and mana are topped up once per round, before the hold
+            time.sleep(REPRESS)
             hn.set_mods(["shift"])  # a key press elsewhere clears it; without shift a melee skill on the ground only walks
             hn.buttons(0)
             game_ctl.post(hwnd, up, shift, lp(xy))
