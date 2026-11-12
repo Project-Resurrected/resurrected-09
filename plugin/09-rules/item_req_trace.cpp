@@ -193,13 +193,13 @@ auto ProbeCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContext* 
 		if (!VirtualProtect(data, 4, PAGE_READWRITE, &old)) {
 			continue;
 		}
+		g_probing = true;  // before the quality write, so the whole window is covered
 		const uint32_t crafted = 8;
 		std::memcpy(data, &crafted, sizeof(crafted));
-		g_probing = true;
 		const int v = static_cast<int>(static_cast<uint32_t>(req(item, player, 0, 0)));
-		g_probing = false;
 		std::memcpy(data, &quality, sizeof(quality));
 		VirtualProtect(data, 4, old, &ignored);
+		g_probing = false;
 		plog::Info("itemreq-probe: item %p quality %u affixes %u %u %u %u %u %u n %d top %d crafted %d", static_cast<void*>(item), quality,
 		           ids[0], ids[1], ids[2], ids[3], ids[4], ids[5], n, top, v);
 		++probed;
