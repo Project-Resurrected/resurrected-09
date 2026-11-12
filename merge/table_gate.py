@@ -212,6 +212,31 @@ def check_charms(mod_excel: Path, select=lambda table: True) -> list[tuple[str, 
     return opened
 
 
+# D2R's code and data name some item types by a parent only D2R has: `sppl` is the Act 2 mercenary's arm type
+# (monstats act2hire, tested through the Equiv closure by the exe's 0x373890), `blde` is Blade Mastery's passiveitype,
+# `seco` is tested by the slot test 0x36e360. 1.09d's Equiv cell (`mele`, blank) would drop them. The merge keeps D2R's
+# parent; each parent sits under `mele` (or alone), so 1.09d's ancestors stay. Stated here, not read from the merge:
+# (itemtypes Code, column, the value). Row key as the gate prints it: `itemtypes.spea.equiv1`.
+ITEM_TYPE_PARENTS = (
+    ("spea", "equiv1", "sppl"), ("pole", "equiv1", "sppl"),
+    ("swor", "equiv1", "blde"), ("knif", "equiv1", "blde"),
+    ("bowq", "equiv2", "seco"), ("xboq", "equiv2", "seco"),
+)
+
+
+def check_item_type_parents(mod_excel: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences: an itemtypes cell of ITEM_TYPE_PARENTS that does not hold D2R's parent."""
+    path = mod_excel / "itemtypes.txt"
+    if not (select("itemtypes") and path.is_file()):
+        return []
+    t = Table(path, None)
+    head = [h.lower() for h in t.header]
+    rows = {r[head.index("code")]: r for r in t.rows}
+    return [(f"itemtypes.{code}.{column}", want, rows[code][head.index(column)] if code in rows else "no row")
+            for code, column, want in ITEM_TYPE_PARENTS
+            if code not in rows or rows[code][head.index(column)] != want]
+
+
 # What the merge writes in a column 1.09d has no cell for (ids.source_columns maps nothing onto it). The merge keeps
 # D2R's cell on a row D2R has, a blank on a row only 1.09d has, and writes the deliberate values below. They are stated
 # here, not imported from merge_109d.py, so the gate checks the merge rather than repeating it.
@@ -525,7 +550,8 @@ def gate(src_excel: Path, mod_excel: Path, d2r_excel: Path, deviation_list: Path
     extra_res = diff.Result("(row counts and table sets)", check_placeholders(src_excel, mod_excel, listed, lists, select)
                             + check_d2r_kept(src_excel, mod_excel, d2r_excel, listed, steal, select)
                             + check_collapsed(lists, d2r_excel, select)
-                            + check_charms(mod_excel, select),
+                            + check_charms(mod_excel, select)
+                            + check_item_type_parents(mod_excel, select),
                             source="merged")
     rep.results.append(diff.triage(extra_res, patterns))
     return rep

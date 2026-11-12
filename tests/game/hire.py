@@ -85,3 +85,67 @@ def verify_gear(answers: dict[int, tuple[int, str]], patched: bool) -> dict:
     assert not missing, f"no answer for class {missing}"
     assert patched or ROGUE in answers, "the baseline has no answer for the Rogue (271), whose ama class it must show"
     return {"classes": len(answers), "barbarian": [answers[c][0] for c in BARBARIAN_CLASSES]}
+
+
+# Weapon half of the equip test (#42). hirearm-probe <class> logs the monstats arm item types of a monster class (itemtypes record
+# numbers, -1 none) and, for each item in the player's inventory, whether the type test 0x373890 (the call the slot chooser 0x36e360
+# makes) says the item is of the right / left arm type or under it in the Equiv closure.
+ARM_LINE = re.compile(r"hirearm: class (\d+) right (-?\d+) left (-?\d+)")
+ARM_ITEM = re.compile(r"hirearm: item class (\d+) right ([01]) left ([01])")
+ACT2_CLASS = 338
+# the item codes the check spawns, by what 1.09d's allow-list says of the Act 2 Desert Mercenary: a spear or a polearm yes, a sword no
+ACT2_TAKES = {"spr": True, "bar": True, "lsd": False}
+
+
+def arm_types(log: str) -> dict[int, tuple[int, int]]:
+    return {int(c): (int(r), int(l)) for c, r, l in ARM_LINE.findall(log)}
+
+
+def arm_items(log: str) -> list[tuple[int, bool, bool]]:
+    return [(int(c), r == "1", l == "1") for c, r, l in ARM_ITEM.findall(log)]
+
+
+def item_classes(excel: str) -> dict[str, int]:
+    """Item code -> D2R's item class number: the record number over weapons, armor and misc in that order (the "Expansion"
+    separator row is no record)."""
+    out: dict[str, int] = {}
+    n = 0
+    for name in ("weapons", "armor", "misc"):
+        with open(f"{excel}/{name}.txt", encoding="latin-1", newline="") as f:
+            for row in csv.DictReader(f, delimiter="\t"):
+                if row["name"] == "Expansion":
+                    continue
+                out.setdefault(row["code"], n)
+                n += 1
+    return out
+
+
+def type_record(excel: str, code: str) -> int:
+    """The record number of an itemtypes row the way the game counts them: from the first data row (the row of no code is 0),
+    leaving out the "Expansion" divider row (the arm reader answered 105 for `sppl`, which is row 106 with that row left out)."""
+    with open(f"{excel}/itemtypes.txt", encoding="latin-1", newline="") as f:
+        codes = [row["Code"] for row in csv.DictReader(f, delimiter="\t") if row["ItemType"] != "Expansion"]
+    return codes.index(code)
+
+
+def verify_arm(log: str, classes: dict[str, int], cls: int, right_type: int, left_type: int) -> dict:
+    """The monster class `cls` has `right_type` as its right arm type and the `none` type (blank in monstats) as its left one, and of the spawned items exactly the ones
+    ACT2_TAKES says yes to pass the type test on the right arm; none passes on the left."""
+    arms = arm_types(log)
+    assert cls in arms, f"no hirearm answer for class {cls}"
+    right, left = arms[cls]
+    assert right == right_type, f"class {cls}: the arm reader answers right type {right}, wanted {right_type}"
+    assert left == left_type, f"class {cls}: the arm reader answers left type {left}, wanted {left_type} (the `none` type: no left arm)"
+    by_class = {v: k for k, v in classes.items()}
+    seen: dict[str, tuple[bool, bool]] = {}
+    for c, r, l in arm_items(log):
+        assert c in by_class, f"inventory item of class {c} is not a weapon, armor or misc record"
+        assert by_class[c] in ACT2_TAKES, f"inventory item {by_class[c]} was not spawned by the check (clearinventory missed it?)"
+        seen[by_class[c]] = (r, l)
+    missing = set(ACT2_TAKES) - set(seen)
+    assert not missing, f"no type test line for {sorted(missing)}: the spawns did not land in the inventory"
+    for code, takes in ACT2_TAKES.items():
+        right_ok, left_ok = seen[code]
+        assert right_ok == takes, f"class {cls}: {code} right-arm test {right_ok}, wanted {takes}"
+        assert not left_ok, f"class {cls}: {code} passes the left-arm test (type {left})"
+    return {"right": right, "left": left, "items": dict(sorted(seen.items()))}
