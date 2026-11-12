@@ -7,8 +7,8 @@ Run after the skeleton checks (README.md "Game checks"), in a slot you locked:
 
 Both checks make two Lord of Destruction characters like pets_checks does (a new character through the create screen, the
 game closed, the save edited): Assassin `intkick` with Dragon Talon (255, a kick: mode 0xc) on F1, and Amazon `intjab` with
-Jab (10, a sequence skill: mode 0x12) on F1 and Dodge (13) at level 20. Each fights in Hell: `cheat goto 2`, then 3 zombies
-(`cheat mspawn zombie1,3`) every 5 s, max life 500 topped up every ~0.3 s (a hit needs damage of at least max life / 16 to
+Jab (10, a sequence skill: mode 0x12) on F1 and Dodge (13) at level 20. Each fights in Hell: `cheat goto 2`, then 4 zombies
+(`cheat mspawn zombie1,4`) every 5 s, max life 500 topped up every ~0.3 s (a hit needs damage of at least max life / 16 to
 cause get-hit; `nokillbydamage` so a hit cannot kill; no `god`, no `invincible`: they stop the damage that sets the get-hit
 flag). Run pr198n spawned 8 to 12 zombies at once and the character died under them within three rounds, after which no
 request was made. F1, and shift plus the right button held with the cursor going round the character (a melee skill on the
@@ -73,8 +73,8 @@ HOTKEYS = 0x28  # F1-F16 in the save: u32 skill ids
 SKILL_LEVEL = 20
 MAX_LIFE = 500
 ROUND_SECONDS = 15  # a round: the hold loop, then the log is read
-MAX_ROUNDS = 8
-ZOMBIES = 3  # per spawn
+MAX_ROUNDS = 20  # real mode-0xd requests and kicks hit by a zombie are rare: run 1 of lane i212c-int ran out of 8 rounds
+ZOMBIES = 4  # per spawn
 SPAWN_EVERY = 5.0  # seconds between spawns: the character kills them as fast as they come, so the pile stays small
 NEED = 3  # requests per character, in the hooked run and in the control
 TOPUP = 0.3  # seconds between life and mana top-ups
