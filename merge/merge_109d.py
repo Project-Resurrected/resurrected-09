@@ -210,6 +210,31 @@ def ids_of(lists, src_data: Path, nums: set[str]) -> dict[str, dict[str, str]]:
     return ids.ids_of(lists, {t: ids.load(src_data, t).names() for t in nums if t in lists})
 
 
+def hire_rows_in_1_09d_order(t: Table, d2r_only: set[int]) -> None:
+    """1.09d's row finder (D2Common 0x20780) takes the first row of the table with the hire list's Act and difficulty, then
+    the rows that have that row's Level; it has no Version filter. D2R's finder (exe 0x396690) walks the same way over the
+    rows of one Version. D2R lists its own Version 100 rows (ids 30 to 35, 36 to 38) among the rows 1.09d has, and ids 30 to
+    32 (Act 2 Nightmare, Level 43) come before 1.09d's (Level 31), so they set the level. Each D2R-only row that stands
+    ahead of a 1.09d row of its Version, Act and difficulty moves behind the last of those: the first row is then 1.09d's
+    and a D2R-only row is reached only with a Level that row has (#42)."""
+    v, a, d = col(t, "Version"), col(t, "Act"), col(t, "Difficulty")
+    group = [(r[v], r[a], r[d]) for r in t.rows]
+    last = {}
+    for i, g in enumerate(group):
+        if i not in d2r_only:
+            last[g] = i
+    held: dict[tuple, list[list[str]]] = {}
+    out = []
+    for i, r in enumerate(t.rows):
+        if i in d2r_only and i < last.get(group[i], -1):
+            held.setdefault(group[i], []).append(r)
+            continue
+        out.append(r)
+        if i == last.get(group[i]):
+            out.extend(held.pop(group[i], []))
+    t.rows[:] = out
+
+
 def merge_named(res: Result, src_data: Path, d2r_files: dict[str, Table], lists_for_ren) -> None:
     for p in sorted(ids.excel(src_data).glob("*.txt")):
         name = p.stem
@@ -230,6 +255,11 @@ def merge_named(res: Result, src_data: Path, d2r_files: dict[str, Table], lists_
         # D2R-only rows: record numbers whose key the source lacks (Expansion rows are not records)
         recs = records(d2r)
         only = [n for n, i in enumerate(recs) if dk[i].lower() not in sk]
+        if name == "hireling":  # the rows keep their keys; the D2R-only ones move, so the record numbers are read again
+            mk = TB.row_keys(merged, rows)
+            hire_rows_in_1_09d_order(merged, {i for i, k in enumerate(mk) if k.lower() not in sk})
+            mk = TB.row_keys(merged, rows)
+            only = [n for n, i in enumerate(records(merged)) if mk[i].lower() not in sk]
         mark(res, name, merged, only, "no 1.09d row")
         if name in NAMESTR_TABLES and (jn := col(merged, "namestr")) is not None:
             dset = {k.lower() for k in dk}  # an appended 1.09d item: D2R's name string key is its code (D2R's own rows)
