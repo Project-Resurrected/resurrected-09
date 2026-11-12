@@ -5,13 +5,11 @@ Run after the skeleton checks, which make the character `lodcheck` (README.md "G
   python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module leech_checks run leech --slot N
 
 The check closes the game, unlocks Hell on `lodcheck` (save progression byte 0x15, difficulty bytes 0x98-0x9a), enters
-Hell, sets life steal and mana steal 5%, a big max life and a small max mana (30; lowering max mana empties the pool, raising it fills it) with the cheats, spawns zombies in the Blood Moor and
-shift-attacks around the character. 09-rules' leech part logs each hit: the steal percents, the difficulty divisors,
-the target's Drain, the hit's damage and the attacker's life and mana around D2R's leech. Every hit whose add is not
+Hell, sets life steal and mana steal 5%, a big max life and a small max mana (30; lowering max mana empties the pool,
+raising it fills it) with the cheats, spawns zombies in the Blood Moor and x the hit's damage and the attacker's life and mana around D2R's leech. Every hit whose add is not
 capped must add exactly leech.classic(), 1.09d's amount, and some of them must differ from stock D2R's (leech.d2r()).
 The cap is the attacker's max life / max mana that the leech part logs for the hit, not an assumed cheat value.
-Mana is reported as shown only when at least one uncapped mana add was checked; otherwise the result says "mana not
-shown" and no mana claim is made (#94). Leech is not random: each hit is checked exactly, so stats.py is not needed.
+Leech is not random: each hit is checked exactly, so stats.py is not needed.
 """
 import math
 import os
@@ -148,6 +146,8 @@ def _leech_rounding(ctx):
     life, mana, life_diff, mana_diff = _verify(hits)
     assert life >= WANT_HITS, f"{life} uncapped life steals of {len(hits)} hits logged, want {WANT_HITS}"
     assert life_diff >= 1, "no life steal where 1.09d and stock D2R differ: the check proved nothing"
+    assert mana >= 1, f"{mana} uncapped mana steals of {len(hits)} hits logged, want at least 1"
+    assert mana_diff >= 1, "no mana steal where 1.09d and stock D2R differ: the check proved nothing"
 
     # Steal below the divisor: 1.09d steals nothing, and D2R, fed 0/0, stops at its entry check; the fields must still
     # be left as stock D2R leaves them (_verify asserts it)
@@ -164,12 +164,7 @@ def _leech_rounding(ctx):
     hits = _hits(ctx, mark)
     _verify(hits)
     assert low, f"no hit logged with {LOW_STEAL}% steal on a monster with Drain"
-    max_mana = max(h[16] for h in hits)
-    if mana:
-        mana_text = f"{mana} uncapped mana adds all 1.09d's ({mana_diff} differ)"
-    else:
-        mana_text = (f"mana not shown: mana was full (max {max_mana / 256:g}) at every hit, so every add was capped "
-                     f"(no mana claim)")
     return (f"{len(hits)} hits in Hell (divisors {hits[0][2]}/{hits[0][3]}, steal {STEAL}%): {life} life adds all "
-            f"1.09d's ({life_diff} differ from stock D2R), {mana_text}; "
+            f"1.09d's ({life_diff} differ from stock D2R), {mana} uncapped mana adds all 1.09d's "
+            f"({mana_diff} differ); "
             f"{len(low)} hits at {LOW_STEAL}% left the steal fields at stock's {low[0][7]}/{low[0][8]}")
