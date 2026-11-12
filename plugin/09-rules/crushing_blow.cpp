@@ -25,7 +25,10 @@
 // 10, so the sink's own doubling makes 10; an odd pet divisor is left unchanged), and the pet divisor itself for a
 // champion or a unique, which the sink does not double. The player-count term is cut by patching the
 // imm8 of the sink's "imul ecx, edx, 0x32" (0x3ced39) to 0. Everything else (the roll, the resist, the life write, the
-// kill flag, the damage event) stays D2RCore's. The overlay stays (docs/deviations.md).
+// kill flag, the damage event) stays D2RCore's. The resist step of a blow of 0x100001 or more (D2RCore takes (blow / 100) * resist, up to
+// 99 * resist / 100 fixed-point points less than 1.09d) is made exact by turning the "jl" over it into a "jmp" (0x3cedec) onto the
+// small-blow code, which is 1.09d's step, 32-bit multiply included: it wraps as 1.09d's does once blow * resist reaches 2^31
+// (a blow of 21.4 million fixed-point points at resist 100, a target of about 335000 life at /4). The overlay stays (docs/deviations.md).
 #include <D2RLPlugin/api.h>
 
 #include "d2r.h"
@@ -154,6 +157,14 @@ constexpr uint64_t BossDoubleRva = 0x3ced0e;  // add ebx, ebx: the boss doubling
 constexpr uint8_t BossDouble[] = {0x01, 0xdb};
 constexpr uint64_t PlayerTermRva = 0x3ced39;  // imul ecx, edx, 0x32: the player-count term, the imm8 is patched to 0
 constexpr uint8_t PlayerTerm[] = {0x6b, 0xca, 0x32};
+// The resist step: "cmp edi, 0x100001 / jl 0x3cee08" (0x3cede6, 0x3cedec). The fall-through (0x3cedee..0x3cedff) takes
+// (blow / 100) * resist, the target 0x3cee08 blow * resist / 100 (32-bit imul, then a signed divide by 100) as 1.09d's
+// 0x6fce44f0 does. The jl's opcode becomes jmp short (same rel8 0x1a), so every blow takes the exact step.
+constexpr uint64_t ResistBranchRva = 0x3cedec;
+constexpr uint8_t ResistBranch[] = {0x7c, 0x1a};
+constexpr uint8_t ResistBranchPatched = 0xeb;
+constexpr uint64_t ResistExactRva = 0x3cee08;  // mov eax, r13d / imul eax, edi / cdqe / imul rax, rax, 0x51eb851f ...
+constexpr uint8_t ResistExact[] = {0x44, 0x89, 0xe8, 0x0f, 0xaf, 0xc7, 0x48, 0x98};
 // D2R main module: the predicates the sink calls (entry bytes in the comments at the call, checked by the image stamp)
 constexpr uint64_t MonsterFlag = 0x3aeff0;  // (statsRecord or 0, monster) -> monstats flag & mask
 constexpr uint64_t MonsterType = 0x38e870;  // (monster, mask) -> bool in AL: any of the mask's bits set
@@ -234,9 +245,12 @@ auto PatchSink(char* detail, size_t size) noexcept -> bool {
 	}
 	uint8_t* entry = base + SinkRva;
 	uint8_t* term = base + PlayerTermRva;
+	uint8_t* branch = base + ResistBranchRva;
 	if (std::memcmp(entry, SinkEntry, sizeof(SinkEntry)) != 0 ||
 	    std::memcmp(base + BossDoubleRva, BossDouble, sizeof(BossDouble)) != 0 ||
-	    std::memcmp(term, PlayerTerm, sizeof(PlayerTerm)) != 0) {
+	    std::memcmp(term, PlayerTerm, sizeof(PlayerTerm)) != 0 ||
+	    std::memcmp(branch, ResistBranch, sizeof(ResistBranch)) != 0 ||
+	    std::memcmp(base + ResistExactRva, ResistExact, sizeof(ResistExact)) != 0) {
 		std::snprintf(detail, size, "bytes differ in D2RCore.dll near +0x%llx, left unpatched",
 		              static_cast<unsigned long long>(SinkRva));
 		return false;
@@ -261,8 +275,8 @@ auto PatchSink(char* detail, size_t size) noexcept -> bool {
 	}
 	std::memcpy(trampoline, entry, StolenBytes);
 	jump(trampoline + StolenBytes, entry + StolenBytes);
-	// One range covers the entry and the term (both on D2RCore's page 0x3ce000), so the page is restored once
-	const size_t span = static_cast<size_t>((term + sizeof(PlayerTerm)) - entry);
+	// One range covers the entry, the term and the resist branch (all on D2RCore's page 0x3ce000), so the page is restored once
+	const size_t span = static_cast<size_t>((branch + sizeof(ResistBranch)) - entry);
 	DWORD old = 0, ignored = 0;
 	if (!VirtualProtect(trampoline, 64, PAGE_EXECUTE_READ, &ignored) ||
 	    !VirtualProtect(entry, span, PAGE_EXECUTE_READWRITE, &old)) {
@@ -272,6 +286,7 @@ auto PatchSink(char* detail, size_t size) noexcept -> bool {
 	}
 	g_original = reinterpret_cast<SinkFn>(trampoline);
 	term[2] = 0;  // imul ecx, edx, 0: no extra divisor for the players in the game
+	branch[0] = ResistBranchPatched;  // jmp short: the resist step is blow * resist / 100 for every blow
 	jump(entry, reinterpret_cast<const void*>(&Hooked));
 	std::memset(entry + 14, 0x90, StolenBytes - 14);
 	VirtualProtect(entry, span, old, &ignored);
@@ -289,6 +304,6 @@ void InstallCrushingBlow(const D2RL::PluginContext* context, char* report, size_
 		std::snprintf(report, size, "failed: %s", detail);
 		return;
 	}
-	std::snprintf(report, size, "on: 1.09d boss divisor and no player-count term (D2RCore 0x%llx)%s",
+	std::snprintf(report, size, "on: 1.09d boss divisor, no player-count term and exact resist rounding (D2RCore 0x%llx)%s",
 	              static_cast<unsigned long long>(SinkRva), g_trace ? ", tracing blows" : "");
 }
