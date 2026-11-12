@@ -24,6 +24,7 @@
 void InstallDrCap(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // dr_cap.cpp
 void InstallWarlock(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // warlock.cpp
 void WarlockStatus(char* report, size_t size) noexcept;  // warlock.cpp
+void InstallLeech(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // leech.cpp
 
 namespace {
 
@@ -63,6 +64,7 @@ Part g_parts[] = {
 	{"envguard", false, InstallEnvironment, ""},
 	{"drcap", true, InstallDrCap, ""},
 	{"warlock", true, InstallWarlock, ""},
+	{"leech", true, InstallLeech, ""},
 };
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {

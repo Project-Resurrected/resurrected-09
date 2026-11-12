@@ -30,6 +30,7 @@ add_library(rules09 SHARED
 	09-rules/plugin.cpp
 	09-rules/dr_cap.cpp
 	09-rules/warlock.cpp
+	09-rules/leech.cpp
 	09-rules/plugin.rc  # ABI manifest resource: D2RLoader rejects a plugin DLL without it
 )
 target_link_libraries(rules09 PRIVATE plugin_common)
