@@ -1,6 +1,6 @@
 # Resurrected 09
 
-Diablo II: Lord of Destruction patch 1.09d gameplay, rebuilt as a Diablo II: Resurrected 3.3 mod on D2RLoader.
+A Lord of Destruction 1.09d recreation in Diablo II: Resurrected, built as a 3.3 mod on D2RLoader. It also supports every game version on the version dropdown (Classic, Expansion, Reign of the Warlock); the Warlock class stays hidden on the HD character create screen in all of them (legacy graphics still show it).
 
 Status: skeleton. Plan and open decisions: [map issue #12](https://github.com/synpoox/resurrected-09/issues/12).
 Deviations from 1.09d: [docs/deviations.md](docs/deviations.md).
@@ -11,22 +11,23 @@ Deviations from 1.09d: [docs/deviations.md](docs/deviations.md).
 |---|---|
 | `mod.json` | The modkit project: mod `Resurrected09`, extended saves, the 09-rules plugin |
 | `plugin/` | `09-rules`, the engine-rules plugin, on the toolkit's shared plugin library |
-| `patches/` | modkit change lists applied at build ([#24](https://github.com/synpoox/resurrected-09/issues/24): Terror Zones, Heralds and the Colossal Summit portal off) |
+| `patches/` | modkit change lists applied at build ([#24](https://github.com/synpoox/resurrected-09/issues/24): Terror Zones, Heralds and the Colossal Summit portal off; [#75](https://github.com/synpoox/resurrected-09/issues/75): Warlock hidden on the character create screen) |
 | `merge/` | The 1.09d-to-1.13c column map and the converter that applies it ([merge/README.md](merge/README.md)) |
 | `tests/game/` | Game checks, and `stats.py` for statistical checks of random outcomes |
 | `docs/` | Deviation list |
 
 ## d2rAI-toolkit
 
-Built and tested with **d2rAI-toolkit `b8b4ae9`** (`b8b4ae99e50596067e0393665b0a62d55f8a01f1`): modkit, `testing/`,
+Built and tested with the d2rAI-toolkit commit in [`toolkit.version`](toolkit.version): modkit, `testing/`,
 `shared/plugin-common` and `shared/classic_import`. Check that commit out (with `git submodule update --init third_party/PluginSDK`) before you
-build; the default place is the sibling `..\d2rAI-toolkit`. Update the pin on purpose, rebuild and rerun the game
-checks.
+build. The build, the merge scripts and the game checks find the toolkit with the toolkit's finder (`D2R_TOOLKIT`, else the
+`d2rAI-toolkit` beside this project or a parent folder, worktrees included) and warn when it is at another commit. Update
+`toolkit.version` on purpose, rebuild and rerun the game checks.
 
 ## Build
 
 ```
-powershell -ExecutionPolicy Bypass -File plugin\build.ps1 [-Toolkit <toolkit>]
+powershell -ExecutionPolicy Bypass -File plugin\build.ps1
 python -m modkit build <this repo>      (run in <toolkit>)
 ```
 
@@ -35,6 +36,7 @@ python -m modkit build <this repo>      (run in <toolkit>)
 ```
 python -m unittest discover -s tests/game
 python -m unittest discover -s merge
+ctest --test-dir plugin\build -C Release      (the plugin's C++ tests, built by plugin\build.ps1)
 ```
 
 ## Game checks
@@ -53,4 +55,5 @@ python <toolkit>/testing/game_slots.py unlock 9 <lane>
 
 `--path` must be absolute. `skeleton` checks that 09-rules logs that it loaded, then creates a new Lord of
 Destruction (Expansion) character, saves it, restarts the game, loads it and saves it again. It deletes and remakes
-the character `lodcheck` in the slot's own save folder.
+the character `lodcheck` in the slot's own save folder. It covers the Expansion version only: no game check makes
+a Classic or Reign of the Warlock character yet.

@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import column_map as M  # noqa: E402
 
-sys.path.insert(0, str(M.TOOLKIT))
+sys.path.insert(0, str(M.require_toolkit()))
 from modkit.tsv import Table  # noqa: E402
 from shared.classic_import import column_map as stage  # noqa: E402
 

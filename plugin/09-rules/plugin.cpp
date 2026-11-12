@@ -22,6 +22,8 @@
 #include <cstring>
 
 void InstallDrCap(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // dr_cap.cpp
+void InstallWarlock(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // warlock.cpp
+void WarlockStatus(char* report, size_t size) noexcept;  // warlock.cpp
 void InstallLeech(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // leech.cpp
 
 namespace {
@@ -61,6 +63,7 @@ void InstallEnvironment(const D2RL::PluginContext* context, char* report, size_t
 Part g_parts[] = {
 	{"envguard", false, InstallEnvironment, ""},
 	{"drcap", true, InstallDrCap, ""},
+	{"warlock", true, InstallWarlock, ""},
 	{"leech", true, InstallLeech, ""},
 };
 
@@ -98,6 +101,8 @@ auto StatusCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContext*
 		char state[sizeof(p.report)];
 		if (std::strcmp(p.word, "envguard") == 0 && !off_switch::Off(p.word)) {
 			EnvironmentStatus(state, sizeof(state));  // live: the guard checks again after load
+		} else if (std::strcmp(p.word, "warlock") == 0 && !off_switch::Off(p.word) && std::strncmp(p.report, "off:", 4) != 0) {
+			WarlockStatus(state, sizeof(state));  // live: the write lands once the front end is up
 		} else {
 			std::snprintf(state, sizeof(state), "%s", p.report);
 		}
