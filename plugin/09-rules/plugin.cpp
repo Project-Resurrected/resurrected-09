@@ -7,7 +7,13 @@
 // then one line per part. The console command "09-rules" prints the state of every part.
 //
 // Adding a rule: write Install<Part>(context, report, size) in its own file and add a row to g_parts with a one-word
-// name (the word 09-rules-off.txt uses) and whether it needs the expected image.
+// name (the word 09-rules-off.txt uses) and whether it needs the expected image. CMake globs 09-rules/*.cpp, so a new
+// file needs no CMake edit.
+//
+// Reserved parts: crushblow (#28), corpseexp (#41) and atma (#50) have stub files that report "off: not built yet".
+// Their declarations and g_parts rows are already here. The ticket fills in its own file (crushing_blow.cpp,
+// corpse_exp.cpp, atma.cpp), its own tests/<file>_test.cpp and its own block in docs/deviations.md, and edits nothing
+// in this file.
 #include <D2RLPlugin/api.h>
 
 #include "build_guard.h"
@@ -25,6 +31,9 @@ void InstallDrCap(const D2RL::PluginContext* context, char* report, size_t size)
 void InstallWarlock(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // warlock.cpp
 void WarlockStatus(char* report, size_t size) noexcept;  // warlock.cpp
 void InstallLeech(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // leech.cpp
+void InstallCrushingBlow(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // crushing_blow.cpp (#28)
+void InstallCorpseExp(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // corpse_exp.cpp (#41)
+void InstallAtma(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // atma.cpp (#50)
 
 namespace {
 
@@ -65,6 +74,9 @@ Part g_parts[] = {
 	{"drcap", true, InstallDrCap, ""},
 	{"warlock", true, InstallWarlock, ""},
 	{"leech", true, InstallLeech, ""},
+	{"crushblow", true, InstallCrushingBlow, ""},  // #28
+	{"corpseexp", true, InstallCorpseExp, ""},  // #41
+	{"atma", true, InstallAtma, ""},  // #50
 };
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {

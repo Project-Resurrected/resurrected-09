@@ -26,11 +26,10 @@ add_subdirectory(${D2R_TOOLKIT_DIR}/shared/plugin-common plugin-common)
 
 # Bump with every release: Shared plugins must match between host and client.
 set(R09_RULES_VERSION "0.0.1" CACHE STRING "09-rules PluginInfo::version")
+# Every 09-rules/*.cpp is a source: a rule ticket adds its file and edits no CMake.
+file(GLOB R09_RULES_SOURCES CONFIGURE_DEPENDS 09-rules/*.cpp)
 add_library(rules09 SHARED
-	09-rules/plugin.cpp
-	09-rules/dr_cap.cpp
-	09-rules/warlock.cpp
-	09-rules/leech.cpp
+	${R09_RULES_SOURCES}
 	09-rules/plugin.rc  # ABI manifest resource: D2RLoader rejects a plugin DLL without it
 )
 target_link_libraries(rules09 PRIVATE plugin_common)
@@ -42,12 +41,20 @@ if(MSVC)
 endif()
 
 # Unit tests: ctest --test-dir plugin/build -C Release
+# Convention: tests/<part>_test.cpp builds against 09-rules/<part>.cpp plus plugin_common and runs as ctest <part>_tests.
+# Found by glob (CONFIGURE_DEPENDS): a rule ticket adds its test file and edits no CMake.
 enable_testing()
-add_executable(warlock_tests tests/warlock_test.cpp 09-rules/warlock.cpp)
-target_include_directories(warlock_tests PRIVATE 09-rules)
-target_link_libraries(warlock_tests PRIVATE plugin_common)
-if(MSVC)
-	target_compile_options(warlock_tests PRIVATE /W4 /permissive- /EHsc /utf-8)
-	set_property(TARGET warlock_tests PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")
-endif()
-add_test(NAME warlock_tests COMMAND warlock_tests)
+file(GLOB R09_TEST_SOURCES CONFIGURE_DEPENDS tests/*_test.cpp)
+foreach(test_source ${R09_TEST_SOURCES})
+	get_filename_component(part "${test_source}" NAME_WE)
+	string(REGEX REPLACE "_test$" "" part "${part}")
+	set(test_target "${part}_tests")
+	add_executable(${test_target} ${test_source} 09-rules/${part}.cpp)
+	target_include_directories(${test_target} PRIVATE 09-rules)
+	target_link_libraries(${test_target} PRIVATE plugin_common)
+	if(MSVC)
+		target_compile_options(${test_target} PRIVATE /W4 /permissive- /EHsc /utf-8)
+		set_property(TARGET ${test_target} PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")
+	endif()
+	add_test(NAME ${test_target} COMMAND ${test_target})
+endforeach()
