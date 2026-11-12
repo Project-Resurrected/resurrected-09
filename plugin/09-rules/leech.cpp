@@ -21,6 +21,10 @@
 // 0x6fcaeb00 as the attacker, so type 3 does not reach 0x6fcaf4a0 from it. The other 1.09d callers of 0x6fcaeb00 (0x6fc5c490,
 // 0x6fceb540, 0x6fcefd50, 0x6fcefe80 and others) pass the skill's caster or a fixed unit. A player's missile leeches as
 // the player in 1.09d and the hook leaves D2R's own player branch as it is.
+// D2R does the same (the review's reading of the code): its missile hit 0x462e40 gets the owner from 0x490300 (owner
+// type +0xe8, owner id +0xec) and calls 0x44ce80(game, owner, target, 1, dmg) at 0x4630ac, which passes the owner
+// unchanged to 0x450c90. The area-damage path 0x4576b0 -> 0x464610 also passes the owner. 0x44ce80 has about 37
+// callers; 0x462e40 and 0x464610 are the two in the MissMode range.
 //
 // D2R 0x33a1f0 is not an owner lookup. It is the disguise resolver (it reads the unit's states against a table of
 // 0x44-byte records whose +0x2d byte says monster (1) or player (2) and +0x2e is the class), and 0x450c90 calls it for
