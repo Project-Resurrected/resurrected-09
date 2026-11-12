@@ -1,4 +1,4 @@
-// umod_timer: the fail-closed byte checks, the 88-byte cave and the install order of the umodtimer part (#40).
+// umod_timer: the fail-closed byte checks, the 89-byte cave and the install order of the umodtimer part (#40).
 #include <D2RLPlugin/api.h>
 
 #define NOMINMAX
@@ -30,7 +30,7 @@ constexpr uint64_t JumpRva = 0x49d29c;
 constexpr uint64_t TableRva = 0x2396210;
 constexpr uint64_t TableStride = 0x30;
 constexpr uint64_t Slot2Offset = 0x10;
-constexpr size_t CaveSize = 88;
+constexpr size_t CaveSize = 89;
 auto ImageMatches(const uint8_t* image, int* bad) noexcept -> bool;
 auto BuildCave(uint8_t (&out)[CaveSize], uint64_t cave, uint64_t image) noexcept -> bool;
 auto BuildJump(uint8_t (&out)[6], uint64_t cave, uint64_t image) noexcept -> bool;
@@ -122,24 +122,24 @@ int main() {
 		0x48, 0xbf, 0x10, 0x62, 0x39, 0x42, 0x01, 0x00, 0x00, 0x00, 0x44, 0x0f, 0xb6, 0x04, 0x33, 0x41, 0x83, 0xf8, 0x28,
 		0x73, 0x1f, 0x4b, 0x8d, 0x0c, 0x40, 0x48, 0x01, 0xc9, 0x4c, 0x8b, 0x54, 0xcf, 0x10, 0x4d, 0x85, 0xd2, 0x74, 0x0e,
 		0x48, 0x8b, 0x54, 0x24, 0x68, 0x45, 0x89, 0xf9, 0x48, 0x89, 0xe9, 0x41, 0xff, 0xd2, 0x48, 0xff, 0xc3, 0x48, 0x83,
-		0xfb, 0x09, 0x7c, 0xcd, 0xe9, 0, 0, 0, 0};
+		0xfb, 0x09, 0x0f, 0x8d, 0, 0, 0, 0, 0xeb, 0xc7};
 	uint8_t expected[CaveSize];
 	std::memcpy(expected, doc, CaveSize);
 	const int32_t r1 = static_cast<int32_t>(Base + 0x49d3a4 - (Cave + 0x06));
 	const int32_t r2 = static_cast<int32_t>(Base + 0x49d2a2 - (Cave + 0x14));
-	const int32_t r3 = static_cast<int32_t>(Base + 0x49d42a - (Cave + 0x58));
+	const int32_t r3 = static_cast<int32_t>(Base + 0x49d42a - (Cave + 0x57));
 	std::memcpy(expected + 0x02, &r1, 4);
 	std::memcpy(expected + 0x10, &r2, 4);
-	std::memcpy(expected + 0x54, &r3, 4);
-	Check(std::memcmp(cave, expected, CaveSize) == 0, "the cave is the doc's 88 bytes with the rel32 filled in");
+	std::memcpy(expected + 0x53, &r3, 4);
+	Check(std::memcmp(cave, expected, CaveSize) == 0, "the cave is the doc's 89 bytes with the rel32 filled in");
 	Check(Target(cave + 2, Cave + 6) == Base + 0x49d3a4, "event other than 2 -> the existing loop at 0x49d3a4");
 	Check(Target(cave + 0x10, Cave + 0x14) == Base + 0x49d2a2, "timer id 40 or more -> the explicit branch at 0x49d2a2");
-	Check(Target(cave + 0x54, Cave + 0x58) == Base + 0x49d42a, "the loop ends at the common exit 0x49d42a");
+	Check(Target(cave + 0x53, Cave + 0x57) == Base + 0x49d42a, "the loop ends at the common exit 0x49d42a");
 	uint64_t table = 0;
 	std::memcpy(&table, cave + 0x18, sizeof(table));
 	Check(table == 0x142396210, "the table address is exe + 0x2396210");
 	Check(cave[0x0d] == 40 && cave[0x28] == 40, "both filters compare against 40");
-	Check(0x2b + cave[0x2a] == 0x4a && 0x3c + cave[0x3b] == 0x4a && 0x53 + static_cast<int8_t>(cave[0x52]) == 0x20,
+	Check(0x2b + cave[0x2a] == 0x4a && 0x3c + cave[0x3b] == 0x4a && 0x59 + static_cast<int8_t>(cave[0x58]) == 0x20,
 	      "the short jumps land on the increment (+4a) and back on the loop head (+20)");
 	{
 		// the table is built from the exe base, not a literal

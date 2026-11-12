@@ -34,6 +34,7 @@ from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
 MAX_LIFE, LIFE = 100000, 50000
 UNIQUE_ROW = 5  # monstats row of zombie1
 MAX_SPAWNS = 3
+KILL_ROUNDS = 6  # attack rounds before the kill assert; the damage is raised first, the assert stays
 MAX_SECONDS = 540
 
 
@@ -118,9 +119,9 @@ def _run(ctx, patched: bool):
         for _ in range(3):
             _attack_round(ctx)
         results["recovery"] = umod_timer.timers(_plugin_log(ctx)[markA:])
-        for cmd in ("cheat stat mindamage,30000", "cheat stat maxdamage,30000"):
+        for cmd in ("cheat stat mindamage,200000", "cheat stat maxdamage,200000"):
             ctx.game.console(cmd)
-        for _ in range(3):
+        for _ in range(KILL_ROUNDS):
             if any(e["id"] == 9 for e in umod_timer.timers(_plugin_log(ctx)[markA:])) or time.time() - begin > MAX_SECONDS:
                 break
             _attack_round(ctx)
@@ -130,7 +131,7 @@ def _run(ctx, patched: bool):
         # B: Fire + Cold, the kill starts both death timers.
         markB = _spawn(ctx, "9,18")
         ctx.shot("spawned-fire-cold")
-        for _ in range(3):
+        for _ in range(KILL_ROUNDS):
             if any(e["id"] == 9 for e in umod_timer.timers(_plugin_log(ctx)[markB:])) or time.time() - begin > MAX_SECONDS:
                 break
             _attack_round(ctx)

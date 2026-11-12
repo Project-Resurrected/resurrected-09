@@ -64,7 +64,7 @@ So ids 20, 21 and 32 to 34 chain like 1.09d, and 41 to 43 keep their own timers 
 
 `plugin/09-rules/umod_timer.cpp` (built by #40), with the off-switch word `umodtimer` (listed in `09-rules-off.txt` like the other words; the row in `g_parts` is `{"umodtimer", true, InstallUmodTimer, ""}`, `engine = true` so it installs only on the expected image, stamp `0x6ab3782c`).
 
-**Bytes checked before any write** (all must match, else write nothing and report `off: bytes differ at exe+0x49d299, left unpatched`):
+**Bytes checked before any write** (all must match, else write nothing and report `FAILED: bytes differ at exe+0x49d299 (the compare and the jnz being replaced), left unpatched`):
 
 | Where | Bytes | Why |
 |---|---|---|
@@ -78,9 +78,9 @@ So ids 20, 21 and 32 to 34 chain like 1.09d, and 41 to 43 keep their own timers 
 
 **Patch site**: the 6 bytes at `0x49d29c` (`0F 85 02 01 00 00`, `jnz 0x49d3a4`) become `E9 <rel32 to the cave> 90` (`jmp cave ; nop`). The flags set by the `cmp edi,2` at `0x49d299` are still live when the cave starts. Make the page writable, write, restore protection, `FlushInstructionCache`, log.
 
-**Where the cave goes**: the cave is 88 bytes. The padding after the function (`0x49d443`..`0x49d44f`, 13 `int3`) is too small, and the `jmp` has to reach the cave with a rel32. So allocate 88 bytes executable memory (`VirtualAlloc`, RW then `PAGE_EXECUTE_READ` after writing) at an address within +-2 GB of the exe: probe upward from the image end in 64 KB steps. If none is found, or the rel32 would not fit, write nothing and report. The cave holds no pointer into the plugin, so 09-rules need not be pinned.
+**Where the cave goes**: the cave is 89 bytes. The padding after the function (`0x49d443`..`0x49d44f`, 13 `int3`) is too small, and the `jmp` has to reach the cave with a rel32. So allocate 89 bytes executable memory (`VirtualAlloc`, RW then `PAGE_EXECUTE_READ` after writing) at an address within +-2 GB of the exe: probe upward from the image end in 64 KB steps. If none is found, or the rel32 would not fit, write nothing and report. The cave holds no pointer into the plugin, so 09-rules need not be pinned.
 
-**The cave** (all offsets inside the cave; `rsi` = mod bytes, `rbp` = game, `r15b` = unique flag, `[rsp+0x68]` = unit, `[rsp+0x80]` = timer's mod id; these are the registers the original loop uses, and `rbx`, `rdi`, `r15` are saved by the function's own prologue and `0x49d294`). Disassembled and checked with capstone; the two `jae`/`je` to `+0x4a` and the `jl` back to `+0x20` are 8-bit, the other jumps are rel32 fixed up at install time:
+**The cave** (all offsets inside the cave; `rsi` = mod bytes, `rbp` = game, `r15b` = unique flag, `[rsp+0x68]` = unit, `[rsp+0x80]` = timer's mod id; these are the registers the original loop uses, and `rbx`, `rdi`, `r15` are saved by the function's own prologue and `0x49d294`). Disassembled and checked with capstone; the two `jae`/`je` to `+0x4a` and the `jmp` back to `+0x20` are 8-bit, the other jumps are rel32 fixed up at install time:
 
 ```
 +00  jne  0x14049d3a4                 ; event != 2: the existing loop, unchanged
@@ -102,11 +102,13 @@ So ids 20, 21 and 32 to 34 chain like 1.09d, and 41 to 43 keep their own timers 
 +47  call r10                         ; r8 = mod id, as the original loop passes it
 +4a  inc  rbx                         ; N:
 +4d  cmp  rbx, 9
-+51  jl   +20
-+53  jmp  0x14049d42a                 ; common exit
++51  jge  0x14049d42a                 ; common exit (rel32)
++57  jmp  +20                         ; short, back to the loop
 ```
 
-Raw bytes with the target addresses of the three rel32 jumps left to fill in: `0F 85 <rel32>` `83 BC 24 80 00 00 00 28` `0F 83 <rel32>` `31 DB` `48 BF 10 62 39 42 01 00 00 00` `44 0F B6 04 33` `41 83 F8 28` `73 1F` `4B 8D 0C 40` `48 01 C9` `4C 8B 54 CF 10` `4D 85 D2` `74 0E` `48 8B 54 24 68` `45 89 F9` `48 89 E9` `41 FF D2` `48 FF C3` `48 83 FB 09` `7C CD` `E9 <rel32>`.
+Raw bytes with the target addresses of the three rel32 jumps left to fill in: `0F 85 <rel32>` `83 BC 24 80 00 00 00 28` `0F 83 <rel32>` `31 DB` `48 BF 10 62 39 42 01 00 00 00` `44 0F B6 04 33` `41 83 F8 28` `73 1F` `4B 8D 0C 40` `48 01 C9` `4C 8B 54 CF 10` `4D 85 D2` `74 0E` `48 8B 54 24 68` `45 89 F9` `48 89 E9` `41 FF D2` `48 FF C3` `48 83 FB 09` `0F 8D <rel32>` `EB C7`. The loop ends with a conditional jump out and a short jump back, not a final `jmp` out of the function: the version 1 unwinder reads a `jmp` to an address outside the function's range as a tail-call epilogue, so a stack walk sampled at the last instruction would be misread.
+
+Timer mod id 0 now takes the cave (it is below 40) and runs every mod below 40; in D2R as shipped it failed the explicit branch's `id-1 <= 0x2b` range check and did nothing. That is 1.09d's behaviour (its timer carries no id), and no id-0 scheduler is known (item 6 below is still open).
 
 The call sites are as the original loop makes them (rcx game, rdx unit, r8 mod id, r9 unique flag, with the stack the function already set up), so no new alignment or shadow-space concerns. The explicit branch and the old loop stay live; the explicit branch is no longer dead.
 

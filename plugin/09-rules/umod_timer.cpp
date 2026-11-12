@@ -6,12 +6,15 @@
 // mod's id with the timer and the dispatcher 0x49d240 runs only that mod's slot 2 (the explicit branch at 0x49d2a2).
 //
 // The dispatcher sends event 2 (the timer) down that branch with `cmp edi,2 / jnz 0x49d3a4` at 0x49d299. The 6-byte jnz
-// at 0x49d29c becomes `jmp cave / nop`; the 88-byte cave keeps the flags of the compare and then:
+// at 0x49d29c becomes `jmp cave / nop`; the 89-byte cave keeps the flags of the compare and then:
 //   - event other than 2: jumps to 0x49d3a4, the existing loop over the 9 mod bytes, unchanged;
 //   - the timer's own mod id is 40 or more: jumps to 0x49d2a2, the explicit branch, unchanged. Mods 41 (re-arms its own
 //     timer every 75 frames), 42 and 43 keep their own timers and never run on someone else's;
 //   - below 40: its own loop over the mod bytes calling slot 2 of every mod below 40 (the table at 0x2396210, 6 qwords
 //     per id, slot 2 at +0x10), with the arguments of the original loop (game, unit, mod id, unique flag).
+// Mod id 0 (a type-7 timer scheduled with no mod, which 1.09d's timer never carries): below 40, so it takes the cave and runs
+// every mod below 40, as 1.09d's dispatcher does; D2R as shipped sent it to the explicit branch's range check, where it did
+// nothing. No scheduler of such a timer is known (research doc, "What stays not settled", item 6).
 // Mods 20 (scarab), 21 (killself) and 32 to 34 therefore chain like 1.09d, as the 1.09d dispatcher 0x6fc63c60 does.
 //
 // Install order: allocate the cave within 2 GB of the exe (rel32 both ways), write it, make it executable, register its
@@ -46,7 +49,7 @@ constexpr uint64_t TableRva = 0x2396210;  // handler table: 6 qwords per mod id
 constexpr uint64_t TableStride = 0x30;
 constexpr uint64_t Slot2Offset = 0x10;
 constexpr uint32_t FirstSelfScheduledMod = 40;  // the one named constant of the filter (bytes 0x0e and 0x28 of the cave)
-constexpr size_t CaveSize = 88;
+constexpr size_t CaveSize = 89;
 
 struct Site {
 	uint64_t rva;
@@ -149,8 +152,8 @@ auto BuildCave(uint8_t (&out)[CaveSize], uint64_t cave, uint64_t image) noexcept
 		0x41, 0xff, 0xd2,                                                       // +47 call r10
 		0x48, 0xff, 0xc3,                                                       // +4a inc  rbx
 		0x48, 0x83, 0xfb, 0x09,                                                 // +4d cmp  rbx, 9
-		0x7c, 0xcd,                                                             // +51 jl   +20
-		0xe9, 0, 0, 0, 0,                                                       // +53 jmp  common exit (rel32)
+		0x0f, 0x8d, 0, 0, 0, 0,                                                 // +51 jge  common exit (rel32)
+		0xeb, 0xc7,                                                             // +57 jmp  +20 (short, back to the loop)
 	};
 	std::memcpy(out, Template, CaveSize);
 	int32_t rel = 0;
@@ -162,10 +165,10 @@ auto BuildCave(uint8_t (&out)[CaveSize], uint64_t cave, uint64_t image) noexcept
 		return false;
 	}
 	std::memcpy(out + 0x10, &rel, sizeof(rel));
-	if (!Rel32(cave + CaveSize, image + Sites[5].rva, &rel)) {
+	if (!Rel32(cave + 0x57, image + Sites[5].rva, &rel)) {
 		return false;
 	}
-	std::memcpy(out + 0x54, &rel, sizeof(rel));
+	std::memcpy(out + 0x53, &rel, sizeof(rel));
 	const uint64_t table = image + TableRva;
 	std::memcpy(out + 0x18, &table, sizeof(table));
 	return true;
@@ -349,8 +352,8 @@ void InstallTrace(const D2RL::PluginContext* context) noexcept {
 	const bool addHooked = context->InstallInlineHook(AddModRva, AddModEntry, sizeof(AddModEntry), HookedAddMod, &g_originalAddMod);
 	const bool createHooked = context->InstallInlineHook(CreateRva, CreateEntry, sizeof(CreateEntry), HookedCreate, &g_originalCreate);
 	const bool registered = addHooked && createHooked && context->RegisterConsoleCommand("umod-force", ForceCommand, "Test only: umod-force <id>[,<id>...] gives the next unique the creator makes these mods too (umodtrace).");
-	plog::Info("umodtrace: %d slot 2 entries wrapped, dispatcher hook %s, add-mod hook %s, umod-force %s", wrapped, hooked ? "in" : "FAILED",
-	           addHooked ? "in" : "FAILED", registered ? "registered" : "FAILED");
+	plog::Info("umodtrace: %d slot 2 entries wrapped, dispatcher hook %s, add-mod hook %s, creator hook %s, umod-force %s", wrapped,
+	           hooked ? "in" : "FAILED", addHooked ? "in" : "FAILED", createHooked ? "in" : "FAILED", registered ? "registered" : "FAILED");
 }
 
 }  // namespace
