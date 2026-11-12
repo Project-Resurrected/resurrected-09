@@ -144,10 +144,11 @@ auto ProbeCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContext* 
 	const uint32_t hirelingFlag = 0x200;
 	std::memcpy(unit + 0x124, &hirelingFlag, sizeof(hirelingFlag));
 	// 0x3473d0 (flag set) passes the byte at +0x1bd and (byte != 1) to the row finder 0x396730, the game's table selector; the
-	// byte 0 of an untouched fake unit faulted there (null table), so try the values a game can hold: 1, 2, 0.
+	// byte 0 of an untouched fake unit faulted there (null table). 1 selects the Version 0 rows (the Act 5 Barbarian 560 has none), any other
+	// byte the Version 100 rows an Expansion game reads, so try 2 first, then 1 and 0.
 	uint32_t got = 0;
 	int used = -1;
-	for (const uint8_t selector : {uint8_t{1}, uint8_t{2}, uint8_t{0}}) {
+	for (const uint8_t selector : {uint8_t{2}, uint8_t{1}, uint8_t{0}}) {
 		unit[0x1bd] = selector;
 		if (TryCall(target, unit, got)) {
 			used = selector;
