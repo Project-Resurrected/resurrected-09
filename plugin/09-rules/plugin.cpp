@@ -53,6 +53,7 @@ void InstallUmodTimer(const D2RL::PluginContext* context, char* report, size_t s
 
 void InstallColdMasteryPct(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cold_mastery_pct.cpp (#172)
 void InstallDualWield(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // dual_wield.cpp (#30)
+void InstallReduceDefense(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // reduce_defense.cpp (#35)
 
 namespace {
 
@@ -106,6 +107,7 @@ Part g_parts[] = {
 	{"umodtimer", true, InstallUmodTimer, ""},  // #40
 	{"coldmastery", true, InstallColdMasteryPct, ""},  // #172
 	{"dualwield", true, InstallDualWield, ""},  // #30
+	{"reducedef", true, InstallReduceDefense, ""},  // #35
 };
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {
