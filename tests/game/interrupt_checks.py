@@ -31,7 +31,7 @@ mode field set for that one call and put back (the call can advance the unit's s
 concentration (0x2a) branches roll it; the Amazon here has neither), from inside a real request
 (`intprobe`: after every 4th player request, the start wrapper's answer for requests 2, 3, 7, 10 as in mode 0xd (Amazon
 only) and 4, 9, 2 as in mode 0x13) or a real hit (`kbprobe`: 0x34ce40 called from the reaction function, return 0x44adfb,
-as in mode 0x13). Nothing is started, so the game goes on as it was. Each character:
+as in mode 0x13). Each character:
   mode 0x13   probe-verified, not played: at least 3 of each of the requests 4, 9 and 2, all returning 0. That only reads
               back the byte patch (0x42c108 -> 0x42c06a, a plain return 0) of 0x42bfb0, not 0x42ced0; and at least 3 probes
               of 0x34ce40 from the reaction function, all D2R 1 -> hook 0, where the 0 is computed by the probe from
