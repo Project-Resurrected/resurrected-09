@@ -102,7 +102,7 @@ auto ProbeCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContext* 
 	for (uint64_t type = 0; type <= 40; ++type) {
 		for (uint64_t difficulty = 0; difficulty <= 3; ++difficulty) {
 			for (long seed = 1; seed <= seeds; ++seed) {
-				int32_t out[4] = {};
+				int32_t out[64] = {};  // the builder fills a hireling record of at least 0x30 bytes
 				hits += (build(static_cast<uint64_t>(version), player, static_cast<uint64_t>(seed), type, difficulty, out) & 0xff) != 0 ? 1 : 0;
 			}
 		}
