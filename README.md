@@ -35,6 +35,7 @@ python -m modkit build <this repo>      (run in <toolkit>)
 ```
 python -m unittest discover -s tests/game
 python -m unittest discover -s merge
+ctest --test-dir plugin\build -C Release      (the plugin's C++ tests, built by plugin\build.ps1)
 ```
 
 ## Game checks
