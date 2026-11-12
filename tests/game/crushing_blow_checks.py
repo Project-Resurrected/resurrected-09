@@ -17,8 +17,8 @@ count term's imm8 (0).
 import ctypes
 import math
 import os
-import struct
 import re
+import struct
 import sys
 import time
 from ctypes import wintypes
