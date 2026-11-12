@@ -50,6 +50,14 @@ class MeasureTest(unittest.TestCase):
         self.assertEqual(p["cls"], "late")
         self.assertEqual(p["first_rel"], 2)
 
+    def test_new_block_ends_retry_window(self):
+        # refused at L-1, the unit is blocked again at 109, a request at the end of that block is not a retry
+        text = (HIT_IN + req(1.28, 107, 4, 7, 1, 4, end=108) + mode(1.36, 109, 1, 9, end=116)
+                + req(1.60, 116, 9, 7, 1, 9))
+        p = measure(text, changes(*CLIENT_IN, (1.28, 1, 7)))
+        self.assertEqual(p["refused"], 2)
+        self.assertEqual(p["retries"], 0)
+
     def test_stuck(self):
         text = HIT_IN + req(1.28, 107, 4, 7, 1, 4, end=108)
         p = measure(text, changes(*CLIENT_IN, (1.28, 1, 7)))

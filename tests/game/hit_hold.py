@@ -71,7 +71,10 @@ def measure(press_t: float, release_t: float, changes, rs: list[dict], ms: list[
     out["refusal_frames"] = sorted({r["frame"] - leave["frame"] for r in refused_all})
     if refused_all:
         first_ref = refused_all[0]
-        out["retries"] = sum(1 for r in window if r is not first_ref and first_ref["t"] <= r["t"] <= until and r is not first)
+        # a retry is a request for an attack mode before the unit is hit again; a new get-hit or block ends the window
+        again = [m["t"] for m in ms if m["to"] in HIT and m["t"] > leave["t"]]
+        stop = min(again + [until])
+        out["retries"] = sum(1 for r in window if r is not first_ref and first_ref["t"] <= r["t"] <= stop and r is not first)
     else:
         out["retries"] = 0
     starts = client_starts(changes, press_t - 0.03, release_t)
