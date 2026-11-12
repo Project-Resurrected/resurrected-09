@@ -20,14 +20,24 @@ Beyond the toolkit gate it also checks that:
 `--out` is the folder `merge_109d.py --out` wrote (MERGE_109D_OUT also names it, so a merge is not repeated). Without
 either, the merge runs once into a temporary folder and the committed placeholders list must equal the one it wrote.
 
+The built tables (the patches/ pass): the build applies patches/ after the merge, so the gate runs a second pass over
+what the patches change. `--built <excel folder>` names the modkit build output (the folder holding the built tables and
+its `base/`, e.g. `<slot mod folder>/Resurrected09.mpq/data/global/excel`), which is reused as it stands. Without it
+the patches' table `set` ops are applied to a copy of the merge output, so the gate needs no build; any other table op
+(add_row, clone_row, delete_row) needs `--built`. Every cell the built tables hold differently from the merge output
+must match a Gate pattern on docs/deviations.md, else it is an open difference (`table.row.column`). Patch ops on
+JSON and layout files are not tables and are not compared.
+
 The deviation list's Gate column holds the patterns (`table.row.column`, fnmatch, lower case; see the toolkit's diff.py).
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -46,6 +56,7 @@ from shared.classic_import.ids import Table  # noqa: E402
 ROOT = HERE.parent
 DEVIATIONS = ROOT / "docs" / "deviations.md"
 PLACEHOLDERS = MG.PLACEHOLDERS
+PATCHES = ROOT / "patches"
 STATUSES = ("kept", "cut", "not a deviation", "not yet")  # docs/deviations.md's, in its order
 LISTED = ("placeholder", "kept")  # the placeholders-list statuses that name a merged row with no 1.09d row
 EXIT_FAIL, EXIT_REFUSED = 1, 2
@@ -481,6 +492,88 @@ def gate(src_excel: Path, mod_excel: Path, d2r_excel: Path, deviation_list: Path
     return rep
 
 
+def patch_ops(patches: Path) -> list[tuple[str, dict]]:
+    """(patch file name, op) of every op of every patches/*.json, in file name order (modkit's order)."""
+    return [(f.name, op) for f in sorted(patches.glob("*.json")) for op in json.loads(f.read_text("utf-8"))["ops"]]
+
+
+TABLE_OPS = ("add_row", "clone_row", "delete_row")
+
+
+def apply_set_ops(excel: Path, patches: Path) -> None:
+    """Applies the patches' table `set` ops to the tables under `excel` (and `excel/base/`), as modkit's `set` does: the
+    row whose first column (or `column`) equals `key`, or every row matching `where`, in the banks `bank` names (default
+    both; a bank without the table is skipped). A set that finds no row is an error, as in the build. Fails on a table
+    op it does not model: gate the build output (--built) then."""
+    for name, op in patch_ops(patches):
+        if op["op"] in TABLE_OPS:
+            raise diff.GateError(f"{name}: the {op['op']} op on {op['table']} is not modelled; pass --built <excel folder>")
+        if op["op"] != "set":
+            continue
+        banks = {"excel": [excel], "base": [excel / "base"], "both": [excel, excel / "base"]}[op.get("bank", "both")]
+        for folder in banks:
+            path = folder / f"{op['table'].lower()}.txt"
+            if not path.is_file():
+                continue
+            t = Table(path, None)
+            low = [c.lower() for c in t.header]
+            col = lambda c: low.index(c.lower())  # noqa: E731
+            if "where" in op:
+                hit = [r for r in t.rows if all(r[col(c)] == str(v) for c, v in op["where"].items())]
+            else:
+                i = col(op["column"]) if op.get("column") else 0
+                hit = [r for r in t.rows if r[i].lower() == str(op["key"]).lower()][:1]
+            if not hit:
+                raise diff.GateError(f"{name}: {op['table']}: no row matches {op.get('where') or op.get('key')}")
+            for r in hit:
+                for c, v in op["set"].items():
+                    r[col(c)] = str(v)
+            path.write_bytes(Table.of(t.header, t.rows, t.newline).text().encode("latin-1"))
+
+
+def check_built(merged: Path, built: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences between the merge output's tables (`merged`, an excel folder with its base/) and the built
+    ones (`built`): each changed cell as `table.row.column` (merged value, built value), a table or column only one side
+    has, and a different row count. The rows pair by position, so a patch that adds or removes rows is a `table.*.+rows`
+    difference. Rows are named by their first column, as the gate names them. excel/base/ cells are named like excel/'s."""
+    opened = []
+    for bank in ("", "base"):
+        mdir, bdir = (merged / bank, built / bank) if bank else (merged, built)
+        for p in sorted(bdir.glob("*.txt")):
+            name = p.stem
+            if not select(name):
+                continue
+            if not (mdir / p.name).is_file():
+                opened.append((f"{name}.*.+table", "", "built only"))
+                continue
+            mt, bt = Table(mdir / p.name, None), Table(p, None)
+            if mt.header != bt.header:
+                opened.append((f"{name}.*.+columns", ",".join(mt.header), ",".join(bt.header)))
+                continue
+            if len(mt.rows) != len(bt.rows):
+                opened.append((f"{name}.*.+rows", f"{len(mt.rows)} rows", f"{len(bt.rows)} rows"))
+                continue
+            for k, a, b in zip(TB.row_keys(mt, "name"), mt.rows, bt.rows):
+                opened += [(f"{name}.{k}.{c}", x, y) for c, x, y in zip(mt.header, a, b) if x != y]
+    return opened
+
+
+def check_patches(out: Path, patches: Path, built: Path | None, select=lambda table: True,
+                  deviation_list: Path = DEVIATIONS) -> diff.Result:
+    """The second pass: the tables the patches leave (the build output `built`, else the merge output `out` with the
+    patches' set ops applied) against the merge output, triaged by the deviation list."""
+    patterns, _ = diff.deviations(deviation_list, STATUSES)
+    if built is not None:
+        res = check_built(ids.excel(out), built, select)
+    else:
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / "excel"
+            shutil.copytree(ids.excel(out), copy)
+            apply_set_ops(copy, patches)
+            res = check_built(ids.excel(out), copy, select)
+    return diff.triage(diff.Result("(tables after patches/)", res, source="built"), patterns)
+
+
 def prepare(tmp: Path) -> tuple[Path, dict, dict, list[str]]:
     """The 1.13c-shaped 1.09d tables written under tmp, the id lists and the id map the merge used, and 1.09d's
     CanStealFrom of each monster (the 1.13c-shaped table has no such column)."""
@@ -492,7 +585,8 @@ def prepare(tmp: Path) -> tuple[Path, dict, dict, list[str]]:
     return src_root, lists, MG.ids_of(lists, src_root, nums), steal
 
 
-def run(out: Path, d2r: Path, placeholders: Path, tables: set[str] | None, prepared=None) -> diff.Report:
+def run(out: Path, d2r: Path, placeholders: Path, tables: set[str] | None, prepared=None,
+        built: Path | None = None, patches: Path = PATCHES) -> diff.Report:
     """The gate over the merge output `out` (the install must already have passed verify_install). `prepared` is
     prepare()'s result, to gate several outputs without extracting the 1.09d tables again."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -503,6 +597,7 @@ def run(out: Path, d2r: Path, placeholders: Path, tables: set[str] | None, prepa
     sets = diff.Result("(table sets)", check_sets(out), source="merged")
     patterns, _ = diff.deviations(DEVIATIONS, STATUSES)
     rep.results.append(diff.triage(sets, patterns))
+    rep.results.append(check_patches(out, patches, built, lambda t: tables is None or t in tables))
     return rep
 
 
@@ -512,6 +607,8 @@ def main() -> int:
     ap.add_argument("--d2r", type=Path, default=None, help="D2R data root (the folder holding global/)")
     ap.add_argument("--install", type=Path, default=None, help="the 1.09d install (default: 09-baseline.json's)")
     ap.add_argument("--report", type=Path, default=None, help="also write the markdown report here")
+    ap.add_argument("--built", type=Path, default=None, help="the modkit build output's excel folder (holding base/); "
+                    "default: apply patches/'s set ops to the merge output")
     ap.add_argument("--tables", default=None, help="only these tables, comma separated")
     a = ap.parse_args()
     t0 = time.process_time()
@@ -530,7 +627,8 @@ def main() -> int:
             read = lambda p: p.read_text("utf-8").splitlines()  # noqa: E731
             if read(placeholders_new) != read(PLACEHOLDERS):
                 raise diff.GateError("merge/placeholders-109d.tsv is stale: run python merge/merge_109d.py and commit it")
-        rep = run(out, a.d2r or MG.find_d2r(), placeholders, set(a.tables.split(",")) if a.tables else None)
+        rep = run(out, a.d2r or MG.find_d2r(), placeholders, set(a.tables.split(",")) if a.tables else None,
+                  built=a.built)
     except InstallMismatch as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return EXIT_REFUSED

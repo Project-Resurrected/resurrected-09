@@ -53,6 +53,7 @@ modkit build .                        # then slot_install.py and tests/game/merg
 ```
 python merge/table_gate.py                          # merges once into a temp folder, then gates it
 python merge/table_gate.py --out <merge output>     # or MERGE_109D_OUT: gate a merge you already have
+python merge/table_gate.py --built <excel folder>   # also gate a modkit build you already have (below)
 ```
 
 `table_gate.py` lives here, not in a new folder, because it reads the merge's own pieces (`source_tables`, the id lists, `ROWS`, `placeholders-109d.tsv`) and `python -m unittest discover -s merge` already runs its tests (`test_table_gate.py`). It compares every table of the 1.13c-shaped 1.09d set with the merged one, row by row and column by column, with d2rAI-toolkit's gate (`shared/classic_import/diff.py`, at the commit in `toolkit.version`). It passes (exit 0) only when every difference is a placeholder row or a Gate pattern on a line of `docs/deviations.md` (its Gate column; the `### Table-diff gate` rows under `## Tables`). A failure (exit 1) lists each open difference as `table.row.column` with the 1.09d value and the merged one, and also reports:
@@ -64,6 +65,8 @@ python merge/table_gate.py --out <merge output>     # or MERGE_109D_OUT: gate a 
 Exit 2 means the 1.09d install is not the one `09-baseline.json` records (a file missing, or a SHA-256 that differs, over every archive and binary it lists); nothing is merged or compared. `--install` names another folder to check, `--tables a,b` narrows the tables, `--report <file>` also writes the markdown report.
 
 A new difference is either a bug in the merge or a deviation to list: add a row with its Gate pattern under `## Tables` in `docs/deviations.md`. The merge's recodes (monster element modes and types, skill `range` and `passive`, missile `EType`, `A2mv`, `Encode`, property codes in unique and set items, `itemratio` `*Min`) carry no pattern: the gate states each expected value in `expected_values` and a wrong value fails. `[*]` in a pattern matches only a literal `*`, so `table.[*].column` names a dropped column and `table.row.[*]` a missing row without hiding changed cells; the gate refuses `table.*.*` on any gameplay table. Keep every pattern as narrow as the cause.
+
+**The patches (#144).** The build applies `patches/` after the merge, so the gate has a second pass over the tables the patches leave: every cell that differs from the merge output must match a Gate pattern on `docs/deviations.md` (the same `table.row.column` patterns, rows named by their first column), else the gate fails with it. `--built` names the modkit build output's excel folder (the one holding `base/`, e.g. `<slot mod folder>/Resurrected09.mpq/data/global/excel`) and compares it as it stands, so a build you already ran is not repeated. Without it the pass applies the patches' table `set` ops (modkit's `key`/`column`/`where`/`bank` semantics) to a copy of the merge output; a patch with an `add_row`, `clone_row` or `delete_row` op needs `--built`. Ops on JSON and layout files are not tables and are not compared. `python -m unittest discover -s merge` runs the pass over the real `patches/`.
 
 The toolkit's gate walks only the columns the column map takes from 1.09d, so `check_d2r_kept` covers the rest (#119):
 
