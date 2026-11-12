@@ -48,7 +48,7 @@ from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
 MAX_LIFE, LIFE = 500, 500
 TOPUP = 0.3  # seconds between life top-ups
 ZOMBIES, SPAWN_EVERY = 3, 5.0  # a few at a time: the character must not die under a pile (run pr198)
-NEED = 6  # runs pr38b-A/B reached 2 and 8: hits and clicks meet by chance
+NEED = 10
 NEED_NON_WALK = 3  # attack or cast requests among them (run pr38a-3 had 1: most clicks were walks)
 MAX_ROUNDS, ROUND_SECONDS = 12, 30
 ENTRY_GATE = bytes.fromhex("48895c2408" "48896c2410" "4889742420")  # D2R's entry at 0x42d700
