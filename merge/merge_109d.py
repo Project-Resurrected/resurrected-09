@@ -60,6 +60,7 @@ CUSTOM = {"cubemain", "gamble"}
 ROWS = {"weapons": ["code"], "armor": ["code"], "misc": ["code"], "monstats": "position", "shrines": "position",
         "hireling": ["Version", "Id"], "qualityitems": "position", "books": "position",
         "gems": "position", "npc": "position", "superuniques": "position"}
+NAMESTR_TABLES = ("weapons", "armor", "misc")  # item tables: D2R keys an item's name string by its code
 # the cells that turn a row off: the column and the value that does
 DISABLE = {
     "weapons": {"spawnable": "0"}, "armor": {"spawnable": "0"}, "misc": {"spawnable": "0"},
@@ -230,6 +231,11 @@ def merge_named(res: Result, src_data: Path, d2r_files: dict[str, Table], lists_
         recs = records(d2r)
         only = [n for n, i in enumerate(recs) if dk[i].lower() not in sk]
         mark(res, name, merged, only, "no 1.09d row")
+        if name in NAMESTR_TABLES and (jn := col(merged, "namestr")) is not None:
+            dset = {k.lower() for k in dk}  # an appended 1.09d item: D2R's name string key is its code (D2R's own rows)
+            for k, r in zip(TB.row_keys(merged, rows), merged.rows):
+                if k.lower() not in dset and not r[jn]:
+                    r[jn] = k
         res.tables[name] = merged
         res.stats[name] = (f"by {rows}: {len(src.rows)} source rows, "
                            f"{sum(1 for k in sk if k not in {x.lower() for x in dk})} appended, {len(only)} D2R-only")
