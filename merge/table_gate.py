@@ -237,6 +237,11 @@ def check_item_type_parents(mod_excel: Path, select=lambda table: True) -> list[
             if code not in rows or rows[code][head.index(column)] != want]
 
 
+# #42: 1.09d gives the Act 2 Desert Mercenary (monster class 338) Paladin skills and the Act 3 Eastern Sorceror (359) Sorceress
+# skills from items (D2Game 0xb4a60). D2R reads `hireling.equivalentcharclass` for it and takes a blank as no class.
+# Stated here, not imported from the merge: monster class -> the class code on every hireling row of that class.
+HIRE_BONUS_CLASS = {"338": "pal", "359": "sor"}
+
 # What the merge writes in a column 1.09d has no cell for (ids.source_columns maps nothing onto it). The merge keeps
 # D2R's cell on a row D2R has, a blank on a row only 1.09d has, and writes the deliberate values below. They are stated
 # here, not imported from merge_109d.py, so the gate checks the merge rather than repeating it.
@@ -408,6 +413,8 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
                 want = SKILL_CELLS[(label(mt, row), h)]
             if name == "skilldesc" and (label(mt, row), h) in DESC_CELLS:
                 want = DESC_CELLS[(label(mt, row), h)]
+            if name == "hireling" and h == "equivalentcharclass" and row[mlow["class"]] in HIRE_BONUS_CLASS:
+                want = HIRE_BONUS_CLASS[row[mlow["class"]]]
             if placeholder and h in DISABLED.get(name, {}):
                 want = DISABLED[name][h]
             if want != row[j]:

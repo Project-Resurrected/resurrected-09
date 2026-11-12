@@ -4,6 +4,7 @@ Run after the skeleton checks, which make the character `lodcheck` (README.md "G
   python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hire_checks run hire-rules --slot N
   python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hire_checks run hire-rules-baseline --slot N
   python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hire_checks run hire-act2-weapons --slot N
+  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hire_checks run hire-merc-gear --slot N
 
 The Kashya dialog is not needed: 09-rules' test word `hiretrace` (09-rules-off.txt) hooks the hire list builder 0x3c17b0 so it logs
 every hireling it makes (row id, level, the player's level) and adds two console commands:
@@ -24,6 +25,13 @@ one of them in the Equiv closure. The check spawns a spear (`spr`), a polearm (`
 inventory and runs `hirearm-probe 338`: the right arm type must be the itemtypes record of `sppl` and the left the `none` type, the spear and the
 polearm must pass the right-arm test and the sword must not (1.09d, D2Game 0x4ca34: `spea` and `pole` for class 338, no sword). It runs
 the game's own functions on real items and a fake monster unit of the class; it does not hire a mercenary or drag an item.
+
+`hire-merc-gear` (#42) is the proof for the class skill bonus data (`equivalentcharclass` pal on class 338, sor on class 359).
+hire-rules already asks the hooked class check about every class; this check runs `hirearm-probe <class> <tors> <helm>` for the
+Act 2 (338), Act 3 (359) and Act 1 (271) mercenary with a fresh inventory each time (hire.MERC_GEAR): spear / sword / shield / body
+armor / helm pass where 1.09d's allow-list passes them, and the Paladin shield (pa1) and the orb (ob1) pass no test on the mercs
+whose column now holds pal / sor. The Rogue's Amazon bow passes her arm test (bow), so only the class check refuses it: the
+swap path's class check is the hooked one (hire-rules: 8 for 271), the item placement checks are not reached by this check.
 """
 import os
 import re
@@ -62,6 +70,12 @@ def hire_rules_baseline(ctx):
 def hire_act2_weapons(ctx):
     """The Act 2 Desert Mercenary's arm type reaches a spear and a polearm in the running game, and not a sword."""
     return _with_words(ctx, "hiretrace", patched=True, run=_run_arm)
+
+
+@check("hire-merc-gear", tags=["hiregear", "game"])
+def hire_merc_gear(ctx):
+    """The Act 2 and Act 3 mercenary's equip types with pal / sor in the class column: a Paladin shield and an orb pass no test."""
+    return _with_words(ctx, "hiretrace", patched=True, run=_run_merc)
 
 
 def _with_words(ctx, words: str, patched: bool, run=None):
@@ -157,3 +171,36 @@ def _run_arm(ctx, patched: bool):
                           hire.type_record(str(EXCEL), "none"))
     return (f"class {hire.ACT2_CLASS} arm types right {got['right']} (sppl) left {got['left']}; right-arm type test "
             f"{ {c: r for c, (r, _) in got['items'].items()} }")
+
+
+def _run_merc(ctx, patched: bool):
+    _unlock_hell(ctx)
+    ctx.ensure_running()
+    ctx.require_harness()
+    time.sleep(15)
+    ctx.game.click(*PLAY)
+    time.sleep(4)
+    ctx.game.click(*HELL)
+    time.sleep(16)
+    ctx.shot("entered")
+    log = _plugin_log(ctx)
+    lines = re.findall(rf"{PLUGIN}: hiregear [^\n]*", log)
+    assert any("hirearm-probe registered" in ln for ln in lines), f"hirearm-probe is not registered: {lines}"
+    assert ctx.game.console("debug_mode"), "console refused debug_mode"
+    time.sleep(1)
+    classes = hire.item_classes(str(EXCEL))
+    body = " ".join(str(hire.type_record(str(EXCEL), code)) for code in ("tors", "helm"))
+    done = {}
+    for cls, gear in hire.MERC_GEAR.items():
+        for cmd in ("cheat clearinventory", "cheat itemspawnlevel 1", *(f"cheat spawn {code},inv 0" for code in gear)):
+            assert ctx.game.console(cmd), f"console refused {cmd!r}"
+            time.sleep(1)
+        mark = len(_plugin_log(ctx))
+        assert ctx.game.console(f"hirearm-probe {cls} {body}"), "console refused hirearm-probe"
+        time.sleep(3)
+        ctx.shot(f"probed-{cls}")
+        tail = _plugin_log(ctx)[mark:]
+        assert "hirearm:" in tail, "no hirearm line in the log:\n" + "\n".join(re.findall(r"hire[a-z]*: [^\n]*", _plugin_log(ctx))[-20:])
+        right, left = hire.arm_type_records(str(EXCEL), cls)
+        done[cls] = hire.verify_merc_gear(tail, classes, cls, right, left)["items"]
+    return "type test (right, left, body) by class: " + "; ".join(f"{c}: {i}" for c, i in done.items())
