@@ -16,6 +16,7 @@ extern const uint8_t CooldownJump[6];
 extern const uint8_t HookRange[HookSize];
 extern const uint8_t Nop6[6];
 auto Refuses(int32_t mode, int32_t classId, bool hasSkill, int32_t skillId) noexcept -> bool;
+auto CurrentSkillId(const uint8_t* unit, bool& hasSkill) noexcept -> int32_t;
 void BuildEntry(uint8_t (&out)[HookSize], const void* cave) noexcept;
 void BuildCave(uint8_t (&out)[CaveBytes], uint64_t hook, uint64_t resume, uint64_t refuse) noexcept;
 auto SitesMatch(const uint8_t* image) noexcept -> bool;
@@ -117,6 +118,41 @@ int main() {
 		others = others && !Refuses(mode, 0, true, 10) && !Refuses(mode, 5, true, 10);
 	}
 	Check(others, "every other mode is left to D2R (7, 8, 10, 11 can be cut short)");
+
+	// The skill id is (int16)[[[unit+0x100]+0x18]], as D2R's 0x34ba40 -> 0x33e090 -> 0x33e080; fake layout with decoys at
+	// the shallower levels
+	{
+		alignas(8) uint8_t unit[0x108] = {};
+		alignas(8) uint8_t list[0x20] = {};
+		alignas(8) uint8_t skill[0x10] = {};
+		alignas(8) uint8_t data[8] = {};
+		const uint8_t* none = nullptr;
+		const int16_t id = 266;
+		std::memcpy(data, &id, sizeof(id));
+		const uint8_t* p = data;
+		std::memcpy(skill, &p, sizeof(p));
+		p = skill;
+		std::memcpy(list + 0x18, &p, sizeof(p));
+		const uint16_t decoy = 0x7777;
+		std::memcpy(list, &decoy, sizeof(decoy));
+		std::memcpy(list + 8, &decoy, sizeof(decoy));
+		p = list;
+		std::memcpy(unit + 0x100, &p, sizeof(p));
+		bool has = false;
+		Check(CurrentSkillId(unit, has) == 266 && has, "skill id is read through three levels (unit+0x100, +0x18, then the word)");
+		const int16_t neg = -9664;
+		std::memcpy(data, &neg, sizeof(neg));
+		Check(CurrentSkillId(unit, has) == -9664 && has, "the id is a signed word");
+		std::memcpy(list + 0x18, &none, sizeof(none));
+		Check(CurrentSkillId(unit, has) == -1 && !has, "null current skill at list+0x18: no skill");
+		p = skill;
+		std::memcpy(list + 0x18, &p, sizeof(p));
+		std::memcpy(skill, &none, sizeof(none));
+		Check(CurrentSkillId(unit, has) == -1 && !has, "null skill data pointer: no skill");
+		std::memcpy(unit + 0x100, &none, sizeof(none));
+		Check(CurrentSkillId(unit, has) == -1 && !has, "null skill list at unit+0x100: no skill");
+		Check(CurrentSkillId(nullptr, has) == -1 && !has, "null unit: no skill");
+	}
 
 	std::printf("%s\n", g_failures == 0 ? "all passed" : "FAILED");
 	return g_failures == 0 ? 0 : 1;

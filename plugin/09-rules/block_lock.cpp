@@ -96,6 +96,35 @@ auto Refuses(int32_t mode, int32_t classId, bool hasSkill, int32_t skillId) noex
 	}
 }
 
+// The unit's current skill id, read as D2R does (0x34ba40 -> 0x33e090 -> 0x33e080): (int16)[[[unit+0x100]+0x18]]. `hasSkill`
+// is false (and -1 returned) when the unit, the skill list at +0x100, the current skill at list+0x18 or the skill's data
+// pointer is null.
+auto CurrentSkillId(const uint8_t* unit, bool& hasSkill) noexcept -> int32_t {
+	hasSkill = false;
+	const uint8_t* list = nullptr;
+	const uint8_t* skill = nullptr;
+	const uint8_t* data = nullptr;
+	if (unit == nullptr) {
+		return -1;
+	}
+	std::memcpy(&list, unit + 0x100, sizeof(list));
+	if (list == nullptr) {
+		return -1;
+	}
+	std::memcpy(&skill, list + 0x18, sizeof(skill));
+	if (skill == nullptr) {
+		return -1;
+	}
+	std::memcpy(&data, skill, sizeof(data));
+	if (data == nullptr) {
+		return -1;
+	}
+	int16_t id = 0;
+	std::memcpy(&id, data, sizeof(id));
+	hasSkill = true;
+	return id;
+}
+
 // The 17 bytes for 0x44ae49: jmp [rip+0] / the cave's address / three NOP bytes.
 void BuildEntry(uint8_t (&out)[HookSize], const void* cave) noexcept {
 	const uint8_t head[6] = {0xff, 0x25, 0, 0, 0, 0};
@@ -148,7 +177,6 @@ using d2r::Unit;
 
 constexpr int UnitClassOffset = 0x4;     // unit -> class id (accessor 0x349860)
 constexpr int UnitModeOffset = 0xc;      // unit -> mode (accessor 0x34ab60)
-constexpr int UnitSkillOffset = 0x100;   // unit -> current skill (accessor 0x34ba40); its id is the word at [skill]->[0]
 constexpr int GameFrameOffset = 0x170;   // game -> frame counter
 constexpr int DamageFlagsOffset = 4;     // damage struct -> hit flags (word)
 constexpr int StatLastBlock = 0x5f;      // itemstatcost 95: D2R's last block frame
@@ -166,16 +194,15 @@ using HitFn = uint64_t (*)(Game* game, void* arg2, Unit* unit, uint8_t* damage) 
 HitFn g_original = nullptr;
 
 // Called by the cave on every hit that reaches the keyframe test: true means no block (the unit is in a mode 1.09d's gate
-// refuses). Reads the unit with the accessors' own offsets; a unit with no skill has a null pointer at +0x100.
+// refuses). Reads the unit with the accessors' own offsets; the current skill is [[[unit+0x100]+0x18]] (accessor 0x34ba40, then 0x33e080 for the id).
 auto BlockLockRefused(Unit* unit) noexcept -> bool {
 	if (unit == nullptr) {
 		return false;
 	}
 	const int32_t mode = At<int32_t>(unit, UnitModeOffset);
 	const int32_t classId = At<int32_t>(unit, UnitClassOffset);
-	const auto* skill = At<const uint8_t* const*>(unit, UnitSkillOffset);
-	const bool hasSkill = skill != nullptr && *skill != nullptr;
-	const int32_t skillId = hasSkill ? static_cast<int16_t>(At<uint16_t>(*skill, 0)) : -1;
+	bool hasSkill = false;
+	const int32_t skillId = block_lock::CurrentSkillId(reinterpret_cast<const uint8_t*>(unit), hasSkill);
 	const bool refuse = block_lock::Refuses(mode, classId, hasSkill, skillId);
 	if (g_trace && (refuse || mode != 1)) {
 		plog::Info("blocklock: reach mode %d class %d skill %d refuse %d", mode, classId, skillId, refuse ? 1 : 0);
