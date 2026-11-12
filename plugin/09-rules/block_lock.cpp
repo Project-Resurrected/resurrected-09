@@ -26,8 +26,12 @@
 //
 // Test only ("bltrace" in 09-rules-off.txt): hooks the entry of 0x44a9b0 and logs every hit whose flags have 0x8010 on a
 // player: the game frame, the unit's mode and class, whether a block started (stat 0x5f, D2R's last block frame, changed)
-// and the frame of that start, so the game check can read the gaps between block starts. "blbase" in the off-file leaves
-// the patches out (the D2R baseline): with "bltrace" it still traces; alone the part reports "off".
+// and the frame of that start, so the game check can read the gaps between block starts. The unit's mode after the original
+// call (9 is a block that started: the direct evidence) and its current skill id are logged as well.
+// Test words in the off-file (all need "bltrace" to log anything; they exist so the game checks can tell builds apart):
+//   "blbase"   leaves the patches out (the D2R baseline); alone the part reports "off".
+//   "blready"  NOPs only the cooldown jump: D2R's ready test and keyframe test stay (a build that kept the ready test).
+//   "blplain"  NOPs all three jumps, with no mode hook (the plain-NOP control: kick and sequence skills get cut short).
 #include <D2RLPlugin/api.h>
 
 #include "d2r.h"
@@ -189,6 +193,8 @@ constexpr uint8_t HitEntry[] = {0x40, 0x53, 0x55, 0x57, 0x41, 0x56, 0x48, 0x81, 
 
 bool g_trace = false;  // "bltrace" in 09-rules-off.txt: log every block roll on a player and every refusal
 bool g_base = false;   // "blbase": leave the patches out
+bool g_ready = false;  // "blready": NOP the cooldown jump only
+bool g_plain = false;  // "blplain": NOP all three jumps, no hook
 
 using HitFn = uint64_t (*)(Game* game, void* arg2, Unit* unit, uint8_t* damage) noexcept;
 HitFn g_original = nullptr;
@@ -225,12 +231,15 @@ auto TracedHit(Game* game, void* arg2, Unit* unit, uint8_t* damage) noexcept -> 
 	                    (At<uint16_t>(damage, DamageFlagsOffset) & BlockFlags) != 0;
 	const int32_t before = player ? d2r::api.unitStat(unit, StatLastBlock, 0) : 0;
 	const int32_t mode = player ? At<int32_t>(unit, UnitModeOffset) : 0;
+	bool hadSkill = false;
+	const int32_t skill = player ? block_lock::CurrentSkillId(reinterpret_cast<const uint8_t*>(unit), hadSkill) : -1;
 	const uint64_t result = g_original(game, arg2, unit, damage);
 	if (player) {
 		const int32_t after = d2r::api.unitStat(unit, StatLastBlock, 0);
-		plog::Info("blocklock: roll frame %d mode %d class %d flags %x started %d last %d fbr %d", At<int32_t>(game, GameFrameOffset),
-		           mode, At<int32_t>(unit, UnitClassOffset), At<uint16_t>(damage, DamageFlagsOffset), after != before ? 1 : 0,
-		           after, d2r::api.unitStat(unit, StatBlockRate, 0));
+		plog::Info("blocklock: roll frame %d mode %d class %d flags %x started %d last %d fbr %d after %d skill %d",
+		           At<int32_t>(game, GameFrameOffset), mode, At<int32_t>(unit, UnitClassOffset),
+		           At<uint16_t>(damage, DamageFlagsOffset), after != before ? 1 : 0, after,
+		           d2r::api.unitStat(unit, StatBlockRate, 0), At<int32_t>(unit, UnitModeOffset), skill);
 	}
 	return result;
 }
@@ -277,11 +286,33 @@ auto Patch(uint8_t* image, char* detail, size_t size) noexcept -> bool {
 	return true;
 }
 
+// The test variants: NOP the cooldown jump (and the ready and keyframe jumps too when `all`) with no cave and no hook.
+auto PatchNops(uint8_t* image, bool all, char* detail, size_t size) noexcept -> bool {
+	using namespace block_lock;
+	uint8_t* first = image + ReadyRva;
+	const size_t span = static_cast<size_t>(image + CooldownRva + sizeof(CooldownJump) - first);
+	DWORD old = 0, ignored = 0;
+	if (!VirtualProtect(first, span, PAGE_EXECUTE_READWRITE, &old)) {
+		std::snprintf(detail, size, "VirtualProtect failed (%lu), left unpatched", GetLastError());
+		return false;
+	}
+	if (all) {
+		std::memcpy(image + ReadyRva, Nop6, sizeof(Nop6));
+		std::memcpy(image + KeyframeRva, Nop6, sizeof(Nop6));
+	}
+	std::memcpy(image + CooldownRva, Nop6, sizeof(Nop6));
+	VirtualProtect(first, span, old, &ignored);
+	FlushInstructionCache(GetCurrentProcess(), first, span);
+	return true;
+}
+
 }  // namespace
 
 void InstallBlockLock(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
 	g_trace = off_switch::Off("bltrace");
 	g_base = off_switch::Off("blbase");
+	g_ready = off_switch::Off("blready");
+	g_plain = off_switch::Off("blplain");
 	if (d2r::imageBase == 0) {
 		std::snprintf(report, size, "failed: the game image is not the build this was made for");
 		return;
@@ -298,7 +329,8 @@ void InstallBlockLock(const D2RL::PluginContext* context, char* report, size_t s
 			return;
 		}
 		char detail[160] = "";
-		if (!Patch(image, detail, sizeof(detail))) {
+		const bool ok = (g_ready || g_plain) ? PatchNops(image, g_plain, detail, sizeof(detail)) : Patch(image, detail, sizeof(detail));
+		if (!ok) {
 			std::snprintf(report, size, "failed: %s", detail);
 			return;
 		}
@@ -307,8 +339,14 @@ void InstallBlockLock(const D2RL::PluginContext* context, char* report, size_t s
 	if (g_trace) {
 		traced = context->InstallInlineHook(HitReaction, HitEntry, sizeof(HitEntry), TracedHit, &g_original);
 	}
-	std::snprintf(report, size, "%s%s",
-	              g_base ? "off: D2R's block lock kept (blbase)"
-	                     : "on: no block cooldown, no ready test, 1.09d's mode refusals in place of the keyframe test (0x44a9b0)",
+	const char* state = "on: no block cooldown, no ready test, 1.09d's mode refusals in place of the keyframe test (0x44a9b0)";
+	if (g_base) {
+		state = "off: D2R's block lock kept (blbase)";
+	} else if (g_ready) {
+		state = "ready: test build, only the cooldown jump NOPed (blready)";
+	} else if (g_plain) {
+		state = "plain: test build, all three jumps NOPed, no mode hook (blplain)";
+	}
+	std::snprintf(report, size, "%s%s", state,
 	              g_trace ? (traced ? ", tracing block rolls" : ", FAILED to trace (entry bytes differ)") : "");
 }
