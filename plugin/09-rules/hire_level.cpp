@@ -22,7 +22,7 @@
 //
 // Test words in 09-rules-off.txt (the game check turns them on): hiretrace hooks the entry and logs every hireling it makes
 // (the row id, the level, the player's level), so the check can read the levels without a hire dialog on screen; hirebaseline
-// with hiretrace leaves the patches out and traces D2R as shipped, to compare. hiretrace also adds the console command
+// leaves the patches out (with hiretrace it also traces D2R as shipped, to compare). hiretrace also adds the console command
 // `hirelevel-probe <version> <seeds>`, which asks the builder for hirelings of every type and difficulty for the local player.
 #include <D2RLPlugin/api.h>
 
@@ -133,12 +133,16 @@ void InstallHireLevel(const D2RL::PluginContext* context, char* report, size_t s
 		return;
 	}
 	const bool baseline = off_switch::Off("hirebaseline");  // test only: D2R as shipped, traced
-	if (baseline && trace) {
-		g_stat = reinterpret_cast<StatFn>(const_cast<uint8_t*>(image) + 0x2f5020);
-		const bool traced = context->InstallInlineHook(EntryRva, EntryBytes, sizeof(EntryBytes), TraceBuild, &g_original) &&
-		                    context->RegisterConsoleCommand("hirelevel-probe", ProbeCommand, "Test only: hirelevel-probe <version> <seeds> (hiretrace).",
-		                                                    const_cast<uint8_t*>(image));
-		std::snprintf(report, size, "off: hirebaseline, the level patches are not written%s", traced ? ", tracing hirelings" : ", trace hook FAILED");
+	if (baseline) {  // the patches stay out with or without hiretrace, as hiregear's cave and umod's
+		bool traced = false;
+		if (trace) {
+			g_stat = reinterpret_cast<StatFn>(const_cast<uint8_t*>(image) + 0x2f5020);
+			traced = context->InstallInlineHook(EntryRva, EntryBytes, sizeof(EntryBytes), TraceBuild, &g_original) &&
+			         context->RegisterConsoleCommand("hirelevel-probe", ProbeCommand, "Test only: hirelevel-probe <version> <seeds> (hiretrace).",
+			                                         const_cast<uint8_t*>(image));
+		}
+		std::snprintf(report, size, "off: hirebaseline, the level patches are not written%s",
+		              trace ? (traced ? ", tracing hirelings" : ", trace hook FAILED") : "");
 		return;
 	}
 	if (!context->PatchBytes(DrawRva, DrawExpected, sizeof(DrawExpected), DrawPatched, sizeof(DrawPatched))) {

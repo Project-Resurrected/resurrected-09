@@ -50,12 +50,15 @@ void InstallCharmRoll(const D2RL::PluginContext* context, char* report, size_t s
 void InstallAncientsXp(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ancients_xp.cpp (#51)
 void InstallLootFilter(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // loot_filter.cpp (#134)
 void InstallUmodTimer(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // umod_timer.cpp (#40)
+void InstallItemReqCap(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // item_req_cap.cpp (#45)
+void InstallItemReqLog(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // item_req_trace.cpp (#45, trace only)
 
 void InstallColdMasteryPct(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cold_mastery_pct.cpp (#172)
 void InstallEvade(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // evade.cpp (#37)
 void InstallInterruptGate(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // interrupt_gate.cpp (#37)
 void InstallInterruptWrapperTrace(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // interrupt_gate.cpp (#37)
 void InstallKnockbackGate(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // knockback_gate.cpp (#37)
+void InstallDualWield(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // dual_wield.cpp (#30)
 void InstallBlockLock(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // block_lock.cpp (#36)
 void InstallCurseImmune(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // curse_immune.cpp (#33)
 void InstallReduceDefense(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // reduce_defense.cpp (#35)
@@ -118,6 +121,9 @@ Part g_parts[] = {
 	{"intgate", true, InstallInterruptGate, ""},  // #37
 	{"intwrap", true, InstallInterruptWrapperTrace, ""},  // #37: a trace, idle unless the word wraptrace is in the off-file
 	{"knockback", true, InstallKnockbackGate, ""},  // #37
+	{"dualwield", true, InstallDualWield, ""},  // #30
+	{"itemreq", true, InstallItemReqCap, ""},  // #45
+	{"itemreqlog", true, InstallItemReqLog, ""},  // #45: a trace, idle unless the word itemreqtrace is in the off-file
 	{"blocklock", true, InstallBlockLock, ""},  // #36
 	{"curseimmune", true, InstallCurseImmune, ""},  // #33
 	{"reducedef", true, InstallReduceDefense, ""},  // #35
