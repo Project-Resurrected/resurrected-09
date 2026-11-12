@@ -275,13 +275,69 @@ class PatchedTables(unittest.TestCase):
 
     def test_a_set_that_finds_no_row_fails(self):
         self.patch({**self.SET, "key": "Nowhere"})
-        with self.assertRaisesRegex(diff.GateError, "no row matches"):
+        with self.assertRaisesRegex(diff.GateError, "no row .Nowhere."):
             self.second_pass()
 
-    def test_a_table_op_that_is_not_modelled_needs_the_build_output(self):
+    def test_a_delete_row_op_runs_through_modkit(self):
         self.patch({"op": "delete_row", "table": "lvlmaze", "key": "Blood Moor"})
-        with self.assertRaisesRegex(diff.GateError, "--built"):
+        self.assertEqual([k for k, *_ in self.second_pass().open], ["lvlmaze.*.+rows"] * 2)
+
+    def test_a_skill_op_is_not_skipped(self):  # it edits skills, skilldesc, missiles and states
+        self.patch({"op": "skill", "name": "Frost Lance", "clone": "Ice Bolt", "skills": {"mindam": 99}})
+        with self.assertRaisesRegex(diff.GateError, "skill op is not modelled.*--built"):
             self.second_pass()
+
+    def test_an_op_the_gate_does_not_know_is_not_skipped(self):
+        self.patch({"op": "next_modkit_op"})
+        with self.assertRaisesRegex(diff.GateError, "next_modkit_op op is not modelled"):
+            self.second_pass()
+
+    def test_the_skill_op_is_gated_through_the_build_output(self):
+        built = self.root / "built"
+        shutil.copytree(self.excel, built)
+        self.patch({"op": "skill", "name": "Frost Lance", "clone": "Ice Bolt"})
+        (built / "lvlmaze.txt").write_bytes(table("Name | MonLvl", "Rogue Encampment | 1", "Blood Moor | 99"))
+        self.assertEqual(self.second_pass(built).open, [("lvlmaze.Blood Moor.MonLvl", "2", "99")])
+
+    def put(self, name, *rows):
+        for d in (self.excel, self.excel / "base"):
+            (d / f"{name}.txt").write_bytes(table(*rows))
+
+    def test_where_compares_case_insensitively_as_modkit_does(self):
+        self.put("weapons", "name | type | mindam", "Hand Axe | AXE | 3", "Axe | axe | 4", "Club | club | 5")
+        self.patch({"op": "set", "table": "weapons", "where": {"type": "Axe"}, "set": {"mindam": 7}})
+        self.assertEqual(sorted(k for k, *_ in self.second_pass().open),
+                         ["weapons.Axe.mindam"] * 2 + ["weapons.Hand Axe.mindam"] * 2)
+
+    def test_where_skips_expansion_rows(self):
+        self.put("weapons", "name | type | mindam", "Expansion | | ", "Stick | | 1", "Club | club | 5")
+        self.patch({"op": "set", "table": "weapons", "where": {"type": ""}, "set": {"mindam": 7}})
+        self.assertEqual(sorted(k for k, *_ in self.second_pass().open), ["weapons.Stick.mindam"] * 2)
+
+    def test_a_formula_value_is_written_as_modkit_writes_it(self):
+        self.patch({"op": "set", "table": "lvlmaze", "key": "Blood Moor", "set": {"MonLvl": "x*-5"}})
+        self.assertEqual(self.second_pass().open[0], ("lvlmaze.Blood Moor.MonLvl", "2", "x*(0-5)"))
+
+    def test_bool_and_none_values_are_written_as_modkit_writes_them(self):
+        self.patch({"op": "set", "table": "lvlmaze", "key": "Blood Moor", "bank": "excel", "set": {"MonLvl": True}},
+                   {"op": "set", "table": "lvlmaze", "key": "Rogue Encampment", "bank": "excel", "set": {"MonLvl": None}})
+        self.assertEqual(sorted(self.second_pass().open),
+                         [("lvlmaze.Blood Moor.MonLvl", "2", "1"), ("lvlmaze.Rogue Encampment.MonLvl", "1", "")])
+
+    def test_a_bare_list_patch_is_read(self):
+        (self.root / "patches" / "1-test.json").write_text(json.dumps([self.SET]), "utf-8")
+        self.assertEqual(len(self.second_pass().open), 2)
+
+    def test_an_unknown_column_is_a_gate_error(self):
+        self.patch({**self.SET, "set": {"NoSuchColumn": 1}})
+        with self.assertRaisesRegex(diff.GateError, "no column"):
+            self.second_pass()
+
+    def test_a_table_the_build_lacks_is_reported(self):
+        built = self.root / "built"
+        shutil.copytree(self.excel, built)
+        (built / "lvlmaze.txt").unlink()
+        self.assertEqual(self.second_pass(built).open, [("lvlmaze.*.+table", "merged only", "missing from the build")])
 
     def test_the_build_output_is_compared_as_it_stands(self):
         built = self.root / "built"

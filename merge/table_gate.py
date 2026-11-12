@@ -23,10 +23,10 @@ either, the merge runs once into a temporary folder and the committed placeholde
 The built tables (the patches/ pass): the build applies patches/ after the merge, so the gate runs a second pass over
 what the patches change. `--built <excel folder>` names the modkit build output (the folder holding the built tables and
 its `base/`, e.g. `<slot mod folder>/Resurrected09.mpq/data/global/excel`), which is reused as it stands. Without it
-the patches' table `set` ops are applied to a copy of the merge output, so the gate needs no build; any other table op
-(add_row, clone_row, delete_row) needs `--built`. Every cell the built tables hold differently from the merge output
-must match a Gate pattern on docs/deviations.md, else it is an open difference (`table.row.column`). Patch ops on
-JSON and layout files are not tables and are not compared.
+the patches' table ops (set, add_row, clone_row, delete_row) are run by modkit's own code on a copy of the merge
+output, so the gate needs no build; the `skill` op and any op the gate does not know need `--built`. Every cell the built tables hold differently from the merge output
+must match a Gate pattern on docs/deviations.md, else it is an open difference (`table.row.column`). BLIND SPOT: ops
+on JSON and HD files are not compared (BLIND_SPOT below names it; the report repeats it); layout ops are not tables.
 
 The deviation list's Gate column holds the patterns (`table.row.column`, fnmatch, lower case; see the toolkit's diff.py).
 """
@@ -52,6 +52,7 @@ import merge_109d as MG  # noqa: E402
 sys.path.insert(0, str(M.require_toolkit()))
 from shared.classic_import import diff, ids, tables as TB  # noqa: E402
 from shared.classic_import.ids import Table  # noqa: E402
+import modkit.project as P  # noqa: E402  (the toolkit's, read-only: the patches' table ops run through its code)
 
 ROOT = HERE.parent
 DEVIATIONS = ROOT / "docs" / "deviations.md"
@@ -493,42 +494,68 @@ def gate(src_excel: Path, mod_excel: Path, d2r_excel: Path, deviation_list: Path
 
 
 def patch_ops(patches: Path) -> list[tuple[str, dict]]:
-    """(patch file name, op) of every op of every patches/*.json, in file name order (modkit's order)."""
-    return [(f.name, op) for f in sorted(patches.glob("*.json")) for op in json.loads(f.read_text("utf-8"))["ops"]]
+    """(patch file name, op) of every op of every patches/*.json, in file name order (modkit's order). A patch is
+    {"ops": [...]} or a bare list, as modkit reads it."""
+    out = []
+    for f in sorted(patches.glob("*.json")):
+        data = json.loads(f.read_text("utf-8"))
+        out += [(f.name, op) for op in (data if isinstance(data, list) else data["ops"])]
+    return out
 
 
-TABLE_OPS = ("add_row", "clone_row", "delete_row")
+# Ops modkit applies that touch no table (strings, layouts, sprites, files, JSON), by name. ANY other op is treated as
+# touching tables: the table ops go through modkit's own code, the rest raise. Never a block-list: the next op modkit
+# adds must fail the gate until someone has looked at it.
+NON_TABLE_OPS = ("string", "layout", "sprite", "panel", "copy", "json", "missile_hd", "item_hd", "hd_sequence")
+MODELLED_OPS = ("set", "add_row", "clone_row", "delete_row")  # modkit's own op_* run on the copy of the merge output
+
+# Not compared at all (the known blind spot): the JSON files under data/hd/global/excel/ that `json` ops edit, e.g.
+# patch 24's desecratedzones.json (Terror Zones and Heralds), and `item_hd`/`missile_hd`. See merge/README.md.
+BLIND_SPOT = ("Not compared: ops on JSON and HD files (`json`, `item_hd`, `missile_hd`), e.g. patch 24's edits of "
+              "data/hd/global/excel/desecratedzones.json (Terror Zones and Heralds). Only the tables are gated.")
 
 
-def apply_set_ops(excel: Path, patches: Path) -> None:
-    """Applies the patches' table `set` ops to the tables under `excel` (and `excel/base/`), as modkit's `set` does: the
-    row whose first column (or `column`) equals `key`, or every row matching `where`, in the banks `bank` names (default
-    both; a bank without the table is skipped). A set that finds no row is an error, as in the build. Fails on a table
-    op it does not model: gate the build output (--built) then."""
+class _Build:
+    """The two methods modkit's table ops use (`banks`, `table`), over a copy of the merge output's excel folder."""
+
+    def __init__(self, excel: Path):
+        self.excel = excel
+        self.tables: dict[tuple[str, str], object] = {}
+
+    def _path(self, name: str, bank: str) -> Path:
+        return (self.excel / "base" if bank == "base" else self.excel) / f"{name.lower()}.txt"
+
+    def banks(self, name: str, which: str = "both") -> list[str]:
+        return [b for b in (["excel", "base"] if which == "both" else [which]) if self._path(name, b).is_file()]
+
+    def table(self, name: str, bank: str = "excel"):
+        if (name.lower(), bank) not in self.tables:
+            self.tables[(name.lower(), bank)] = P.Table.parse(name, self._path(name, bank).read_text("latin-1"))
+        return self.tables[(name.lower(), bank)]
+
+    def write(self) -> None:
+        for (name, bank), t in self.tables.items():
+            self._path(name, bank).write_bytes(t.text().encode("latin-1"))
+
+
+def apply_table_ops(excel: Path, patches: Path) -> None:
+    """Applies the patches' table ops to the tables under `excel` (and `excel/base/`) with modkit's own `op_set`,
+    `op_add_row`, `op_clone_row` and `op_delete_row` (imported read-only from the toolkit), so `where` case, Expansion
+    rows, formula and bool values, bare-list patches and every error are modkit's. An op in NON_TABLE_OPS is skipped.
+    Any other op (the `skill` op among them: it edits skills, skilldesc, missiles and states) raises: gate the build
+    output (--built) then."""
+    b = _Build(excel)
     for name, op in patch_ops(patches):
-        if op["op"] in TABLE_OPS:
-            raise diff.GateError(f"{name}: the {op['op']} op on {op['table']} is not modelled; pass --built <excel folder>")
-        if op["op"] != "set":
+        kind = op.get("op")
+        if kind in NON_TABLE_OPS:
             continue
-        banks = {"excel": [excel], "base": [excel / "base"], "both": [excel, excel / "base"]}[op.get("bank", "both")]
-        for folder in banks:
-            path = folder / f"{op['table'].lower()}.txt"
-            if not path.is_file():
-                continue
-            t = Table(path, None)
-            low = [c.lower() for c in t.header]
-            col = lambda c: low.index(c.lower())  # noqa: E731
-            if "where" in op:
-                hit = [r for r in t.rows if all(r[col(c)] == str(v) for c, v in op["where"].items())]
-            else:
-                i = col(op["column"]) if op.get("column") else 0
-                hit = [r for r in t.rows if r[i].lower() == str(op["key"]).lower()][:1]
-            if not hit:
-                raise diff.GateError(f"{name}: {op['table']}: no row matches {op.get('where') or op.get('key')}")
-            for r in hit:
-                for c, v in op["set"].items():
-                    r[col(c)] = str(v)
-            path.write_bytes(Table.of(t.header, t.rows, t.newline).text().encode("latin-1"))
+        if kind not in MODELLED_OPS:
+            raise diff.GateError(f"{name}: the {kind} op is not modelled (it may change tables); pass --built <excel folder>")
+        try:
+            P.OPS[kind](b, op)
+        except (P.BuildError, KeyError, ValueError) as e:
+            raise diff.GateError(f"{name}: {kind} on {op.get('table')}: {e}") from e
+    b.write()
 
 
 def check_built(merged: Path, built: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
@@ -539,12 +566,15 @@ def check_built(merged: Path, built: Path, select=lambda table: True) -> list[tu
     opened = []
     for bank in ("", "base"):
         mdir, bdir = (merged / bank, built / bank) if bank else (merged, built)
-        for p in sorted(bdir.glob("*.txt")):
-            name = p.stem
+        for fname in sorted({q.name for q in (*bdir.glob("*.txt"), *mdir.glob("*.txt"))}):
+            p, name = bdir / fname, Path(fname).stem
             if not select(name):
                 continue
-            if not (mdir / p.name).is_file():
+            if not (mdir / fname).is_file():
                 opened.append((f"{name}.*.+table", "", "built only"))
+                continue
+            if not p.is_file():
+                opened.append((f"{name}.*.+table", "merged only", "missing from the build"))
                 continue
             mt, bt = Table(mdir / p.name, None), Table(p, None)
             if mt.header != bt.header:
@@ -569,7 +599,7 @@ def check_patches(out: Path, patches: Path, built: Path | None, select=lambda ta
         with tempfile.TemporaryDirectory() as tmp:
             copy = Path(tmp) / "excel"
             shutil.copytree(ids.excel(out), copy)
-            apply_set_ops(copy, patches)
+            apply_table_ops(copy, patches)
             res = check_built(ids.excel(out), copy, select)
     return diff.triage(diff.Result("(tables after patches/)", res, source="built"), patterns)
 
@@ -636,6 +666,8 @@ def main() -> int:
         print(f"error: {e}", file=sys.stderr)
         return EXIT_FAIL
     text = diff.report(rep, "all" if not a.tables else a.tables, diff.commit_of(ROOT), source="1.09d")
+    text += ("\n\nIn the `(tables after patches/)` rows the two values are the merge output's and the build's, "
+             "not 1.09d's and the mod's; an excel/ and an excel/base/ cell carry the same name.\n" + BLIND_SPOT)
     if a.report:
         a.report.write_text(text + "\n", "utf-8")
     print(text)
