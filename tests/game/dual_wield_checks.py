@@ -163,6 +163,7 @@ def _swing(ctx, button: str) -> None:
             if n % 4 == 0:
                 ctx.game.console("cheat setmana 1000", timeout=2.0)
             time.sleep(TOPUP)
+            hn.set_mods(["shift"])  # a key press elsewhere clears it; without shift a melee skill on the ground only walks
             hn.buttons(0)
             game_ctl.post(hwnd, up, 0, lp(xy))
             time.sleep(0.05)
@@ -186,15 +187,20 @@ def _miss_report(log: str, mark: int, unit: str | None = None) -> str:
     return f"{len(misses)} 'no averaging step' lines" + (f"; last slots line: {slots[-1].strip()}" if slots else "")
 
 
-def _stage(ctx, name: str, button: str, modes: tuple[int, ...], wss: tuple[int, ...], want: int = WANT) -> list[dict]:
+def _stage(ctx, name: str, button: str, modes: tuple[int, ...], wss: tuple[int, ...], want: int = WANT, skill_key: str | None = None) -> list[dict]:
     """Swings until `want` trace lines of the player with one of `modes` and a weapsel in `wss` are logged; returns those lines."""
     mark = len(_plugin_log(ctx))
     evs: list[dict] = []
-    for _ in range(MAX_ROUNDS):
+    for rnd in range(MAX_ROUNDS):
+        if skill_key:
+            ctx.game.key(skill_key)  # the skill on the right button again each round: run dw211-r2 lost the casting in its fourth stage
+            time.sleep(0.5)
         for cmd in (f"cheat stat hitpoints,{MAX_LIFE}", "cheat setmana 1000"):
             ctx.game.console(cmd)
         time.sleep(2)
         _swing(ctx, button)
+        if rnd == 0:
+            ctx.shot(f"{name}-round1")
         evs = _lines(ctx, mark)
         if len([e for e in evs if e["mode"] in modes and e["ws"] in wss]) >= want:
             break
@@ -285,7 +291,7 @@ def _control(ctx):
     assert ctx.game.console("dw-baseline 1"), "console refused dw-baseline"
     ctx.game.key("f1")
     time.sleep(1)
-    swings = _stage(ctx, "double-swing-control", "right", (SEQUENCE_MODE,), (WEAPSEL,), want=CONTROL_SWINGS)
+    swings = _stage(ctx, "double-swing-control", "right", (SEQUENCE_MODE,), (WEAPSEL,), want=CONTROL_SWINGS, skill_key="f1")
     _the_weapons("Double Swing control", swings)
     dw.verify(swings, False)
     assert all(e["out"] == e["avg"] for e in swings), "baseline Double Swing: D2R's average"
@@ -316,19 +322,19 @@ def _run(ctx):
 
     ctx.game.key("f1")
     time.sleep(1)
-    swing_base = _stage(ctx, "double-swing-baseline", "right", (SEQUENCE_MODE,), (WEAPSEL,))
+    swing_base = _stage(ctx, "double-swing-baseline", "right", (SEQUENCE_MODE,), (WEAPSEL,), skill_key="f1")
     _the_weapons("Double Swing baseline", swing_base)
     dw.verify(swing_base, False)
     assert all(e["out"] == e["avg"] for e in swing_base), "baseline Double Swing: D2R's average"
 
     assert ctx.game.console("dw-baseline 0"), "console refused dw-baseline"
-    swing = _stage(ctx, "double-swing", "right", (SEQUENCE_MODE,), (WEAPSEL,))
+    swing = _stage(ctx, "double-swing", "right", (SEQUENCE_MODE,), (WEAPSEL,), skill_key="f1")
     _the_weapons("Double Swing", swing)
     dw.verify(swing, True)
 
     ctx.game.key("f2")
     time.sleep(1)
-    frenzy = _stage(ctx, "frenzy", "right", (SEQUENCE_MODE,), (WEAPSEL,))
+    frenzy = _stage(ctx, "frenzy", "right", (SEQUENCE_MODE,), (WEAPSEL,), skill_key="f2")
     _the_weapons("Frenzy", frenzy)
     dw.verify(frenzy, True)
 
