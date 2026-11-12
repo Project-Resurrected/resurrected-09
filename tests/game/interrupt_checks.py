@@ -7,12 +7,14 @@ Run after the skeleton checks (README.md "Game checks"), in a slot you locked:
 
 Both checks make two Lord of Destruction characters like pets_checks does (a new character through the create screen, the
 game closed, the save edited): Assassin `intkick` with Dragon Talon (255, a kick: mode 0xc) on F1, and Amazon `intjab` with
-Jab (10, a sequence skill: mode 0x12) on F1 and Dodge (13) at level 20. Each fights in Hell: `cheat goto 2`, `cheat mspawn
-zombie1,8` each round, max life 150 topped up every ~0.4 s (no `god`, no `invincible`: they stop the damage that sets the get-hit
-flag; `nokillbydamage` so a hit cannot kill), F1, and shift plus the right button held for 12 s a round with the cursor going round the character (a melee skill
-on the ground only walks without shift). A hit on a player makes the server ask
-the start wrapper 0x42bfb0 for mode 4 (get-hit) or 9 (block); with the character in mode 0xc or 0x12, D2R's gate follows the
-skill's `interrupt` column (1 on all of these, so D2R accepts: the hit interrupts), and 1.09d's refuses.
+Jab (10, a sequence skill: mode 0x12) on F1 and Dodge (13) at level 20. Each fights in Hell, one act per round (`cheat goto <act>`), then 4 zombies
+(`cheat mspawn zombie1,4`) every 5 s, max life 500 topped up every ~0.3 s (a hit needs damage of at least max life / 16 to
+cause get-hit; `nokillbydamage` so a hit cannot kill; no `god`, no `invincible`: they stop the damage that sets the get-hit
+flag). Run pr198n spawned 8 to 12 zombies at once and the character died under them within three rounds, after which no
+request was made. F1, and shift plus the right button held with the cursor going round the character (a melee skill on the
+ground only walks without shift). A hit on a player makes the server ask the start wrapper 0x42bfb0 for mode 4 (get-hit) or
+9 (block); with the character in mode 0xc or 0x12, D2R's gate follows the skill's `interrupt` column (1 on all of these, so
+D2R accepts: the hit interrupts), and 1.09d's refuses.
 
 The verdict asserted is D2R's own answer, not the plugin's: the part `intwrap` (the word `wraptrace` in the off-file) logs
 every player request to 0x42bfb0 with the return value, current mode, class, current skill and the mode after it.
@@ -23,10 +25,26 @@ every player request to 0x42bfb0 with the return value, current mode, class, cur
   interrupt-control  `intgate` in the off-file, wrapper trace still on: the same requests are made (at least 3 each) and
                      every one returns 0, the way D2R alone answers.
 
-Tried and recorded, never counted as a pass: the Amazon's mode-0xd frame (a walk click during the Dodge animation: D2R
-makes no request from a hit during Dodge, so only a client command reaches it, and none is sent while an animation plays)
-and knockback (mode 0x13; zombies do not knock back, `cheat mspawnwithstats zombie1;item_knockback=1` is tried). If a
-mode-0xd request or a mode-0x13 knockback is seen, it is checked (0xd: refused for class 0; 0x34ce40 answered false).
+Mode 0x13 and extra mode-0xd evidence (probes, the test words `intprobe` and `kbprobe` in the off-file). The harness cannot
+hold a player in knockback: zombies do not knock back. So the plugin asks D2R's own functions the question with the unit's
+mode field set for that one call and put back (the call can advance the unit's seed: 0x42d840's bear (state 0x8c) and
+concentration (0x2a) branches roll it; the Amazon here has neither), from inside a real request
+(`intprobe`: after every 4th player request, the start wrapper's answer for requests 2, 3, 7, 10 as in mode 0xd (Amazon
+only) and 4, 9, 2 as in mode 0x13) or a real hit (`kbprobe`: 0x34ce40 called from the reaction function, return 0x44adfb,
+as in mode 0x13). Each character:
+  mode 0x13   probe-verified, not played: at least 3 of each of the requests 4, 9 and 2, all returning 0. That only reads
+              back the byte patch (0x42c108 -> 0x42c06a, a plain return 0) of 0x42bfb0, not 0x42ced0; and at least 3 probes
+              of 0x34ce40 from the reaction function, all D2R 1 -> hook 0, where the 0 is computed by the probe from
+              Answer(): the reaction function never sees mode 0x13. Both hold in both checks (the knockback part is on in
+              the control too).
+  mode 0xd    the Amazon, probe: at least 3 of each of the requests 2, 3, 7 and 10; with `intgate` on every one returns 1
+              (1.09d refuses for classId 0); in the control the answers are recorded, not asserted.
+The played mode-0xd arm: the Amazon's Dodge does happen, and the client does send commands during the animation (run
+pr198n-era logs and run i212a: requested 0x12 and 0x2 in mode 0xd). `interrupt` asserts at least 3 of those real requests
+(the round loop waits for them, up to MAX_ROUNDS), all returned 1 with the mode kept; `interrupt-control` records them.
+The 0xd probe is extra evidence only: it keeps the Jab as the current skill, so D2R's passive Dodge / Param8 branch of
+0x42d840 never runs in it, and in the control D2R alone mostly answers 1 to it too. A real mode-0x13 knockback was never
+made by the game (zombies do not knock back); it is recorded if it appears (0x34ce40 answered false).
 Not checked here: Evade playing its animation, the optional Sorceress Inferno control.
 """
 import ctypes
@@ -53,12 +71,13 @@ from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
 REACTION_RETURN = 0x44adfb
 HOTKEYS = 0x28  # F1-F16 in the save: u32 skill ids
 SKILL_LEVEL = 20
-MAX_LIFE = 150
-ROUND_SECONDS = 12
-MAX_ROUNDS = 8
-ZOMBIES = 8  # per round
+MAX_LIFE = 500
+ROUND_SECONDS = 15  # a round: the hold loop, then the log is read
+MAX_ROUNDS = 20  # real mode-0xd requests and kicks hit by a zombie are rare: 8 rounds were not enough (lane i212c-int)
+ZOMBIES = 4  # per spawn
+SPAWN_EVERY = 5.0  # seconds between spawns: the character kills them as fast as they come, so the pile stays small
 NEED = 3  # requests per character, in the hooked run and in the control
-TOPUP = 0.4  # seconds between life and mana top-ups
+TOPUP = 0.3  # seconds between life and mana top-ups
 
 # name, class name, portrait on the create screen (measured from a screenshot at 1920x1080: Amazon x 490 px, Assassin 605 px; the
 # portraits are not evenly spaced), class byte, first class skill id, [(skill id, level)], F1
@@ -78,6 +97,10 @@ SLOT13 = 0x13 * 4
 WRAPPER = re.compile(r"interrupt: wrapper mode 0x([0-9a-f]+) class (-?\d+) requested 0x([0-9a-f]+) skill (-?\d+) forced (-?\d+) "
                      r"-> ret (-?\d+) mode after 0x([0-9a-f]+)")
 KNOCKBACK = re.compile(r"knockback: caller \+0x([0-9a-f]+) mode 0x([0-9a-f]+) D2R (\d) -> (\d)")
+# interrupt: probe mode 0xd class 0 requested 0x2 -> ret 1
+PROBE = re.compile(r"interrupt: probe mode 0x([0-9a-f]+) class (-?\d+) requested 0x([0-9a-f]+) -> ret (-?\d+)( \(faulted\))?")
+# knockback: probe mode 0x13 D2R 1 -> 0
+KB_PROBE = re.compile(r"knockback: probe mode 0x([0-9a-f]+) D2R (\d) -> (\d)( \(faulted\))?")
 HIT_REQUESTS = (4, 9)  # get-hit, block
 
 
@@ -177,7 +200,8 @@ def _topup(ctx, mana: bool = False) -> None:
 
 def _hold_round(ctx, seconds: float) -> None:
     """Shift and the right button held (a melee skill goes off at the cursor) with the cursor going round the character,
-    topping life and mana up every TOPUP seconds. The button goes down as a window message and in the harness block."""
+    topping life and mana up every TOPUP seconds and spawning ZOMBIES every SPAWN_EVERY seconds. The button goes down as a
+    window message and in the harness block."""
     hn = ctx.game.need_harness()
     hwnd = ctx.game.need_window()
     hn.activate()
@@ -190,11 +214,14 @@ def _hold_round(ctx, seconds: float) -> None:
     hn.move(*xy)
     game_ctl.post(hwnd, game_ctl.WM_MOUSEMOVE, 0, lp(xy))
     time.sleep(0.3)
-    start, k, last_move, n = time.monotonic(), 0, 0.0, 0
+    start, k, last_move, n, last_spawn = time.monotonic(), 0, 0.0, 0, 0.0
     try:
         hn.buttons(2)
         game_ctl.post(hwnd, game_ctl.WM_RBUTTONDOWN, 2, lp(xy))
         while time.monotonic() - start < seconds:
+            if time.monotonic() - last_spawn > SPAWN_EVERY:
+                ctx.game.console(f"cheat mspawn zombie1,{ZOMBIES}", timeout=2.0)
+                last_spawn = time.monotonic()
             if time.monotonic() - last_move > 1.5:
                 xy = _ring(ctx, k)
                 hn.move(*xy)
@@ -214,23 +241,6 @@ def _hold_round(ctx, seconds: float) -> None:
         hn.set_mods([])
 
 
-def _walk_round(ctx, seconds: float) -> None:
-    """Walk clicks every 0.1 s round the character (the client commands that reach a Dodge animation, if any do)."""
-    hn = ctx.game.need_harness()
-    hn.activate()
-    start, k, last_top = time.monotonic(), 0, 0.0
-    while time.monotonic() - start < seconds:
-        hn.move(*_ring(ctx, k, 0.03))
-        hn.buttons(1)
-        time.sleep(0.05)
-        hn.buttons(0)
-        time.sleep(0.05)
-        k += 1
-        if time.monotonic() - last_top > TOPUP:
-            _topup(ctx, True)
-            last_top = time.monotonic()
-
-
 def _enter(ctx) -> None:
     ctx.ensure_running()
     ctx.require_harness()
@@ -241,9 +251,14 @@ def _enter(ctx) -> None:
     time.sleep(16)
 
 
-def _spawn(ctx, zombies: bool = True) -> None:
-    for cmd in ("cheat goto 2", "cheat setmaxmana 500", f"cheat stat maxhp,{MAX_LIFE}", f"cheat stat hitpoints,{MAX_LIFE}",
-                "cheat setmana 500") + ((f"cheat mspawn zombie1,{ZOMBIES}",) if zombies else ()):  # goto first: back from town after a death
+ACTS = (2, 3, 1, 4, 5)  # one act per round: zombies that are not killed stay behind, a pile of 150 in one place stalled the fight
+
+
+def _setup(ctx, rnd: int = 0) -> None:
+    """The round's act (a fresh area, so the zombies of earlier rounds are left behind; goto also brings a dead character
+    back from town) and full life and mana. The zombies come from the hold loop."""
+    for cmd in (f"cheat goto {ACTS[rnd % len(ACTS)]}", "cheat setmaxmana 500", f"cheat stat maxhp,{MAX_LIFE}",
+                f"cheat stat hitpoints,{MAX_LIFE}", "cheat setmana 500"):
         ctx.game.console(cmd)
         time.sleep(0.5)
     time.sleep(3)
@@ -276,7 +291,7 @@ def _play(ctx, who: dict, hooked: bool, mark_text: dict) -> dict:
     mode, cls, skill = (0xc, 6, None) if who is KICK else (0x12, 0, 10)
     start = len(log0)
     for rnd in range(MAX_ROUNDS):
-        _spawn(ctx)  # hits come while a new batch walks up: the character kills the ones next to it
+        _setup(ctx, rnd)
         ctx.game.key("f1")
         time.sleep(0.5)
         _hold_round(ctx, ROUND_SECONDS)
@@ -284,18 +299,12 @@ def _play(ctx, who: dict, hooked: bool, mark_text: dict) -> dict:
         got = _hit_requests(lines, mode, cls, skill)
         ctx.log(f"{who['name']} round {rnd + 1}: {len(lines)} player requests, {len(got)} hit requests in mode 0x{mode:x}, "
                 f"returns {sorted({w[5] for w in got})}")
-        if len(got) >= NEED:
+        text = _plugin_log(ctx)[start:]
+        real_anim = len(_real_anim(_wrapper_lines(text))) if (hooked and who is JAB) else NEED
+        if len(got) >= NEED and real_anim >= NEED and _probes_enough(who, text):
             break
     ctx.shot(f"{who['name']}-fought")
-    if who is JAB:  # the Amazon's mode-0xd frame and knockback: tried, recorded
-        for _ in range(2):
-            _spawn(ctx)
-            _walk_round(ctx, 10)
-        ctx.game.console("cheat mspawnwithstats zombie1;item_knockback=1")
-        ctx.game.console("cheat mspawnwithstats zombie1;item_knockback=1")
-        time.sleep(1)
-        ctx.game.key("f1")
-        _hold_round(ctx, 8)
+    Path(ctx.run_dir, f"{who['name']}-09-rules.log").write_text(_plugin_log(ctx), encoding="utf-8")  # the game's next start rewrites it
     return {"text": _plugin_log(ctx)[start:], "log": _plugin_log(ctx)}
 
 
@@ -320,14 +329,64 @@ def _verify_char(who: dict, text: str, hooked: bool) -> str:
     return f"{where}: {len(got)} hit requests, all returned {want}"
 
 
+def _probes_enough(who: dict, text: str) -> bool:
+    """True when the round loop may stop: NEED probes of every request _verify_probes asks for."""
+    probes = [(int(m[1], 16), int(m[2]), int(m[3], 16)) for m in PROBE.finditer(text)]
+    wanted = [(0x13, r) for r in (4, 9, 2)] + ([(0xd, r) for r in (2, 3, 7, 10)] if who["class_id"] == 0 else [])
+    return (all(sum(1 for p in probes if (p[0], p[2]) == w) >= NEED for w in wanted)
+            and sum(1 for _ in KB_PROBE.finditer(text)) >= NEED)
+
+
+def _verify_probes(who: dict, text: str, hooked: bool) -> str:
+    """Modes 0xd and 0x13, asked of D2R's functions from inside real requests and hits (see the module docstring)."""
+    probes = [(int(m[1], 16), int(m[2]), int(m[3], 16), int(m[4]), bool(m[5])) for m in PROBE.finditer(text)]
+    kb = [(int(m[1], 16), int(m[2]), int(m[3]), bool(m[4])) for m in KB_PROBE.finditer(text)]
+    name = who["name"]
+    faulted = [p for p in probes if p[4]] + [k for k in kb if k[3]]
+    assert not faulted, f"{name}: a probe faulted: {faulted[:3]}"
+    said = []
+    for requested in (4, 9, 2):
+        got = [p for p in probes if p[0] == 0x13 and p[2] == requested]
+        assert len(got) >= NEED, f"{name}: {len(got)} probes of request 0x{requested:x} in mode 0x13 in {NEED} needed ({len(probes)} probes in all)"
+        bad = [p for p in got if p[3] != 0]
+        assert not bad, f"{name}: request 0x{requested:x} in mode 0x13 returned {sorted({p[3] for p in bad})}, 0 (allowed) was needed: {bad[:3]}"
+        said.append(f"0x{requested:x}")
+    assert len(kb) >= NEED, f"{name}: {len(kb)} probes of 0x34ce40 from the reaction function in {NEED} needed"
+    bad = [k for k in kb if (k[1], k[2]) != (1, 0)]
+    assert not bad, f"{name}: 0x34ce40 probe as mode 0x13 was not D2R 1 -> 0: {bad[:3]}"
+    out = (f"{name} mode 0x13: requests {'/'.join(said)} allowed by the wrapper ({sum(1 for p in probes if p[0] == 0x13)} probes), "
+           f"{len(kb)} 0x34ce40 probes from the reaction function D2R 1 -> 0")
+    if who["class_id"] == 0:
+        seen = {}
+        for requested in (2, 3, 7, 10):
+            got = [p for p in probes if p[0] == 0xd and p[1] == 0 and p[2] == requested]
+            assert len(got) >= NEED, f"{name}: {len(got)} probes of request 0x{requested:x} in mode 0xd in {NEED} needed"
+            seen[requested] = sorted({p[3] for p in got})
+            if hooked:
+                bad = [p for p in got if p[3] != 1]
+                assert not bad, f"{name}: request 0x{requested:x} in mode 0xd for class 0 returned {seen[requested]}, 1 (refused) was needed: {bad[:3]}"
+        out += "; mode 0xd (class 0) returns by request " + ", ".join(f"0x{r:x}: {v}" for r, v in seen.items()) + (
+            "" if hooked else " (D2R alone, recorded)")
+    return out
+
+
+ALWAYS_PASS = (0, 1, 5, 0x11)  # requested modes 1.09d's request gate lets through whatever the current mode is
+
+
+def _real_anim(lines) -> list[tuple[int, ...]]:
+    """The requests the game itself made for an Amazon in the Dodge animation (mode 0xd): a walk, run, attack or a sequence
+    skill (0x12), as the client sends them. Requests 0, 1, 5 and 0x11 pass 1.09d's gate, so they say nothing about the rule."""
+    return [w for w in lines if w[0] == 0xd and w[1] == 0 and w[2] not in ALWAYS_PASS]
+
+
 def _arms(text: str) -> str:
     """The two arms the harness may not reach: recorded, and checked when they do appear. Never counts as a pass."""
     lines = _wrapper_lines(text)
-    anim = [w for w in lines if w[0] == 0xd and w[1] == 0 and w[2] in (2, 3, 7)]
+    anim = _real_anim(lines)
     anim_any = [w for w in lines if w[0] == 0xd]
     knock = [(int(m[1], 16), int(m[2], 16), int(m[3]), int(m[4])) for m in KNOCKBACK.finditer(text) if int(m[2], 16) == 0x13]
     kb_req = [w for w in lines if w[0] == 0x13]
-    return (f"mode 0xd: {len(anim_any)} player requests made in Dodge, {len(anim)} for walk/run (returns {sorted({w[5] for w in anim})}); "
+    return (f"mode 0xd: {len(anim_any)} player requests made in Dodge, {len(anim)} that 1.09d's gate decides (requested {sorted({hex(w[2]) for w in anim})}, returns {sorted({w[5] for w in anim})}); "
             f"mode 0x13: {len(knock)} 0x34ce40 calls in knockback (answers {sorted({k[3] for k in knock})}), {len(kb_req)} "
             f"wrapper requests from it (returns {sorted({w[5] for w in kb_req})})")
 
@@ -349,6 +408,11 @@ def _run(ctx, hooked: bool):
         except AssertionError as e:  # the other character is still played: one run shows both
             problems.append(str(e))
             done.append(f"{who['name']}: FAILED")
+        try:
+            done.append(_verify_probes(who, ev["text"], hooked))
+        except AssertionError as e:
+            problems.append(str(e))
+            done.append(f"{who['name']} probes: FAILED")
     if hooked:
         reaction = [(int(m[2], 16), int(m[3]), int(m[4])) for m in KNOCKBACK.finditer(full) if int(m[1], 16) == REACTION_RETURN]
         if not reaction:
@@ -358,13 +422,16 @@ def _run(ctx, hooked: bool):
             if out != want:
                 problems.append(f"34ce40 from the reaction function, mode 0x{mode:x}: D2R {orig} -> {out}, want {want}")
     arms = _arms(texts[JAB["name"]])
-    anim = [w for w in _wrapper_lines(texts[JAB["name"]]) if w[0] == 0xd and w[1] == 0 and w[2] in (2, 3, 7)]
-    if hooked and not all(w[5] == 1 for w in anim):
-        problems.append(f"a walk/run request in mode 0xd for class 0 was not refused: {anim[:3]}")
+    anim = _real_anim(_wrapper_lines(texts[JAB["name"]]))
+    if hooked:  # the played 0xd arm: the game's own requests during a real Dodge animation
+        if len(anim) < NEED:
+            problems.append(f"intjab: {len(anim)} real requests in mode 0xd for class 0 in {NEED} needed")
+        if not all(w[5] == 1 and w[6] == 0xd for w in anim):
+            problems.append(f"a real request in mode 0xd for class 0 was not refused (1, mode kept): {anim[:3]}")
     for m in KNOCKBACK.finditer(texts[JAB["name"]]):
         if int(m[2], 16) == 0x13 and int(m[1], 16) == REACTION_RETURN and int(m[4]) != 0:
             problems.append(f"34ce40 in knockback answered {m[4]}, want 0")
-    summary = f"{data}; {proc['proc']}; " + "; ".join(done) + f"; tried, not counted: {arms}"
+    summary = f"{data}; {proc['proc']}; " + "; ".join(done) + f"; real, recorded: {arms}"
     ctx.log(summary)
     assert not problems, " | ".join(problems) + " || " + summary
     return summary
@@ -387,10 +454,10 @@ def _with_off_words(ctx, words: str, fn):
 @check("interrupt", tags=["interrupt", "game"])
 def interrupt_rules(ctx):
     """With intgate on, a hit's get-hit or block request in a kick (mode 0xc) or Jab (mode 0x12) is refused by D2R's wrapper."""
-    return _with_off_words(ctx, "inttrace kbtrace wraptrace", lambda: _run(ctx, True))
+    return _with_off_words(ctx, "inttrace kbtrace wraptrace intprobe kbprobe", lambda: _run(ctx, True))
 
 
 @check("interrupt-control", tags=["interrupt", "game"])
 def interrupt_control(ctx):
     """The same fights with intgate off: D2R accepts those requests (the hit interrupts the kick and the Jab)."""
-    return _with_off_words(ctx, "intgate inttrace kbtrace wraptrace", lambda: _run(ctx, False))
+    return _with_off_words(ctx, "intgate inttrace kbtrace wraptrace intprobe kbprobe", lambda: _run(ctx, False))

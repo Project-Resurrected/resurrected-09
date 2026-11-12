@@ -22,6 +22,9 @@
 #include "log.h"
 #include "off_switch.h"
 
+#include <windows.h>
+
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -62,6 +65,28 @@ using StateCheckFn = bool (*)(const uint8_t* unit) noexcept;
 StateCheckFn g_original = nullptr;
 bool g_trace = false;  // "kbtrace" in 09-rules-off.txt: log every call from the reaction function, and every call for a unit in mode 0x13
 
+bool g_probe = false;  // "kbprobe" in the off-file (with kbtrace): ask D2R's function about a player in mode 0x13
+std::atomic<uint32_t> g_probes{0};
+constexpr uint32_t ProbeMax = 40;
+
+// Test only: D2R's own answer for a player victim of a real hit, as if the player were in knockback: the mode field is set to
+// 0x13 for the one call and put back, so the reaction function goes on with the real answer. Logs D2R's answer and the hook's.
+void ProbeKnockback(const uint8_t* unit) noexcept {
+	auto* field = reinterpret_cast<volatile int32_t*>(const_cast<uint8_t*>(unit) + d2r::rva::UnitMode);
+	const int32_t saved = *field;
+	bool answer = false;
+	bool ok = true;
+	*field = knockback_gate::ModeKnockback;
+	__try {
+		answer = g_original(unit);
+	} __except (EXCEPTION_EXECUTE_HANDLER) {
+		ok = false;
+	}
+	*field = saved;
+	plog::Info("knockback: probe mode 0x%x D2R %d -> %d%s", knockback_gate::ModeKnockback, answer,
+	           knockback_gate::Answer(answer, knockback_gate::ModeKnockback, true), ok ? "" : " (faulted)");
+}
+
 auto Hooked(const uint8_t* unit) noexcept -> bool {
 	const uintptr_t from = reinterpret_cast<uintptr_t>(_ReturnAddress());
 	const bool original = g_original(unit);
@@ -70,6 +95,10 @@ auto Hooked(const uint8_t* unit) noexcept -> bool {
 	}
 	const bool fromReaction = from == d2r::imageBase + knockback_gate::ReactionReturn;
 	const int32_t mode = d2r::At<int32_t>(unit, d2r::rva::UnitMode);
+	if (g_probe && fromReaction && d2r::At<int32_t>(unit, d2r::rva::UnitType) == 0 && !original &&
+	    g_probes.fetch_add(1, std::memory_order_relaxed) < ProbeMax) {
+		ProbeKnockback(unit);  // only where D2R answered false: the player is not in 4, 9, 0x13 or a passive 0xd
+	}
 	const bool answer = knockback_gate::Answer(original, mode, fromReaction);
 	if (g_trace && (fromReaction || mode == knockback_gate::ModeKnockback)) {
 		plog::Info("knockback: caller +0x%llx mode 0x%x D2R %d -> %d", static_cast<unsigned long long>(from - d2r::imageBase), mode,
@@ -100,6 +129,7 @@ auto PatchSlots(const D2RL::PluginContext* context, int* bad) noexcept -> bool {
 
 void InstallKnockbackGate(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
 	g_trace = off_switch::Off("kbtrace");
+	g_probe = g_trace && off_switch::Off("kbprobe");
 	int bad = 0;
 	if (!PatchSlots(context, &bad)) {
 		std::snprintf(report, size, "FAILED: bytes differ at jump-table slot %d of 2 (0x%llx), nothing changed", bad + 1,
@@ -115,5 +145,5 @@ void InstallKnockbackGate(const D2RL::PluginContext* context, char* report, size
 	}
 	std::snprintf(report, size,
 	              "on: a player in knockback takes a new reaction (0x34ce40 from 0x44adf6, slots 0x42c108 and 0x42d010; 0x42d700 untouched)%s",
-	              g_trace ? ", tracing calls" : "");
+	              g_trace ? (g_probe ? ", tracing calls, probing mode 0x13" : ", tracing calls") : "");
 }
