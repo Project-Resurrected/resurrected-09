@@ -533,6 +533,11 @@ class RealTables(unittest.TestCase):
         ("skills", "skill", "Inferno Sentry", "passivestat3", lambda v: "passive_fire_mastery"),
         ("skills", "skill", "Death Sentry", "passivestat7", lambda v: "passive_fire_mastery"),
         ("skills", "skill", "Death Sentry", "passivecalc6", lambda v: "stat('passive_ltng_mastery'.accr)"),
+        # #192: Blade Sentinel's list (skill function 44 reaches the same copy)
+        ("skills", "skill", "Blade Sentinel", "passivestat1", lambda v: "tohit"),
+        ("skills", "skill", "Blade Sentinel", "passivecalc1", lambda v: "lvl*5"),
+        ("skills", "skill", "Blade Sentinel", "passivestat2", lambda v: "item_pierce_damage_immunity"),
+        ("skills", "skill", "Blade Sentinel", "passivestat14", lambda v: "passive_pois_pierce"),
         ("skilldesc", "skilldesc", "bone armor", "desccalca2", lambda v: "(ln12 + (skill('Bone Wall'.blvl) + 0) * par8)"),
         ("itemstatcost", "Stat", "item_addclassskills", "Save Bits", lambda v: str(int(v) + 1)),
         ("itemstatcost", "Stat", "item_singleskill", "Save Param Bits", lambda v: str(int(v) + 1)),
