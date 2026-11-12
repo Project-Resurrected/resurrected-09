@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -127,6 +128,80 @@ def check_placeholders(src_excel: Path, mod_excel: Path, listed: list[tuple[str,
     return opened
 
 
+# Cells the merge leaves as D2R has them because 1.09d has nothing to compare them with: the gate checks them against
+# D2R's own table. (table, key column, the rows, or None for every row, the columns, or None for every column)
+D2R_KEPT = [
+    ("properties", "code", None, [f"{k}{n}" for k in ("func", "stat") for n in range(1, 8)]),
+    ("itemstatcost", "Stat", {"item_skillonattack", "item_skillonhit", "item_skillongethit", "item_charged_skill"}, None),
+]
+
+
+D2R_KEPT_SKIP = {"damagerelated"}  # the merge sets it from 1.09d (0), not D2R
+
+
+def check_d2r_kept(mod_excel: Path, d2r_excel: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences in the cells D2R_KEPT names: the merged cell must be D2R's."""
+    opened = []
+    for name, key, rows, cols in D2R_KEPT:
+        mod, d2r = mod_excel / f"{name}.txt", d2r_excel / f"{name}.txt"
+        if not (mod.is_file() and d2r.is_file() and select(name)):
+            continue
+        mt, dt = Table(mod, None), Table(d2r, None)
+        mk, dk = [h.lower() for h in mt.header], [h.lower() for h in dt.header]
+        theirs = {r[dk.index(key.lower())].lower(): r for r in dt.rows}
+        for r in mt.rows:
+            label = r[mk.index(key.lower())]
+            if label.lower() not in theirs or (rows is not None and label.lower() not in rows):
+                continue
+            for j, h in enumerate(mt.header):
+                if h.lower() not in dk or h.lower() == key.lower() or h.lower() in D2R_KEPT_SKIP or (cols is not None and h.lower() not in cols):
+                    continue
+                want = theirs[label.lower()][dk.index(h.lower())]
+                if want != r[j]:
+                    opened.append((f"{name}.{label.lower()}.{h}", want, r[j]))
+    return opened
+
+
+# The values the gate expects where the merge recodes a 1.09d cell for D2R's loader. Written here, not imported from
+# merge_109d.py, so the gate checks the merge independently: a cell holding any other value is an open difference.
+# 1.09d names a monster's elemental mode and type by number; D2R by code (monmode.txt, elemtypes.txt).
+EL_MODE = {"0": "", "4": "A1", "5": "A2", "14": "xx"}
+EL_TYPE = {"0": "", "1": "fire", "2": "ltng", "4": "cold", "5": "pois", "7": "mana", "8": "stam", "9": "stun", "10": "rand"}
+ITEMRATIO_MIN = ("uniquemin", "raremin", "setmin", "magicmin")  # 1.09d ignores them: 0 on every row
+PROP_COLUMN = re.compile(r"a?prop\d+[ab]?", re.I)
+WHOLE_TABLE_OK = {"sounds", "overlay", "soundenviron"}  # whole-table `table.*.*` patterns allowed (art and sound ids)
+
+
+def expected_values(props: dict[str, str]):
+    """The `fix` hook for diff.compare: sets each recoded column of the expected row to the value stated here.
+    `props` is D2R's property codes by lower case (the spelling D2R's loader wants)."""
+    def code(v: str, table: dict[str, str]) -> str:
+        return table.get(v, f"<no code for {v}>") if v.isdigit() else v
+
+    recodes = {
+        "monstats": {**{f"el{k}mode": (lambda v: code(v, EL_MODE)) for k in "123"},
+                     **{f"el{k}type": (lambda v: code(v, EL_TYPE)) for k in "123"}},
+        "skills": {"range": lambda v: "rng" if v == "range" else v, "passive": lambda v: "1" if v == "2" else v},
+        "missiles": {"etype": lambda v: "" if v.strip() in ("", "0") else v},
+        "monstats2": {"a2mv": lambda v: v if v in ("", "0", "1") else ""},
+        "itemstatcost": {"encode": lambda v: "" if v == "5" else v},
+        "itemratio": {c: (lambda v: "0") for c in ITEMRATIO_MIN},
+    }
+
+    def prop(v: str) -> str:  # `*code` is a property 1.09d switched off; a code in another letter case is D2R's spelling
+        return "" if v.startswith("*") else props.get(v.lower(), v)
+
+    def fix(name, mod_header, want, src_header, pr):
+        src = {h.lower(): i for i, h in reversed(list(enumerate(src_header)))}  # the first copy of a repeated name
+        for j, h in enumerate(mod_header):
+            fn = recodes.get(name, {}).get(h.lower())
+            if fn is None and name in ("uniqueitems", "setitems") and PROP_COLUMN.fullmatch(h):
+                fn = prop
+            if fn is not None and h.lower() in src:
+                want[j] = fn(pr[src[h.lower()]])
+    return fix
+
+
 def gate(src_excel: Path, mod_excel: Path, d2r_excel: Path, deviation_list: Path, *, merge_dir: Path = HERE,
          placeholders: Path = PLACEHOLDERS, lists: dict | None = None, id_map: dict | None = None,
          select=lambda table: True) -> diff.Report:
@@ -134,7 +209,11 @@ def gate(src_excel: Path, mod_excel: Path, d2r_excel: Path, deviation_list: Path
     listed = read_placeholders(placeholders)
     lists = {t: ids.read_list(ids.list_path(merge_dir, t)) for t in MG.ID_TABLES} if lists is None else lists
     tables_json = {t: {"rows": r} for t, r in MG.ROWS.items()}
-    args = dict(id_map=id_map, by_row=tuple(MG.FOLLOWS), list_paired=tuple(MG.ID_TABLES))
+    props = {}
+    if (d2r_excel / "properties.txt").is_file():
+        pt = Table(d2r_excel / "properties.txt", None)
+        props = {r[pt.header.index("code")].lower(): r[pt.header.index("code")] for r in pt.rows}
+    args = dict(id_map=id_map, by_row=tuple(MG.FOLLOWS), list_paired=tuple(MG.ID_TABLES), fix=expected_values(props))
     common = dict(deviation_list=deviation_list, statuses=STATUSES, lists=lists, tables_json=tables_json,
                   compare_args=lambda table: args, source="1.09d", extract_hint="run merge_109d.py's source stage")
     cubes = (src_excel / "cubemain.txt").is_file() and (mod_excel / "cubemain.txt").is_file()
@@ -151,19 +230,31 @@ def gate(src_excel: Path, mod_excel: Path, d2r_excel: Path, deviation_list: Path
                 Table.of(cube_mod.header, cube_mod.rows[tail:], cube_mod.newline).text().encode("latin-1"))
             rep.results += diff.gate(src_excel, view, d2r_excel, select=lambda t: t == "cubemain", **common).results
     patterns, _ = diff.deviations(deviation_list, STATUSES)
-    extra_res = diff.Result("(row counts and table sets)", check_placeholders(src_excel, mod_excel, listed, lists, select),
+    # like the toolkit's refusal of `table.*`: a merged gameplay table may not be covered cell by cell with `table.*.*`
+    for r in rep.results:
+        if r.source == "merged" and f"{r.table.lower()}.*.*" in patterns and r.table not in WHOLE_TABLE_OK:
+            raise diff.GateError(f"{deviation_list.name} covers every cell of {r.table} with `{r.table.lower()}.*.*`: "
+                                 "name the cells that differ (`[*]` matches the literal * of a missing row or column)")
+    extra_res = diff.Result("(row counts and table sets)", check_placeholders(src_excel, mod_excel, listed, lists, select)
+                            + check_d2r_kept(mod_excel, d2r_excel, select),
                             source="merged")
     rep.results.append(diff.triage(extra_res, patterns))
     return rep
 
 
-def run(out: Path, d2r: Path, placeholders: Path, tables: set[str] | None) -> diff.Report:
-    """The gate over the merge output `out` (the install must already have passed verify_install)."""
+def prepare(tmp: Path) -> tuple[Path, dict, dict]:
+    """The 1.13c-shaped 1.09d tables written under tmp, the id lists and the id map the merge used."""
+    src_root, _ = MG.source_tables(tmp)
+    lists = {t: ids.read_list(ids.list_path(HERE, t)) for t in MG.ID_TABLES}
+    nums = {t for refs in ids.NUM_REFS.values() for t in refs.values()}
+    return src_root, lists, MG.ids_of(lists, src_root, nums)
+
+
+def run(out: Path, d2r: Path, placeholders: Path, tables: set[str] | None, prepared=None) -> diff.Report:
+    """The gate over the merge output `out` (the install must already have passed verify_install). `prepared` is
+    prepare()'s result, to gate several outputs without extracting the 1.09d tables again."""
     with tempfile.TemporaryDirectory() as tmp:
-        src_root, _ = MG.source_tables(Path(tmp))
-        lists = {t: ids.read_list(ids.list_path(HERE, t)) for t in MG.ID_TABLES}
-        nums = {t for refs in ids.NUM_REFS.values() for t in refs.values()}
-        id_map = MG.ids_of(lists, src_root, nums)
+        src_root, lists, id_map = prepared or prepare(Path(tmp))
         rep = gate(ids.excel(src_root), ids.excel(out), ids.excel(d2r), DEVIATIONS, placeholders=placeholders,
                    lists=lists, id_map=id_map, select=lambda t: tables is None or t in tables)
     sets = diff.Result("(table sets)", check_sets(out), source="merged")

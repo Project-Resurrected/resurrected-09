@@ -174,10 +174,13 @@ class RealTables(unittest.TestCase):
             subprocess.run([sys.executable, str(HERE / "merge_109d.py"), "--out", str(cls.out), "--placeholders",
                             str(Path(cls._tmp.name) / "p.tsv")], check=True, capture_output=True)
         cls.d2r = MG.find_d2r()
-        cls.report = G.run(cls.out, cls.d2r, G.PLACEHOLDERS, None)
+        cls.src_tmp = tempfile.TemporaryDirectory()
+        cls.prepared = G.prepare(Path(cls.src_tmp.name))  # the 1.09d tables, extracted once
+        cls.report = G.run(cls.out, cls.d2r, G.PLACEHOLDERS, None, cls.prepared)
 
     @classmethod
     def tearDownClass(cls):
+        cls.src_tmp.cleanup()
         cls._tmp.cleanup()
 
     def test_the_reference_install_matches_the_baseline(self):
@@ -203,7 +206,7 @@ class RealTables(unittest.TestCase):
             old = row[j]
             row[j] = str(int(old) + 1)
             path.write_bytes(t.text().encode("latin-1"))
-        rep = G.run(copy, self.d2r, G.PLACEHOLDERS, None)
+        rep = G.run(copy, self.d2r, G.PLACEHOLDERS, None, self.prepared)
         self.assertFalse(rep.ok)
         self.assertEqual(rep.open(), [("weapons.hax.mindam", old, row[j])])
         text = diff.report(rep, "all")
@@ -218,7 +221,7 @@ class RealTables(unittest.TestCase):
             t = Table(path, ids.KEY.get("misc"))
             t.rows.append(list(t.rows[-1]))
             path.write_bytes(t.text().encode("latin-1"))
-        rep = G.run(copy, self.d2r, G.PLACEHOLDERS, None)
+        rep = G.run(copy, self.d2r, G.PLACEHOLDERS, None, self.prepared)
         self.assertEqual([k for k, *_ in rep.open()], ["misc.*.+rows"])
 
     def test_a_table_set_that_differs_fails(self):
@@ -226,8 +229,65 @@ class RealTables(unittest.TestCase):
         shutil.copytree(self.out, copy)
         path = ids.excel(copy) / "base" / "weapons.txt"
         path.write_bytes(path.read_bytes() + b"\r\n")
-        rep = G.run(copy, self.d2r, G.PLACEHOLDERS, None)
+        rep = G.run(copy, self.d2r, G.PLACEHOLDERS, None, self.prepared)
         self.assertEqual([k for k, *_ in rep.open()], ["weapons.*.*"])
+
+    # (table, key column, row key, column, new value): each one alone must fail the gate. The cells the recode patterns
+    # used to wave through, and the live rows beside the collapsed itemstatcost stats.
+    WRONG = [
+        ("weapons", "code", "hax", "mindam", lambda v: str(int(v) + 96)),  # the control: never covered
+        ("uniqueitems", "index", "The Gnasher", "prop1", lambda v: "openwounds"),
+        ("uniqueitems", "index", "The Gnasher", "prop10", lambda v: "dmg%"),
+        ("monstats", "Id", "fallen1", "El1Type", lambda v: "cold"),
+        ("monstats", "Id", "fallen1", "El1Mode", lambda v: "S4"),
+        ("skills", "skill", "Fire Mastery", "passive", lambda v: "0"),
+        ("skills", "skill", "Fire Bolt", "range", lambda v: "h2h"),
+        ("setitems", "index", "Civerb's Ward", "aprop1a", lambda v: "res-all"),
+        ("missiles", "Missile", "firebolt", "EType", lambda v: "cold"),
+        ("itemstatcost", "Stat", "strength", "Encode", lambda v: "2"),
+        ("itemratio", None, None, "UniqueMin", lambda v: "900"),
+        ("itemstatcost", "Stat", "item_skillonattack", "Save Bits", lambda v: str(int(v) + 1)),
+        ("itemstatcost", "Stat", "item_skillonhit", "Save Bits", lambda v: str(int(v) + 1)),
+        ("itemstatcost", "Stat", "item_skillongethit", "Save Bits", lambda v: str(int(v) + 1)),
+        ("itemstatcost", "Stat", "item_charged_skill", "Save Bits", lambda v: str(int(v) + 1)),
+        ("properties", "code", "fire-min", "stat1", lambda v: "coldmindam"),
+        ("monstats2", "Id", "cain2", "A2mv", lambda v: "31"),
+    ]
+
+    def test_each_wrong_value_in_a_recoded_or_listed_column_fails(self):
+        copy = Path(self._tmp.name) / "wrong"
+        shutil.copytree(self.out, copy)
+        for table_name, key, row_key, column, new in self.WRONG:
+            with self.subTest(f"{table_name} {row_key} {column}"):
+                path = ids.excel(copy) / f"{table_name}.txt"
+                original = path.read_bytes()
+                t = Table(path, ids.KEY.get(table_name))
+                low = [h.lower() for h in t.header]
+                j = low.index(column.lower())
+                if key is None:
+                    row = t.rows[0]
+                else:
+                    row = next(r for r in t.rows if r[low.index(key.lower())].strip() == row_key)
+                old, row[j] = row[j], new(row[j])
+                self.assertNotEqual(old, row[j])
+                path.write_bytes(t.text().encode("latin-1"))
+                try:
+                    src_root, lists, id_map = self.prepared
+                    rep = G.gate(ids.excel(src_root), ids.excel(copy), ids.excel(self.d2r), G.DEVIATIONS, lists=lists,
+                                 id_map=id_map, select=lambda x: x == table_name)
+                finally:
+                    path.write_bytes(original)
+                self.assertFalse(rep.ok, f"{table_name}.{row_key}.{column} {old!r} -> {row[j]!r} passed")
+                self.assertTrue(any(k.lower().endswith("." + column.lower()) and k.lower().startswith(table_name + ".")
+                                    for k, *_ in rep.open()), rep.open())
+
+    def test_a_table_star_star_pattern_on_a_gameplay_table_is_refused(self):
+        dev = Path(self._tmp.name) / "star.md"
+        dev.write_text("| Deviation | Status | Gate | Why |\n|---|---|---|---|\n| x | kept | `weapons.*.*` | x |\n", "utf-8")
+        src_root, lists, id_map = self.prepared
+        with self.assertRaisesRegex(diff.GateError, r"weapons\.\*\.\*"):
+            G.gate(ids.excel(src_root), ids.excel(self.out), ids.excel(self.d2r), dev, lists=lists, id_map=id_map,
+                   select=lambda x: x == "weapons")
 
 
 if __name__ == "__main__":
