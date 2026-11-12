@@ -1,0 +1,182 @@
+"""Game checks for the hit recovery request window (#38): 1.09d refuses every request but 0, 1, 5 and 0x11 while a player is in
+get-hit (4) or block (9) until the mode-end event has run; D2R 0x42d700 accepts at 1 frame left or less.
+
+Two checks, one game run each, the same setup (docs/research/hit-recovery-38.md, runtime steps 2 to 4):
+  hit-recovery          09-rules' `hitrec` part on, tracing (`hitrectrace`): no request outside 0, 1, 5, 0x11 is accepted while
+                        the unit is in mode 4 or 9 with a mode-end timer pending, and at least NEED requests that D2R accepts
+                        were refused (4 for walk and run, else 1)
+  hit-recovery-control  the hook installed but answering D2R's result (`hitrecpass`): the same requests are accepted, so the
+                        first check's refusals come from the rule and not from the setup. Running the first check's verdict
+                        on this trace fails (tests/game/test_hit_recovery.py), and so does running it with `hitrec` in the
+                        off-file (no hook, no trace line).
+
+Run after the skeleton checks, which make the character `lodcheck` (a Barbarian; README.md "Game checks"):
+  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hit_recovery_checks run hit-recovery --slot N
+
+The character stays alive: max life 500 (a hit starts get-hit only from maxhp / 16 of damage; see MAX_LIFE) topped up every
+0.3 s, no `god` or `invincible` (they stop the damage that sets the get-hit flag), and only 3 zombies every 5 s, so there is no
+pile (run pr198 died under one). Hell, `cheat goto 2`, zombies spawned around the standing
+character, who holds shift and the left button on points around himself (an attack in place) and presses again every
+~0.15 s, so the client sends attack requests while the zombies hit him.
+
+The count of requests is random (hits and clicks meet by chance): the check asks for NEED requests D2R accepts, up to
+MAX_ROUNDS rounds, and every one of them is judged, so the assertion on the accepted ones is not statistical.
+Recorded, never asserted: the frames left of the requests D2R accepts (the client's early send), and how many calls follow a
+refused request in the same get-hit (does the client resend a held click).
+"""
+import ctypes
+import math
+import os
+import sys
+import time
+from pathlib import Path
+
+import game_checks
+from game_checks import check
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
+
+import game_ctl  # noqa: E402
+import hit_recovery  # noqa: E402
+from crushing_blow_checks import HELL, PLAYER, _modules, _unlock_hell  # noqa: E402
+from tools.dump_image import PROCESS_QUERY_INFORMATION, PROCESS_VM_READ, k32, read  # noqa: E402
+from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
+
+# A hit starts get-hit only when its damage is at least maxhp / 16 (and always from maxhp / 4; docs/research/interrupt-37.md,
+# the damage threshold), so the life pool is small: a hell zombie hits for 29 to 91. A pool of 100000 got only blocks (run
+# pr38a-1: 9 requests, all mode 9) and one of 2500 got no hit recovery at all (pr38a-2: 0 calls).
+MAX_LIFE, LIFE = 500, 500
+TOPUP = 0.3  # seconds between life top-ups
+ZOMBIES, SPAWN_EVERY = 3, 5.0  # a few at a time: the character must not die under a pile (run pr198)
+NEED = 10
+MAX_ROUNDS, ROUND_SECONDS = 8, 30
+ENTRY_GATE = bytes.fromhex("48895c2408" "48896c2410" "4889742420")  # D2R's entry at 0x42d700
+
+
+def _ring(ctx, k: int, radius: float = 0.05) -> tuple[int, int]:
+    w, h = game_ctl.client_size(ctx.game.need_window())
+    a = k * math.pi / 4
+    return int((PLAYER[0] + radius * math.cos(a)) * w), int((PLAYER[1] + radius * 1.5 * math.sin(a)) * h)
+
+
+def _hold_round(ctx, seconds: float) -> None:
+    """Shift and the left button on points round the character, pressed again every ~0.15 s; life topped up every 0.3 s."""
+    hn = ctx.game.need_harness()
+    hwnd = ctx.game.need_window()
+    hn.activate()
+    hn.set_mods(["shift"])
+
+    def lp(xy):
+        return ((xy[1] & 0xFFFF) << 16) | (xy[0] & 0xFFFF)
+
+    xy = _ring(ctx, 0)
+    hn.move(*xy)
+    game_ctl.post(hwnd, game_ctl.WM_MOUSEMOVE, 0, lp(xy))
+    time.sleep(0.2)
+    start, k, last_move, last_top, last_spawn = time.monotonic(), 0, 0.0, 0.0, time.monotonic()
+    try:
+        while time.monotonic() - start < seconds:
+            now = time.monotonic()
+            if now - last_move > 1.0:
+                xy = _ring(ctx, k)
+                hn.move(*xy)
+                game_ctl.post(hwnd, game_ctl.WM_MOUSEMOVE, 1, lp(xy))
+                k, last_move = k + 1, now
+            if now - last_top > TOPUP:
+                ctx.game.console(f"cheat stat hitpoints,{LIFE}", timeout=2.0)
+                last_top = now
+            if now - last_spawn > SPAWN_EVERY:
+                ctx.game.console(f"cheat mspawn zombie1,{ZOMBIES}", timeout=2.0)
+                last_spawn = now
+            hn.buttons(1)
+            game_ctl.post(hwnd, game_ctl.WM_LBUTTONDOWN, 1, lp(xy))
+            time.sleep(0.1)
+            hn.buttons(0)
+            game_ctl.post(hwnd, game_ctl.WM_LBUTTONUP, 0, lp(xy))
+            time.sleep(0.05)
+    finally:
+        hn.buttons(0)
+        game_ctl.post(hwnd, game_ctl.WM_LBUTTONUP, 0, lp(xy))
+        hn.set_mods([])
+
+
+def _gate_bytes(ctx) -> bytes:
+    h = k32.OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, False, ctx.game.pids()[0])
+    assert h, f"OpenProcess failed ({ctypes.get_last_error()})"
+    try:
+        exe = next(v for k, v in _modules(h).items() if k.startswith("d2r") and k.endswith(".exe"))[0]
+        return read(h, exe + 0x42D700, len(ENTRY_GATE))
+    finally:
+        k32.CloseHandle(h)
+
+
+def _with_words(ctx, words: str, run):
+    ctx.game.stop()
+    off = Path(ctx.cfg.mod_dir(ctx.slot)) / "d2rloader" / "plugins" / f"{PLUGIN}-off.txt"
+    before = off.read_text(encoding="utf-8") if off.is_file() else None
+    off.write_text((before or "") + " " + words, encoding="utf-8")
+    try:
+        return run()
+    finally:
+        if before is None:
+            off.unlink()
+        else:
+            off.write_text(before, encoding="utf-8")
+
+
+def _resends(cs: list[dict]) -> str:
+    """Informational: among the requests D2R accepts, how many are followed by another call in the same get-hit (same
+    mode-end frame), i.e. the client asked again."""
+    w = hit_recovery.window(cs)
+    again = sum(1 for a, b in zip(cs, cs[1:]) if a in w and b["end"] == a["end"] and b["mode"] in (4, 9))
+    return f"{again} of {len(w)} early requests are followed by another call in the same get-hit"
+
+
+def _fight(ctx, pass_through: bool) -> str:
+    _unlock_hell(ctx)
+    ctx.ensure_running()
+    ctx.require_harness()
+    time.sleep(15)
+    ctx.game.click(*PLAY)
+    time.sleep(4)
+    ctx.game.click(*HELL)
+    time.sleep(16)
+    ctx.shot("entered")
+    log = _plugin_log(ctx)
+    lines = [l for l in log.splitlines() if " hitrec " in l]
+    assert any(" hitrec on:" in l for l in lines), f"09-rules' hitrec part is not on: {lines[:3]}"
+    assert any("tracing calls" in l for l in lines), "09-rules did not read hitrectrace from its off-file"
+    assert any("hitrecpass" in l for l in lines) == pass_through, f"hitrecpass state is not as the run wants ({pass_through}): {lines[:3]}"
+    assert _gate_bytes(ctx) != ENTRY_GATE, "0x42d700 still holds D2R's entry bytes (not hooked)"
+    for cmd in ("debug_mode", "cheat goto 2", f"cheat stat maxhp,{MAX_LIFE}", f"cheat stat hitpoints,{LIFE}", "cheat nokillbydamage 1",
+                "cheat invincible 0", "cheat god 0", "cheat clearinventory"):
+        assert ctx.game.console(cmd), f"console refused {cmd!r}"
+        time.sleep(0.5)
+    time.sleep(3)
+    mark = len(_plugin_log(ctx))
+    cs: list[dict] = []
+    for rnd in range(MAX_ROUNDS):
+        ctx.game.console(f"cheat stat hitpoints,{LIFE}")
+        ctx.game.console(f"cheat mspawn zombie1,{ZOMBIES}")
+        time.sleep(3)
+        _hold_round(ctx, ROUND_SECONDS)
+        cs = hit_recovery.calls(_plugin_log(ctx)[mark:])
+        ctx.log(f"round {rnd + 1}: {len(cs)} gate calls in get-hit or block, D2R accepted {len(hit_recovery.window(cs))}")
+        if len(hit_recovery.window(cs)) >= NEED:
+            break
+    ctx.shot("fought")
+    summary = hit_recovery.verdict(cs, NEED, hooked=not pass_through)
+    modes = sorted({c["mode"] for c in hit_recovery.window(cs)})
+    return f"{summary}; modes {modes}; {_resends(cs)}"
+
+
+@check("hit-recovery", tags=["hit-recovery", "game"])
+def hit_recovery_rule(ctx):
+    """With the part on, no request outside 0, 1, 5, 0x11 is accepted in get-hit or block while the mode-end timer is pending."""
+    return _with_words(ctx, "hitrectrace", lambda: _fight(ctx, False))
+
+
+@check("hit-recovery-control", tags=["hit-recovery", "game"])
+def hit_recovery_control(ctx):
+    """With the hook answering D2R's result, D2R accepts those requests at 1 frame left or less."""
+    return _with_words(ctx, "hitrectrace hitrecpass", lambda: _fight(ctx, True))
