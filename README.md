@@ -11,7 +11,7 @@ Deviations from 1.09d: [docs/deviations.md](docs/deviations.md).
 |---|---|
 | `mod.json` | The modkit project: mod `Resurrected09`, extended saves, the 09-rules plugin |
 | `plugin/` | `09-rules`, the engine-rules plugin, on the toolkit's shared plugin library |
-| `patches/` | modkit change lists applied at build ([#24](https://github.com/synpoox/resurrected-09/issues/24): Terror Zones, Heralds and the Colossal Summit portal off) |
+| `patches/` | modkit change lists applied at build ([#24](https://github.com/synpoox/resurrected-09/issues/24): Terror Zones, Heralds and the Colossal Summit portal off; [#75](https://github.com/synpoox/resurrected-09/issues/75): Warlock hidden on the character create screen) |
 | `merge/` | The 1.09d-to-1.13c column map and the converter that applies it ([merge/README.md](merge/README.md)) |
 | `tests/game/` | Game checks, and `stats.py` for statistical checks of random outcomes |
 | `docs/` | Deviation list |

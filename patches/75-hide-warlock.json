@@ -1,0 +1,184 @@
+{
+ "about": "#75: the Warlock is inert on the HD character create screen (widget and warlockNames kept; the class list is hardcoded in D2R.exe): its hit box and model are moved out of view and controller focus goes Sorceress <-> Druid. The seven classes keep their spacing with no gap (Druid takes the Warlock's old slot) and the row is shifted so the Barbarian, 4th of 7, stands at the horizontal centre: rects +200, models moved along the camera's right axis so each moves the same ~95 px on screen. Note: the controller Druid op's occurrence 1 counts the Druid reference the Sorceress op adds, so it must run after the Sorceress op. Legacy graphics, consoles and the version dropdown are untouched.",
+ "ops": [
+  {
+   "op": "layout",
+   "file": "charactercreatepanelhd.json",
+   "widget": "Warlock",
+   "set": {
+    "rect": {
+     "x": -5000,
+     "y": -5000,
+     "width": 0,
+     "height": 0
+    },
+    "player/position": [
+     900.0,
+     0.1,
+     110.25
+    ]
+   }
+  },
+  {
+   "op": "layout",
+   "file": "charactercreatepanelhd.json",
+   "widget": "Amazon",
+   "set": {
+    "rect": {
+     "x": -1255,
+     "y": 400,
+     "width": 350,
+     "height": 1300
+    },
+    "player/position": [
+     1047.19,
+     0.1,
+     124.52
+    ]
+   }
+  },
+  {
+   "op": "layout",
+   "file": "charactercreatepanelhd.json",
+   "widget": "Assassin",
+   "set": {
+    "rect": {
+     "x": -905,
+     "y": 400,
+     "width": 330,
+     "height": 1300
+    },
+    "player/position": [
+     1046.37,
+     0.1,
+     120.48
+    ]
+   }
+  },
+  {
+   "op": "layout",
+   "file": "charactercreatepanelhd.json",
+   "widget": "Necromancer",
+   "set": {
+    "rect": {
+     "x": -570,
+     "y": 400,
+     "width": 360,
+     "height": 1300
+    },
+    "player/position": [
+     1046.52,
+     0.1,
+     116.43
+    ]
+   }
+  },
+  {
+   "op": "layout",
+   "file": "charactercreatepanelhd.json",
+   "widget": "Barbarian",
+   "set": {
+    "rect": {
+     "x": -200,
+     "y": 400,
+     "width": 400,
+     "height": 1300
+    },
+    "player/position": [
+     1048.59,
+     0.1,
+     112.36
+    ]
+   }
+  },
+  {
+   "op": "layout",
+   "file": "charactercreatepanelhd.json",
+   "widget": "Paladin",
+   "set": {
+    "rect": {
+     "x": 225,
+     "y": 400,
+     "width": 380,
+     "height": 1300
+    },
+    "player/position": [
+     1052.62,
+     0.1,
+     109.92
+    ]
+   }
+  },
+  {
+   "op": "layout",
+   "file": "charactercreatepanelhd.json",
+   "widget": "Sorceress",
+   "set": {
+    "rect": {
+     "x": 605,
+     "y": 400,
+     "width": 360,
+     "height": 1300
+    },
+    "player/position": [
+     1056.43,
+     0.1,
+     108.52
+    ]
+   }
+  },
+  {
+   "op": "layout",
+   "file": "charactercreatepanelhd.json",
+   "widget": "Druid",
+   "set": {
+    "rect": {
+     "x": 965,
+     "y": 400,
+     "width": 400,
+     "height": 1300
+    },
+    "player/position": [
+     1060.56,
+     0.1,
+     108.69
+    ]
+   }
+  },
+  {
+   "op": "layout",
+   "file": "controller/charactercreatepanelhd.json",
+   "widget": "Sorceress",
+   "occurrence": 1,
+   "set": {
+    "navigation": {
+     "left": {
+      "name": "Paladin"
+     },
+     "right": {
+      "name": "Druid"
+     },
+     "down": {
+      "name": "GameVersionInfoButton"
+     }
+    }
+   }
+  },
+  {
+   "op": "layout",
+   "file": "controller/charactercreatepanelhd.json",
+   "widget": "Druid",
+   "occurrence": 1,
+   "set": {
+    "navigation": {
+     "left": {
+      "name": "Sorceress"
+     },
+     "down": {
+      "name": "GameVersionInfoButton"
+     }
+    }
+   }
+  }
+ ]
+}
