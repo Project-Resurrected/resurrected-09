@@ -53,7 +53,6 @@ void InstallUmodTimer(const D2RL::PluginContext* context, char* report, size_t s
 
 void InstallColdMasteryPct(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cold_mastery_pct.cpp (#172)
 void InstallBlockLock(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // block_lock.cpp (#36)
-
 void InstallReduceDefense(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // reduce_defense.cpp (#35)
 
 namespace {
@@ -108,7 +107,6 @@ Part g_parts[] = {
 	{"umodtimer", true, InstallUmodTimer, ""},  // #40
 	{"coldmastery", true, InstallColdMasteryPct, ""},  // #172
 	{"blocklock", true, InstallBlockLock, ""},  // #36
-
 	{"reducedef", true, InstallReduceDefense, ""},  // #35
 };
 

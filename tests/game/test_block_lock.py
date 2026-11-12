@@ -4,7 +4,7 @@ import block_lock as bl
 
 TEXT = """\
 09-rules: blocklock: roll frame 100 mode 1 class 4 flags 10 started 1 last 100 fbr 40
-09-rules: blocklock: roll frame 104 mode 9 class 4 flags 10 started 0 last 100 fbr 40
+09-rules: blocklock: roll frame 104 mode 9 class 4 flags 10 started 1 last 104 fbr 40
 09-rules: blocklock: roll frame 112 mode 1 class 4 flags 8010 started 1 last 112 fbr 40
 09-rules: blocklock: roll frame 140 mode 1 class 4 flags 10 started 1 last 140 fbr 40
 09-rules: something else
@@ -25,7 +25,7 @@ class BlockLockTest(unittest.TestCase):
 
     def test_starts_and_gaps(self):
         rs = bl.rolls(TEXT)
-        self.assertEqual(bl.starts(rs), [100, 112, 140])
+        self.assertEqual(bl.starts(rs), [100, 112, 140])  # the roll at 104 is in mode 9
         self.assertEqual(bl.gaps(bl.starts(rs)), [12, 28])
 
     def test_no_gaps_from_one_start(self):

@@ -10,11 +10,13 @@ Run after the skeleton checks, which make the character `lodcheck` (README.md "G
   python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module block_lock_checks run block-lock --slot N
 
 The check closes the game, writes `bltrace` (and `blbase` for the baseline) into the 09-rules off-file, enters Hell on
-`lodcheck`, sets a high block chance and some block speed (`cheat stat toblock`, `item_fasterblockrate`), and spawns plain
-zombies by name (`cheat mspawn zombie1,6`, docs/research/test-spawns.md) around the standing character, which never moves
+`lodcheck`, sets a high block chance and some block speed (`cheat stat toblock`, `item_fasterblockrate`), and equips a
+tower shield (a player has no block chance without a type 0x33 item, D2R 0x347da0 via 0x385be0; durability to max so it
+never breaks), and spawns plain zombies by name (`cheat mspawn zombie1,12`, docs/research/test-spawns.md) around the standing character, which never moves
 or attacks. The hit reaction D2R 0x44a9b0 is hooked at its entry by the part (trace mode) and logs every hit that rolled a
 block: the game frame, the unit's mode, whether a block started (stat 0x5f changed), that stat and the raw block speed
-(stat 0x66). The check reads the block starts and the frame gaps between them.
+(stat 0x66). The check reads the block starts (rolls made in get-hit or block mode do not count: the hit reaction writes
+the stat there too without a new block) and the frame gaps between them.
 
 Asserts, never relaxed: at least MIN_STARTS block starts were logged; with the part, at least MIN_SHORT gaps under D2R's floor
 (16 + trunc(fbr / 8) at the block speed of the later start); in the baseline, no gap under it.
@@ -31,6 +33,10 @@ from skeleton_checks import PLAY, PLUGIN, _plugin_log
 
 MAX_LIFE, LIFE = 100000, 50000
 BLOCK_CHANCE, BLOCK_SPEED = 75, 40
+STRENGTH = 300  # the tower shield needs 75
+DEXTERITY = 1000  # the dexterity term of the block chance (if the game version applies it) must not cut the chance below the cap
+INVENTORY_SHIELD = (1318 / 1920, 600 / 1080)  # the first inventory cell, where the spawned shield lands (1920x1080 client)
+RIGHT_HAND = (1700 / 1920, 320 / 1080)         # the right-hand weapon slot, the shield's
 MIN_STARTS, MIN_SHORT = 30, 3
 MAX_ROUNDS, ROUND_SECONDS = 6, 25
 
@@ -64,16 +70,41 @@ def _setup(ctx, want_state: str, want_line: str):
         f"09-rules' blocklock part is not {want_state} (off-file, image or bytes?): "
         f"{[l for l in log.splitlines() if 'blocklock' in l][:3]}")
     assert "tracing block rolls" in log, "09-rules did not read bltrace from its off-file (or the entry hook failed)"
-    for cmd in ("debug_mode", "cheat invincible 0", "cheat goto 2", f"cheat stat maxhp,{MAX_LIFE}",
+    for cmd in ("debug_mode", "cheat invincible 1", "cheat goto 2", f"cheat stat maxhp,{MAX_LIFE}",
                 f"cheat stat toblock,{BLOCK_CHANCE}"):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(0.5)
     ctx.game.console(f"cheat stat item_fasterblockrate,{BLOCK_SPEED}")  # read back from the trace (fbr)
     time.sleep(3)
+    _equip_shield(ctx)
     # `goto` leaves the player in town-neutral mode 5 (run 3 logged every hit in mode 5 with flags 5, never a block roll);
     # a click on the ground walks, which puts the unit in the field's modes
     ctx.game.click(0.5, 0.62)
     time.sleep(3)
+
+
+def _equip_shield(ctx) -> None:
+    """D2R's block chance is 0 for a player with no shield in a weapon slot (0x347da0 -> 0x385be0: item type 0x33), so no hit
+    ever carries flag 0x10 and the part's block roll is never reached (run pr197: every hit had flags 5). The test Barbarian
+    holds two weapons: clear the inventory (the equipped ones too), spawn a plain level-1 tower shield (the most durable one
+    the character can carry; a high item level makes a magic one that needs level 39), give it full durability (a spawned
+    item starts with a random one: a buckler broke after a few hits and the block chance went to 0, runs pr197c and pr197d)
+    and put it in the right hand with the cursor. The character is invincible, so the damage step (and its durability loss)
+    is skipped, the hit reaction (and the block roll before it) still runs."""
+    for cmd in ("cheat clearinventory", "cheat itemspawnlevel 1", "cheat spawn tow,inv 0", "cheat idall", "cheat durability 999",
+                f"cheat stat strength,{STRENGTH}",
+                f"cheat stat dexterity,{DEXTERITY}"):
+        assert ctx.game.console(cmd), f"console refused {cmd!r}"
+        time.sleep(1)
+    ctx.game.key("i")
+    time.sleep(2)
+    ctx.game.click(*INVENTORY_SHIELD)
+    time.sleep(1)
+    ctx.game.click(*RIGHT_HAND)
+    time.sleep(1)
+    ctx.shot("shield")
+    ctx.game.key("i")
+    time.sleep(1)
 
 
 def _collect(ctx) -> list[dict]:
@@ -81,7 +112,7 @@ def _collect(ctx) -> list[dict]:
     mark = len(_plugin_log(ctx))
     rs: list[dict] = []
     for _ in range(MAX_ROUNDS):
-        for cmd in (f"cheat stat hitpoints,{LIFE}", "cheat mspawn zombie1,6"):
+        for cmd in (f"cheat stat hitpoints,{LIFE}", "cheat mspawn zombie1,12"):
             ctx.game.console(cmd)
         for _ in range(ROUND_SECONDS // 5):
             time.sleep(5)
@@ -95,23 +126,23 @@ def _collect(ctx) -> list[dict]:
 
 def _gaps(rs: list[dict]):
     """(gap, D2R's floor at the later start's block speed) for every pair of consecutive block starts."""
-    started = [r for r in rs if r["started"]]
+    started = block_lock.real_starts(rs)
     return [(b["last"] - a["last"], block_lock.cooldown(b["fbr"])) for a, b in zip(started, started[1:])]
 
 
 def _summary(rs, pairs) -> str:
     g = sorted(g for g, _ in pairs)
     fbr = sorted({r["fbr"] for r in rs})
-    return (f"{len([r for r in rs if r['started']])} block starts in {len(rs)} rolls, {len(pairs)} gaps (frames) {g[:12]}"
+    return (f"{len(block_lock.real_starts(rs))} block starts in {len(rs)} rolls, {len(pairs)} gaps (frames) {g[:12]}"
             f"{'...' if len(g) > 12 else ''}, min {g[0] if g else None}, raw block speed {fbr}, "
             f"D2R's floor {sorted({f for _, f in pairs})}")
 
 
-def _need_blocks(rs, pairs):
+def _need_blocks(ctx, rs, pairs):
     starts = len(block_lock.starts(rs))
     assert starts >= MIN_STARTS, (
         f"only {starts} block starts logged ({len(rs)} block rolls): no block chance or no hits? {_summary(rs, pairs)}; "
-        f"first hits (mode, flags) {block_lock.hits(_plugin_log(ctx))[:8]}")
+        f"first hits (mode, flags) {block_lock.hits(_plugin_log(ctx))[:8]}; a player needs a shield to have a block chance")
 
 
 @check("block-lock", tags=["block-lock", "game"])
@@ -124,7 +155,7 @@ def _on(ctx):
     _setup(ctx, "on", "tracing block rolls")
     rs = _collect(ctx)
     pairs = _gaps(rs)
-    _need_blocks(rs, pairs)
+    _need_blocks(ctx, rs, pairs)
     short = [(g, f) for g, f in pairs if g < f]
     assert len(short) >= MIN_SHORT, (
         f"{len(short)} gaps under D2R's floor, want {MIN_SHORT}: the block lock is still there. {_summary(rs, pairs)}")
@@ -141,7 +172,7 @@ def _base(ctx):
     _setup(ctx, "off", "tracing block rolls")
     rs = _collect(ctx)
     pairs = _gaps(rs)
-    _need_blocks(rs, pairs)
+    _need_blocks(ctx, rs, pairs)
     short = [(g, f) for g, f in pairs if g < f]
     assert not short, f"D2R let a block start inside its cooldown: {short[:8]}. {_summary(rs, pairs)}"
     return f"D2R's block lock holds: no gap under its floor. {_summary(rs, pairs)}"

@@ -28,8 +28,16 @@ def rolls(text: str) -> list[dict]:
 
 
 def starts(rs: list[dict]) -> list[int]:
-    """The frame of each block start (the unit's last-block frame when it changed), in order."""
-    return [r["last"] for r in rs if r["started"]]
+    """The frame of each block start (the unit's last-block frame when it changed), in order. A roll made while the unit is
+    in get-hit (4) or block (9) is left out: the hit reaction writes the stat there too, but the unit is still in the
+    animation it was in (run pr197f: "starts" one or two frames apart, all in mode 9), so it is no new block; the blocks
+    that count start from a unit that had left the animation, which is what chaining means."""
+    return [r["last"] for r in real_starts(rs)]
+
+
+def real_starts(rs: list[dict]) -> list[dict]:
+    """The rolls behind starts(): a block began and the unit was not in get-hit or block."""
+    return [r for r in rs if r["started"] and r["mode"] not in (4, 9)]
 
 
 def gaps(frames: list[int]) -> list[int]:
