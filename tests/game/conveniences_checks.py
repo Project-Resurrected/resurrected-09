@@ -18,13 +18,15 @@ game ran each step and wrote the character back with the version byte it should 
 docs/research/conveniences-check.md.
 
 Characters (letters only, made by hand in the same slot, see prepare()): classic (Classic), lodchk (LoD) and
-rotwchk (RotW). prepare() copies nothing: it flips classic and lodchk to RotW in place, after saving a backup copy
-next to the save folder.
+rotwchk (RotW, optional). Run order: conveniences-classic and conveniences-lod first (the unconverted baselines;
+they only shoot the stash and the pause menu, since those versions have no Loot Filter or Chronicle), then
+conveniences-prepare, then conveniences-converted-classic and conveniences-converted-lod. prepare() makes no new
+characters: it first copies the slot's whole save folder into a timestamped folder under the slot's own directory,
+then flips classic and lodchk to RotW in place. It refuses to run while the game is up.
 """
 import os
-import shutil
-import sys
 import time
+from pathlib import Path
 
 import game_checks
 import game_ctl
@@ -32,7 +34,7 @@ from game_checks import check
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 from skeleton_checks import PLAY, SAVE_AND_EXIT  # noqa: E402  (also puts the toolkit on sys.path)
-from modkit.saves import finalize  # noqa: E402
+from modkit.saves import backup, finalize  # noqa: E402
 
 VERSION_BYTE = 0xF8
 VERSIONS = {"classic": 1, "lod": 2, "rotw": 3}
@@ -46,9 +48,13 @@ LOOT_FILTER = (0.5, 0.585)    # pause menu, RotW only
 CHRONICLE = (0.5, 0.65)       # pause menu, RotW only
 CHRONICLE_TABS = {"unique": (0.431, 0.157), "sets": (0.5, 0.157), "runewords": (0.57, 0.157)}
 CHRONICLE_SEARCH = (0.666, 0.155)
-# Searches that tell the tables apart: a Warlock entry (RotW only), a set 1.10 added and a runeword 1.11 added
-# (neither in 1.09d). A name that shows up in the list is in the table, discovered or not.
+# Chronicle searches: a Warlock entry, a set 1.10 added and a runeword 1.11 added. They do NOT tell the tables apart
+# (see the doc): the Chronicle lists placeholder rows such as "Sazabi's Grand Tribute", and "hustle" is empty even on
+# RotW. They are kept as screenshots for a person to read.
 SEARCHES = (("unique", "warlock"), ("sets", "sazabi"), ("runewords", "hustle"))
+
+
+ORDER = ("rotw", "classic", "lod")
 
 
 def _row_y(i: int) -> float:
@@ -64,20 +70,27 @@ def _version(ctx, name: str) -> int:
         return f.read()[VERSION_BYTE]
 
 
-def convert_to_rotw(path: str) -> int:
-    """Write version 3 into the save at `path` (game closed) and fix size, checksum and sidecar. Returns the old value."""
-    data = bytearray(open(path, "rb").read())
-    assert data[:4] == b"\x55\xaa\x55\xaa", "not a .d2s"
+def convert_to_rotw(ctx, path: str) -> int:
+    """Write version 3 into the save at `path` and fix size, checksum and sidecar. Returns the old value.
+    Refuses (RuntimeError) while the slot's game runs, for a file that is not a .d2s, and for a version byte outside 1-3."""
+    if ctx.game.is_running():
+        raise RuntimeError("the game is running: it would overwrite the converted save")
+    with open(path, "rb") as f:
+        data = bytearray(f.read())
+    if data[:4] != b"\x55\xaa\x55\xaa":
+        raise RuntimeError(f"{path} is not a .d2s")
     old = data[VERSION_BYTE]
+    if old not in (1, 2, 3):
+        raise RuntimeError(f"{path}: version byte {old} is not 1, 2 or 3")
     data[VERSION_BYTE] = 3
-    finalize(__import__("pathlib").Path(path), data)
+    finalize(Path(path), data)
     return old
 
 
 def _order_list(ctx) -> None:
     """The character list is newest save first: touch the three so the order is rotwchk, classic, lodchk."""
     now = time.time()
-    for i, which in enumerate(("rotw", "classic", "lod")):
+    for i, which in enumerate(ORDER):
         stamp = now - i * 60
         for ext in (".d2s", ".d2rl", ".ctl", ".key", ".ma0", ".map"):
             p = os.path.join(ctx.cfg.save_dir(ctx.slot), CHARS[which] + ext)
@@ -87,30 +100,38 @@ def _order_list(ctx) -> None:
 
 @check("conveniences-prepare", tags=["conveniences", "game"])
 def prepare(ctx):
-    """Game closed: back up classic and lodchk, then convert both to RotW. Needs the three characters to exist."""
+    """Game closed: back up the slot's saves, then convert classic and lodchk to RotW. Needs those two characters;
+    rotwchk is optional. The backup is a timestamped copy of the slot's save folder under the slot's own directory
+    (<slot dir>/pr58-backups/<time>-pr58); a failed backup stops the check."""
     ctx.game.stop()
-    folder = ctx.cfg.save_dir(ctx.slot)
-    backup = os.path.join(os.path.dirname(folder), "pr58-backup")
-    os.makedirs(backup, exist_ok=True)
-    out = []
+    if ctx.game.is_running():
+        raise RuntimeError("the game is still running after stop(): refusing to write saves")
+    folder = Path(ctx.cfg.save_dir(ctx.slot))
+    for which in ("classic", "lod"):
+        if not os.path.isfile(_save(ctx, CHARS[which])):
+            raise RuntimeError(f"{CHARS[which]}.d2s is missing from {folder}")
+    dest = backup(folder, dest_root=Path(ctx.cfg.slot_dir(ctx.slot)) / "pr58-backups", label="pr58")
+    if not (dest / (CHARS["classic"] + ".d2s")).is_file():
+        raise RuntimeError(f"backup to {dest} did not copy classic.d2s")
+    out = [f"backup {dest}"]
     for which in ("classic", "lod"):
         name = CHARS[which]
-        for fn in os.listdir(folder):
-            if os.path.splitext(fn)[0] == name and not os.path.exists(os.path.join(backup, fn)):  # keep the first backup
-                shutil.copy2(os.path.join(folder, fn), os.path.join(backup, fn))
-        old = convert_to_rotw(_save(ctx, name))
+        old = convert_to_rotw(ctx, _save(ctx, name))
         assert _version(ctx, name) == 3
         out.append(f"{name} {old} -> 3")
-    assert _version(ctx, CHARS["rotw"]) == 3
+    if os.path.isfile(_save(ctx, CHARS["rotw"])):
+        assert _version(ctx, CHARS["rotw"]) == 3
     _order_list(ctx)
     return "; ".join(out)
 
 
-def _session(ctx, which: str) -> str:
-    """Select `which`'s character in the list, play, shoot the stash, the pause menu, the options, the loot filter and the
-    Chronicle, then save and exit. Returns the version byte the game wrote back."""
+def _session(ctx, which: str, rotw_menus: bool = True) -> str:
+    """Select `which`'s character in the list, play, shoot the stash, the pause menu and the options, then (rotw_menus,
+    for RotW characters only) the loot filter and the Chronicle, then save and exit. Returns the version byte the game
+    wrote back."""
     name = CHARS[which]
-    row = ("rotw", "classic", "lod").index(which)
+    present = [w for w in ORDER if os.path.isfile(_save(ctx, CHARS[w]))]  # list order is ORDER, see _order_list
+    row = present.index(which)
     before = os.path.getmtime(_save(ctx, name))
     ctx.shot(f"{which}-select")
     ctx.game.click(ROW_X, _row_y(row))
@@ -136,6 +157,25 @@ def _session(ctx, which: str) -> str:
     ctx.shot(f"{which}-options-controls")
     ctx.game.key("esc")  # back to the pause menu
     time.sleep(1.5)
+    if rotw_menus:
+        _rotw_menus(ctx, which)
+    for attempt in range(4):  # whichever of the pause menu or a panel is up, Esc then the button converges
+        ctx.game.key("esc")
+        time.sleep(1.5)
+        ctx.game.click(*SAVE_AND_EXIT)
+        try:
+            game_ctl.wait_for(lambda: os.path.getmtime(_save(ctx, name)) > before + 1, 8, 1.0, f"{name}.d2s saved")
+            break
+        except game_ctl.WaitTimeout:
+            continue
+    else:
+        raise AssertionError(f"{name} was not saved on exit")
+    time.sleep(4)
+    return _version(ctx, name)
+
+
+def _rotw_menus(ctx, which: str) -> None:
+    """The Loot Filter and Chronicle panels (RotW only), from the pause menu."""
     ctx.game.click(*LOOT_FILTER)
     time.sleep(3)
     ctx.shot(f"{which}-loot-filter")
@@ -155,28 +195,36 @@ def _session(ctx, which: str) -> str:
         for _ in word:
             ctx.game.key("backspace")
         time.sleep(1)
-    for attempt in range(4):  # whichever of the pause menu or a panel is up, Esc then the button converges
-        ctx.game.key("esc")
-        time.sleep(1.5)
-        ctx.game.click(*SAVE_AND_EXIT)
-        try:
-            game_ctl.wait_for(lambda: os.path.getmtime(_save(ctx, name)) > before + 1, 8, 1.0, f"{name}.d2s saved")
-            break
-        except game_ctl.WaitTimeout:
-            continue
-    else:
-        raise AssertionError(f"{name} was not saved on exit")
-    time.sleep(4)
-    return _version(ctx, name)
 
 
-def _run(ctx, which: str, expect: int) -> str:
+def _run(ctx, which: str, expect: int, rotw_menus: bool = True) -> str:
+    before = _version(ctx, CHARS[which])
     ctx.ensure_running()
     ctx.require_harness()
     time.sleep(8)
-    got = _session(ctx, which)
-    assert got == expect, f"{CHARS[which]} version byte {got} after the game saved it, want {expect}"
-    return f"{CHARS[which]}: version byte {got} after play"
+    got = _session(ctx, which, rotw_menus)
+    assert got == expect, f"{CHARS[which]} version byte {got} after the game saved it (was {before}), want {expect}"
+    return f"{CHARS[which]}: version byte {before} -> {got} after play"
+
+
+@check("conveniences-classic", tags=["conveniences", "game"])
+def classic(ctx):
+    """The Classic character before any conversion (run first, before conveniences-prepare): stash and pause menu
+    screenshots; asserts the session ran and the game kept version byte 1."""
+    ctx.game.stop()
+    _order_list(ctx)
+    assert _version(ctx, CHARS["classic"]) == 1, "classic is not an unconverted Classic character (version byte 1)"
+    return _run(ctx, "classic", 1, rotw_menus=False)
+
+
+@check("conveniences-lod", tags=["conveniences", "game"])
+def lod(ctx):
+    """The LoD character before any conversion (run before conveniences-prepare): stash and pause menu screenshots;
+    asserts the session ran and the game kept version byte 2."""
+    ctx.game.stop()
+    _order_list(ctx)
+    assert _version(ctx, CHARS["lod"]) == 2, "lodchk is not an unconverted LoD character (version byte 2)"
+    return _run(ctx, "lod", 2, rotw_menus=False)
 
 
 @check("conveniences-rotw", tags=["conveniences", "game"])

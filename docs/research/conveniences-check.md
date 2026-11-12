@@ -4,6 +4,8 @@ Answers [#58](https://github.com/synpoox/resurrected-09/issues/58) (parent [#19]
 
 ## Results
 
+What is asserted and what is read from screenshots: the checks assert only that each session ran and that the game wrote back the expected version byte (the "Save" row below; unconverted Classic stays 1, unconverted LoD stays 2, converted characters become 3). Every other cell in the tables here (stash size, tabs, Chronicle, Loot Filter, badges, unchanged items and options, the Chronicle searches) was read by a person from the run's screenshots. The screenshots are not kept in the repository.
+
 | What | Classic | Lord of Destruction | Reign of the Warlock |
 |---|---|---|---|
 | Personal stash | 4x6 (24 cells), no tabs, no Shared tab | 10x10, tabs Personal and Shared | 10x10, tabs Personal, Shared, Gems, Materials, Runes |
@@ -43,9 +45,13 @@ Warlock content: a Warlock class tab shows in the Chronicle's Sets list on RotW 
 
 There is no in-game control. The version dropdown on the create screen applies to a new character only; an existing character keeps its version for life.
 
-The save records the version in one byte, file offset `0xF8` of the `.d2s`: 1 Classic, 2 Lord of Destruction, 3 Reign of the Warlock. It was read off a new character of each version; no other header byte differed, and the character select badges follow it. Setting the byte to 3 and fixing the size field, the checksum and the `.d2rl` sidecar (`modkit.saves.finalize`) converts the character. The game loads it as RotW and writes 3 back on save. `convert_to_rotw()` in the check file does exactly this, game closed.
+The save records the version in one byte, file offset `0xF8` of the `.d2s`: 1 Classic, 2 Lord of Destruction, 3 Reign of the Warlock. It was read off a new character of each version; no other header byte differed, and the character select badges follow it. Setting the byte to 3 and fixing the size field, the checksum and the `.d2rl` sidecar (`modkit.saves.finalize`) converts the character. The game loads it as RotW and writes 3 back on save. `convert_to_rotw()` in the check file does exactly this; it refuses to run while the game is up, for a file without the `.d2s` magic, and for a version byte outside 1 to 3.
 
-Caveats: this edits the file, so it is not something a player does in game; going back is the same edit with the old value (the check keeps a backup first). Whether a converted character's items and quests survive when it already holds LoD-only content was not tried, because the test characters were new.
+Caveats: this edits the file, so it is not something a player does in game; going back is the same edit with the old value (`conveniences-prepare` first copies the slot's whole save folder to `<slot dir>/pr58-backups/<time>-pr58` and stops if that fails, and it refuses to write while the game runs). Whether a converted character's items and quests survive when it already holds LoD-only content was not tried, because the test characters were new.
+
+## Open question for the owner
+
+[#58](https://github.com/synpoox/resurrected-09/issues/58) asked about "no Warlock". On RotW and on converted characters the Chronicle's Sets list shows a Warlock class tab, so the Chronicle is not Warlock-free. That fits the Chronicle row in deviations.md ("D2R's default behaviour in every mode"), but whether a Warlock class tab in the Chronicle is acceptable, or the Chronicle needs trimming, is the owner's call. `deviations.md` is not edited here.
 
 ## Follow-up work
 
