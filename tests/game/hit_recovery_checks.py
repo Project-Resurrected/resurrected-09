@@ -13,8 +13,10 @@ Two checks, one game run each, the same setup (docs/research/hit-recovery-38.md,
 Run after the skeleton checks, which make the character `lodcheck` (a Barbarian; README.md "Game checks"):
   python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hit_recovery_checks run hit-recovery --slot N
 
-The character stays alive: max life 500 (a hit starts get-hit only from maxhp / 16 of damage; see MAX_LIFE) topped up every
-0.3 s, no `god` or `invincible` (they stop the damage that sets the get-hit flag), and only 3 zombies every 5 s, so there is no
+The character stays alive: max life 500 (a hit starts get-hit only from maxhp / 16 of damage; see MAX_LIFE) topped up to full from
+inside the game every frame it is below half (09-rules' `hitalive`, hit_click_trace.cpp; a driver top-up every 0.3 s did not keep
+it alive, runs pr38b A and B), and a death fails the check at once (`hitclick` request for mode 0 or a change of mode to 0 or 17),
+no `god` or `invincible` (they stop the damage that sets the get-hit flag), and only 3 zombies every 5 s, so there is no
 pile (run pr198 died under one). Hell, `cheat goto 2`, zombies spawned around the standing
 character, who holds shift and the left button on points around himself (an attack in place) and presses again every
 ~0.15 s, so the client sends attack requests while the zombies hit him.
@@ -37,6 +39,7 @@ from game_checks import check
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
 
 import game_ctl  # noqa: E402
+import hit_click  # noqa: E402
 import hit_recovery  # noqa: E402
 from crushing_blow_checks import HELL, PLAYER, _modules, _unlock_hell  # noqa: E402
 from tools.dump_image import PROCESS_QUERY_INFORMATION, PROCESS_VM_READ, k32, read  # noqa: E402
@@ -46,7 +49,6 @@ from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
 # the damage threshold), so the life pool is small: a hell zombie hits for 29 to 91. A pool of 100000 got only blocks (run
 # pr38a-1: 9 requests, all mode 9) and one of 2500 got no hit recovery at all (pr38a-2: 0 calls).
 MAX_LIFE, LIFE = 500, 500
-TOPUP = 0.3  # seconds between life top-ups
 ZOMBIES, SPAWN_EVERY = 3, 5.0  # a few at a time: the character must not die under a pile (run pr198)
 NEED = 10
 NEED_NON_WALK = 3  # attack or cast requests among them (run pr38a-3 had 1: most clicks were walks)
@@ -60,8 +62,8 @@ def _ring(ctx, k: int, radius: float = 0.05) -> tuple[int, int]:
     return int((PLAYER[0] + radius * math.cos(a)) * w), int((PLAYER[1] + radius * 1.5 * math.sin(a)) * h)
 
 
-def _hold_round(ctx, seconds: float) -> None:
-    """Shift and the left button on points round the character, pressed again every ~0.15 s; life topped up every 0.3 s."""
+def _hold_round(ctx, seconds: float, mark: int = 0) -> None:
+    """Shift and the left button on points round the character, pressed again every ~0.15 s; the driver's life top-up is the plugin's (`hitalive`)."""
     hn = ctx.game.need_harness()
     hwnd = ctx.game.need_window()
     hn.activate()
@@ -74,7 +76,7 @@ def _hold_round(ctx, seconds: float) -> None:
     hn.move(*xy)
     game_ctl.post(hwnd, game_ctl.WM_MOUSEMOVE, 0, lp(xy))
     time.sleep(0.2)
-    start, k, last_move, last_top, last_spawn = time.monotonic(), 0, 0.0, 0.0, time.monotonic()
+    start, k, last_move, last_look, last_spawn = time.monotonic(), 0, 0.0, 0.0, time.monotonic()
     try:
         while time.monotonic() - start < seconds:
             now = time.monotonic()
@@ -83,9 +85,11 @@ def _hold_round(ctx, seconds: float) -> None:
                 hn.move(*xy)
                 game_ctl.post(hwnd, game_ctl.WM_MOUSEMOVE, 1, lp(xy))
                 k, last_move = k + 1, now
-            if now - last_top > TOPUP:
-                ctx.game.console(f"cheat stat hitpoints,{LIFE}", timeout=2.0)
-                last_top = now
+            if now - last_look > 3.0:  # a death fails the run at once, not after the rounds
+                text = _plugin_log(ctx)[mark:]
+                died = hit_click.death(hit_click.reqs(text), hit_click.modes(text))
+                assert died is None, f"the character died ({died})"
+                last_look = now
             if now - last_spawn > SPAWN_EVERY:
                 ctx.game.console(f"cheat mspawn zombie1,{ZOMBIES}", timeout=2.0)
                 last_spawn = now
@@ -136,6 +140,7 @@ def _fight(ctx, pass_through: bool) -> str:
     time.sleep(16)
     ctx.shot("entered")
     log = _plugin_log(ctx)
+    assert any(" hitclick on:" in l and "hitalive" in l for l in log.splitlines()), "09-rules' hitclick trace is not on with hitalive"
     lines = [l for l in log.splitlines() if " hitrec " in l]
     want = "built, opt-in" if pass_through else "on (hitrecon)"
     assert any(f" hitrec {want}" in l for l in lines), f"09-rules' hitrec part is not '{want}': {lines[:3]}"
@@ -152,8 +157,11 @@ def _fight(ctx, pass_through: bool) -> str:
         ctx.game.console(f"cheat stat hitpoints,{LIFE}")
         ctx.game.console(f"cheat mspawn zombie1,{ZOMBIES}")
         time.sleep(3)
-        _hold_round(ctx, ROUND_SECONDS)
-        cs = hit_recovery.calls(_plugin_log(ctx)[mark:])
+        _hold_round(ctx, ROUND_SECONDS, mark)
+        text = _plugin_log(ctx)[mark:]
+        died = hit_click.death(hit_click.reqs(text), hit_click.modes(text))
+        assert died is None, f"the character died ({died}) in round {rnd + 1}"
+        cs = hit_recovery.calls(text)
         ctx.log(f"round {rnd + 1}: {len(cs)} gate calls in get-hit or block, D2R accepted {len(hit_recovery.window(cs))}")
         w = hit_recovery.window(cs)
         if len(w) >= NEED and sum(c["req"] not in (2, 3, 6) for c in w) >= NEED_NON_WALK:
@@ -167,10 +175,10 @@ def _fight(ctx, pass_through: bool) -> str:
 @check("hit-recovery", tags=["hit-recovery", "game"])
 def hit_recovery_rule(ctx):
     """With the part on, no request outside 0, 1, 5, 0x11 is accepted in get-hit or block while the mode-end timer is pending."""
-    return _with_words(ctx, "hitrectrace hitrecon", lambda: _fight(ctx, False))
+    return _with_words(ctx, "hitrectrace hitrecon hitclicktrace hitalive", lambda: _fight(ctx, False))
 
 
 @check("hit-recovery-control", tags=["hit-recovery", "game"])
 def hit_recovery_control(ctx):
     """With the hook answering D2R's result, D2R accepts those requests at 1 frame left or less."""
-    return _with_words(ctx, "hitrectrace", lambda: _fight(ctx, True))
+    return _with_words(ctx, "hitrectrace hitclicktrace hitalive", lambda: _fight(ctx, True))
