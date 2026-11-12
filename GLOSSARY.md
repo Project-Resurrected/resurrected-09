@@ -5,11 +5,11 @@ The domain language of Resurrected 09.
 ## Language
 
 **Resurrected 09**:
-A D2R mod reproducing Diablo II 1.09d single-player gameplay (the Lord of Destruction era) as close to 1:1 as the engine allows, with D2R's graphics, audio and UI. It supports every version on the game version dropdown: Classic, Expansion (Lord of Destruction) and Reign of the Warlock.
+A Lord of Destruction 1.09d recreation in Diablo II: Resurrected. It is a D2R mod reproducing 1.09d single-player gameplay as close to 1:1 as the engine allows, with D2R's graphics, audio and UI. It also supports every version on the game version dropdown: Classic, Expansion and Reign of the Warlock.
 _Avoid_: Project 09, project-09
 
 **Reference install**:
-The frozen, hash-recorded 1.09d game files that every comparison is made against.
+The frozen, hash-recorded Lord of Destruction 1.09d game files that every comparison is made against, for every game mode (Classic, Expansion, Reign of the Warlock).
 _Avoid_: Diablo 09 (a separate third-party mod)
 
 **Deviation**:
@@ -20,7 +20,7 @@ _Avoid_: exception, approximation, disposition
 Turning classic `.txt` tables into D2R's schemas, shared through d2rAI-toolkit.
 
 **Table set**:
-One of D2R's two copies of the tables: `excel/base/` (read by Lord of Destruction characters) and `excel/` (read by Reign of the Warlock characters). Resurrected 09 writes the same 1.09d tables into both.
+One of D2R's two copies of the tables: `excel/base/` (read by Expansion (Lord of Destruction) characters) and `excel/` (read by Reign of the Warlock characters). The two sets are clones of each other: Resurrected 09 writes the same 1.09d tables into both and keeps them in sync, so every game mode gets the same tables and it does not matter which set a Classic character reads.
 _Avoid_: bank
 
 **Column map**:
