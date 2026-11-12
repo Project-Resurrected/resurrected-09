@@ -4,7 +4,9 @@ Answers [#58](https://github.com/synpoox/resurrected-09/issues/58) (parent [#19]
 
 ## Results
 
-What is asserted and what is read from screenshots: the checks assert only that each session ran and that the game wrote back the expected version byte (the "Save" row below; unconverted Classic stays 1, unconverted LoD stays 2, converted characters become 3). Every other cell in the tables here (stash size, tabs, Chronicle, Loot Filter, badges, unchanged items and options, the Chronicle searches) was read by a person from the run's screenshots. The screenshots are not kept in the repository.
+What is asserted and what is read from screenshots: the checks assert only that each session ran and that the game wrote back the expected version byte (the "Save" row below; unconverted Classic stays 1, unconverted LoD stays 2, converted characters become 3). Every other cell in the tables here (stash size, tabs, Chronicle, Loot Filter, badges, unchanged items and options, the Chronicle searches) was read by a person from the run's screenshots. The screenshots are not kept in the repository. The Classic and LoD columns and the converted-character table were read from the first run (Slot10) and the baselines were re-run through `conveniences-classic` and `conveniences-lod`, then `conveniences-prepare` and the two converted checks, on Slot9 on 2026-11-12 (all five passed; stash size, tabs and the pause menu matched the table).
+
+Run order: `conveniences-classic`, `conveniences-lod`, `conveniences-prepare`, `conveniences-converted-classic`, `conveniences-converted-lod` (and `conveniences-rotw` any time). `prepare` converts the Classic and LoD characters in place, so the two baselines must run first.
 
 | What | Classic | Lord of Destruction | Reign of the Warlock |
 |---|---|---|---|
