@@ -41,6 +41,9 @@ void InstallLeech(const D2RL::PluginContext* context, char* report, size_t size)
 void InstallCrushingBlow(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // crushing_blow.cpp (#28)
 void InstallCorpseExp(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // corpse_exp.cpp (#41)
 void InstallAtma(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // atma.cpp (#50)
+void InstallOpenWounds(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // open_wounds.cpp (#27)
+void InstallMonsterLevel(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // monster_level.cpp (#59)
+void InstallCharmRoll(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // charm_roll.cpp (#61)
 
 namespace {
 
@@ -84,6 +87,9 @@ Part g_parts[] = {
 	{"crushblow", true, InstallCrushingBlow, ""},  // #28
 	{"corpseexp", true, InstallCorpseExp, ""},  // #41
 	{"atma", true, InstallAtma, ""},  // #50
+	{"openwounds", true, InstallOpenWounds, ""},  // #27
+	{"monlevel", true, InstallMonsterLevel, ""},  // #59
+	{"charmroll", true, InstallCharmRoll, ""},  // #61
 };
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {
