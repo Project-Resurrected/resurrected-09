@@ -36,6 +36,7 @@ python -m modkit build <this repo>      (run in <toolkit>)
 ```
 python -m unittest discover -s tests/game
 python -m unittest discover -s merge
+python merge/table_gate.py      (the table-diff gate, #57: merged tables against 1.09d; see merge/README.md)
 ctest --test-dir plugin\build -C Release      (the plugin's C++ tests, built by plugin\build.ps1)
 ```
 
