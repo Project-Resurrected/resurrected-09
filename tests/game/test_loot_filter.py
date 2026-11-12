@@ -55,3 +55,16 @@ class NoLootFilterButton(unittest.TestCase):
         self.assertTrue(had, "the cache has no layout with the button; the test would pass for nothing")
         built = {p.relative_to(self.built).as_posix() for p in self.built.rglob("*.json")}
         self.assertEqual(had - built, set())
+
+    def test_the_hotkey_panel_is_off_screen_and_catches_no_clicks(self):
+        """#134: the Controls entry "Loot Filter Screen" still opens the panel, so it is moved off screen and its click
+        catchers and dimming background are gone. (Esc still closes it; checked in game by loot-filter-hotkey.)"""
+        layouts = self.built
+        for name in ("lootfilteroptionspanelhd", "lootfilterprofilepanelhd", "lootfilterruledetailspanelhd",
+                     "lootfilteritempanelhd"):
+            text = (layouts / f"{name}.json").read_text("utf-8-sig")
+            self.assertIn("-20000", text, name)
+            self.assertNotIn("$LootFilterOptionsPanelRect", text, name)
+        options = (layouts / "lootfilteroptionspanelhd.json").read_text("utf-8-sig")
+        self.assertNotIn("ClickCatcherWidget", options)
+        self.assertNotIn("fitToScreen", options)
