@@ -321,6 +321,14 @@ SENTRY_CELLS = {
 # delay, so a switch takes two casts; D2R's function (0x5775b0) morphs in the same cast when `Param12` is 1, and its
 # remove-only branch, `Param12` 0, is the 1.09d behaviour (docs/research/shapeshift-switch-32.md).
 SHAPESHIFT_CELLS = {("Wearwolf", "Param12"): "0", ("Wearbear", "Param12"): "0"}
+# Conviction and Lower Resist (#33). Conviction's three resist amounts are `-ln34` (Param3 + (level-1) * Param4, 1.09d's
+# formula); D2R wraps them in `min(.., 150)`, which 1.09d does not have (it bites from level 25). Lower Resist lowers magic
+# resist too in 1.09d (stat 0x25); D2R's row stops at fire, lightning, cold and poison, so a fifth stat is added. Both
+# curses leave a monster at 100 or more alone through 09-rules' curseimmune part (docs/research/lower-resist-33.md).
+CURSE_CELLS = {
+    **{("Conviction", f"aurastatcalc{n}"): "-ln34" for n in (2, 3, 4)},
+    ("Lower Resist", "aurastat5"): "magicresist", ("Lower Resist", "aurastatcalc5"): "-dm56",
+}
 ES_DESC = "clc1"  # the skill tab's absorbed percent: skills.txt calc1 (D2R's skilldesc had min(edmn,95), EMin is 0 here)
 # Cold Mastery's percent in 1.09d (D2Common Ordinal 11034, which D2Game's resist loop 0x6fcae350 calls with the skill's
 # level): the same curve over Param1 and Param2 (10 and 100). The merge keeps D2R's passivecalc1 `ln12`, which reads the
@@ -333,7 +341,8 @@ COLD_DESC = "clc1"  # the skill tab's percent: skills.txt calc1 (D2R's ln12 woul
 def skill_formulas(t: Table) -> None:
     """The skills D2R computes differently from 1.09d's code: Energy Shield's absorption and mana cost, Cold Mastery's
     percent, the Valkyrie's per-level strength, dexterity, attack rating and resists (VALKYRIE_CELLS) and the trap
-    sentries' copied passives (SENTRY_CELLS) and the shapeshift switch (SHAPESHIFT_CELLS)."""
+    sentries' copied passives (SENTRY_CELLS), the shapeshift switch (SHAPESHIFT_CELLS) and Conviction's and Lower
+    Resist's resist cells (CURSE_CELLS)."""
     for r in t.rows:
         if r[0] == "Energy Shield":
             r[col(t, "calc1")] = ES_ABSORB
@@ -346,7 +355,7 @@ def skill_formulas(t: Table) -> None:
         elif r[0] == "Cold Mastery":
             r[col(t, "calc1")] = COLD_MASTERY_PCT
             r[col(t, "passivecalc1")] = COLD_MASTERY_PCT
-        for (name, c), v in {**SENTRY_CELLS, **SHAPESHIFT_CELLS}.items():
+        for (name, c), v in {**SENTRY_CELLS, **SHAPESHIFT_CELLS, **CURSE_CELLS}.items():
             if r[0] == name:
                 r[col(t, c)] = v
 
