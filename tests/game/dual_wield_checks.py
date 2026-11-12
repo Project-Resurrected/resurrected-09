@@ -144,36 +144,41 @@ def _swing(ctx, button: str) -> None:
     hwnd = ctx.game.need_window()
     hn.activate()
     hn.set_mods(["shift"])
+    shift = 4  # MK_SHIFT in the mouse messages' wParam
     bit, down, up = (1, game_ctl.WM_LBUTTONDOWN, game_ctl.WM_LBUTTONUP) if button == "left" else (2, game_ctl.WM_RBUTTONDOWN, game_ctl.WM_RBUTTONUP)
 
     def lp(xy):
         return ((xy[1] & 0xFFFF) << 16) | (xy[0] & 0xFFFF)
 
+    # Runs dw211-ctl1..3 (right button, in a row after the setup) only walked: Shift reached the game through the harness block
+    # alone. It is also sent as a key message and in the mouse messages' wParam.
+    game_ctl.post(hwnd, game_ctl.WM_KEYDOWN, game_ctl.VK["shift"], game_ctl.key_lparam(game_ctl.VK["shift"], False, False))
     xy = _ring(ctx, 0)
     hn.move(*xy)
-    game_ctl.post(hwnd, game_ctl.WM_MOUSEMOVE, 0, lp(xy))
+    game_ctl.post(hwnd, game_ctl.WM_MOUSEMOVE, shift, lp(xy))
     time.sleep(0.3)
     start, k, last_move, n = time.monotonic(), 0, 0.0, 0
     try:
         hn.buttons(bit)
-        game_ctl.post(hwnd, down, bit, lp(xy))
+        game_ctl.post(hwnd, down, bit | shift, lp(xy))
         while time.monotonic() - start < HOLD_SECONDS:
             if time.monotonic() - last_move > 1.5:
                 xy = _ring(ctx, k)
                 hn.move(*xy)
-                game_ctl.post(hwnd, game_ctl.WM_MOUSEMOVE, bit, lp(xy))
+                game_ctl.post(hwnd, game_ctl.WM_MOUSEMOVE, bit | shift, lp(xy))
                 k, last_move = k + 1, time.monotonic()
             n += 1
             time.sleep(REPRESS)  # no console traffic while the button is held (#211): the top-ups are made once per round, before the hold
             hn.set_mods(["shift"])  # a key press elsewhere clears it; without shift a melee skill on the ground only walks
             hn.buttons(0)
-            game_ctl.post(hwnd, up, 0, lp(xy))
+            game_ctl.post(hwnd, up, shift, lp(xy))
             time.sleep(0.05)
             hn.buttons(bit)
-            game_ctl.post(hwnd, down, bit, lp(xy))
+            game_ctl.post(hwnd, down, bit | shift, lp(xy))
     finally:
         hn.buttons(0)
         game_ctl.post(hwnd, up, 0, lp(xy))
+        game_ctl.post(hwnd, game_ctl.WM_KEYUP, game_ctl.VK["shift"], game_ctl.key_lparam(game_ctl.VK["shift"], False, True))
         hn.set_mods([])
 
 
