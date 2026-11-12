@@ -137,6 +137,18 @@ class SkillFormulas(unittest.TestCase):
         MG.skill_formulas(t)
         self.assertEqual([r[1] for r in t.rows], ["0", "0", "1"])
 
+    def test_conviction_has_no_cap_and_lower_resist_lowers_magic(self):
+        """#33: Conviction's -min(ln34,150) becomes -ln34; Lower Resist gets a fifth stat, magic resist."""
+        head = ["skill", "aurastat5", "aurastatcalc2", "aurastatcalc3", "aurastatcalc4", "aurastatcalc5"]
+        t = Table.of(head, [["Conviction", "", "-min(ln34,150)", "-min(ln34,150)", "-min(ln34,150)", ""],
+                            ["Lower Resist", "", "", "", "", ""],
+                            ["Fanaticism", "", "x", "y", "z", ""]], "\r\n")
+        MG.skill_formulas(t)
+        conv, lr, other = t.rows
+        self.assertEqual(conv[2:5], ["-ln34"] * 3)
+        self.assertEqual((lr[1], lr[5]), ("magicresist", "-dm56"))
+        self.assertEqual(other, ["Fanaticism", "", "x", "y", "z", ""])
+
     def test_cold_mastery_is_1_09ds_percent(self):
         """#172: Param1 10 / Param2 100 under D2R's ln12 gave a flat 10 + 100 * (lvl - 1)."""
         t = Table.of(["skill", "calc1", "passivecalc1", "Param1", "Param2"],

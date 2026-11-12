@@ -520,6 +520,12 @@ class RealTables(unittest.TestCase):
         # #32: shapeshift switching goes through human form
         ("skills", "skill", "Wearwolf", "Param12", lambda v: "1"),
         ("skills", "skill", "Wearbear", "Param12", lambda v: "1"),
+        # #33: Conviction's cap and Lower Resist's missing magic resist
+        ("skills", "skill", "Conviction", "aurastatcalc2", lambda v: "-min(ln34,150)"),
+        ("skills", "skill", "Conviction", "aurastatcalc3", lambda v: "-min(ln34,150)"),
+        ("skills", "skill", "Conviction", "aurastatcalc4", lambda v: "-min(ln34,150)"),
+        ("skills", "skill", "Lower Resist", "aurastat5", lambda v: ""),
+        ("skills", "skill", "Lower Resist", "aurastatcalc5", lambda v: ""),
         # #44: the trap sentries' copied passives
         ("skills", "skill", "Charged Bolt Sentry", "passivestat3", lambda v: "passive_ltng_mastery"),
         ("skills", "skill", "Wake of Fire Sentry", "passivecalc1", lambda v: "stat('item_pierce_fire_immunity'.accr)"),

@@ -257,6 +257,9 @@ SKILL_CELLS = {
     **{("death sentry", f"{k}{i}"): "" for i in range(1, 8) for k in ("passivestat", "passivecalc")},
     # #32: Param12 0 (D2R's remove-only branch) so a form-to-form cast removes the form and a second cast morphs, as 1.09d
     ("wearwolf", "param12"): "0", ("wearbear", "param12"): "0",
+    # #33: Conviction's resist amounts without D2R's 150 cap, and Lower Resist's magic resist (1.09d lowers stat 0x25 too)
+    **{("conviction", f"aurastatcalc{n}"): "-ln34" for n in (2, 3, 4)},
+    ("lower resist", "aurastat5"): "magicresist", ("lower resist", "aurastatcalc5"): "-dm56",
 }
 # The skill tab's Energy Shield absorbed percent reads the skill's calc1 (D2R's min(edmn,95) reads EMin, 0 here)
 DESC_CELLS = {("energy shield", "desccalca2"): "clc1", ("cold mastery", "desccalca1"): "clc1"}  # and Cold Mastery's percent (D2R's ln12 is the flat value)
