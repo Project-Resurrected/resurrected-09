@@ -48,4 +48,21 @@ python -m unittest discover -s merge  # the real-merge tests merge into a temp f
 modkit build .                        # then slot_install.py and tests/game/merge_checks.py (game_checks.py run merge --slot N)
 ```
 
+## The table-diff gate (#57)
+
+```
+python merge/table_gate.py                          # merges once into a temp folder, then gates it
+python merge/table_gate.py --out <merge output>     # or MERGE_109D_OUT: gate a merge you already have
+```
+
+`table_gate.py` lives here, not in a new folder, because it reads the merge's own pieces (`source_tables`, the id lists, `ROWS`, `placeholders-109d.tsv`) and `python -m unittest discover -s merge` already runs its tests (`test_table_gate.py`). It compares every table of the 1.13c-shaped 1.09d set with the merged one, row by row and column by column, with d2rAI-toolkit's gate (`shared/classic_import/diff.py`, at the commit in `toolkit.version`). It passes (exit 0) only when every difference is a placeholder row or a Gate pattern on a line of `docs/deviations.md` (its Gate column; the `### Table-diff gate` rows under `## Tables`). A failure (exit 1) lists each open difference as `table.row.column` with the 1.09d value and the merged one, and also reports:
+
+- a merged row the placeholders list does not name, or a listed placeholder that is not there (`table.*.+rows`);
+- `excel/` and `excel/base/` holding different bytes for a table (`table.*.*`);
+- a committed `placeholders-109d.tsv` that differs from the one a fresh merge writes (only when the command merges itself).
+
+Exit 2 means the 1.09d install is not the one `09-baseline.json` records (a file missing, or a SHA-256 that differs, over every archive and binary it lists); nothing is merged or compared. `--install` names another folder to check, `--tables a,b` narrows the tables, `--report <file>` also writes the markdown report.
+
+A new difference is either a bug in the merge or a deviation to list: add a row with its Gate pattern under `## Tables` in `docs/deviations.md`. Patterns that cover a whole column (the recoded spellings) also hide a changed value in that column; keep them as narrow as the cause.
+
 `ids-itemstatcost.tsv` is hand-curated, no longer purely seeded: 1.09d's split stats `item_skillonattack1-3`, `item_skillonhit1-3`, `item_skillongethit1-3` and `item_charged_skill0-9` are collapsed onto D2R's `item_skillonattack` (195), `item_skillonhit` (198), `item_skillongethit` (201) and `item_charged_skill` (204), the other lines of each group being `-`. Re-seeding the list (`--seed-ids` on an empty folder) would give them new rows again and strip D2R's item events from those stats; the tests fail if that happens.

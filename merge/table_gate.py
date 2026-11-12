@@ -1,0 +1,215 @@
+"""The table-diff gate (#57): the merged D2R tables against the 1.13c-shaped 1.09d tables, through the rename map.
+
+    python merge/table_gate.py [--out <merge output>] [--d2r <D2R data root>] [--install <1.09d folder>]
+                               [--report <file>] [--tables a,b,...]
+
+Passes (exit 0) only when every difference is a placeholder row (merge/placeholders-109d.tsv) or a line on
+docs/deviations.md; fails (exit 1) listing each open difference as `table.row.column`, with the 1.09d value and the
+merged one. Refuses to run (exit 2) when the 1.09d install does not match 09-baseline.json.
+
+What it compares: every table of the 1.13c-shaped 1.09d set (merge/to_113c.py through merge/merge_109d.py's source
+stage) against the table the merge wrote, row by row and column by column, with d2rAI-toolkit's gate
+(shared/classic_import/diff.py). A table the merge wrote only as D2R's own (the presentation tables) is compared the
+same way, and what differs there is on the deviation list; a table D2R lacks is a difference of the whole table.
+Beyond the toolkit gate it also checks that:
+  - both table sets (excel/ and excel/base/) hold the same bytes for every table they share;
+  - every merged row the 1.09d set has no row for is a placeholder row listed in placeholders-109d.tsv, and every
+    listed placeholder is there (a row the merge added or lost without listing it is an open difference);
+  - the cube recipes are compared on the appended 1.09d recipes (the D2R recipes ahead of them are placeholders).
+
+`--out` is the folder `merge_109d.py --out` wrote (MERGE_109D_OUT also names it, so a merge is not repeated). Without
+either, the merge runs once into a temporary folder and the committed placeholders list must equal the one it wrote.
+
+The deviation list's Gate column holds the patterns (`table.row.column`, fnmatch, lower case; see the toolkit's diff.py).
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import column_map as M  # noqa: E402
+import merge_109d as MG  # noqa: E402
+
+sys.path.insert(0, str(M.require_toolkit()))
+from shared.classic_import import diff, ids  # noqa: E402
+from shared.classic_import.ids import Table  # noqa: E402
+
+ROOT = HERE.parent
+DEVIATIONS = ROOT / "docs" / "deviations.md"
+PLACEHOLDERS = MG.PLACEHOLDERS
+STATUSES = ("kept", "cut", "not a deviation", "not yet")  # docs/deviations.md's, in its order
+LISTED = ("placeholder", "kept")  # the placeholders-list statuses that name a merged row with no 1.09d row
+EXIT_FAIL, EXIT_REFUSED = 1, 2
+
+
+class InstallMismatch(diff.GateError):
+    """The 1.09d install is not the one 09-baseline.json records."""
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        while chunk := f.read(1 << 22):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def verify_install(baseline: dict, install: Path) -> None:
+    """Every file 09-baseline.json records (archives and binaries) must be in `install` with the recorded SHA-256."""
+    problems = []
+    if not install.is_dir():
+        raise InstallMismatch(f"no 1.09d install at {install}")
+    for group in ("archives", "binaries"):
+        for name, want in baseline[group].items():
+            p = install / name
+            if not p.is_file():
+                problems.append(f"{name}: missing")
+            elif (got := sha256(p)) != want:
+                problems.append(f"{name}: SHA-256 {got} is not the recorded {want}")
+    if problems:
+        raise InstallMismatch(f"{install} does not match 09-baseline.json:\n  " + "\n  ".join(problems))
+
+
+def read_placeholders(path: Path) -> list[tuple[str, int, str, str]]:
+    """(table, row number, key, status) of every line of the placeholders list."""
+    out = []
+    for line in path.read_text("utf-8").splitlines():
+        if line and not line.startswith("#"):
+            t, n, k, s = line.split("\t")[:4]
+            out.append((t, int(n), k, s))
+    return out
+
+
+def check_sets(out: Path) -> list[tuple[str, str, str]]:
+    """Open differences between the two table sets: a table the sets hold with different bytes."""
+    ex, base = ids.excel(out), ids.excel(out) / "base"
+    return [(f"{p.stem}.*.*", "excel/", "excel/base/ differs") for p in sorted(base.glob("*.txt"))
+            if not (ex / p.name).is_file() or (ex / p.name).read_bytes() != p.read_bytes()]
+
+
+def record_count(t: Table) -> int:
+    return len(t.records())
+
+
+def check_placeholders(src_excel: Path, mod_excel: Path, listed: list[tuple[str, int, str, str]], lists: dict,
+                       select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences in the rows the merge added: a merged table must hold the 1.09d rows (less the ones an id list
+    leaves out) plus exactly the rows the placeholders list names (a row it lists must exist; a row it does not list
+    must not). The presentation tables are D2R's own, so their rows are no placeholders."""
+    want: dict[str, int] = {}
+    for t, _, _, s in listed:
+        if s in LISTED:
+            want[t] = want.get(t, 0) + 1
+    opened = []
+    for p in sorted(src_excel.glob("*.txt")):
+        mod = mod_excel / p.name
+        if not mod.is_file() or p.stem in MG.SHIP_D2R or not select(p.stem):
+            continue
+        name = p.stem
+        src, mt = Table(p, ids.KEY.get(name)), Table(mod, ids.KEY.get(name))
+        left_out = sum(1 for _, i, _ in lists.get(name, []) if i == ids.LEFT_OUT)
+        have = len(mt.records()) - len(src.records()) + left_out
+        if name == "hireling":  # the merge feeds Version 100's rows to Version 0 too
+            have -= sum(1 for r in src.rows if r[src.header.index("Version")] == "100")
+        if name == "gamble":  # a pool: D2R-only codes leave it, 1.09d's daggers come back; not a row-per-row table
+            continue
+        listed_n = want.get(name, 0)
+        if have != listed_n:
+            opened.append((f"{name}.*.+rows", f"{listed_n} listed placeholder rows", f"{have} merged rows beyond 1.09d's"))
+    return opened
+
+
+def gate(src_excel: Path, mod_excel: Path, d2r_excel: Path, deviation_list: Path, *, merge_dir: Path = HERE,
+         placeholders: Path = PLACEHOLDERS, lists: dict | None = None, id_map: dict | None = None,
+         select=lambda table: True) -> diff.Report:
+    """The gate over src_excel and mod_excel; see the module docstring. Raises diff.GateError on a bad deviation list."""
+    listed = read_placeholders(placeholders)
+    lists = {t: ids.read_list(ids.list_path(merge_dir, t)) for t in MG.ID_TABLES} if lists is None else lists
+    tables_json = {t: {"rows": r} for t, r in MG.ROWS.items()}
+    args = dict(id_map=id_map, by_row=tuple(MG.FOLLOWS), list_paired=tuple(MG.ID_TABLES))
+    common = dict(deviation_list=deviation_list, statuses=STATUSES, lists=lists, tables_json=tables_json,
+                  compare_args=lambda table: args, source="1.09d", extract_hint="run merge_109d.py's source stage")
+    cubes = (src_excel / "cubemain.txt").is_file() and (mod_excel / "cubemain.txt").is_file()
+    with tempfile.TemporaryDirectory() as tmp:
+        rep = diff.gate(src_excel, mod_excel, d2r_excel, select=lambda t: not (cubes and t == "cubemain") and select(t),
+                        **common)
+        if cubes and select("cubemain"):
+            # cube recipes: the D2R ones come first (all placeholders but the Token's), 1.09d's are appended
+            view = Path(tmp) / "global" / "excel"
+            view.mkdir(parents=True)
+            cube_src, cube_mod = Table(src_excel / "cubemain.txt", None), Table(mod_excel / "cubemain.txt", None)
+            tail = max(len(cube_mod.rows) - len(cube_src.rows), 0)
+            (view / "cubemain.txt").write_bytes(
+                Table.of(cube_mod.header, cube_mod.rows[tail:], cube_mod.newline).text().encode("latin-1"))
+            rep.results += diff.gate(src_excel, view, d2r_excel, select=lambda t: t == "cubemain", **common).results
+    patterns, _ = diff.deviations(deviation_list, STATUSES)
+    extra_res = diff.Result("(row counts and table sets)", check_placeholders(src_excel, mod_excel, listed, lists, select),
+                            source="merged")
+    rep.results.append(diff.triage(extra_res, patterns))
+    return rep
+
+
+def run(out: Path, d2r: Path, placeholders: Path, tables: set[str] | None) -> diff.Report:
+    """The gate over the merge output `out` (the install must already have passed verify_install)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        src_root, _ = MG.source_tables(Path(tmp))
+        lists = {t: ids.read_list(ids.list_path(HERE, t)) for t in MG.ID_TABLES}
+        nums = {t for refs in ids.NUM_REFS.values() for t in refs.values()}
+        id_map = MG.ids_of(lists, src_root, nums)
+        rep = gate(ids.excel(src_root), ids.excel(out), ids.excel(d2r), DEVIATIONS, placeholders=placeholders,
+                   lists=lists, id_map=id_map, select=lambda t: tables is None or t in tables)
+    sets = diff.Result("(table sets)", check_sets(out), source="merged")
+    patterns, _ = diff.deviations(DEVIATIONS, STATUSES)
+    rep.results.append(diff.triage(sets, patterns))
+    return rep
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", type=Path, default=None, help="the folder merge_109d.py --out wrote (default $MERGE_109D_OUT)")
+    ap.add_argument("--d2r", type=Path, default=None, help="D2R data root (the folder holding global/)")
+    ap.add_argument("--install", type=Path, default=None, help="the 1.09d install (default: 09-baseline.json's)")
+    ap.add_argument("--report", type=Path, default=None, help="also write the markdown report here")
+    ap.add_argument("--tables", default=None, help="only these tables, comma separated")
+    a = ap.parse_args()
+    t0 = time.process_time()
+    install = a.install or M.I109
+    M.I109, M.I113 = install, install.parent / "1.13c"
+    out = a.out or (Path(os.environ["MERGE_109D_OUT"]) if os.environ.get("MERGE_109D_OUT") else None)
+    placeholders = PLACEHOLDERS
+    try:
+        verify_install(M.BASELINE, install)  # first: a wrong install stops here, before a merge or a comparison
+        tmp = None
+        if out is None:
+            tmp = tempfile.TemporaryDirectory()
+            out, placeholders_new = Path(tmp.name) / "data", Path(tmp.name) / "placeholders.tsv"
+            subprocess.run([sys.executable, str(HERE / "merge_109d.py"), "--out", str(out), "--placeholders",
+                            str(placeholders_new)], check=True, capture_output=True)
+            read = lambda p: p.read_text("utf-8").splitlines()  # noqa: E731
+            if read(placeholders_new) != read(PLACEHOLDERS):
+                raise diff.GateError("merge/placeholders-109d.tsv is stale: run python merge/merge_109d.py and commit it")
+        rep = run(out, a.d2r or MG.find_d2r(), placeholders, set(a.tables.split(",")) if a.tables else None)
+    except InstallMismatch as e:
+        print(f"REFUSED: {e}", file=sys.stderr)
+        return EXIT_REFUSED
+    except diff.GateError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return EXIT_FAIL
+    text = diff.report(rep, "all" if not a.tables else a.tables, diff.commit_of(ROOT), source="1.09d")
+    if a.report:
+        a.report.write_text(text + "\n", "utf-8")
+    print(text)
+    print(f"({time.process_time() - t0:.1f}s cpu)")
+    return 0 if rep.ok else EXIT_FAIL
+
+
+if __name__ == "__main__":
+    sys.exit(main())
