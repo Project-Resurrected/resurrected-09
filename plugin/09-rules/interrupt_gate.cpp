@@ -18,6 +18,8 @@
 #include "log.h"
 #include "off_switch.h"
 
+#include <windows.h>
+
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -117,6 +119,49 @@ constexpr uint64_t StartWrapper = 0x42bfb0;
 // mov [rsp+8],rbx / mov [rsp+0x10],rbp / mov [rsp+0x18],rsi
 constexpr uint8_t StartWrapperEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x08, 0x48, 0x89, 0x6c, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18};
 
+bool g_probe = false;  // "intprobe" in the off-file (with wraptrace): ask the gate about modes the harness cannot hold
+std::atomic<uint32_t> g_probeSeen{0};
+std::atomic<uint32_t> g_probeDone{0};
+constexpr uint32_t ProbeEvery = 4;  // every 4th player request is followed by one round of queries
+constexpr uint32_t ProbeMax = 40;   // rounds in a session
+
+// Test only: the start wrapper's answer for a request made as if the unit were in `mode`. The unit's mode field is set for the
+// one call and put back; nothing is started (the wrapper is a gate), so the game goes on as it was. Runs on the game thread,
+// from inside the hook of a real request. False when the call faulted.
+auto QueryAsMode(void* game, uint8_t* unit, int32_t mode, int32_t requested, int32_t* answer) noexcept -> bool {
+	auto* field = reinterpret_cast<volatile int32_t*>(unit + d2r::rva::UnitMode);
+	const int32_t saved = *field;
+	bool ok = true;
+	*field = mode;
+	__try {
+		*answer = g_wrapperOriginal(game, unit, requested, nullptr, 0);
+	} __except (EXCEPTION_EXECUTE_HANDLER) {
+		ok = false;
+	}
+	*field = saved;
+	return ok;
+}
+
+// Mode 0x13 (knockback) for any class and mode 0xd (the Dodge animation) for an Amazon, with a walk, run, attack, cast, get-hit
+// and block request. The mode-0xd answers go through the hooked takeover gate when intgate is on.
+void ProbeModes(void* game, uint8_t* unit, int32_t classId) noexcept {
+	static constexpr int32_t KnockbackRequests[] = {4, 9, 2};
+	static constexpr int32_t AnimRequests[] = {2, 3, 7, 10};
+	for (const int32_t requested : KnockbackRequests) {
+		int32_t answer = -1;
+		const bool ok = QueryAsMode(game, unit, 0x13, requested, &answer);
+		plog::Info("interrupt: probe mode 0x13 class %d requested 0x%x -> ret %d%s", classId, requested, answer, ok ? "" : " (faulted)");
+	}
+	if (classId != interrupt_gate::ClassAmazon) {
+		return;
+	}
+	for (const int32_t requested : AnimRequests) {
+		int32_t answer = -1;
+		const bool ok = QueryAsMode(game, unit, interrupt_gate::ModeAnim, requested, &answer);
+		plog::Info("interrupt: probe mode 0xd class %d requested 0x%x -> ret %d%s", classId, requested, answer, ok ? "" : " (faulted)");
+	}
+}
+
 auto Wrapper(void* game, uint8_t* unit, int32_t requested, void* skill, int32_t forced) noexcept -> int32_t {
 	if (unit == nullptr || d2r::At<int32_t>(unit, d2r::rva::UnitType) != 0) {
 		return g_wrapperOriginal(game, unit, requested, skill, forced);
@@ -127,6 +172,10 @@ auto Wrapper(void* game, uint8_t* unit, int32_t requested, void* skill, int32_t 
 	const int32_t result = g_wrapperOriginal(game, unit, requested, skill, forced);
 	plog::Info("interrupt: wrapper mode 0x%x class %d requested 0x%x skill %d forced %d -> ret %d mode after 0x%x", before, classId,
 	           requested, current, forced, result, d2r::At<int32_t>(unit, d2r::rva::UnitMode));
+	if (g_probe && g_probeSeen.fetch_add(1, std::memory_order_relaxed) % ProbeEvery == 0 &&
+	    g_probeDone.fetch_add(1, std::memory_order_relaxed) < ProbeMax) {
+		ProbeModes(game, unit, classId);
+	}
 	return result;
 }
 
@@ -147,7 +196,8 @@ void InstallInterruptWrapperTrace(const D2RL::PluginContext* context, char* repo
 		std::snprintf(report, size, "idle: the word wraptrace in the off-file turns the trace of the start wrapper's answers on");
 		return;
 	}
+	g_probe = off_switch::Off("intprobe");
 	const bool ok = context->InstallInlineHook(StartWrapper, StartWrapperEntry, sizeof(StartWrapperEntry), Wrapper, &g_wrapperOriginal);
-	std::snprintf(report, size, ok ? "on: tracing the start wrapper's answers (0x%llx)" : "FAILED: bytes differ at 0x%llx, no trace",
-	              static_cast<unsigned long long>(StartWrapper));
+	std::snprintf(report, size, ok ? "on: tracing the start wrapper's answers (0x%llx)%s" : "FAILED: bytes differ at 0x%llx, no trace%s",
+	              static_cast<unsigned long long>(StartWrapper), g_probe ? ", probing modes 0xd and 0x13" : "");
 }
