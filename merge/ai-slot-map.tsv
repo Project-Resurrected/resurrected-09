@@ -112,3 +112,10 @@ BloodLord	aip4	P3	row 125 note: idle after a missed P1 roll uses P3 in 1.09d and
 FetishBlowgun	aip2	30	#261: 1.09d sidestep roll is the constant 30, D2R data has 0 (research row 96)
 ZakarumZealot	aip4	P4+10*d	#261: 1.09d charge roll is rand < P4 + 10*difficulty (research row)
 TentacleHead	aip6	12	#261: 1.09d recast distance is the constant 12, D2R data has 14 on Nightmare and Hell
+VileMother	aip1	16	#262: 1.09d 0x9d030 constant; D2R data has 0 (summon cap 16)
+VileMother	aip2	5	#262: 1.09d nearby cap 5 (D2R data 0)
+VileMother	aip3	35	#262: 1.09d summon roll 35 (D2R data 0)
+VileMother	aip4	80	#262: 1.09d melee roll 80 in contact (D2R data 0)
+VileMother	aip5	70	#262: 1.09d approach roll 70 (D2R data 0)
+VileMother	aip6	100	#262: strike on the other 30% as 1.09d (D2R idled 15 on a miss; data 30)
+VileMother	aip7	10	#262: 1.09d idle 10 in contact (D2R data 10/8/7)

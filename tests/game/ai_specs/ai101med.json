@@ -1,0 +1,20 @@
+{
+  "part": "ai101med",
+  "trace_word": "ai101trace",
+  "monsters": [
+    {"name": "CorruptArcher", "spawn": "cr_archer1", "difficulty": "hell", "count": 3, "wait": 45,
+     "patterns": ["ai101med: CorruptArcher (shot from range|back off|run in)"]},
+    {"name": "CorruptLancer", "spawn": "cr_lancer1", "difficulty": "hell", "count": 3, "wait": 45,
+     "patterns": ["ai101med: CorruptLancer charge"]},
+    {"name": "Megademon", "spawn": "megademon1", "difficulty": "hell", "count": 3, "wait": 45,
+     "patterns": ["ai101med: Megademon skill 0xb2 in contact"]},
+    {"name": "FrogDemon", "spawn": "frogdemon1", "difficulty": "hell", "count": 3, "wait": 45,
+     "patterns": ["ai101med: FrogDemon (surfaces|contact roll|roll out of contact)"]},
+    {"name": "Regurgitator", "spawn": "regurgitator1", "difficulty": "hell", "count": 3, "wait": 45,
+     "patterns": ["ai101med: Regurgitator goes for a corpse"]},
+    {"name": "VileMother", "spawn": "vilemother1", "difficulty": "hell",
+     "skip": "ported by data only (ai-slot-map rows), no hook, so no trace line"},
+    {"name": "ElementalBeast", "spawn": "firebeast1", "difficulty": "hell",
+     "skip": "kept as D2R: the four ElementalBeast monsters have Rarity 0 and no spawn"}
+  ]
+}
