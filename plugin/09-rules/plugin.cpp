@@ -21,6 +21,12 @@
 // landed, such rows and their stubs are removed in one follow-up.
 // Reserved parts: crushblow (crushing_blow.cpp, #28), corpseexp (corpse_exp.cpp, #41) and atma (atma.cpp, #50), all built;
 // openwounds (open_wounds.cpp, #27), monlevel (monster_level.cpp, #59), monhp (monster_hp.cpp, #60), charmroll (charm_roll.cpp, #61) and ancientsxp (ancients_xp.cpp, #51), reserved by #120.
+// Monster AI parts, reserved by #253 (one per build ticket, file and ticket in the stub): aicast (ai_cast.cpp, #254),
+// ai100small (ai_100_small.cpp, #255), ai100med1 (ai_100_med1.cpp, #256), ai100med2 (ai_100_med2.cpp, #257), ai100hard
+// (ai_100_hard.cpp, #258), ai101unres (ai_101_unres.cpp, #260), ai101small (ai_101_small.cpp, #261), ai101med (ai_101_med.cpp,
+// #262), ai101hard1 (ai_101_hard1.cpp, #263), ai101hard2 (ai_101_hard2.cpp, #264), ai102med (ai_102_med.cpp, #266), ai102hard
+// (ai_102_hard.cpp, #267), ai104 (ai_104.cpp, #104), ai105 (ai_105.cpp, #105), ai106med (ai_106_med.cpp, #269), ai106hard
+// (ai_106_hard.cpp, #270), ai107small (ai_107_small.cpp, #271), ai107med (ai_107_med.cpp, #272).
 // A part's own status line says whether it is built.
 #include <D2RLPlugin/api.h>
 
@@ -68,6 +74,24 @@ void InstallCowPortal(const D2RL::PluginContext* context, char* report, size_t s
 void InstallHireGear(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hire_gear.cpp (#42)
 void InstallHireLevel(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hire_level.cpp (#42)
 void InstallCursed(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cursed_amplify.cpp (#179)
+void InstallAiCast(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_cast.cpp (#254)
+void InstallAi100Small(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_100_small.cpp (#255)
+void InstallAi100Med1(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_100_med1.cpp (#256)
+void InstallAi100Med2(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_100_med2.cpp (#257)
+void InstallAi100Hard(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_100_hard.cpp (#258)
+void InstallAi101Unres(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_101_unres.cpp (#260)
+void InstallAi101Small(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_101_small.cpp (#261)
+void InstallAi101Med(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_101_med.cpp (#262)
+void InstallAi101Hard1(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_101_hard1.cpp (#263)
+void InstallAi101Hard2(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_101_hard2.cpp (#264)
+void InstallAi102Med(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_102_med.cpp (#266)
+void InstallAi102Hard(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_102_hard.cpp (#267)
+void InstallAi104(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_104.cpp (#104)
+void InstallAi105(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_105.cpp (#105)
+void InstallAi106Med(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_106_med.cpp (#269)
+void InstallAi106Hard(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_106_hard.cpp (#270)
+void InstallAi107Small(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_107_small.cpp (#271)
+void InstallAi107Med(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_107_med.cpp (#272)
 
 namespace {
 
@@ -136,6 +160,24 @@ Part g_parts[] = {
 	{"hiregear", true, InstallHireGear, ""},  // #42
 	{"hirelevel", true, InstallHireLevel, ""},  // #42
 	{"cursed", true, InstallCursed, ""},  // #179
+	{"aicast", true, InstallAiCast, ""},  // #254
+	{"ai100small", true, InstallAi100Small, ""},  // #255
+	{"ai100med1", true, InstallAi100Med1, ""},  // #256
+	{"ai100med2", true, InstallAi100Med2, ""},  // #257
+	{"ai100hard", true, InstallAi100Hard, ""},  // #258
+	{"ai101unres", true, InstallAi101Unres, ""},  // #260
+	{"ai101small", true, InstallAi101Small, ""},  // #261
+	{"ai101med", true, InstallAi101Med, ""},  // #262
+	{"ai101hard1", true, InstallAi101Hard1, ""},  // #263
+	{"ai101hard2", true, InstallAi101Hard2, ""},  // #264
+	{"ai102med", true, InstallAi102Med, ""},  // #266
+	{"ai102hard", true, InstallAi102Hard, ""},  // #267
+	{"ai104", true, InstallAi104, ""},  // #104
+	{"ai105", true, InstallAi105, ""},  // #105
+	{"ai106med", true, InstallAi106Med, ""},  // #269
+	{"ai106hard", true, InstallAi106Hard, ""},  // #270
+	{"ai107small", true, InstallAi107Small, ""},  // #271
+	{"ai107med", true, InstallAi107Med, ""},  // #272
 };
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {
