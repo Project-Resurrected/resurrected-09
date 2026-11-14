@@ -13,6 +13,7 @@ struct Patch {
 };
 extern const Patch Patches[];
 extern const size_t PatchCount;
+extern const uint32_t VultureRollBound;
 auto VultureDelay(uint32_t roll, uint32_t difficulty) noexcept -> int32_t;
 auto NeedsDelay(int32_t modeBefore, int32_t modeAfter, bool near) noexcept -> bool;
 }  // namespace ai_100_small
@@ -44,8 +45,8 @@ int main() {
 	      "Brute: jge becomes jmp to the same target");
 	Check(Patches[2].patched[0] == 0x33 && Patches[2].patched[1] == 0xc9, "Arach: the think count is read as 0 (xor ecx,ecx)");
 	// 1.09d: rand(7) + 0x11 - 2 * the difficulty byte
-	Check(VultureDelay(0, 0) == 17 && VultureDelay(6, 0) == 23, "Vulture delay, Normal: 17 to 23 frames");
-	Check(VultureDelay(0, 2) == 13 && VultureDelay(6, 2) == 19, "Vulture delay, Hell: 13 to 19 frames");
+	Check(VultureDelay(0, 0) == 17 && VultureDelay(VultureRollBound - 1, 0) == 23 && VultureRollBound == 7, "Vulture delay, Normal: 17 to 23 frames");
+	Check(VultureDelay(0, 2) == 13 && VultureDelay(VultureRollBound - 1, 2) == 19, "Vulture delay, Hell: 13 to 19 frames");
 	Check(NeedsDelay(1, 4, true), "a near unit turned to the attack mode gets the delay");
 	Check(!NeedsDelay(1, 4, false), "not near: no delay");
 	Check(!NeedsDelay(1, 1, true), "no attack started: no delay");

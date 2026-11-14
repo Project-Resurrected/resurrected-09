@@ -40,6 +40,8 @@ const Patch Patches[] = {
 const size_t PatchCount = sizeof(Patches) / sizeof(Patches[0]);
 
 constexpr int32_t ModeAttack = 4;
+extern const uint32_t VultureRollBound;
+const uint32_t VultureRollBound = 7;  // 1.09d 0x8f16b: rand(7)
 
 // 1.09d's think delay after a Vulture's near attack: the roll is rand(7).
 auto VultureDelay(uint32_t roll, uint32_t difficulty) noexcept -> int32_t {
@@ -77,7 +79,7 @@ void VultureHooked(d2r::Game* game, d2r::Unit* unit, const uint8_t* ctx) noexcep
 		return;
 	}
 	const uint32_t difficulty = d2r::At<uint8_t>(ctx, 0x38);
-	const int32_t frames = ai_100_small::VultureDelay(d2r::RandomBelow(d2r::api.unitSeed(unit), 7), difficulty);
+	const int32_t frames = ai_100_small::VultureDelay(d2r::RandomBelow(d2r::api.unitSeed(unit), ai_100_small::VultureRollBound), difficulty);
 	d2r::Engine<DelayFn>(SetThinkDelay)(game, unit, frames);
 	if (g_delays.fetch_add(1, std::memory_order_relaxed) < LogMax) {
 		plog::Info("ai100small: Vulture attacked, think delay %d frames (difficulty %u)", frames, difficulty);
