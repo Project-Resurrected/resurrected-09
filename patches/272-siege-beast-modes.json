@@ -1,0 +1,10 @@
+{
+ "about": "#272: the five SiegeBeast rows (siegebeast1-5) have a blank Sk1mode (the merge left it empty). 1.09d's SiegeBeast think (0xa0900) casts its stomp (skill 0x12d, Siege Beast Stomp) in mode 5 (A2), no target; D2R's think (0x5c31a0) casts Skill1 in the mode Sk1mode names, and a blank one is mode 0.",
+ "ops": [
+  {"op": "set", "table": "monstats", "key": "siegebeast1", "set": {"Sk1mode": "A2"}},
+  {"op": "set", "table": "monstats", "key": "siegebeast2", "set": {"Sk1mode": "A2"}},
+  {"op": "set", "table": "monstats", "key": "siegebeast3", "set": {"Sk1mode": "A2"}},
+  {"op": "set", "table": "monstats", "key": "siegebeast4", "set": {"Sk1mode": "A2"}},
+  {"op": "set", "table": "monstats", "key": "siegebeast5", "set": {"Sk1mode": "A2"}}
+ ]
+}

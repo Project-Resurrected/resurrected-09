@@ -21464,7 +21464,10 @@
     "aip4": "P3"
    },
    "ReanimatedHorde": {
-    "aip3": "10"
+    "aip3": "10",
+    "aip1": "P2",
+    "aip5": "P4",
+    "aip6": "100"
    },
    "SandRaider": {
     "aip1": "P1",
@@ -21480,6 +21483,13 @@
    },
    "Scarab": {
     "aip5": "20"
+   },
+   "SiegeBeast": {
+    "aip1": "25",
+    "aip3": "0",
+    "aip5": "P3",
+    "aip6": "P2",
+    "aip7": "100"
    },
    "Skeleton": {
     "aip1": "P1",
