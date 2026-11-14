@@ -21405,6 +21405,14 @@
     "aip4": "100",
     "aip5": "15*d"
    },
+   "DesertTurret": {
+    "aip1": "0",
+    "aip2": "32767",
+    "aip3": "0",
+    "aip4": "32767",
+    "aip5": "16",
+    "aip6": "P5"
+   },
    "DoomKnight": {
     "aip1": "90",
     "aip2": "10",
@@ -21494,7 +21502,9 @@
    },
    "Trap-LeftArrow": {
     "aip1": "6",
-    "aip2": "14"
+    "aip2": "14",
+    "aip3": "30",
+    "aip4": "200"
    },
    "Trap-Melee": {
     "aip1": "70",
@@ -21509,6 +21519,17 @@
     "aip1": "19",
     "aip2": "1",
     "aip3": "keep"
+   },
+   "Trap-Poison": {
+    "aip1": "19",
+    "aip2": "1",
+    "aip3": "keep"
+   },
+   "Trap-RightArrow": {
+    "aip1": "6",
+    "aip2": "14",
+    "aip3": "30",
+    "aip4": "200"
    },
    "VileDog": {
     "aip1": "80",
