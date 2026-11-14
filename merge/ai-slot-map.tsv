@@ -12,7 +12,7 @@ Bighead	aip3	0	D2R only: its ranged-attack shortcut in the not-near branch (rand
 Bighead	aip4	60	row 4 params: hurt-branch 60% ranged->aip4
 BloodHawk	aip1	30	row 5 params: 1.09d charges when rand(100) >= 70 (30%) on every difficulty; D2R charges when rand < aip1 (#255)
 BloodHawk	aip3	0	D2R only: its near-branch immediate attack (rand < aip3), none in 1.09d (#255)
-BloodHawk	aip2	keep	row 5 params: 10/100 wander split vs aip2, direction not stated; D2R has 90, the complement
+BloodHawk	aip2	89	row 5 params: 1.09d wanders (vel 0) when rand(100) <= 10 (11%), else vel -50 (89%); D2R takes the vel -50 branch when rand < aip2 (#255)
 BloodHawk	aip4	50	row 5 params: vel 50 vs aip4
 BloodHawk	aip5	100	row 5 params: vel 100 vs aip5
 Fallen	aip1	P1	row 6 params: P1->aip1
@@ -55,6 +55,8 @@ Mummy	aip4	P3	row 21 params: 1.09d rand < P3 -> mode 4 else 5, D2R rand < aip4 -
 Mummy	aip5	10	row 21 note: idle after wander fixed 10 vs aip5 (const)
 Vulture	aip2	8	row 23 note: idle 8 vs aip2
 Vulture	aip4	30	row 23 note: 1.09d 70% chase else strafe, D2R rand<aip4 strafe else chase
+Arach	aip2	P3	row 26 params: the near circle-walk roll; 1.09d reads P3 there (0x913c2) and never P2, D2R reads aip2 (0x5b4c1f) (#255)
+Arach	aip4	8	D2R tests the distance gate aip4 <= dist, 1.09d 7 < dist; its HP threshold (P4 = 75 in 1.09d) is hard-coded in D2R as < 76 (#255)
 ThornHulk	aip6	5	row 27 note: count=aip6 (1.09d: const 5)
 Andariel	aip1	30	row 34 note: 1.09d hard-codes 30/10/30/50, D2R uses aip1-4
 Andariel	aip2	10	row 34 note: as aip1
@@ -88,4 +90,3 @@ Trap-Melee	aip2	20	row 87 params: target value aip2=20 (1.09d idles 20)
 FetishBlowgun	aip1	20	row 96 note: dist 20 fixed vs aip1
 ReanimatedHorde	aip3	10	row 114 note: 1.09d casts when 2<dist<10, D2R when 5<dist<aip3
 BloodLord	aip4	P3	row 125 note: idle after a missed P1 roll uses P3 in 1.09d and aip4 in D2R
-Arach	aip4	8	D2R tests the distance gate aip4 <= dist, 1.09d 7 < dist; its HP threshold (P4 = 75 in 1.09d) is hard-coded in D2R as < 76 (#255)

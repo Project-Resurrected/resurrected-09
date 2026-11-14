@@ -8,7 +8,7 @@
 //    circle-walks. 1.09d tests its own P3 (0 on every Brute), so it idles 15 frames: the jge at 0x5acd22 becomes a jmp.
 //  - Arach (0x5b4980, 1.09d 0x911f0): D2R counts its thinks in the AI state (+0x4c) and rolls the flee test only when the count
 //    is 0 (once in 21). 1.09d never counts, so the test runs every think: the count is read as 0 (0x5b4c66, mov ecx,[rsi+0x4c]).
-//  - Vulture (0x5b8620, 1.09d 0x8ec10): after its near attack (mode 4) 1.09d idles rand(100) + 17 - 2 * difficulty frames;
+//  - Vulture (0x5b8620, 1.09d 0x8ec10): after its near attack (mode 4) 1.09d idles rand(7) + 17 - 2 * difficulty frames;
 //    D2R returns at once. The think function is wrapped: when it turns a near vulture to mode 4, the delay is set after it.
 #include <D2RLPlugin/api.h>
 
@@ -41,7 +41,7 @@ const size_t PatchCount = sizeof(Patches) / sizeof(Patches[0]);
 
 constexpr int32_t ModeAttack = 4;
 
-// 1.09d's think delay after a Vulture's near attack: the roll is rand(100).
+// 1.09d's think delay after a Vulture's near attack: the roll is rand(7).
 auto VultureDelay(uint32_t roll, uint32_t difficulty) noexcept -> int32_t {
 	return static_cast<int32_t>(roll) + 17 - 2 * static_cast<int32_t>(difficulty);
 }
@@ -77,7 +77,7 @@ void VultureHooked(d2r::Game* game, d2r::Unit* unit, const uint8_t* ctx) noexcep
 		return;
 	}
 	const uint32_t difficulty = d2r::At<uint8_t>(ctx, 0x38);
-	const int32_t frames = ai_100_small::VultureDelay(d2r::RandomBelow(d2r::api.unitSeed(unit), 100), difficulty);
+	const int32_t frames = ai_100_small::VultureDelay(d2r::RandomBelow(d2r::api.unitSeed(unit), 7), difficulty);
 	d2r::Engine<DelayFn>(SetThinkDelay)(game, unit, frames);
 	if (g_delays.fetch_add(1, std::memory_order_relaxed) < LogMax) {
 		plog::Info("ai100small: Vulture attacked, think delay %d frames (difficulty %u)", frames, difficulty);

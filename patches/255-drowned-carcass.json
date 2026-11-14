@@ -1,5 +1,5 @@
 {
- "about": "#255: 1.09d's Zombie AI (D2Game 0x96ec0) tests the monster class: class 8, the Drowned Carcass, always run-approaches, whatever the approach chance. D2R's Zombie AI (0x5ba780) has no class test, so the row takes the chance 100 on every difficulty, and the AI slot map's aip1 (1.09d's P2 plus 10 per difficulty) stays for the other Zombie rows.",
+ "about": "#255: 1.09d's Zombie AI (D2Game 0x96ec0) tests the monster class: class 8, the Drowned Carcass, always run-approaches, at any distance. D2R's Zombie AI (0x5ba780) has no class test, so the row takes the chance aip1 100 on every difficulty, and aip2 255 so the range gate (`cmp dist, aip2; jge skip` at 0x5ba840, the only read of aip2 in the function) never skips the approach. The AI slot map's aip1 (1.09d's P2 plus 10 per difficulty) and aip2 stay for the other Zombie rows.",
  "ops": [
   {
    "op": "set",
@@ -8,7 +8,10 @@
    "set": {
     "aip1": 100,
     "aip1(N)": 100,
-    "aip1(H)": 100
+    "aip1(H)": 100,
+    "aip2": 255,
+    "aip2(N)": 255,
+    "aip2(H)": 255
    }
   }
  ]
