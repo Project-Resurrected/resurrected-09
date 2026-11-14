@@ -1,0 +1,14 @@
+{
+  "part": "ai100med2",
+  "trace_word": "ai100med2trace",
+  "monsters": [
+    {"name": "ClawViper", "spawn": "clawviper1", "difficulty": "hell", "count": 3, "wait": 60,
+     "patterns": ["ai100med2: ClawViper class \\d+: far: (approach|charge)"]},
+    {"name": "ThornHulk", "spawn": "thornhulk1", "difficulty": "hell", "count": 3, "wait": 90,
+     "patterns": ["ai100med2: ThornHulk class \\d+: burst started while the cooldown was running"]},
+    {"name": "PinHead", "spawn": "blunderbore1", "difficulty": "hell", "count": 3, "wait": 90,
+     "patterns": ["ai100med2: PinHead class \\d+: first near think idled on the gate"]},
+    {"name": "GreaterMummy", "spawn": "unraveler1", "difficulty": "hell",
+     "skip": "the patched tail (always circle, no 50% idle 6) leaves no line of its own: its outcome is a mode, which D2R's own circle also gives"}
+  ]
+}

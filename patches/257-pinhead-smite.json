@@ -1,0 +1,9 @@
+{
+ "about": "#257: PinHead (blunderbore1-4) casts Skill1 Smite through D2R's AiUseSkill with the monstats Sk1mode. The merged rows have Sk1mode blank (1.09d hardcodes its cast sequence), which would start the cast in mode 0, death. Sk1mode is seq_pinheadsmite, as D2R's own blunderbore5/6 have it.",
+ "ops": [
+  {"op": "set", "table": "monstats", "key": "blunderbore1", "set": {"Sk1mode": "seq_pinheadsmite"}},
+  {"op": "set", "table": "monstats", "key": "blunderbore2", "set": {"Sk1mode": "seq_pinheadsmite"}},
+  {"op": "set", "table": "monstats", "key": "blunderbore3", "set": {"Sk1mode": "seq_pinheadsmite"}},
+  {"op": "set", "table": "monstats", "key": "blunderbore4", "set": {"Sk1mode": "seq_pinheadsmite"}}
+ ]
+}
