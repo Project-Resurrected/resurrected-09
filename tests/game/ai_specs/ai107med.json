@@ -6,8 +6,7 @@
      "patterns": ["ai107med: ReanimatedHorde class \\d+ cast skill 107 mode \\d+ dist [345]\\b"]},
     {"name": "SiegeBeast", "spawn": "siegebeast1", "difficulty": "hell", "count": 6, "wait": 90,
      "patterns": ["ai107med: SiegeBeast class \\d+ cast skill 301 mode 5 dist"]},
-    {"name": "SiegeTower", "spawn": "barricadetower", "difficulty": "hell", "count": 2, "wait": 45,
-     "patterns": ["ai107med: SiegeTower class \\d+: "]},
+    {"name": "SiegeTower", "spawn": "barricadetower", "difficulty": "hell", "skip": "no probe: its 13-byte entry cannot be hooked; the radius is a byte patch checked at install and in the unit test"},
     {"name": "Overseer", "spawn": "overseer1", "difficulty": "hell", "skip": "not ported, #300"},
     {"name": "Succubus", "spawn": "succubus1", "difficulty": "hell", "skip": "not ported, #301"},
     {"name": "SuccubusWitch", "spawn": "succubuswitch1", "difficulty": "hell", "skip": "not ported, #301"}

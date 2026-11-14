@@ -18,7 +18,8 @@
 //    0x5c3517, which becomes 0x271 (625 = 25 squared). 1.09d's gate (no search while the tick distance to the target is 0x14
 //    or more) is not patched.
 //
-// The hooks run D2R's think and log it. After it returns they log a cast: the unit's mode changed to an attack or skill mode,
+// SiegeTower has no hook: its 13-byte entry is too short for one, and the next instruction is RIP-relative.
+// The ReanimatedHorde and SiegeBeast hooks run D2R's think and log it. After it returns they log a cast: the unit's mode changed to an attack or skill mode,
 // with the current skill id. Test word in 09-rules-off.txt: ai107trace logs every think.
 #include <D2RLPlugin/api.h>
 
@@ -75,23 +76,19 @@ using d2r::Game;
 
 constexpr uint64_t HordeThink = 0x5c2f50;
 constexpr uint64_t BeastThink = 0x5c31a0;
-constexpr uint64_t TowerThink = 0x5c34c0;
 // mov [rsp+8],rbx / mov [rsp+0x10],rbp / mov [rsp+0x18],rsi / push rdi,r12,r13,r14,r15 / sub rsp,0x40
 constexpr uint8_t HordeEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x08, 0x48, 0x89, 0x6c, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24,
                                   0x18, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57, 0x48, 0x83, 0xec, 0x40};
 // mov [rsp+0x20],rbx / push rbp,rsi,rdi,r12,r13,r14,r15 / sub rsp,0xd0
 constexpr uint8_t BeastEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x20, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55,
                                   0x41, 0x56, 0x41, 0x57, 0x48, 0x81, 0xec, 0xd0, 0x00, 0x00, 0x00};
-// push rbx,rbp,rsi,rdi,r14 / sub rsp,0xb0
-constexpr uint8_t TowerEntry[] = {0x53, 0x55, 0x56, 0x57, 0x41, 0x56, 0x48, 0x81, 0xec, 0xb0, 0x00, 0x00, 0x00};
 
 using ThinkFn = void (*)(Game* game, Unit* unit, uint8_t* tick) noexcept;
 
 ThinkFn g_horde = nullptr;
 ThinkFn g_beast = nullptr;
-ThinkFn g_tower = nullptr;
 bool g_trace = false;
-std::atomic<uint32_t> g_calls[3];
+std::atomic<uint32_t> g_calls[2];
 
 // The unit's current skill id, as D2R reads it (0x34ba40 -> 0x33e080): (int16)[[[unit+0x100]+0x18]]; -1 when a link is null.
 auto CurrentSkillId(const Unit* unit) noexcept -> int32_t {
@@ -116,7 +113,7 @@ auto CurrentSkillId(const Unit* unit) noexcept -> int32_t {
 }
 
 void Run(int which, ThinkFn think, Game* game, Unit* unit, uint8_t* tick) noexcept {
-	static const char* const Names[] = {"ReanimatedHorde", "SiegeBeast", "SiegeTower"};
+	static const char* const Names[] = {"ReanimatedHorde", "SiegeBeast"};
 	const bool log = g_trace || plog::Sample(g_calls[which]);
 	const int32_t dist = At<int32_t>(tick, d2r::rva::AiTickDistance);
 	const int32_t classId = At<int32_t>(unit, d2r::rva::UnitClassId);
@@ -129,7 +126,7 @@ void Run(int which, ThinkFn think, Game* game, Unit* unit, uint8_t* tick) noexce
 	}
 	think(game, unit, tick);
 	const int32_t after = At<int32_t>(unit, d2r::rva::UnitMode);
-	if (which != 2 && after != before && ai107med::IsActionMode(after)) {
+	if (after != before && ai107med::IsActionMode(after)) {
 		plog::Info("ai107med: %s class %d cast skill %d mode %d dist %d", Names[which], classId, CurrentSkillId(unit), after, dist);
 	}
 }
@@ -146,12 +143,6 @@ void HookedBeast(Game* game, Unit* unit, uint8_t* tick) noexcept {
 	}
 }
 
-void HookedTower(Game* game, Unit* unit, uint8_t* tick) noexcept {
-	if (g_tower != nullptr) {
-		Run(2, g_tower, game, unit, tick);
-	}
-}
-
 }  // namespace
 
 void InstallAi107Med(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
@@ -163,20 +154,16 @@ void InstallAi107Med(const D2RL::PluginContext* context, char* report, size_t si
 	}
 	const bool horde = context->InstallInlineHook(HordeThink, HordeEntry, sizeof(HordeEntry), HookedHorde, &g_horde);
 	const bool beast = context->InstallInlineHook(BeastThink, BeastEntry, sizeof(BeastEntry), HookedBeast, &g_beast);
-	const bool tower = context->InstallInlineHook(TowerThink, TowerEntry, sizeof(TowerEntry), HookedTower, &g_tower);
 	if (!horde) {
 		g_horde = nullptr;
 	}
 	if (!beast) {
 		g_beast = nullptr;
 	}
-	if (!tower) {
-		g_tower = nullptr;
-	}
 	std::snprintf(report, size,
 	              "%s: ReanimatedHorde charge window %s, SiegeBeast missed melee roll %s, SiegeTower partner radius %s, trace hooks "
-	              "%s/%s/%s; Overseer, Succubus, SuccubusWitch not ported%s",
+	              "%s/%s; Overseer, Succubus, SuccubusWitch not ported%s",
 	              patched[0] && patched[1] && patched[2] ? "on" : "PARTLY", patched[0] ? "2 < dist" : "FAILED (D2R's 5)",
 	              patched[1] ? "takes the out-of-melee stomp roll" : "FAILED (D2R idles)", patched[2] ? "25" : "FAILED (D2R's 20)",
-	              horde ? "on" : "FAILED", beast ? "on" : "FAILED", tower ? "on" : "FAILED", g_trace ? ", tracing" : "");
+	              horde ? "on" : "FAILED", beast ? "on" : "FAILED", g_trace ? ", tracing" : "");
 }
