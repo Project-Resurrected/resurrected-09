@@ -36,6 +36,7 @@
 #include "d2r.h"
 #include "log.h"
 #include "off_switch.h"
+#include "offset_calibration.h"
 
 #include <atomic>
 #include <climits>
@@ -61,7 +62,6 @@ constexpr int GameDifficulty = 0x104;            // uint8 0 Normal, 1 Nightmare,
 constexpr int DiffLifeDivisor = 0x1c;            // int32 LifeStealDivisor; ManaStealDivisor +0x20
 constexpr int DiffManaDivisor = 0x20;
 constexpr int UnitData = 0x10;                   // monster: data, its first field the monstats record
-constexpr int MonDrain = 0xf2;                   // uint8 Drain(N), (NM) +1, (H) +2
 constexpr int DmgFlags = 0x00;                   // bit 0x40: the elements count in the leeched damage
 constexpr int DmgPhysical = 0x18;
 // counted with the physical when flag 0x40 is set, as D2R does at 0x450ebf-0x450ec8
@@ -124,7 +124,8 @@ using leech::LeftField;
 auto Drain(const uint8_t* target, uint32_t difficulty) noexcept -> int {
 	const uint8_t* data = At<const uint8_t*>(target, UnitData);
 	const uint8_t* record = data != nullptr ? At<const uint8_t*>(data, 0) : nullptr;
-	return record != nullptr && difficulty < 3 ? At<uint8_t>(record, MonDrain + static_cast<int>(difficulty)) : -1;
+	const int drain = offsets::Get(offsets::MonDrain);  // uint8 Drain, (N) +1, (H) +2
+	return record != nullptr && drain >= 0 && difficulty < 3 ? At<uint8_t>(record, drain + static_cast<int>(difficulty)) : -1;
 }
 
 // D2R's test for an attacker that is neither a player nor a pet: the type 0x33a1f0 resolves it to is 0.
@@ -140,7 +141,9 @@ auto DisguisedAsPlayer(Unit* attacker, int attackerType) noexcept -> bool {
 void ClassicLeech(Game* game, Unit* attacker, Unit* target, uint8_t* damage) noexcept {
 	const int32_t life = Field(damage, DmgLifeSteal);
 	const int32_t mana = Field(damage, DmgManaSteal);
-	if (game == nullptr || attacker == nullptr || target == nullptr || (life == 0 && mana == 0)) {
+	// Drain's offset not known (#323): D2R's own leech
+	if (game == nullptr || attacker == nullptr || target == nullptr || (life == 0 && mana == 0) ||
+	    offsets::Get(offsets::MonDrain) < 0) {
 		g_original(game, attacker, target, damage);
 		return;
 	}
