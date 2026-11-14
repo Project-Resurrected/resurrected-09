@@ -3,14 +3,16 @@ Skeleton	aip1	P1	monster-ai-functions.tsv row 2 params: P1->aip1
 Skeleton	aip2	P3	row 2 params: P3->aip2
 Skeleton	aip3	P2	row 2 params: P2->aip3 (attack chance)
 Skeleton	aip4	P4	row 2 params: P4->aip4
-Zombie	aip1	keep	row 3 params: P2->aip1 (approach%) plus 10*difficulty, but the sense is not stated: D2R's data reads as 100-P2+10*d, so D2R's stays
+Zombie	aip1	P2+10*d	row 3 params: P2->aip1 (approach%) plus 10*difficulty; 1.09d approaches when rand(100) < P2+10*d (D2R: rand < aip1), checked in the decompiles (#255). DrownedCarcass (class 8) always approaches in 1.09d: patches/255-drowned-carcass.json
 Zombie	aip2	P1+5*d	row 3 params: P1->aip2 (range); 1.09d adds 5*difficulty to the range
 Zombie	aip4	P3	row 3 params: P3->aip4
 Bighead	aip1	P1	row 4 params: P1->aip1
-Bighead	aip2	keep	row 4 params: 60% idle (40% circle)->aip2, which chance is not stated; D2R has 40 on every Bighead
+Bighead	aip2	40	row 4 params: 1.09d idles 60% and circles 40% on every difficulty; D2R circles when rand < aip2 (#255)
+Bighead	aip3	0	D2R only: its ranged-attack shortcut in the not-near branch (rand < aip3), none in 1.09d (#255)
 Bighead	aip4	60	row 4 params: hurt-branch 60% ranged->aip4
-BloodHawk	aip1	keep	row 5 params: 69/100 charge vs aip1, the test's direction not stated; D2R has 30, the complement
-BloodHawk	aip2	keep	row 5 params: 10/100 wander split vs aip2, direction not stated; D2R has 90, the complement
+BloodHawk	aip1	30	row 5 params: 1.09d charges when rand(100) >= 70 (30%) on every difficulty; D2R charges when rand < aip1 (#255)
+BloodHawk	aip3	0	D2R only: its near-branch immediate attack (rand < aip3), none in 1.09d (#255)
+BloodHawk	aip2	89	row 5 params: 1.09d wanders (vel 0) when rand(100) <= 10 (11%), else vel -50 (89%); D2R takes the vel -50 branch when rand < aip2 (#255)
 BloodHawk	aip4	50	row 5 params: vel 50 vs aip4
 BloodHawk	aip5	100	row 5 params: vel 100 vs aip5
 Fallen	aip1	P1	row 6 params: P1->aip1
@@ -48,9 +50,13 @@ Swarm	aip1	60	row 19 note: 1.09d hard-codes 60% vs aip1 (D2R equals it on Normal
 Swarm	aip2	20	row 19 note: idle 20 vs aip2
 Swarm	aip3	50	row 19 note: 50% vs aip3
 Scarab	aip5	20	row 20 note: event entry rand<20 vs aip5
+Mummy	aip3	100	row 21: D2R gates the near attack with rand < aip3, 1.09d has no such gate (#255)
+Mummy	aip4	P3	row 21 params: 1.09d rand < P3 -> mode 4 else 5, D2R rand < aip4 -> mode 4 else 5 (#255)
 Mummy	aip5	10	row 21 note: idle after wander fixed 10 vs aip5 (const)
 Vulture	aip2	8	row 23 note: idle 8 vs aip2
 Vulture	aip4	30	row 23 note: 1.09d 70% chase else strafe, D2R rand<aip4 strafe else chase
+Arach	aip2	P3	row 26 params: the near circle-walk roll; 1.09d reads P3 there (0x913c2) and never P2, D2R reads aip2 (0x5b4c1f) (#255)
+Arach	aip4	8	D2R tests the distance gate aip4 <= dist, 1.09d 7 < dist; its HP threshold (P4 = 75 in 1.09d) is hard-coded in D2R as < 76 (#255)
 ThornHulk	aip6	5	row 27 note: count=aip6 (1.09d: const 5)
 Andariel	aip1	30	row 34 note: 1.09d hard-codes 30/10/30/50, D2R uses aip1-4
 Andariel	aip2	10	row 34 note: as aip1
