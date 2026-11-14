@@ -3,14 +3,14 @@ Skeleton	aip1	P1	monster-ai-functions.tsv row 2 params: P1->aip1
 Skeleton	aip2	P3	row 2 params: P3->aip2
 Skeleton	aip3	P2	row 2 params: P2->aip3 (attack chance)
 Skeleton	aip4	P4	row 2 params: P4->aip4
-Zombie	aip1	P2+10*d	row 3 params: P2->aip1 (approach%); 1.09d adds 10*difficulty to the chance
+Zombie	aip1	keep	row 3 params: P2->aip1 (approach%) plus 10*difficulty, but the sense is not stated: D2R's data reads as 100-P2+10*d, so D2R's stays
 Zombie	aip2	P1+5*d	row 3 params: P1->aip2 (range); 1.09d adds 5*difficulty to the range
 Zombie	aip4	P3	row 3 params: P3->aip4
 Bighead	aip1	P1	row 4 params: P1->aip1
-Bighead	aip2	60	row 4 params: hurt-branch 60% idle (40% circle)->aip2
+Bighead	aip2	keep	row 4 params: 60% idle (40% circle)->aip2, which chance is not stated; D2R has 40 on every Bighead
 Bighead	aip4	60	row 4 params: hurt-branch 60% ranged->aip4
-BloodHawk	aip1	69	row 5 params: hard-coded 69/100 charge vs aip1 (1.09d params all 0)
-BloodHawk	aip2	10	row 5 params: 10/100 wander split vs aip2
+BloodHawk	aip1	keep	row 5 params: 69/100 charge vs aip1, the test's direction not stated; D2R has 30, the complement
+BloodHawk	aip2	keep	row 5 params: 10/100 wander split vs aip2, direction not stated; D2R has 90, the complement
 BloodHawk	aip4	50	row 5 params: vel 50 vs aip4
 BloodHawk	aip5	100	row 5 params: vel 100 vs aip5
 Fallen	aip1	P1	row 6 params: P1->aip1
@@ -76,6 +76,9 @@ InvisoSpawner	aip3	124	row 82 note: consts 0x7c->P3
 Trap-Missile	aip1	19	row 77 note: dies at dist>19 (P1); 1.09d consts 19 and 1
 Trap-Missile	aip2	1	row 77 note: D2R fires P2 shots, 1.09d one (const 1)
 Trap-Missile	aip3	keep	row 77 note: D2R idles P3 between shots; with one shot it never runs
+Trap-Nova	aip1	19	row 92 note: range aip1; 1.09d kills the trap at dist>19
+Trap-Nova	aip2	1	row 92 note: D2R fires up to aip2 casts, 1.09d casts exactly once
+Trap-Nova	aip3	keep	row 92 note: D2R idles aip3 between casts; with one cast it never runs
 Trap-Melee	aip1	70	row 87 params: target value aip1=70
 Trap-Melee	aip2	20	row 87 params: target value aip2=20 (1.09d idles 20)
 FetishBlowgun	aip1	20	row 96 note: dist 20 fixed vs aip1

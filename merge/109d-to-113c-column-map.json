@@ -21376,12 +21376,12 @@
    },
    "Bighead": {
     "aip1": "P1",
-    "aip2": "60",
+    "aip2": "keep",
     "aip4": "60"
    },
    "BloodHawk": {
-    "aip1": "69",
-    "aip2": "10",
+    "aip1": "keep",
+    "aip2": "keep",
     "aip4": "50",
     "aip5": "100"
    },
@@ -21487,6 +21487,11 @@
     "aip2": "1",
     "aip3": "keep"
    },
+   "Trap-Nova": {
+    "aip1": "19",
+    "aip2": "1",
+    "aip3": "keep"
+   },
    "VileDog": {
     "aip1": "80",
     "aip2": "10",
@@ -21502,7 +21507,7 @@
     "aip3": "P2"
    },
    "Zombie": {
-    "aip1": "P2+10*d",
+    "aip1": "keep",
     "aip2": "P1+5*d",
     "aip4": "P3"
    }

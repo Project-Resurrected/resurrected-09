@@ -60,10 +60,13 @@ class LookupTests(unittest.TestCase):
         skel = slot("Skeleton", ["10", "75", "15", "50", "0"])
         self.assertEqual([skel["aip1"], skel["aip2"], skel["aip3"], skel["aip3(H)"], skel["aip5"]], ["10", "15", "75", "75", "0"])
         hawk = slot("BloodHawk", ["0"] * 5)  # 1.09d hard-codes these; its params are all 0
-        self.assertEqual([hawk["aip1"], hawk["aip2"], hawk["aip4"], hawk["aip5(N)"]], ["69", "10", "50", "100"])
+        self.assertEqual([hawk["aip1"], hawk["aip2"], hawk["aip4"], hawk["aip5(N)"]], ["", "", "50", "100"])  # aip1/2: keep
         zombie = slot("Zombie", ["5", "60", "40", "0", "0"])
         self.assertEqual([zombie[f"aip2{d}"] for d in C.DIFF], ["5", "10", "15"])  # range +5 per difficulty
-        self.assertEqual([zombie[f"aip1{d}"] for d in C.DIFF], ["60", "70", "80"])  # chance +10 per difficulty
+        self.assertEqual([zombie[f"aip1{d}"] for d in C.DIFF], [""] * 3)  # keep: the chance's sense is not stated
+        self.assertEqual([slot("Brute", ["75", "30", "0", "0", "0"])[f"aip4{d}"] for d in C.DIFF], ["70"] * 3)  # 100-P2
+        thorn, other = slot("ThornHulk", ["1"] * 5), slot("Skeleton", ["1"] * 5)
+        self.assertEqual([thorn["aip6"], other["aip6"]], ["5", ""])  # past aip5: blank unless set; keep_slots fills it
         self.assertEqual(C.ai_params(C.SLOT_MAP["Zombie"], ["5", "60", "40", "0", "0"])[-1], "5,60,40,0,0")  # for the way back
         self.assertEqual(slot("Trap-Missile", ["1"] * 5)["aip3"], "")  # keep: keep_slots fills it from 1.13c
         self.assertEqual([slot("Swarm", ["0"] * 5)[f"aip3{d}"] for d in C.DIFF], ["50"] * 3)  # 1.09d's constant, every difficulty
@@ -129,7 +132,7 @@ class RoundTripTests(unittest.TestCase):
                 self.assertEqual(ms.get(b, "aip3"), t9["monstats"].get(a, "AIParam2"))
             if ai == "DoomKnight":  # 1.09d's hard-coded 90, on every difficulty (D2R has it on Normal only)
                 self.assertEqual([ms.get(b, f"aip1{d}") for d in C.DIFF], ["90"] * 3)
-            if ai == "Trap-Missile":  # keep: 1.13c's cell
+            if ai in ("Trap-Missile", "Trap-Nova"):  # keep: 1.13c's cell
                 self.assertEqual([ms.get(b, f"aip3{d}") for d in C.DIFF], [m13.get(c, f"aip3{d}") for d in C.DIFF])
             if "aip6" not in C.SLOT_MAP.get(ai, {}):  # no AIParam6 in 1.09d: 1.13c's
                 self.assertEqual(ms.get(b, "aip6"), m13.get(c, "aip6"))
