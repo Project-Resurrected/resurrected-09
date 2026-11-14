@@ -1,0 +1,141 @@
+{
+ "about": "#104: the eight MinionSpawner rows (minionspawner1-8) as 1.09d plays them. 1.09d's AI 0xa1b60 acts when the target is 20 or nearer (cmp 0x14; jle), spawns skill 0x12e (302, mode 4 = A1) when the gap to its timer is P2 (100) or more, then sets the timer to the frame and does not idle; otherwise it idles P2. Its minion count (callback 0xa1c50 needs class 0x1c5 and class 0x1cd of the same unit) is always 0, so the cap of 0x19 never applies, and its P3 test reads ai+0x1c, which nothing in the AI code writes (0), against P3 (40). D2R's think 0x5c0a70 reads aip1 = how many casts it may make (it returns when its count reaches it), aip2 = idle and a cap on minions of class 0x1c5/0x1cd, aip3 = the interval it re-arms (t0 = frame + aip3), aip4 = range, and Skill1/Sk1mode (the plain copy left Siege Beast Stomp there, and aip1 = 0, which made a spawner that never acts). So aip1 32767, aip3 100 (= P2; the ai104 init starts t0 at frame + aip3), aip4 20, Skill1 MinionSpawner (skill 302). aip2 stays 100. demonspawner (D2R only) is not touched.",
+ "ops": [
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "minionspawner1",
+   "set": {
+    "aip1": 32767,
+    "aip3": 100,
+    "aip4": 20,
+    "aip1(N)": 32767,
+    "aip3(N)": 100,
+    "aip4(N)": 20,
+    "aip1(H)": 32767,
+    "aip3(H)": 100,
+    "aip4(H)": 20,
+    "Skill1": "MinionSpawner"
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "minionspawner2",
+   "set": {
+    "aip1": 32767,
+    "aip3": 100,
+    "aip4": 20,
+    "aip1(N)": 32767,
+    "aip3(N)": 100,
+    "aip4(N)": 20,
+    "aip1(H)": 32767,
+    "aip3(H)": 100,
+    "aip4(H)": 20,
+    "Skill1": "MinionSpawner"
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "minionspawner3",
+   "set": {
+    "aip1": 32767,
+    "aip3": 100,
+    "aip4": 20,
+    "aip1(N)": 32767,
+    "aip3(N)": 100,
+    "aip4(N)": 20,
+    "aip1(H)": 32767,
+    "aip3(H)": 100,
+    "aip4(H)": 20,
+    "Skill1": "MinionSpawner"
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "minionspawner4",
+   "set": {
+    "aip1": 32767,
+    "aip3": 100,
+    "aip4": 20,
+    "aip1(N)": 32767,
+    "aip3(N)": 100,
+    "aip4(N)": 20,
+    "aip1(H)": 32767,
+    "aip3(H)": 100,
+    "aip4(H)": 20,
+    "Skill1": "MinionSpawner"
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "minionspawner5",
+   "set": {
+    "aip1": 32767,
+    "aip3": 100,
+    "aip4": 20,
+    "aip1(N)": 32767,
+    "aip3(N)": 100,
+    "aip4(N)": 20,
+    "aip1(H)": 32767,
+    "aip3(H)": 100,
+    "aip4(H)": 20,
+    "Skill1": "MinionSpawner"
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "minionspawner6",
+   "set": {
+    "aip1": 32767,
+    "aip3": 100,
+    "aip4": 20,
+    "aip1(N)": 32767,
+    "aip3(N)": 100,
+    "aip4(N)": 20,
+    "aip1(H)": 32767,
+    "aip3(H)": 100,
+    "aip4(H)": 20,
+    "Skill1": "MinionSpawner"
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "minionspawner7",
+   "set": {
+    "aip1": 32767,
+    "aip3": 100,
+    "aip4": 20,
+    "aip1(N)": 32767,
+    "aip3(N)": 100,
+    "aip4(N)": 20,
+    "aip1(H)": 32767,
+    "aip3(H)": 100,
+    "aip4(H)": 20,
+    "Skill1": "MinionSpawner"
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "minionspawner8",
+   "set": {
+    "aip1": 32767,
+    "aip3": 100,
+    "aip4": 20,
+    "aip1(N)": 32767,
+    "aip3(N)": 100,
+    "aip4(N)": 20,
+    "aip1(H)": 32767,
+    "aip3(H)": 100,
+    "aip4(H)": 20,
+    "Skill1": "MinionSpawner"
+   }
+  }
+ ]
+}
