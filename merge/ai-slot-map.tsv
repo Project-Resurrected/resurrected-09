@@ -84,3 +84,7 @@ Trap-Melee	aip2	20	row 87 params: target value aip2=20 (1.09d idles 20)
 FetishBlowgun	aip1	20	row 96 note: dist 20 fixed vs aip1
 ReanimatedHorde	aip3	10	row 114 note: 1.09d casts when 2<dist<10, D2R when 5<dist<aip3
 BloodLord	aip4	P3	row 125 note: idle after a missed P1 roll uses P3 in 1.09d and aip4 in D2R
+Duriel	aip2	34	row Duriel: 1.09d single roll, <33 melee, else one spell; D2R chain sk3(aip2), sk2(aip3), melee by aip4 gives the same odds with 34/50/50
+Duriel	aip3	50	row Duriel: same
+Duriel	aip4	50	row Duriel: same
+Duriel	aip5	60	row Duriel: same
