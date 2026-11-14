@@ -62,6 +62,10 @@ Andariel	aip1	30	row 34 note: 1.09d hard-codes 30/10/30/50, D2R uses aip1-4
 Andariel	aip2	10	row 34 note: as aip1
 Andariel	aip3	30	row 34 note: as aip1
 Andariel	aip4	50	row 34 note: as aip1
+Duriel	aip2	34	row 44: 1.09d single roll, <33 melee, else one spell; D2R chain sk3(aip2), sk2(aip3), melee by aip4 gives the same odds with 34/50/50
+Duriel	aip3	50	row 44: same
+Duriel	aip4	50	row 44: same
+Duriel	aip5	60	row 44: same
 Sarcophagus	aip1	124	row 45 note: interval 0x7c hard-coded vs interval aip1
 Sarcophagus	aip3	16	row 45 note: count>0x10 vs count>aip3
 Tentacle	aip6	12	row 56 note: 1.09d dist<12 vs D2R dist<P6
@@ -78,7 +82,7 @@ Trap-LeftArrow	aip1	6	row 79 note: window 6..14 vs P1..P2
 Trap-LeftArrow	aip2	14	row 79 note: window 6..14 vs P1..P2
 InvisoSpawner	aip1	4	row 82 note: consts 4->P1
 InvisoSpawner	aip2	5	row 82 note: consts 5->P2
-InvisoSpawner	aip3	124	row 82 note: consts 0x7c->P3
+InvisoSpawner	aip3	0	row 82 note: consts 0x7c->P3; 0: 1.09d never re-arms the timer (docs/differences.md ai104), the 125-frame wait is the ai104 init
 Trap-Missile	aip1	19	row 77 note: dies at dist>19 (P1); 1.09d consts 19 and 1
 Trap-Missile	aip2	1	row 77 note: D2R fires P2 shots, 1.09d one (const 1)
 Trap-Missile	aip3	keep	row 77 note: D2R idles P3 between shots; with one shot it never runs
