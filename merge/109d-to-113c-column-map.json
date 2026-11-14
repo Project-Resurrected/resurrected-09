@@ -9267,12 +9267,12 @@
    "new_in_113c": [
     "Id",
     "hcIdx",
+    "BaseId",
     "NextInClass",
     "TransLvl",
     "MonStatsEx",
     "MonProp",
     "MonType",
-    "AI",
     "enabled",
     "rangedtype",
     "placespawn",
@@ -9295,9 +9295,6 @@
     "aidist",
     "aidist(N)",
     "aidist(H)",
-    "aip6",
-    "aip6(N)",
-    "aip6(H)",
     "aip7",
     "aip7(N)",
     "aip7(H)",
@@ -9387,10 +9384,11 @@
     },
     "BaseId": {
      "to": [
-      "BaseId"
+      "AI",
+      "*BaseId 1.09d"
      ],
      "kind": "recode",
-     "transform": "1.09d monstats row number -> monstats Id"
+     "transform": "1.09d AI-table index (the loader D2Common 0x6fd5ad40 reads it into record +0x168; 266 records), not a monstats row: value_maps['monstats.BaseId'] -> AI (the D2R AI of the rows that hold it; rows pair by position). D2R keeps its own BaseId; the 1.09d value goes to the comment column (#93)"
     },
     "PopulateId": {
      "to": [],
@@ -9662,10 +9660,26 @@
      "to": [
       "aip1",
       "aip1(N)",
-      "aip1(H)"
+      "aip1(H)",
+      "aip2",
+      "aip2(N)",
+      "aip2(H)",
+      "aip3",
+      "aip3(N)",
+      "aip3(H)",
+      "aip4",
+      "aip4(N)",
+      "aip4(H)",
+      "aip5",
+      "aip5(N)",
+      "aip5(H)",
+      "aip6",
+      "aip6(N)",
+      "aip6(H)",
+      "*AIParams 1.09d"
      ],
-     "kind": "split",
-     "transform": "1.10 made AI params per difficulty: copy"
+     "kind": "recode",
+     "transform": "all five AIParams -> aip1-aip6 per difficulty by value_maps['monstats.AIParam'] (the AI slot map, merge/ai-slot-map.tsv; AI from BaseId): an AI it names takes each slot it lists from a 1.09d AIParam, a constant or a difficulty formula, or keeps 1.13c's cell, and AIParam1-5 go to the comment column; any other slot, and every AI it does not name, is the plain copy AIParamN -> aipN, aipN(N), aipN(H) (#93)"
     },
     "Comment": {
      "to": [],
@@ -9673,40 +9687,24 @@
      "transform": "comment (5 duplicate columns)"
     },
     "AIParam2": {
-     "to": [
-      "aip2",
-      "aip2(N)",
-      "aip2(H)"
-     ],
-     "kind": "split",
-     "transform": "1.10 made AI params per difficulty: copy"
+     "to": [],
+     "kind": "recode",
+     "transform": "converted with AIParam1 (the AI slot map)"
     },
     "AIParam3": {
-     "to": [
-      "aip3",
-      "aip3(N)",
-      "aip3(H)"
-     ],
-     "kind": "split",
-     "transform": "1.10 made AI params per difficulty: copy"
+     "to": [],
+     "kind": "recode",
+     "transform": "converted with AIParam1 (the AI slot map)"
     },
     "AIParam4": {
-     "to": [
-      "aip4",
-      "aip4(N)",
-      "aip4(H)"
-     ],
-     "kind": "split",
-     "transform": "1.10 made AI params per difficulty: copy"
+     "to": [],
+     "kind": "recode",
+     "transform": "converted with AIParam1 (the AI slot map)"
     },
     "AIParam5": {
-     "to": [
-      "aip5",
-      "aip5(N)",
-      "aip5(H)"
-     ],
-     "kind": "split",
-     "transform": "1.10 made AI params per difficulty: copy"
+     "to": [],
+     "kind": "recode",
+     "transform": "converted with AIParam1 (the AI slot map)"
     },
     "ModeDH": {
      "to": [
@@ -20034,6 +20032,1484 @@
     "to": "item_gem",
     "agree": 1.0,
     "n": 31
+   }
+  },
+  "monstats.BaseId": {
+   "1": {
+    "to": "Skeleton",
+    "agree": 1.0,
+    "n": 5
+   },
+   "10": {
+    "to": "CorruptRogue",
+    "agree": 1.0,
+    "n": 5
+   },
+   "100": {
+    "to": "TentacleHead",
+    "agree": 1.0,
+    "n": 3
+   },
+   "101": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "102": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "103": {
+    "to": "Navi",
+    "agree": 1.0,
+    "n": 1
+   },
+   "104": {
+    "to": "BloodRaven",
+    "agree": 1.0,
+    "n": 1
+   },
+   "105": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "106": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "107": {
+    "to": "GoodNpcRanged",
+    "agree": 1.0,
+    "n": 1
+   },
+   "108": {
+    "to": "Hireable",
+    "agree": 1.0,
+    "n": 1
+   },
+   "109": {
+    "to": "TownRogue",
+    "agree": 1.0,
+    "n": 1
+   },
+   "11": {
+    "to": "Baboon",
+    "agree": 1.0,
+    "n": 5
+   },
+   "110": {
+    "to": "GargoyleTrap",
+    "agree": 1.0,
+    "n": 1
+   },
+   "111": {
+    "to": "SkeletonMage",
+    "agree": 1.0,
+    "n": 4
+   },
+   "112": {
+    "to": "FetishShaman",
+    "agree": 1.0,
+    "n": 5
+   },
+   "113": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "114": {
+    "to": "SandMaggotQueen",
+    "agree": 1.0,
+    "n": 5
+   },
+   "115": {
+    "to": "NecroPet",
+    "agree": 1.0,
+    "n": 1
+   },
+   "116": {
+    "to": "NecroPet",
+    "agree": 1.0,
+    "n": 1
+   },
+   "117": {
+    "to": "NecroPet",
+    "agree": 1.0,
+    "n": 1
+   },
+   "118": {
+    "to": "NecroPet",
+    "agree": 1.0,
+    "n": 1
+   },
+   "119": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "12": {
+    "to": "Goatman",
+    "agree": 1.0,
+    "n": 5
+   },
+   "120": {
+    "to": "Towner",
+    "agree": 1.0,
+    "n": 1
+   },
+   "121": {
+    "to": "Baboon",
+    "agree": 1.0,
+    "n": 1
+   },
+   "122": {
+    "to": "Towner",
+    "agree": 1.0,
+    "n": 1
+   },
+   "123": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "124": {
+    "to": "VileMother",
+    "agree": 1.0,
+    "n": 3
+   },
+   "125": {
+    "to": "VileDog",
+    "agree": 1.0,
+    "n": 3
+   },
+   "126": {
+    "to": "FingerMage",
+    "agree": 1.0,
+    "n": 3
+   },
+   "127": {
+    "to": "Regurgitator",
+    "agree": 1.0,
+    "n": 3
+   },
+   "128": {
+    "to": "DoomKnight",
+    "agree": 1.0,
+    "n": 1
+   },
+   "129": {
+    "to": "AbyssKnight",
+    "agree": 1.0,
+    "n": 1
+   },
+   "13": {
+    "to": "FallenShaman",
+    "agree": 1.0,
+    "n": 5
+   },
+   "130": {
+    "to": "OblivionKnight",
+    "agree": 1.0,
+    "n": 1
+   },
+   "131": {
+    "to": "QuillMother",
+    "agree": 1.0,
+    "n": 5
+   },
+   "132": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "133": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "134": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "135": {
+    "to": "EvilHole",
+    "agree": 1.0,
+    "n": 5
+   },
+   "136": {
+    "to": "Trap-Missile",
+    "agree": 1.0,
+    "n": 1
+   },
+   "137": {
+    "to": "Trap-RightArrow",
+    "agree": 1.0,
+    "n": 1
+   },
+   "138": {
+    "to": "Trap-LeftArrow",
+    "agree": 1.0,
+    "n": 1
+   },
+   "139": {
+    "to": "Trap-Poison",
+    "agree": 1.0,
+    "n": 1
+   },
+   "14": {
+    "to": "QuillRat",
+    "agree": 1.0,
+    "n": 5
+   },
+   "140": {
+    "to": "Trap-Missile",
+    "agree": 1.0,
+    "n": 1
+   },
+   "141": {
+    "to": "JarJar",
+    "agree": 1.0,
+    "n": 1
+   },
+   "142": {
+    "to": "InvisoSpawner",
+    "agree": 1.0,
+    "n": 1
+   },
+   "143": {
+    "to": "Diablo",
+    "agree": 1.0,
+    "n": 1
+   },
+   "144": {
+    "to": "MosquitoNest",
+    "agree": 1.0,
+    "n": 4
+   },
+   "145": {
+    "to": "Hireable",
+    "agree": 1.0,
+    "n": 1
+   },
+   "146": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "147": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "148": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "149": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "15": {
+    "to": "SandMaggot",
+    "agree": 1.0,
+    "n": 5
+   },
+   "150": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "151": {
+    "to": "BoneWall",
+    "agree": 1.0,
+    "n": 1
+   },
+   "152": {
+    "to": "HighPriest",
+    "agree": 1.0,
+    "n": 3
+   },
+   "153": {
+    "to": "DesertTurret",
+    "agree": 1.0,
+    "n": 3
+   },
+   "154": {
+    "to": "Hydra",
+    "agree": 1.0,
+    "n": 1
+   },
+   "155": {
+    "to": "Hydra",
+    "agree": 1.0,
+    "n": 1
+   },
+   "156": {
+    "to": "Hydra",
+    "agree": 1.0,
+    "n": 1
+   },
+   "157": {
+    "to": "Trap-Melee",
+    "agree": 1.0,
+    "n": 1
+   },
+   "158": {
+    "to": "7TIllusion",
+    "agree": 1.0,
+    "n": 1
+   },
+   "159": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "16": {
+    "to": "ClawViper",
+    "agree": 1.0,
+    "n": 5
+   },
+   "160": {
+    "to": "NecroPet",
+    "agree": 1.0,
+    "n": 1
+   },
+   "161": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "162": {
+    "to": "Hireable",
+    "agree": 1.0,
+    "n": 1
+   },
+   "163": {
+    "to": "Megademon",
+    "agree": 1.0,
+    "n": 3
+   },
+   "164": {
+    "to": "NecroPet",
+    "agree": 1.0,
+    "n": 1
+   },
+   "165": {
+    "to": "NecroPet",
+    "agree": 1.0,
+    "n": 1
+   },
+   "166": {
+    "to": "Griswold",
+    "agree": 1.0,
+    "n": 1
+   },
+   "167": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "168": {
+    "to": "NpcStationary",
+    "agree": 1.0,
+    "n": 1
+   },
+   "169": {
+    "to": "DarkWanderer",
+    "agree": 1.0,
+    "n": 1
+   },
+   "17": {
+    "to": "SandLeaper",
+    "agree": 1.0,
+    "n": 5
+   },
+   "170": {
+    "to": "Trap-Nova",
+    "agree": 1.0,
+    "n": 1
+   },
+   "171": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "172": {
+    "to": "ArcaneTower",
+    "agree": 1.0,
+    "n": 1
+   },
+   "173": {
+    "to": "DesertTurret",
+    "agree": 1.0,
+    "n": 1
+   },
+   "174": {
+    "to": "PantherJavelin",
+    "agree": 1.0,
+    "n": 4
+   },
+   "175": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "176": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "177": {
+    "to": "SkeletonMage",
+    "agree": 1.0,
+    "n": 4
+   },
+   "178": {
+    "to": "SkeletonMage",
+    "agree": 1.0,
+    "n": 4
+   },
+   "179": {
+    "to": "SkeletonMage",
+    "agree": 1.0,
+    "n": 4
+   },
+   "18": {
+    "to": "PantherWoman",
+    "agree": 1.0,
+    "n": 4
+   },
+   "180": {
+    "to": "Skeleton",
+    "agree": 1.0,
+    "n": 1
+   },
+   "181": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "182": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "183": {
+    "to": "PantherJavelin",
+    "agree": 1.0,
+    "n": 2
+   },
+   "184": {
+    "to": "FetishBlowgun",
+    "agree": 1.0,
+    "n": 5
+   },
+   "185": {
+    "to": "Spirit",
+    "agree": 1.0,
+    "n": 1
+   },
+   "186": {
+    "to": "Smith",
+    "agree": 1.0,
+    "n": 1
+   },
+   "187": {
+    "to": "TrappedSoul",
+    "agree": 1.0,
+    "n": 1
+   },
+   "188": {
+    "to": "TrappedSoul",
+    "agree": 1.0,
+    "n": 1
+   },
+   "189": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "19": {
+    "to": "Swarm",
+    "agree": 1.0,
+    "n": 4
+   },
+   "190": {
+    "to": "NpcStationary",
+    "agree": 1.0,
+    "n": 1
+   },
+   "191": {
+    "to": "Fetish",
+    "agree": 1.0,
+    "n": 1
+   },
+   "192": {
+    "to": "Buffy",
+    "agree": 1.0,
+    "n": 1
+   },
+   "193": {
+    "to": "Smith",
+    "agree": 1.0,
+    "n": 1
+   },
+   "194": {
+    "to": "AssassinSentry",
+    "agree": 1.0,
+    "n": 1
+   },
+   "195": {
+    "to": "AssassinSentry",
+    "agree": 1.0,
+    "n": 1
+   },
+   "196": {
+    "to": "AssassinSentry",
+    "agree": 1.0,
+    "n": 1
+   },
+   "197": {
+    "to": "BladeCreeper",
+    "agree": 1.0,
+    "n": 1
+   },
+   "198": {
+    "to": "InvisoPet",
+    "agree": 1.0,
+    "n": 1
+   },
+   "199": {
+    "to": "AssassinSentry",
+    "agree": 1.0,
+    "n": 1
+   },
+   "2": {
+    "to": "Zombie",
+    "agree": 1.0,
+    "n": 5
+   },
+   "20": {
+    "to": "Scarab",
+    "agree": 1.0,
+    "n": 5
+   },
+   "200": {
+    "to": "DeathSentry",
+    "agree": 1.0,
+    "n": 1
+   },
+   "201": {
+    "to": "ShadowWarrior",
+    "agree": 1.0,
+    "n": 1
+   },
+   "202": {
+    "to": "ShadowMaster",
+    "agree": 1.0,
+    "n": 1
+   },
+   "203": {
+    "to": "Raven",
+    "agree": 1.0,
+    "n": 1
+   },
+   "204": {
+    "to": "DruidWolf",
+    "agree": 1.0,
+    "n": 2
+   },
+   "205": {
+    "to": "Totem",
+    "agree": 1.0,
+    "n": 3
+   },
+   "206": {
+    "to": "Vines",
+    "agree": 1.0,
+    "n": 1
+   },
+   "207": {
+    "to": "CycleOfLife",
+    "agree": 1.0,
+    "n": 1
+   },
+   "208": {
+    "to": "CycleOfLife",
+    "agree": 1.0,
+    "n": 1
+   },
+   "209": {
+    "to": "DruidBear",
+    "agree": 1.0,
+    "n": 1
+   },
+   "21": {
+    "to": "Mummy",
+    "agree": 1.0,
+    "n": 5
+   },
+   "210": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "211": {
+    "to": "NecroPet",
+    "agree": 1.0,
+    "n": 1
+   },
+   "212": {
+    "to": "NecroPet",
+    "agree": 1.0,
+    "n": 1
+   },
+   "213": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 2
+   },
+   "214": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "215": {
+    "to": "SiegeTower",
+    "agree": 1.0,
+    "n": 1
+   },
+   "216": {
+    "to": "ReanimatedHorde",
+    "agree": 1.0,
+    "n": 5
+   },
+   "217": {
+    "to": "SiegeBeast",
+    "agree": 1.0,
+    "n": 5
+   },
+   "218": {
+    "to": "Brute",
+    "agree": 1.0,
+    "n": 4
+   },
+   "219": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 3
+   },
+   "22": {
+    "to": "GreaterMummy",
+    "agree": 1.0,
+    "n": 5
+   },
+   "220": {
+    "to": "Minion",
+    "agree": 1.0,
+    "n": 8
+   },
+   "221": {
+    "to": "SuicideMinion",
+    "agree": 1.0,
+    "n": 8
+   },
+   "222": {
+    "to": "Succubus",
+    "agree": 1.0,
+    "n": 5
+   },
+   "223": {
+    "to": "SuccubusWitch",
+    "agree": 1.0,
+    "n": 5
+   },
+   "224": {
+    "to": "Overseer",
+    "agree": 1.0,
+    "n": 5
+   },
+   "225": {
+    "to": "MinionSpawner",
+    "agree": 1.0,
+    "n": 8
+   },
+   "226": {
+    "to": "Imp",
+    "agree": 1.0,
+    "n": 5
+   },
+   "227": {
+    "to": "Catapult",
+    "agree": 1.0,
+    "n": 4
+   },
+   "228": {
+    "to": "FrozenHorror",
+    "agree": 1.0,
+    "n": 5
+   },
+   "229": {
+    "to": "BloodLord",
+    "agree": 1.0,
+    "n": 5
+   },
+   "23": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 4
+   },
+   "230": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "231": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "232": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "233": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "234": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "235": {
+    "to": "CatapultSpotter",
+    "agree": 1.0,
+    "n": 4
+   },
+   "236": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "237": {
+    "to": "NpcStationary",
+    "agree": 1.0,
+    "n": 1
+   },
+   "238": {
+    "to": "NpcBarb",
+    "agree": 1.0,
+    "n": 1
+   },
+   "239": {
+    "to": "NpcBarb",
+    "agree": 1.0,
+    "n": 1
+   },
+   "24": {
+    "to": "Vulture",
+    "agree": 1.0,
+    "n": 4
+   },
+   "240": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 2
+   },
+   "241": {
+    "to": "Nihlathak",
+    "agree": 1.0,
+    "n": 1
+   },
+   "242": {
+    "to": "NpcOutOfTown",
+    "agree": 1.0,
+    "n": 1
+   },
+   "243": {
+    "to": "GenericSpawner",
+    "agree": 1.0,
+    "n": 1
+   },
+   "244": {
+    "to": "DeathMauler",
+    "agree": 1.0,
+    "n": 5
+   },
+   "245": {
+    "to": "Wussie",
+    "agree": 1.0,
+    "n": 1
+   },
+   "246": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 2
+   },
+   "247": {
+    "to": "AncientStatue",
+    "agree": 1.0,
+    "n": 3
+   },
+   "248": {
+    "to": "Ancient",
+    "agree": 1.0,
+    "n": 3
+   },
+   "249": {
+    "to": "BaalThrone",
+    "agree": 1.0,
+    "n": 1
+   },
+   "25": {
+    "to": "Mosquito",
+    "agree": 1.0,
+    "n": 4
+   },
+   "250": {
+    "to": "BaalCrab",
+    "agree": 1.0,
+    "n": 1
+   },
+   "251": {
+    "to": "BaalTaunt",
+    "agree": 1.0,
+    "n": 1
+   },
+   "252": {
+    "to": "PutridDefiler",
+    "agree": 1.0,
+    "n": 5
+   },
+   "253": {
+    "to": "VileDog",
+    "agree": 1.0,
+    "n": 5
+   },
+   "254": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "255": {
+    "to": "HighPriest",
+    "agree": 1.0,
+    "n": 1
+   },
+   "256": {
+    "to": "Megademon",
+    "agree": 1.0,
+    "n": 1
+   },
+   "257": {
+    "to": "BaalToStairs",
+    "agree": 1.0,
+    "n": 1
+   },
+   "258": {
+    "to": "Hireable",
+    "agree": 1.0,
+    "n": 2
+   },
+   "259": {
+    "to": "BaalTentacle",
+    "agree": 1.0,
+    "n": 5
+   },
+   "26": {
+    "to": "WillOWisp",
+    "agree": 1.0,
+    "n": 4
+   },
+   "260": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "261": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "262": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "263": {
+    "to": "BaalCrabClone",
+    "agree": 1.0,
+    "n": 1
+   },
+   "264": {
+    "to": "BaalMinion",
+    "agree": 1.0,
+    "n": 3
+   },
+   "265": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "27": {
+    "to": "Arach",
+    "agree": 1.0,
+    "n": 5
+   },
+   "28": {
+    "to": "ThornHulk",
+    "agree": 1.0,
+    "n": 4
+   },
+   "29": {
+    "to": "Vampire",
+    "agree": 1.0,
+    "n": 5
+   },
+   "3": {
+    "to": "Bighead",
+    "agree": 1.0,
+    "n": 5
+   },
+   "30": {
+    "to": "BatDemon",
+    "agree": 1.0,
+    "n": 5
+   },
+   "31": {
+    "to": "Fetish",
+    "agree": 1.0,
+    "n": 5
+   },
+   "32": {
+    "to": "NpcOutOfTown",
+    "agree": 1.0,
+    "n": 1
+   },
+   "33": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "34": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "35": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "36": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "37": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "38": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "39": {
+    "to": "HellMeteor",
+    "agree": 1.0,
+    "n": 1
+   },
+   "4": {
+    "to": "BloodHawk",
+    "agree": 1.0,
+    "n": 4
+   },
+   "40": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "41": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "42": {
+    "to": "Andariel",
+    "agree": 1.0,
+    "n": 1
+   },
+   "43": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "44": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "45": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "46": {
+    "to": "CorruptArcher",
+    "agree": 1.0,
+    "n": 5
+   },
+   "47": {
+    "to": "CorruptLancer",
+    "agree": 1.0,
+    "n": 5
+   },
+   "48": {
+    "to": "SkeletonBow",
+    "agree": 1.0,
+    "n": 5
+   },
+   "49": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "5": {
+    "to": "Fallen",
+    "agree": 1.0,
+    "n": 5
+   },
+   "50": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "51": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "52": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "53": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "54": {
+    "to": "MaggotLarva",
+    "agree": 1.0,
+    "n": 5
+   },
+   "55": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "56": {
+    "to": "PinHead",
+    "agree": 1.0,
+    "n": 4
+   },
+   "57": {
+    "to": "MaggotEgg",
+    "agree": 1.0,
+    "n": 5
+   },
+   "58": {
+    "to": "Towner",
+    "agree": 1.0,
+    "n": 1
+   },
+   "59": {
+    "to": "Towner",
+    "agree": 1.0,
+    "n": 1
+   },
+   "6": {
+    "to": "Brute",
+    "agree": 1.0,
+    "n": 5
+   },
+   "60": {
+    "to": "Towner",
+    "agree": 1.0,
+    "n": 1
+   },
+   "61": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "62": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "63": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "64": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "65": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "66": {
+    "to": "Towner",
+    "agree": 1.0,
+    "n": 1
+   },
+   "67": {
+    "to": "Vendor",
+    "agree": 1.0,
+    "n": 1
+   },
+   "68": {
+    "to": "Vendor",
+    "agree": 1.0,
+    "n": 1
+   },
+   "69": {
+    "to": "FoulCrowNest",
+    "agree": 1.0,
+    "n": 4
+   },
+   "7": {
+    "to": "SandRaider",
+    "agree": 1.0,
+    "n": 5
+   },
+   "70": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "71": {
+    "to": "Duriel",
+    "agree": 1.0,
+    "n": 1
+   },
+   "72": {
+    "to": "Fetish",
+    "agree": 1.0,
+    "n": 5
+   },
+   "73": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 5
+   },
+   "74": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 5
+   },
+   "75": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 1
+   },
+   "76": {
+    "to": "Sarcophagus",
+    "agree": 1.0,
+    "n": 1
+   },
+   "77": {
+    "to": "GreaterMummy",
+    "agree": 1.0,
+    "n": 1
+   },
+   "78": {
+    "to": "ElementalBeast",
+    "agree": 1.0,
+    "n": 1
+   },
+   "79": {
+    "to": "ElementalBeast",
+    "agree": 1.0,
+    "n": 1
+   },
+   "8": {
+    "to": "Idle",
+    "agree": 1.0,
+    "n": 4
+   },
+   "80": {
+    "to": "ElementalBeast",
+    "agree": 1.0,
+    "n": 1
+   },
+   "81": {
+    "to": "ElementalBeast",
+    "agree": 1.0,
+    "n": 1
+   },
+   "82": {
+    "to": "FlyingScimitar",
+    "agree": 1.0,
+    "n": 1
+   },
+   "83": {
+    "to": "ZakarumZealot",
+    "agree": 1.0,
+    "n": 3
+   },
+   "84": {
+    "to": "ZakarumPriest",
+    "agree": 1.0,
+    "n": 4
+   },
+   "85": {
+    "to": "Mephisto",
+    "agree": 1.0,
+    "n": 1
+   },
+   "86": {
+    "to": "Diablo",
+    "agree": 1.0,
+    "n": 1
+   },
+   "87": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "88": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "89": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "9": {
+    "to": "Wraith",
+    "agree": 1.0,
+    "n": 5
+   },
+   "90": {
+    "to": "FrogDemon",
+    "agree": 1.0,
+    "n": 3
+   },
+   "91": {
+    "to": "Summoner",
+    "agree": 1.0,
+    "n": 1
+   },
+   "92": {
+    "to": "NpcStationary",
+    "agree": 1.0,
+    "n": 1
+   },
+   "93": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "94": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "95": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "96": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "97": {
+    "to": "Izual",
+    "agree": 1.0,
+    "n": 1
+   },
+   "98": {
+    "to": "Npc",
+    "agree": 1.0,
+    "n": 1
+   },
+   "99": {
+    "to": "Tentacle",
+    "agree": 1.0,
+    "n": 3
+   }
+  },
+  "monstats.AIParam": {
+   "Andariel": {
+    "aip1": "30",
+    "aip2": "10",
+    "aip3": "30",
+    "aip4": "50"
+   },
+   "Baboon": {
+    "aip1": "33",
+    "aip2": "P3",
+    "aip3": "P1",
+    "aip4": "P2"
+   },
+   "Bighead": {
+    "aip1": "P1",
+    "aip2": "keep",
+    "aip4": "60"
+   },
+   "BloodHawk": {
+    "aip1": "keep",
+    "aip2": "keep",
+    "aip4": "50",
+    "aip5": "100"
+   },
+   "BloodLord": {
+    "aip4": "P3"
+   },
+   "Brute": {
+    "aip3": "P1",
+    "aip4": "100-P2"
+   },
+   "CorruptRogue": {
+    "aip1": "P1",
+    "aip2": "P3",
+    "aip3": "P2",
+    "aip4": "100",
+    "aip5": "15*d"
+   },
+   "DoomKnight": {
+    "aip1": "90",
+    "aip2": "10",
+    "aip3": "80",
+    "aip4": "10"
+   },
+   "Fallen": {
+    "aip1": "P1",
+    "aip2": "P3",
+    "aip3": "P4",
+    "aip4": "P2"
+   },
+   "FallenShaman": {
+    "aip1": "P1",
+    "aip2": "P2",
+    "aip3": "P3",
+    "aip4": "24",
+    "aip5": "15"
+   },
+   "FetishBlowgun": {
+    "aip1": "20"
+   },
+   "FingerMage": {
+    "aip6": "5"
+   },
+   "Goatman": {
+    "aip1": "75",
+    "aip2": "10",
+    "aip3": "80"
+   },
+   "InvisoSpawner": {
+    "aip1": "4",
+    "aip2": "5",
+    "aip3": "124"
+   },
+   "Mummy": {
+    "aip5": "10"
+   },
+   "QuillMother": {
+    "aip4": "P3"
+   },
+   "ReanimatedHorde": {
+    "aip3": "10"
+   },
+   "SandRaider": {
+    "aip1": "P1",
+    "aip2": "P2",
+    "aip3": "P3",
+    "aip4": "P2",
+    "aip5": "P5"
+   },
+   "Sarcophagus": {
+    "aip1": "124",
+    "aip3": "16"
+   },
+   "Scarab": {
+    "aip5": "20"
+   },
+   "Skeleton": {
+    "aip1": "P1",
+    "aip2": "P3",
+    "aip3": "P2",
+    "aip4": "P4"
+   },
+   "Swarm": {
+    "aip1": "60",
+    "aip2": "20",
+    "aip3": "50"
+   },
+   "Tentacle": {
+    "aip6": "12"
+   },
+   "ThornHulk": {
+    "aip6": "5"
+   },
+   "Trap-LeftArrow": {
+    "aip1": "6",
+    "aip2": "14"
+   },
+   "Trap-Melee": {
+    "aip1": "70",
+    "aip2": "20"
+   },
+   "Trap-Missile": {
+    "aip1": "19",
+    "aip2": "1",
+    "aip3": "keep"
+   },
+   "Trap-Nova": {
+    "aip1": "19",
+    "aip2": "1",
+    "aip3": "keep"
+   },
+   "VileDog": {
+    "aip1": "80",
+    "aip2": "10",
+    "aip3": "80"
+   },
+   "Vulture": {
+    "aip2": "8",
+    "aip4": "30"
+   },
+   "Wraith": {
+    "aip1": "P1",
+    "aip2": "P3",
+    "aip3": "P2"
+   },
+   "Zombie": {
+    "aip1": "keep",
+    "aip2": "P1+5*d",
+    "aip4": "P3"
    }
   },
   "colors": {

@@ -54,6 +54,25 @@ class LookupTests(unittest.TestCase):
         with self.assertRaises(C.stage.MapError):
             lk.fwd("7")
 
+    def test_ai_slot_map(self):
+        import to_113c as C
+        slot = lambda ai, p: dict(zip(C.AIP_TARGETS, C.ai_params(C.SLOT_MAP.get(ai), p)))  # noqa: E731
+        skel = slot("Skeleton", ["10", "75", "15", "50", "0"])
+        self.assertEqual([skel["aip1"], skel["aip2"], skel["aip3"], skel["aip3(H)"], skel["aip5"]], ["10", "15", "75", "75", "0"])
+        hawk = slot("BloodHawk", ["0"] * 5)  # 1.09d hard-codes these; its params are all 0
+        self.assertEqual([hawk["aip1"], hawk["aip2"], hawk["aip4"], hawk["aip5(N)"]], ["", "", "50", "100"])  # aip1/2: keep
+        zombie = slot("Zombie", ["5", "60", "40", "0", "0"])
+        self.assertEqual([zombie[f"aip2{d}"] for d in C.DIFF], ["5", "10", "15"])  # range +5 per difficulty
+        self.assertEqual([zombie[f"aip1{d}"] for d in C.DIFF], [""] * 3)  # keep: the chance's sense is not stated
+        self.assertEqual([slot("Brute", ["75", "30", "0", "0", "0"])[f"aip4{d}"] for d in C.DIFF], ["70"] * 3)  # 100-P2
+        thorn, other = slot("ThornHulk", ["1"] * 5), slot("Skeleton", ["1"] * 5)
+        self.assertEqual([thorn["aip6"], other["aip6"]], ["5", ""])  # past aip5: blank unless set; keep_slots fills it
+        self.assertEqual(C.ai_params(C.SLOT_MAP["Zombie"], ["5", "60", "40", "0", "0"])[-1], "5,60,40,0,0")  # for the way back
+        self.assertEqual(slot("Trap-Missile", ["1"] * 5)["aip3"], "")  # keep: keep_slots fills it from 1.13c
+        self.assertEqual([slot("Swarm", ["0"] * 5)[f"aip3{d}"] for d in C.DIFF], ["50"] * 3)  # 1.09d's constant, every difficulty
+        plain = C.ai_params(None, ["1", "2", "", "4", "5"])
+        self.assertEqual((plain[:3], plain[6:9], plain[-1]), (["1"] * 3, [""] * 3, ""))  # an AI it does not name: the copy
+
     def test_srcdam_units(self):
         import to_113c as C
         self.assertEqual([C.times16("6"), C.times16("-1"), C.by16("96")], ["96", "-1", "6"])
@@ -100,6 +119,24 @@ class RoundTripTests(unittest.TestCase):
         self.assertEqual([ct[i + 1] for i, c in enumerate(ct) if c == "SkillName"], [f"Skill{n}" for n in range(1, 10)])
         ms = out["monstats"]
         self.assertEqual(ms.get(ms.records()[0], "minHP"), t9["monstats"].get(t9["monstats"].records()[0], "MinHP"))
+        # #93: BaseId is an AI-table index. Each value pairs with one AI, and every converted row's AI is 1.13c's own
+        pairing = C.MAP["value_maps"]["monstats.BaseId"]
+        self.assertEqual((len(pairing), {v["agree"] for v in pairing.values()}), (265, {1.0}))
+        m13 = t13["monstats"]
+        self.assertEqual([ms.get(r, "AI") for r in ms.records()], [m13.get(r, "AI") for r in m13.records()][:len(ms.records())])
+        self.assertNotIn("BaseId", ms.header)  # D2R keeps its own
+        rows = list(zip(t9["monstats"].records(), ms.records(), m13.records()))
+        for a, b, c in rows:
+            ai = ms.get(b, "AI")
+            if ai == "Skeleton":
+                self.assertEqual(ms.get(b, "aip3"), t9["monstats"].get(a, "AIParam2"))
+            if ai == "DoomKnight":  # 1.09d's hard-coded 90, on every difficulty (D2R has it on Normal only)
+                self.assertEqual([ms.get(b, f"aip1{d}") for d in C.DIFF], ["90"] * 3)
+            if ai in ("Trap-Missile", "Trap-Nova"):  # keep: 1.13c's cell
+                self.assertEqual([ms.get(b, f"aip3{d}") for d in C.DIFF], [m13.get(c, f"aip3{d}") for d in C.DIFF])
+            if "aip6" not in C.SLOT_MAP.get(ai, {}):  # no AIParam6 in 1.09d: 1.13c's
+                self.assertEqual(ms.get(b, "aip6"), m13.get(c, "aip6"))
+        self.assertIn("Skeleton", {ms.get(b, "AI") for _, b, _ in rows})
 
 
 if __name__ == "__main__":
