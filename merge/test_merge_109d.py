@@ -190,6 +190,13 @@ class SkillFormulas(unittest.TestCase):
         self.assertEqual(MG.COLD_MASTERY_PCT, "min(par1+((110*lvl)/(lvl+6)*(par2-par1)/100),par2)")
         self.assertEqual([pct(1), pct(2), pct(20), pct(60)], [23, 34, 85, 100])
 
+    def test_tooltips_have_no_receives_bonuses_from_lines(self):
+        skills = Table.of(["skill", "skilldesc"], [["Concentrate", "concentrate"]], "\r\n")
+        desc = Table.of(["skilldesc", "dsc3line1", "dsc3texta1", "dsc3textb1", "dsc3calca1"],
+                        [["concentrate", "40", "Sksyn", "skillname144", "2"]], "\r\n")
+        MG.drop_description_synergies(skills, desc)
+        self.assertEqual(desc.rows[0][1:], ["", "", "", ""])
+
     def test_cold_mastery_tooltip_reads_calc1(self):
         skills = Table.of(["skill", "skilldesc"], [["Cold Mastery", "cold mastery"]], "\r\n")
         desc = Table.of(["skilldesc", "desccalca1"], [["cold mastery", "ln12"], ["other", "ln12"]], "\r\n")

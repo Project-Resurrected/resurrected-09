@@ -118,6 +118,13 @@ class Synthetic(unittest.TestCase):
         self.write("mod", "lvlmaze", "Name | MonLvl | NumMon", "Rogue Encampment | 1 | 3", "Blood Moor | 2 | 9")
         self.assertEqual(self.gate().open(), [("lvlmaze.blood moor.NumMon", "4", "9")])
 
+    def test_skilldesc_dsc3_cells_must_be_blank(self):
+        for side in ("mod", "d2r"):
+            self.write(side, "skilldesc", "skilldesc | dsc3line1", "bash | 40", "zeal | 40")
+        self.write("src", "skilldesc", "skilldesc", "bash", "zeal")
+        self.write("mod", "skilldesc", "skilldesc | dsc3line1", "bash | ", "zeal | 40")
+        self.assertEqual(self.gate().open(), [("skilldesc.zeal.dsc3line1", "", "40")])
+
     def test_a_row_only_1_09d_has_holds_blanks_in_a_column_it_lacks(self):
         self.write("src", "lvlmaze", "Name | MonLvl", "Rogue Encampment | 1", "Blood Moor | 2")
         self.write("d2r", "lvlmaze", "Name | MonLvl | NumMon", "Rogue Encampment | 1 | 3")

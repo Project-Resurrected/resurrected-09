@@ -415,7 +415,11 @@ def drop_description_synergies(skills: Table, desc: Table) -> None:
     users: dict[str, set[str]] = {}
     for r in skills.rows:
         users.setdefault(r[js].lower(), set()).add(norm_skill(r[0]))
+    # the "Receives Bonuses From" block (Sksyn header plus one line per synergy) is all dsc3* columns
+    dsc3 = [j for j, c in enumerate(desc.header) if c.lower().startswith("dsc3")]
     for r in desc.rows:
+        for j in dsc3:
+            r[j] = ""
         own = users.get(r[jd].lower(), set()) | {norm_skill(r[jd])}
         for j, v in enumerate(r):
             if "blvl" in v:

@@ -393,6 +393,8 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
                     want = ""
                 elif "blvl" in want:
                     want = strip_synergy(want, row[0] if name == "skills" else row[mlow.get("skill", 0)])
+            elif name == "skilldesc" and h.startswith("dsc3"):
+                want = ""  # 1.09d's skill tab has no "Receives Bonuses From" block
             elif name == "skilldesc" and "blvl" in want and skills is not None:
                 d = row[mlow["skilldesc"]].lower()  # 1.09d has no synergies: another skill's level reads 0
                 own = users.get(d, set()) | {norm(d)}
