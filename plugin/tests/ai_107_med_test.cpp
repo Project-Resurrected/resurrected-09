@@ -1,12 +1,18 @@
-// ai_107_med: the decisions of the ReanimatedHorde and SiegeBeast thinks (1.09d against D2R), as pure functions.
+// ai_107_med: the decisions of the ReanimatedHorde, SiegeBeast and SiegeTower thinks (1.09d against D2R) and the byte patches.
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 
 namespace ai107med {
 auto ChargeWindow(int32_t dist, int32_t lower, int32_t upper) noexcept -> bool;
 constexpr int32_t ChargeLower109d = 2, ChargeLowerD2r = 5, ChargeUpper109d = 10;
-enum class MeleeMiss { Idle, GoOn };
-auto BeastMeleeMiss(bool patched) noexcept -> MeleeMiss;
+constexpr int PatchCount = 3;
+auto PatchRva(int which) noexcept -> uint64_t;
+auto PatchSize(int which) noexcept -> size_t;
+auto PatchOriginalBytes(int which) noexcept -> const uint8_t*;
+auto PatchNewBytes(int which) noexcept -> const uint8_t*;
+auto IsActionMode(int32_t mode) noexcept -> bool;
 }  // namespace ai107med
 
 namespace {
@@ -22,6 +28,7 @@ void Check(bool ok, const char* what) {
 
 int main() {
 	using namespace ai107med;
+	constexpr int Horde = 0, Beast = 1, Tower = 2;
 
 	Check(ChargeWindow(3, ChargeLower109d, ChargeUpper109d) && ChargeWindow(9, ChargeLower109d, ChargeUpper109d),
 	      "ReanimatedHorde 1.09d: charges at distance 3 to 9");
@@ -29,7 +36,41 @@ int main() {
 	      "ReanimatedHorde 1.09d: not at 2 or 10");
 	Check(!ChargeWindow(4, ChargeLowerD2r, 10) && ChargeWindow(6, ChargeLowerD2r, 10),
 	      "ReanimatedHorde D2R: nothing below distance 6 (the gap the byte patch closes)");
-	Check(BeastMeleeMiss(false) == MeleeMiss::Idle && BeastMeleeMiss(true) == MeleeMiss::GoOn,
-	      "SiegeBeast: a missed melee roll idles in D2R, goes on in 1.09d");
+
+	// the patch bytes: same length on both sides, and they differ
+	for (int i = 0; i < PatchCount; ++i) {
+		Check(PatchSize(i) > 0 && std::memcmp(PatchOriginalBytes(i), PatchNewBytes(i), PatchSize(i)) != 0,
+		      "patch changes bytes");
+	}
+	Check(PatchSize(Horde) == 1 && PatchRva(Horde) == 0x5c3052 + 3 && PatchOriginalBytes(Horde)[0] == 5 &&
+	          PatchNewBytes(Horde)[0] == ChargeLower109d && PatchOriginalBytes(Horde)[0] == ChargeLowerD2r,
+	      "Horde patch: the immediate of `cmp r13d, 5` (0x5c3052 + 3) becomes 2");
+
+	const uint8_t* b = PatchNewBytes(Beast);
+	const uint64_t base = PatchRva(Beast);
+	Check(PatchSize(Beast) == 14 && base == 0x5c3348, "Beast patch: 14 bytes at 0x5c3348");
+	Check(b[0] == 0x0f && b[1] == 0xbf && b[2] == 0x86, "Beast patch starts with movsx eax, word [rsi+disp32]");
+	int32_t disp = 0;
+	std::memcpy(&disp, b + 3, 4);
+	Check(disp == 0x1c4, "Beast patch reads the Skill1 id at +0x1c4");
+	Check(b[7] == 0xeb, "Beast patch: short jmp after the 7-byte movsx");
+	const uint64_t jmpTarget = base + 7 + 2 + static_cast<int8_t>(b[8]);
+	Check(jmpTarget == 0x5c335b, "Beast patch: the jmp lands on 0x5c335b (xor ebx, ebx), not past it");
+	bool nops = true;
+	for (size_t i = 9; i < 14; ++i) {
+		nops = nops && b[i] == 0x90;
+	}
+	Check(nops, "Beast patch: the rest is nops");
+
+	uint32_t radius = 0;
+	std::memcpy(&radius, PatchNewBytes(Tower), 4);
+	uint32_t was = 0;
+	std::memcpy(&was, PatchOriginalBytes(Tower), 4);
+	Check(PatchSize(Tower) == 4 && PatchRva(Tower) == 0x5c3517 + 4 && was == 400 && radius == 625,
+	      "Tower patch: the squared radius 400 (20) becomes 625 (25)");
+
+	Check(IsActionMode(4) && IsActionMode(5) && IsActionMode(8) && IsActionMode(14), "action modes: A1, A2, S1, SQ");
+	Check(!IsActionMode(1) && !IsActionMode(2) && !IsActionMode(3) && !IsActionMode(12) && !IsActionMode(15),
+	      "not action modes: NU, WL, GH, DD, RN");
 	return g_failures == 0 ? 0 : 1;
 }

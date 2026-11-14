@@ -1,0 +1,14 @@
+{
+  "part": "ai100med1",
+  "trace_word": "ai100trace",
+  "monsters": [
+    {"name": "SandRaider", "spawn": "sandraider1", "difficulty": "hell", "count": 3, "wait": 45,
+     "patterns": ["ai100med1: SandRaider (overlay, no idle|regroups to a nearer monster|circle walk|melee, always mode 4)"]},
+    {"name": "FallenShaman", "spawn": "fallenshaman1", "difficulty": "hell", "count": 3, "wait": 45,
+     "patterns": ["ai100med1: FallenShaman (melee, always mode 4|resurrects on one aip1 roll|fireball)"]},
+    {"name": "PantherWoman", "spawn": "pantherwoman1", "difficulty": "hell", "count": 3, "wait": 45,
+     "patterns": ["ai100med1: PantherWoman (runs in|wanders on aip5|walks to the pack)"]},
+    {"name": "Baboon", "spawn": "baboon1", "difficulty": "hell",
+     "skip": "Baboon stays D2R (no hook): three small differences left for an owner decision, see docs/differences.md"}
+  ]
+}

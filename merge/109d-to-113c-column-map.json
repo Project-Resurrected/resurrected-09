@@ -9295,9 +9295,6 @@
     "aidist",
     "aidist(N)",
     "aidist(H)",
-    "aip8",
-    "aip8(N)",
-    "aip8(H)",
     "isSpawn",
     "inventory",
     "primeevil",
@@ -9676,10 +9673,13 @@
       "aip7",
       "aip7(N)",
       "aip7(H)",
+      "aip8",
+      "aip8(N)",
+      "aip8(H)",
       "*AIParams 1.09d"
      ],
      "kind": "recode",
-     "transform": "all five AIParams -> aip1-aip7 per difficulty by value_maps['monstats.AIParam'] (the AI slot map, merge/ai-slot-map.tsv; AI from BaseId): an AI it names takes each slot it lists from a 1.09d AIParam, a constant or a difficulty formula, or keeps 1.13c's cell, and AIParam1-5 go to the comment column; any other slot, and every AI it does not name, is the plain copy AIParamN -> aipN, aipN(N), aipN(H) (#93)"
+     "transform": "all five AIParams -> aip1-aip8 per difficulty by value_maps['monstats.AIParam'] (the AI slot map, merge/ai-slot-map.tsv; AI from BaseId): an AI it names takes each slot it lists from a 1.09d AIParam, a constant or a difficulty formula, or keeps 1.13c's cell, and AIParam1-5 go to the comment column; any other slot, and every AI it does not name, is the plain copy AIParamN -> aipN, aipN(N), aipN(H) (#93)"
     },
     "Comment": {
      "to": [],
@@ -21474,7 +21474,8 @@
     "aip2": "P2",
     "aip3": "P3",
     "aip4": "P2",
-    "aip5": "P5"
+    "aip5": "P5",
+    "aip8": "P4"
    },
    "Sarcophagus": {
     "aip1": "124",
@@ -21485,6 +21486,7 @@
    },
    "SiegeBeast": {
     "aip1": "25",
+    "aip3": "0",
     "aip5": "P3",
     "aip6": "P2",
     "aip7": "100"
