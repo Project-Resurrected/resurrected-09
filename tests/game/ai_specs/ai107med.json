@@ -1,0 +1,14 @@
+{
+  "part": "ai107med",
+  "trace_word": "ai107trace",
+  "monsters": [
+    {"name": "ReanimatedHorde", "spawn": "reanimatedhorde1", "difficulty": "hell", "count": 3, "wait": 45,
+     "patterns": ["ai107med: ReanimatedHorde class \\d+: (in melee range|not in melee range), dist \\d+"]},
+    {"name": "SiegeBeast", "spawn": "siegebeast1", "difficulty": "hell", "count": 1, "wait": 45,
+     "patterns": ["ai107med: SiegeBeast class \\d+: (in melee range|not in melee range), dist \\d+"]},
+    {"name": "SiegeTower", "spawn": "barricadetower", "difficulty": "hell", "skip": "not ported (D2R, needs an owner decision)"},
+    {"name": "Overseer", "spawn": "overseer1", "difficulty": "hell", "skip": "not ported (D2R, needs an owner decision)"},
+    {"name": "Succubus", "spawn": "succubus1", "difficulty": "hell", "skip": "not ported (D2R, needs an owner decision)"},
+    {"name": "SuccubusWitch", "spawn": "succubuswitch1", "difficulty": "hell", "skip": "not ported (D2R, needs an owner decision)"}
+  ]
+}

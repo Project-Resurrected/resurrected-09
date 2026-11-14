@@ -108,6 +108,13 @@ DesertTurret	aip5	16	row 94 note: aim offset 16 subtiles (1.09d const)
 DesertTurret	aip6	P5	row 94 note: 1.09d wait P5 moves to aip6; ai_105.cpp reads it
 FetishBlowgun	aip1	20	row 96 note: dist 20 fixed vs aip1
 ReanimatedHorde	aip3	10	row 114 note: 1.09d casts when 2<dist<10, D2R when 5<dist<aip3
+ReanimatedHorde	aip1	P2	row 114 params (#272): the melee attack roll is P2 in 1.09d (rand < P2, else idle P2); D2R rolls aip1
+ReanimatedHorde	aip5	P4	#272: 1.09d approaches when rand < P4 outside the charge window; D2R rolls aip5
+ReanimatedHorde	aip6	100	#272: 1.09d always steps (mode 4) after a missed approach roll; D2R steps when rand < aip6
+SiegeBeast	aip1	25	row 115 note (#272): the search radius of the stomp-partner callback is the constant 25 (0xa0ae0); D2R reads aip1
+SiegeBeast	aip5	P3	row 115 params (#272): the stomp roll outside melee is P3; D2R rolls aip5
+SiegeBeast	aip6	P2	row 115 params (#272): the speed roll (sight) is P2; D2R rolls aip6
+SiegeBeast	aip7	100	row 115 note (#272): 1.09d sets speed 100; D2R sets aip7
 BloodLord	aip4	P3	row 125 note: idle after a missed P1 roll uses P3 in 1.09d and aip4 in D2R
 FetishBlowgun	aip2	30	#261: 1.09d sidestep roll is the constant 30, D2R data has 0 (research row 96)
 ZakarumZealot	aip4	P4+10*d	#261: 1.09d charge roll is rand < P4 + 10*difficulty (research row)
