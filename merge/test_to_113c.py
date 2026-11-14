@@ -65,7 +65,8 @@ class LookupTests(unittest.TestCase):
         self.assertEqual([zombie[f"aip2{d}"] for d in C.DIFF], ["5", "10", "15"])  # range +5 per difficulty
         self.assertEqual([zombie[f"aip1{d}"] for d in C.DIFF], ["60", "70", "80"])  # chance +10 per difficulty
         self.assertEqual(C.ai_params(C.SLOT_MAP["Zombie"], ["5", "60", "40", "0", "0"])[-1], "5,60,40,0,0")  # for the way back
-        self.assertEqual(slot("Swarm", ["1"] * 5)["aip1"], "")  # keep: keep_slots fills it from 1.13c
+        self.assertEqual(slot("Trap-Missile", ["1"] * 5)["aip3"], "")  # keep: keep_slots fills it from 1.13c
+        self.assertEqual([slot("Swarm", ["0"] * 5)[f"aip3{d}"] for d in C.DIFF], ["50"] * 3)  # 1.09d's constant, every difficulty
         plain = C.ai_params(None, ["1", "2", "", "4", "5"])
         self.assertEqual((plain[:3], plain[6:9], plain[-1]), (["1"] * 3, [""] * 3, ""))  # an AI it does not name: the copy
 
@@ -126,8 +127,10 @@ class RoundTripTests(unittest.TestCase):
             ai = ms.get(b, "AI")
             if ai == "Skeleton":
                 self.assertEqual(ms.get(b, "aip3"), t9["monstats"].get(a, "AIParam2"))
-            if ai in ("Swarm", "VileDog", "DoomKnight"):
-                self.assertEqual([ms.get(b, f"aip1{d}") for d in C.DIFF], [m13.get(c, f"aip1{d}") for d in C.DIFF])
+            if ai == "DoomKnight":  # 1.09d's hard-coded 90, on every difficulty (D2R has it on Normal only)
+                self.assertEqual([ms.get(b, f"aip1{d}") for d in C.DIFF], ["90"] * 3)
+            if ai == "Trap-Missile":  # keep: 1.13c's cell
+                self.assertEqual([ms.get(b, f"aip3{d}") for d in C.DIFF], [m13.get(c, f"aip3{d}") for d in C.DIFF])
             if "aip6" not in C.SLOT_MAP.get(ai, {}):  # no AIParam6 in 1.09d: 1.13c's
                 self.assertEqual(ms.get(b, "aip6"), m13.get(c, "aip6"))
         self.assertIn("Skeleton", {ms.get(b, "AI") for _, b, _ in rows})

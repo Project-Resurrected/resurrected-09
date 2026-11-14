@@ -21400,10 +21400,10 @@
     "aip5": "15*d"
    },
    "DoomKnight": {
-    "aip1": "keep",
-    "aip2": "keep",
-    "aip3": "keep",
-    "aip4": "keep"
+    "aip1": "90",
+    "aip2": "10",
+    "aip3": "80",
+    "aip4": "10"
    },
    "Fallen": {
     "aip1": "P1",
@@ -21426,17 +21426,13 @@
    },
    "Goatman": {
     "aip1": "75",
-    "aip2": "keep",
-    "aip3": "keep"
+    "aip2": "10",
+    "aip3": "80"
    },
    "InvisoSpawner": {
     "aip1": "4",
     "aip2": "5",
     "aip3": "124"
-   },
-   "MosquitoNest": {
-    "aip1": "16",
-    "aip2": "26"
    },
    "Mummy": {
     "aip5": "10"
@@ -21468,9 +21464,9 @@
     "aip4": "P4"
    },
    "Swarm": {
-    "aip1": "keep",
-    "aip2": "keep",
-    "aip3": "keep"
+    "aip1": "60",
+    "aip2": "20",
+    "aip3": "50"
    },
    "Tentacle": {
     "aip6": "12"
@@ -21486,10 +21482,15 @@
     "aip1": "70",
     "aip2": "20"
    },
-   "VileDog": {
-    "aip1": "keep",
-    "aip2": "keep",
+   "Trap-Missile": {
+    "aip1": "19",
+    "aip2": "1",
     "aip3": "keep"
+   },
+   "VileDog": {
+    "aip1": "80",
+    "aip2": "10",
+    "aip3": "80"
    },
    "Vulture": {
     "aip2": "8",

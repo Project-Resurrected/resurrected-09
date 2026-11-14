@@ -37,16 +37,16 @@ Baboon	aip2	P3	row 11 params: P3->aip2
 Baboon	aip3	P1	row 11 params: P1->aip3
 Baboon	aip4	P2	row 11 params: P2->aip4
 Goatman	aip1	75	row 12 params: target value aip1=75 for all Goatmen
-Goatman	aip2	keep	row 12 params: aip2=10 already matches
-Goatman	aip3	keep	row 12 params: aip3=80 already matches
+Goatman	aip2	10	row 12 params: aip2=10 (1.09d idle 10; D2R matches on Normal only)
+Goatman	aip3	80	row 12 params: aip3=80 (1.09d byte-rand <0xcd; D2R matches on Normal only)
 FallenShaman	aip1	P1	row 13 params: P1->aip1
 FallenShaman	aip2	P2	row 13 params: P2->aip2
 FallenShaman	aip3	P3	row 13 params: P3->aip3
 FallenShaman	aip4	24	row 13 params: corpse range 24->aip4
 FallenShaman	aip5	15	row 13 params: fire range 15->aip5
-Swarm	aip1	keep	row 19: D2R aip values equal the 1.09d constants (60% vs aip1)
-Swarm	aip2	keep	row 19: idle 20 vs aip2, equal in D2R
-Swarm	aip3	keep	row 19: 50% vs aip3, equal in D2R
+Swarm	aip1	60	row 19 note: 1.09d hard-codes 60% vs aip1 (D2R equals it on Normal only)
+Swarm	aip2	20	row 19 note: idle 20 vs aip2
+Swarm	aip3	50	row 19 note: 50% vs aip3
 Scarab	aip5	20	row 20 note: event entry rand<20 vs aip5
 Mummy	aip5	10	row 21 note: idle after wander fixed 10 vs aip5 (const)
 Vulture	aip2	8	row 23 note: idle 8 vs aip2
@@ -59,22 +59,23 @@ Andariel	aip4	50	row 34 note: as aip1
 Sarcophagus	aip1	124	row 45 note: interval 0x7c hard-coded vs interval aip1
 Sarcophagus	aip3	16	row 45 note: count>0x10 vs count>aip3
 Tentacle	aip6	12	row 56 note: 1.09d dist<12 vs D2R dist<P6
-VileDog	aip1	keep	row 69: D2R aip values equal the 1.09d constants (attack 80% vs P1)
-VileDog	aip2	keep	row 69: idle 10 (P2), equal in D2R
-VileDog	aip3	keep	row 69: approach 205/256 vs P3, equal in D2R
+VileDog	aip1	80	row 69 note: attacks at 80% (vs P1) (D2R equals it on Normal only)
+VileDog	aip2	10	row 69 note: idle 10 (P2)
+VileDog	aip3	80	row 69 note: approaches at 80% (205/256 vs P3)
 FingerMage	aip6	5	row 70 note: counter cap 5 vs P6
-DoomKnight	aip1	keep	row 72: D2R aip values equal the 1.09d constants (attack rand<90, P1)
-DoomKnight	aip2	keep	row 72: idle 10 (P2), equal in D2R
-DoomKnight	aip3	keep	row 72: approach rand<80 (P3), equal in D2R
-DoomKnight	aip4	keep	row 72: idle 10 (P4), equal in D2R
+DoomKnight	aip1	90	row 72 note: attacks at rand<90 (P1) (D2R equals it on Normal only)
+DoomKnight	aip2	10	row 72 note: idle 10 (P2)
+DoomKnight	aip3	80	row 72 note: approaches at rand<80 (P3)
+DoomKnight	aip4	10	row 72 note: idle 10 (P4)
 QuillMother	aip4	P3	row 75 note: D2R flag==0 idle uses P4 vs P3
 Trap-LeftArrow	aip1	6	row 79 note: window 6..14 vs P1..P2
 Trap-LeftArrow	aip2	14	row 79 note: window 6..14 vs P1..P2
 InvisoSpawner	aip1	4	row 82 note: consts 4->P1
 InvisoSpawner	aip2	5	row 82 note: consts 5->P2
 InvisoSpawner	aip3	124	row 82 note: consts 0x7c->P3
-MosquitoNest	aip1	16	row 83 note: consts 0x10->P1
-MosquitoNest	aip2	26	row 83 note: consts 0x1a->P2
+Trap-Missile	aip1	19	row 77 note: dies at dist>19 (P1); 1.09d consts 19 and 1
+Trap-Missile	aip2	1	row 77 note: D2R fires P2 shots, 1.09d one (const 1)
+Trap-Missile	aip3	keep	row 77 note: D2R idles P3 between shots; with one shot it never runs
 Trap-Melee	aip1	70	row 87 params: target value aip1=70
 Trap-Melee	aip2	20	row 87 params: target value aip2=20 (1.09d idles 20)
 FetishBlowgun	aip1	20	row 96 note: dist 20 fixed vs aip1
