@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 
 namespace ai101small {
 
@@ -24,10 +25,10 @@ auto PantherNear(int32_t flag, int32_t dist) noexcept -> bool { return flag != 0
 auto PantherCloseIn(int32_t dist) noexcept -> bool { return dist > 12; }
 auto PantherSearch(bool haveTarget, int32_t dist) noexcept -> bool { return !haveTarget || dist >= 30; }
 
-// Tentacle 0x92e40, state 1: skill 2 when near (contact or dist < aip6=12): always, but a class 0xe limb only on a 5% roll.
-// Far, nothing (D2R also rolled 5% there).
+// Tentacle 0x92e40, state 1: skill 2 when near (contact or dist < aip6=12): always, but while the owner (the head) is in mode 0xe
+// only on a 5% roll. Far, nothing (D2R also rolled 5% there).
 auto LimbNear(int32_t flag, int32_t dist, int32_t aip6) noexcept -> bool { return flag != 0 || dist < aip6; }
-auto LimbClassRolls(int32_t cls) noexcept -> bool { return cls == 0xe; }
+auto LimbClassRolls(int32_t ownerMode) noexcept -> bool { return ownerMode == 0xe; }
 constexpr int32_t LimbClassPct = 5;
 
 // TentacleHead 0x930c0, state 1: skill 2 on contact, else (with a target) on a 75% roll. D2R: on contact or dist < aip6.
@@ -72,7 +73,7 @@ using Fn = R (*)(A...) noexcept;
 constexpr uint64_t RvaSeed = 0x34a1e0, RvaFinder = 0x595f80, RvaSearch = 0x596340, RvaSearchCb = 0x4a31a0;
 constexpr uint64_t RvaIdle = 0x4a6d10, RvaIdleAfter = 0x4a6e50, RvaMode = 0x4a78e0, RvaApproach = 0x4a8740;
 constexpr uint64_t RvaCast = 0x4a7bc0, RvaVelocity = 0x4a7270, RvaFlee = 0x4a7df0, RvaChase = 0x4a8090, RvaBack = 0x4a8700;
-constexpr uint64_t RvaStrike = 0x4a7f70, RvaOwner = 0x4a53c0, RvaClass = 0x34ab60, RvaOwnerGo = 0x44db20, RvaOwnerPos = 0x48fe20;
+constexpr uint64_t RvaStrike = 0x4a7f70, RvaOwner = 0x4a53c0, RvaOwnerMode = 0x34ab60, RvaOwnerGo = 0x44db20, RvaOwnerPos = 0x48fe20;
 constexpr uint64_t RvaLife = 0x34a220, RvaMonsterState = 0x597450, RvaHasState = 0x3351b0;
 
 template <typename T>
@@ -105,7 +106,8 @@ void Idle(Game* g, Unit* u, int n) noexcept { d2r::Engine<Fn<void, Game*, Unit*,
 void IdleAfter(Game* g, Unit* u, int n) noexcept { d2r::Engine<Fn<void, Game*, Unit*, int>>(RvaIdleAfter)(g, u, n); }
 void Mode(Game* g, Unit* u, int mode, Unit* t) noexcept { d2r::Engine<Fn<void, Game*, Unit*, int, Unit*>>(RvaMode)(g, u, mode, t); }
 void Approach(Game* g, Unit* u, Unit* t, int mode) noexcept { d2r::Engine<Fn<void, Game*, Unit*, Unit*, int>>(RvaApproach)(g, u, t, mode); }
-void Chase(Game* g, Unit* u, Unit* t, int mode) noexcept { d2r::Engine<Fn<void, Game*, Unit*, Unit*, int>>(RvaChase)(g, u, t, mode); }
+// 5th arg: a word D2R passes as 0 (0x5c291c); the callee reads it at 0x4a812b.
+void Chase(Game* g, Unit* u, Unit* t, int mode) noexcept { d2r::Engine<Fn<void, Game*, Unit*, Unit*, int, int>>(RvaChase)(g, u, t, mode, 0); }
 void Back(Game* g, Unit* u, Unit* t, int dist) noexcept { d2r::Engine<Fn<void, Game*, Unit*, Unit*, int>>(RvaBack)(g, u, t, dist); }
 void Strike(Game* g, Unit* u, Unit* t, int mode) noexcept { d2r::Engine<Fn<void, Game*, Unit*, Unit*, int, int>>(RvaStrike)(g, u, t, mode, 0); }
 void Velocity(Unit* u, int mode, int v) noexcept { d2r::Engine<Fn<void, Unit*, int, int, int>>(RvaVelocity)(u, mode, v, 0); }
@@ -148,7 +150,8 @@ void Panther(Game* g, Unit* u, uint8_t* raw) noexcept {
 	if (ai101small::PantherSearch(found != nullptr, dist)) {
 		uint8_t out[0x20] = {};
 		*reinterpret_cast<int32_t*>(out + 0x18) = 0x7fffffff;
-		d2r::Engine<Fn<void, Game*, Unit*, void*, void*>>(RvaSearch)(g, u, out, d2r::Engine<void*>(RvaSearchCb));
+		// 5th arg 1: D2R (0x5c29b4) and 1.09d pass it; the callee asserts 1..10 (0x596380).
+		d2r::Engine<Fn<void, Game*, Unit*, void*, void*, int>>(RvaSearch)(g, u, out, d2r::Engine<void*>(RvaSearchCb), 1);
 		Unit* const other = Fld<Unit*>(out, 0);
 		if (other != nullptr && x.P(3) < Fld<int32_t>(out, 0x18)) {
 			Hit(2, "PantherJavelin search and approach");
@@ -190,8 +193,8 @@ void Limb(Game* g, Unit* u, uint8_t* raw) noexcept {
 		d2r::Engine<Fn<void, Game*, Unit*, Unit*, int>>(RvaOwnerGo)(g, u, nullptr, 1);
 		return;
 	}
-	const int32_t cls = d2r::Engine<Fn<int32_t, Unit*>>(RvaClass)(owner);
-	if (cls == 0xc && Roll(u, 100) < 0x28) {
+	const int32_t ownerMode = d2r::Engine<Fn<int32_t, Unit*>>(RvaOwnerMode)(owner);
+	if (ownerMode == 0xc && Roll(u, 100) < 0x28) {
 		auto* pos = d2r::Engine<Fn<Unit*, Game*, Unit*>>(RvaOwnerPos)(g, owner);
 		d2r::Engine<Fn<void, Game*, Unit*, Unit*, int>>(RvaOwnerGo)(g, u, pos, 1);
 		return;
@@ -208,7 +211,7 @@ void Limb(Game* g, Unit* u, uint8_t* raw) noexcept {
 			return;
 		}
 		if (state == 2 && timer < tick) {
-			if (x.P(6) < dist || (flag == 0 && Roll(u, 100) < x.P(2)) || (cls == 0xe && Roll(u, 100) < 0x32)) {
+			if (x.P(6) < dist || (flag == 0 && Roll(u, 100) < x.P(2)) || (ownerMode == 0xe && Roll(u, 100) < 0x32)) {
 				castOne();
 				return;
 			}
@@ -219,7 +222,7 @@ void Limb(Game* g, Unit* u, uint8_t* raw) noexcept {
 		if (state != 1) {
 			toMove = true;
 		} else if (timer < tick && ai101small::LimbNear(flag, dist, x.P(6)) &&
-		           (!ai101small::LimbClassRolls(cls) || Roll(u, 100) < ai101small::LimbClassPct)) {
+		           (!ai101small::LimbClassRolls(ownerMode) || Roll(u, 100) < ai101small::LimbClassPct)) {
 			Hit(5, "Tentacle skill 2 (1.09d rule)");
 			Cast(g, u, x.Anim2(), x.Skill2(), u);
 			timer = x.P(4) * 0x19 + tick;
@@ -245,9 +248,8 @@ void Head(Game* g, Unit* u, uint8_t* raw) noexcept {
 	auto& state = *reinterpret_cast<int32_t*>(st + 0x4c);
 	auto& timer = *reinterpret_cast<int32_t*>(st + 0x48);
 	const int32_t tick = d2r::At<int32_t>(g, 0x170);
-	int32_t dist = x.Dist();
-	const int32_t flag = x.Flag();
-	Unit* const found = Finder(g, u, &dist, nullptr);
+	int32_t dist = x.Dist(), flag = x.Flag();
+	Unit* const found = Finder(g, u, &dist, &flag);  // as 1.09d (0x930e5): the finder refreshes the contact flag too
 	auto cast1 = [&](int idle) noexcept {
 		Cast(g, u, x.Anim1(), x.Skill1(), x.Target());
 		IdleAfter(g, u, idle);
@@ -362,7 +364,7 @@ void Finger(Game* g, Unit* u, uint8_t* raw) noexcept {
 		}
 		if (dist >= ai101small::FingerNearDist) {
 			Hit(12, "FingerMage approach at range");
-			Approach(g, u, t, 0);
+			Approach(g, u, t, 7);  // mode 7 (1.09d 0x9a981, D2R 0x5afb5b); only the state 0x54 approach is mode 0
 			return;
 		}
 		if (x.Skill1() >= 0 && Roll(u, 100) < x.P(2)) {
