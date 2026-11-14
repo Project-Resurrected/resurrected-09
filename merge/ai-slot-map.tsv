@@ -68,8 +68,17 @@ DoomKnight	aip2	10	row 72 note: idle 10 (P2)
 DoomKnight	aip3	80	row 72 note: approaches at rand<80 (P3)
 DoomKnight	aip4	10	row 72 note: idle 10 (P4)
 QuillMother	aip4	P3	row 75 note: D2R flag==0 idle uses P4 vs P3
+Trap-RightArrow	aip1	6	row 78 note: window 6..14 vs P1..P2 (as LeftArrow)
+Trap-RightArrow	aip2	14	row 78 note: window 6..14 vs P1..P2 (as LeftArrow)
+Trap-RightArrow	aip3	30	row 78 note: gate 30 frames (1.09d const)
+Trap-RightArrow	aip4	200	row 78 note: special cast lockout 200 frames, patched to gate on +0x44 (ai_105.cpp)
 Trap-LeftArrow	aip1	6	row 79 note: window 6..14 vs P1..P2
 Trap-LeftArrow	aip2	14	row 79 note: window 6..14 vs P1..P2
+Trap-LeftArrow	aip3	30	row 79 note: gate 30 frames (1.09d const)
+Trap-LeftArrow	aip4	200	row 79 note: special cast lockout 200 frames, patched to gate on +0x44 (ai_105.cpp)
+Trap-Poison	aip1	19	row 80 note: dies at dist>19 (1.09d const)
+Trap-Poison	aip2	1	row 80 note: one cast (1.09d const)
+Trap-Poison	aip3	keep	row 80 note: idle between casts never runs with one cast
 InvisoSpawner	aip1	4	row 82 note: consts 4->P1
 InvisoSpawner	aip2	5	row 82 note: consts 5->P2
 InvisoSpawner	aip3	124	row 82 note: consts 0x7c->P3
@@ -81,6 +90,12 @@ Trap-Nova	aip2	1	row 92 note: D2R fires up to aip2 casts, 1.09d casts exactly on
 Trap-Nova	aip3	keep	row 92 note: D2R idles aip3 between casts; with one cast it never runs
 Trap-Melee	aip1	70	row 87 params: target value aip1=70
 Trap-Melee	aip2	20	row 87 params: target value aip2=20 (1.09d idles 20)
+DesertTurret	aip1	0	row 94 note: no burst interval (1.09d aims every think)
+DesertTurret	aip2	32767	row 94 note: burst limit never reached
+DesertTurret	aip3	0	row 94 note: no depleted delay
+DesertTurret	aip4	32767	row 94 note: no range gate (1.09d none)
+DesertTurret	aip5	16	row 94 note: aim offset 16 subtiles (1.09d const)
+DesertTurret	aip6	P5	row 94 note: 1.09d wait P5 moves to aip6; ai_105.cpp reads it
 FetishBlowgun	aip1	20	row 96 note: dist 20 fixed vs aip1
 ReanimatedHorde	aip3	10	row 114 note: 1.09d casts when 2<dist<10, D2R when 5<dist<aip3
 BloodLord	aip4	P3	row 125 note: idle after a missed P1 roll uses P3 in 1.09d and aip4 in D2R

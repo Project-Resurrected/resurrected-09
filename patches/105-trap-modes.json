@@ -1,0 +1,8 @@
+{
+ "about": "#105: the arrow and poison traps cast with the monster mode D2R's rows leave blank (1.09d: arrows mode 8 S1, poison cloud mode 4 A1); ai_105.cpp ports the rest of their thinks.",
+ "ops": [
+  {"op": "set", "table": "monstats", "key": "trap-horzmissile", "set": {"Sk1mode": "S1"}},
+  {"op": "set", "table": "monstats", "key": "trap-vertmissile", "set": {"Sk1mode": "S1"}},
+  {"op": "set", "table": "monstats", "key": "trap-poisoncloud", "set": {"Sk1mode": "A1"}}
+ ]
+}
