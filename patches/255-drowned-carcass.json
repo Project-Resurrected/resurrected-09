@@ -1,0 +1,15 @@
+{
+ "about": "#255: 1.09d's Zombie AI (D2Game 0x96ec0) tests the monster class: class 8, the Drowned Carcass, always run-approaches, whatever the approach chance. D2R's Zombie AI (0x5ba780) has no class test, so the row takes the chance 100 on every difficulty, and the AI slot map's aip1 (1.09d's P2 plus 10 per difficulty) stays for the other Zombie rows.",
+ "ops": [
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "zombie4",
+   "set": {
+    "aip1": 100,
+    "aip1(N)": 100,
+    "aip1(H)": 100
+   }
+  }
+ ]
+}
