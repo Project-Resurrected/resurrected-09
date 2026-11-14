@@ -1,0 +1,10 @@
+{
+  "part": "aicast",
+  "trace_word": "aictrace",
+  "monsters": [
+    {"name": "SandMaggot", "spawn": "sandmaggot1", "difficulty": "hell", "count": 3, "wait": 45,
+     "patterns": ["aicast: cast class 68 mode \\d+ skill \\d+ started \\d sandmaggot 1 helper idle"]},
+    {"name": "Scarab", "spawn": "scarab1", "difficulty": "hell", "count": 3, "wait": 45,
+     "patterns": ["aicast: cast class 91 mode \\d+ skill \\d+ started \\d sandmaggot 0 helper idle"]}
+  ]
+}
