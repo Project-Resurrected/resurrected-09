@@ -4,8 +4,9 @@
 //   sigscan::Entry g_foo {"FooSendRefusal", "cowportal", sigscan::Kind::Code, 0, 0, "48 89 5c 24 ..."};  // 09's own
 //   sigscan::Entry* const g_ownEntries[] = {&g_foo};
 //   constexpr sigscan::CacheRow Cache93847[] = {{&g_foo, 0x491960}};                  // its RVA on each known build
-//   constexpr sigscan::CacheRow Cache95032[] = {{&g_foo, 0x4a1b20}};
-//   constexpr sigscan::Cache Caches[] = {{0x6ab3782c, Cache93847, 1}, {0x6ad81202, Cache95032, 1}};
+//   constexpr sigscan::Cache Caches[] = {{0x6ab3782c, Cache93847, 1}};
+//   // A row for another build (stamp, rows, count) is added only when that code has been dumped and the pattern checked
+//   // on it: parked until a loader runs 3.4 code (#309); today the only image is the loader's own, 0x6ab3782c.
 //   sigscan::Entry* const g_uses[] = {&g_foo, &d2r::sig::UnitPlayerData, &d2r::sig::RecordOffsets};
 //   const own_sigs::Register g_register {"cowportal", g_uses, g_ownEntries, Caches};   // "cowportal" = the part's word
 //
@@ -13,6 +14,15 @@
 // `uses` resolved (parts::SkipReason: otherwise it stays off alone and its report names the entry). A part that
 // reads any `d2r::rva::` offset (UnitType, SkCalc1, ...) lists `&d2r::sig::RecordOffsets`. Header only, so the
 // part's unit test links without plugin.cpp.
+//
+// Converting a file (the worked example is cow_portal.cpp):
+//   1. `d2r::rva::<Function>` becomes `d2r::sig::<Function>` (the toolkit's shared entry, also listed in `uses`).
+//   2. The hook's RVA comes from `entry.rva` (a 09 entry, resolved by the gate), not a literal; the `*Entry` bytes array
+//      stays: it is the expected-bytes check of InstallInlineHook / PatchWrite.
+//   3. Take a pattern from docs/research/address-scan-93847.tsv only after reading the row's note column: a row flagged
+//      D2RCore.dll, size expression or chance match is not an exe pattern.
+//   4. Add the `own_sigs::UsesOf("<word>")` check to the part's test (cow_portal_test.cpp: the expected count, and that
+//      every own pattern parses).
 #pragma once
 
 #include "sig.h"
@@ -34,12 +44,15 @@ struct Group {
 inline constexpr size_t MaxGroups = 64;
 inline Group g_groups[MaxGroups];  // zero-initialised before any Register runs
 inline size_t g_count = 0;
+inline size_t g_dropped = 0;  // registrations past MaxGroups: plugin.cpp logs it (a part not registered runs ungated)
 
 struct Register {
 	Register(const char* word, std::span<sigscan::Entry* const> uses, std::span<sigscan::Entry* const> own,
 	         std::span<const sigscan::Cache> caches) noexcept {
 		if (g_count < MaxGroups) {
 			g_groups[g_count++] = Group {word, uses, own, caches};
+		} else {
+			++g_dropped;
 		}
 	}
 };

@@ -10,7 +10,13 @@ For every RVA literal in plugin/09-rules/*.cpp|h (5 or 6 hex digits, outside com
 and writes a TSV: file, name, kind, 93847 RVA, pattern, 3.4 result, 3.4 RVA, plus line, bytes93 and bytes34
 (ok / differs / - when no bytes are recorded) and a note.
 
-An RVA literal is not always an address (0x186a0 is a limit): such rows are noise a slice drops by reading the line.
+An RVA literal is not always an address (0x186a0 is a limit), and not always D2R.exe's. Three kinds of row
+MUST NOT be used as exe patterns; each has a flag in the note column (read it before using a row's pattern):
+  - "D2RCore.dll": the line, or the section it sits in, is about D2RCore.dll (the loader's own DLL, hooked through
+    GetModuleHandleW), whose addresses mean nothing in D2R.exe, so any pattern the row got describes unrelated code;
+  - "size expression": the literal is one side of `a - b` (a length such as 0x3d45b1 - 0x3d4582), not an address;
+  - "chance match": a Rip or Abs pattern whose `next` is above 16 bytes: the displacement sits far from the end of the
+    instruction, so a pattern unique on 93847 is likely to be an accident (and to break on 3.4).
 An address whose recorded bytes differ from the 93847 dump is not made into a pattern (it is probably D2RCore.dll's,
 not D2R.exe's): it is written cache-only with that note.
 
@@ -65,9 +71,32 @@ def byte_list(body):
     return bytes(int(t, 16) for t in re.findall(r"0x([0-9a-fA-F]{1,2})\b", body))
 
 
+def core_lines(src):
+    """The 1-based line numbers whose context is D2RCore.dll, not D2R.exe. A line is D2RCore when it says so; a section
+    marker (a `// D2RCore...` comment line, or a code line naming D2RCore without exe) holds until a marker or a line
+    naming the exe (`// D2R main module`, `exe + ...`) turns it off."""
+    out, core = set(), False
+    for n, line in enumerate(src.splitlines(), 1):
+        s = line.strip()
+        says_core, says_exe = "D2RCore" in s, bool(re.search(r"\bexe\b|D2R main", s))
+        if s.startswith("//"):
+            if re.match(r"//\s*D2RCore", s):
+                core = True
+            elif re.match(r"//\s*D2R (main module|exe)\b", s):
+                core = False
+        elif says_core or says_exe:
+            if says_core:
+                out.add(n)
+            core = says_core and not says_exe
+        if core:
+            out.add(n)
+    return out
+
+
 def extract(src, file="x.cpp"):
-    """[{file, name, rva, line, bytes}] for each RVA literal of `src`, one per (name, rva)."""
+    """[{file, name, rva, line, bytes, core, size}] for each RVA literal of `src`, one per (name, rva)."""
     code, text = blank(src)
+    core_at = core_lines(src)
     arrays = {m.group(1): byte_list(m.group(2)) for m in ARRAY.finditer(code)}
     rows, seen = [], set()
     for m in HEX.finditer(code):
@@ -95,7 +124,14 @@ def extract(src, file="x.cpp"):
         if key in seen:
             continue
         seen.add(key)
-        rows.append({"file": file, "name": name, "rva": rva, "line": code.count("\n", 0, start) + 1, "bytes": data})
+        line = code.count("\n", 0, start) + 1
+        core = line in core_at
+        if re.search(r"\bimage\s*\+\s*$", prefix):
+            core = False  # `image + 0x...`: the game's image
+        elif re.search(r"\bcore\s*\+\s*$", prefix, re.I):
+            core = True
+        size = before.endswith("-") or bool(re.match(r"\s*-\s*\w", code[m.end():m.end() + 8]))
+        rows.append({"file": file, "name": name, "rva": rva, "line": line, "bytes": data, "core": core, "size": size})
     # the same address named in one place and bare in another: keep the named one
     named = {r["rva"] for r in rows if r["name"]}
     return [r for r in rows if r["name"] or r["rva"] not in named]
@@ -127,6 +163,21 @@ def classify(ms, img, rva, data):
     return found[0], found[1], found[2], found[3], ""
 
 
+CHANCE_NEXT = 16
+
+
+def flags(r, kind, nxt):
+    """The note text of a row that must not be used as an exe pattern (see the docstring); "" for the others."""
+    out = []
+    if r.get("core"):
+        out.append("D2RCore.dll address, not D2R.exe: do not use the pattern")
+    if r.get("size"):
+        out.append("size expression (a - b), not an address")
+    if kind in ("Rip", "Abs") and nxt > CHANCE_NEXT:
+        out.append(f"chance match: next {nxt} > {CHANCE_NEXT}, do not trust the pattern")
+    return "; ".join(out)
+
+
 def resolve34(ms, img, kind, at, nxt, pat):
     """(result, rva) of an entry on another image: unique / none / several."""
     if not pat:
@@ -147,6 +198,7 @@ def scan(ms, img93, img34, files):
             rva = r["rva"]
             kind, at, nxt, pat, note = classify(ms, img93, rva, r["bytes"]) if rva < img93.size else \
                 ("cache-only", 0, 0, [], "outside the image")
+            note = "; ".join(x for x in (note, flags(r, kind, nxt)) if x)
             row = {"file": r["file"], "name": r["name"] or f"line{r['line']}", "kind": kind, "rva93847": f"{rva:#x}",
                    "pattern": f"{kind}/{at}/{nxt}: {ms.text(pat)}" if pat else "", "line": r["line"],
                    "bytes93": check_bytes(img93, rva, r["bytes"]), "bytes34": "-", "result34": "-", "rva34": "", "note": note}

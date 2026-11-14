@@ -116,10 +116,10 @@ ai_104.cpp	SetModeRva	Code	0x4a7930	Code/0/0: 48 89 5c 24 08 57 48 83 ec 50 41 8
 ai_104.cpp	IdleRva	Code	0x4a6d10	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 70 45 85 c0	-		44	-	-	
 ai_104.cpp	DelayRva	Code	0x4a6e50	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 40 45 33 c9	-		44	-	-	
 ai_104.cpp	SkillRecRva	Rip	0x97790	Rip/1/5: e8 ?? ?? ?? ?? 48 85 c0 74 43 44 0f b6 40 35	-		44	-	-	
-ai_105.cpp	RightThinkStore	Rip	0x5b6057	Rip/2/317: 0f 84 ?? ?? ?? ?? 45 0f b6 40 38	-		67	-	-	
-ai_105.cpp	LeftThinkStore	Rip	0x5b5c37	Rip/2/316: 0f 84 ?? ?? ?? ?? 83 7e 44 00	-		68	-	-	
-ai_105.cpp	RightThink	Rip	0x5b5f60	Rip/2/70: 0f 84 ?? ?? ?? ?? 45 0f b6 40 38	-		69	-	-	
-ai_105.cpp	LeftThink	Rip	0x5b5b40	Rip/2/69: 0f 84 ?? ?? ?? ?? 83 7e 44 00	-		70	-	-	
+ai_105.cpp	RightThinkStore	Rip	0x5b6057	Rip/2/317: 0f 84 ?? ?? ?? ?? 45 0f b6 40 38	-		67	-	-	chance match: next 317 > 16, do not trust the pattern
+ai_105.cpp	LeftThinkStore	Rip	0x5b5c37	Rip/2/316: 0f 84 ?? ?? ?? ?? 83 7e 44 00	-		68	-	-	chance match: next 316 > 16, do not trust the pattern
+ai_105.cpp	RightThink	Rip	0x5b5f60	Rip/2/70: 0f 84 ?? ?? ?? ?? 45 0f b6 40 38	-		69	-	-	chance match: next 70 > 16, do not trust the pattern
+ai_105.cpp	LeftThink	Rip	0x5b5b40	Rip/2/69: 0f 84 ?? ?? ?? ?? 83 7e 44 00	-		70	-	-	chance match: next 69 > 16, do not trust the pattern
 ai_105.cpp	PoisonThink	Code	0x5b5e50	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 40 4d 8b 50 28	-		71	-	-	
 ai_105.cpp	TowerThink	Code	0x5bb240	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 57 48 83 ec 40 49 8b 18 48 8b f1	-		72	-	-	
 ai_105.cpp	TurretThink	Code	0x5bc550	Code/0/0: 40 53 55 56 57 41 55 41 56 48 83 ec 58 4d 8b 68 28	-		73	-	-	
@@ -147,14 +147,14 @@ block_lock.cpp	RefuseRva	Code	0x44b27d	Code/5/0: e8 ?? ?? ?? ?? 4c 8b a4 24 b8 0
 block_lock.cpp	HitReaction	Code	0x44a9b0	Code/0/0: 40 53 55 57 41 56 48 81 ec 88 00 00 00	-		190	-	-	
 cold_mastery_pct.cpp	Pierce	Code	0x44f8b0	Code/0/0: 40 53 55 56 41 57 48 81 ec c8 00 00 00	-		50	ok	-	
 corpse_exp.cpp	Rva	Code	0x42c713	Code/0/0: 48 b8 0b d7 a3 70 3d 0a d7 a3 4c 6b c9 4b	-		16	-	-	
-cow_portal.cpp	PortalOperate	Code	0x58f680	Code/0/0: 48 89 4c 24 08 55 53 56 57 41 56 41 57	-		67	ok	-	
-cow_portal.cpp	SendRefusal	Code	0x491960	Code/0/0: 48 89 5c 24 08 48 89 74 24 18 57 48 83 ec 20 49 8b f8 0f b7 f2	-		72	-	-	
-cow_portal.cpp	PartnerPortal	Code	0x490070	Code/0/0: 48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 57 41 56 41 57 48 83 ec 30 48 8b fa	-		73	-	-	
-crushing_blow.cpp	SinkRva	cache-only	0x3cec90		-		93	differs	-	recorded bytes differ from the dump (D2RCore.dll's address?)
-crushing_blow.cpp	BossDoubleRva	Code	0x3ced0e	Code/3/0: 41 0f b6 cf e8 ?? ?? ?? ?? 8b e8 eb 46	-		98	-	-	
-crushing_blow.cpp	PlayerTermRva	Code	0x3ced39	Code/0/0: 8b d8 b8 01 00 00 00 f7 db	-		100	-	-	
-crushing_blow.cpp	ResistBranchRva	Code	0x3cedec	Code/2/0: 44 8b 84 24 88 00 00 00 48 8b d7	-		105	-	-	
-crushing_blow.cpp	ResistExactRva	Code	0x3cee08	Code/2/0: 66 d3 e6 0f b7 88 d4 14 00 00 66 23 cd 66 03 f1 41 0f b6 cf	-		108	-	-	
+cow_portal.cpp	line78	Code	0x58f680	Code/0/0: 48 89 4c 24 08 55 53 56 57 41 56 41 57	-		78	-	-	
+cow_portal.cpp	line78	Code	0x491960	Code/0/0: 48 89 5c 24 08 48 89 74 24 18 57 48 83 ec 20 49 8b f8 0f b7 f2	-		78	-	-	
+cow_portal.cpp	line78	Code	0x490070	Code/0/0: 48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 57 41 56 41 57 48 83 ec 30 48 8b fa	-		78	-	-	
+crushing_blow.cpp	SinkRva	cache-only	0x3cec90		-		93	differs	-	recorded bytes differ from the dump (D2RCore.dll's address?); D2RCore.dll address, not D2R.exe: do not use the pattern
+crushing_blow.cpp	BossDoubleRva	Code	0x3ced0e	Code/3/0: 41 0f b6 cf e8 ?? ?? ?? ?? 8b e8 eb 46	-		98	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+crushing_blow.cpp	PlayerTermRva	Code	0x3ced39	Code/0/0: 8b d8 b8 01 00 00 00 f7 db	-		100	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+crushing_blow.cpp	ResistBranchRva	Code	0x3cedec	Code/2/0: 44 8b 84 24 88 00 00 00 48 8b d7	-		105	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+crushing_blow.cpp	ResistExactRva	Code	0x3cee08	Code/2/0: 66 d3 e6 0f b7 88 d4 14 00 00 66 23 cd 66 03 f1 41 0f b6 cf	-		108	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
 crushing_blow.cpp	MonsterFlag	Code	0x3aeff0	Code/0/0: 48 89 5c 24 08 57 48 83 ec 20 48 8b fa 48 8b d9 48 85 d2 75 20	-		111	-	-	
 crushing_blow.cpp	MonsterType	Rip	0x38e870	Rip/1/5: e8 ?? ?? ?? ?? 84 c0 74 28 48 8b cf	-		112	-	-	
 crushing_blow.cpp	UnitClassId	Rip	0x349860	Rip/1/5: e8 ?? ?? ?? ?? 8b d0 44 8d 47 03	-		113	-	-	
@@ -163,12 +163,12 @@ curse_immune.cpp	StatValue	Code	0x55bfb0	Code/0/0: 48 89 5c 24 08 48 89 74 24 10
 curse_immune.cpp	CurseCallback	Code	0x55a7e0	Code/0/0: 48 89 5c 24 08 48 89 6c 24 18 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 81 ec 90 00 00 00 48 8b f2	-		83	-	-	
 curse_immune.cpp	AuraCallback	Code	0x5616f0	Code/0/0: 40 55 56 41 54 41 55 41 56 41 57 48 8d 6c 24 d1 48 81 ec 88 00 00 00	-		86	-	-	
 curse_immune.cpp	FirstStatJump	Code	0x55a874	Code/0/0: 74 53 4c 8b 76 08	-		89	-	-	
-cursed_amplify.cpp	FunctionRva	Code	0x8208a0	Code/2/0: 48 0b c2 48 89 43 01 48 89 4e 28 40 0f b6 c7 48 83 c4 28	-		53	-	-	
-cursed_amplify.cpp	FunctionSize	Rip	0x820a33	Rip/3/378: 74 05 e8 ?? ?? ?? ?? 48 c7 43 08 00 00 00 00	-		54	-	-	
-cursed_amplify.cpp	CompareRva	Rip	0x82096a	Rip/3/177: 74 05 e8 ?? ?? ?? ?? 48 c7 43 08 00 00 00 00	-		55	-	-	
-cursed_amplify.cpp	LevelRva	Rip	0x820985	Rip/3/204: 74 05 e8 ?? ?? ?? ?? 48 c7 43 08 00 00 00 00	-		57	-	-	
-cursed_amplify.cpp	LevelSize	Rip	0x8209ab	Rip/3/242: 74 05 e8 ?? ?? ?? ?? 48 c7 43 08 00 00 00 00	-		58	-	-	
-cursed_amplify.cpp	ApplySlotRva	Rip	0x708148	Rip/3/511: 48 8d 05 ?? ?? ?? ?? 66 0f 7f 05 53 68 d2 02	-		124	-	-	
+cursed_amplify.cpp	FunctionRva	Code	0x8208a0	Code/2/0: 48 0b c2 48 89 43 01 48 89 4e 28 40 0f b6 c7 48 83 c4 28	-		53	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+cursed_amplify.cpp	FunctionSize	Rip	0x820a33	Rip/3/378: 74 05 e8 ?? ?? ?? ?? 48 c7 43 08 00 00 00 00	-		54	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern; size expression (a - b), not an address; chance match: next 378 > 16, do not trust the pattern
+cursed_amplify.cpp	CompareRva	Rip	0x82096a	Rip/3/177: 74 05 e8 ?? ?? ?? ?? 48 c7 43 08 00 00 00 00	-		55	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern; chance match: next 177 > 16, do not trust the pattern
+cursed_amplify.cpp	LevelRva	Rip	0x820985	Rip/3/204: 74 05 e8 ?? ?? ?? ?? 48 c7 43 08 00 00 00 00	-		57	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern; chance match: next 204 > 16, do not trust the pattern
+cursed_amplify.cpp	LevelSize	Rip	0x8209ab	Rip/3/242: 74 05 e8 ?? ?? ?? ?? 48 c7 43 08 00 00 00 00	-		58	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern; size expression (a - b), not an address; chance match: next 242 > 16, do not trust the pattern
+cursed_amplify.cpp	ApplySlotRva	Rip	0x708148	Rip/3/511: 48 8d 05 ?? ?? ?? ?? 66 0f 7f 05 53 68 d2 02	-		124	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern; chance match: next 511 > 16, do not trust the pattern
 cursed_amplify.cpp	ApplyRva	Code	0x4346f0	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 48 89 7c 24 18 55 41 54 41 55 41 56 41 57 48 8d 6c 24 d9 48 81 ec c0 00 00 00	-		125	-	-	
 cursed_amplify.cpp	StatThunkRva	Rip	0x2f5020	Rip/1/5: e8 ?? ?? ?? ?? 6b c0 64 99 f7 ff	-		126	-	-	
 dr_cap.cpp	Rva	Code	0x4524d0	Code/0/0: 41 83 7e 08 24 b8 32 00 00 00	-		12	-	-	
@@ -217,11 +217,11 @@ hit_recovery.cpp	Gate	Code	0x42d700	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 8
 interrupt_gate.cpp	Takeover	Code	0x42d840	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 83 ec 30 48 8b f2	-		67	ok	-	
 interrupt_gate.cpp	StartWrapper	Code	0x42bfb0	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 48 89 7c 24 20 41 56 48 83 ec 30 8b 74 24 60 49 8b f9	-		118	ok	-	
 interrupt_gate.cpp	MoveWrapper	Code	0x42ced0	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 48 89 7c 24 20 41 56 48 83 ec 40 48 63 42 0c	-		171	-	-	
-item_req_cap.cpp	BranchRva	Code	0x3d4582	Code/3/0: c7 44 24 38 ab 00 00 00	-		38	-	-	
-item_req_cap.cpp	PatchRva	Code	0x3d45a6	Code/1/0: 89 74 24 20 e8 ?? ?? ?? ?? ff c6	-		39	-	-	
-item_req_cap.cpp	BranchSize	Code	0x3d45b1	Code/1/0: 48 83 c3 10 83 fe 07	-		40	-	-	
-item_req_trace.cpp	EntryRva	Code	0x3d4170	Code/5/0: c7 44 24 54 0f 00 00 00 c7 44 24 5c 10 00 00 00	-		35	-	-	
-item_req_trace.cpp	TablesSlotRva	Code	0x701e70	Code/3/0: 0f 85 ?? ?? ?? ?? 48 8d 05 ?? ?? ?? ?? c7 05 ?? ?? ?? ?? 00 00 00 00 48 89 05 ?? ?? ?? ?? 48 8d 0d ?? ?? ?? ?? 48 8d 05 ?? ?? ?? ?? 48 89 1d ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? 0f 57 c0 48 8d 05 ?? ?? ?? ?? 66 0f 7f 05 97 c3 d1 02	-		126	-	-	
+item_req_cap.cpp	BranchRva	Code	0x3d4582	Code/3/0: c7 44 24 38 ab 00 00 00	-		38	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+item_req_cap.cpp	PatchRva	Code	0x3d45a6	Code/1/0: 89 74 24 20 e8 ?? ?? ?? ?? ff c6	-		39	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+item_req_cap.cpp	BranchSize	Code	0x3d45b1	Code/1/0: 48 83 c3 10 83 fe 07	-		40	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern; size expression (a - b), not an address
+item_req_trace.cpp	EntryRva	Code	0x3d4170	Code/5/0: c7 44 24 54 0f 00 00 00 c7 44 24 5c 10 00 00 00	-		35	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+item_req_trace.cpp	TablesSlotRva	Code	0x701e70	Code/3/0: 0f 85 ?? ?? ?? ?? 48 8d 05 ?? ?? ?? ?? c7 05 ?? ?? ?? ?? 00 00 00 00 48 89 05 ?? ?? ?? ?? 48 8d 0d ?? ?? ?? ?? 48 8d 05 ?? ?? ?? ?? 48 89 1d ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? 0f 57 c0 48 8d 05 ?? ?? ?? ?? 66 0f 7f 05 97 c3 d1 02	-		126	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
 item_req_trace.cpp	line139	Code	0x9a480	Code/0/0: 48 89 5c 24 08 57 48 83 ec 20 83 f9 08	-		139	-	-	
 item_req_trace.cpp	line139	Rip	0x8b2d0	Rip/1/5: e8 ?? ?? ?? ?? 41 39 44 24 0c	-		139	-	-	
 item_req_trace.cpp	line144	Code	0x34a360	Code/0/0: 48 89 5c 24 18 56 48 83 ec 20 48 8b f1 48 85 c9	-		144	-	-	
@@ -232,15 +232,15 @@ knockback_gate.cpp	ReactionReturn	Code	0x44adfb	Code/0/0: 84 c0 75 11 42 8d 04 2
 knockback_gate.cpp	line52	Code	0x42c108	Code/11/0: c0 42 00 4c c0 42 00 6e c0 42 00 85	-		52	ok	-	
 knockback_gate.cpp	line53	Code	0x42d010	Code/10/0: 42 00 18 cf 42 00 38 cf 42 00 4d cf	-		53	ok	-	
 knockback_gate.cpp	StateCheck	Code	0x34ce40	Code/0/0: 40 53 48 83 ec 20 48 8b d9 48 85 c9 74 05	-		60	ok	-	
-leech.cpp	Leech	Code	0x450c90	Code/0/0: 40 55 56 57 41 56 48 83 ec 58	-		51	ok	-	
-leech.cpp	IsPet	Code	0x3af240	Code/0/0: 40 56 48 83 ec 20 48 8b f1 e8 ?? ?? ?? ?? 83 f8 01	-		55	-	-	
-leech.cpp	Disguise	Code	0x33a1f0	Code/0/0: 4c 89 4c 24 20 55 41 55	-		56	-	-	
-leech.cpp	UnitClassId	Rip	0x349860	Rip/1/5: e8 ?? ?? ?? ?? 8b d0 44 8d 47 03	-		57	-	-	
-leech.cpp	UnitMode	Rip	0x34ab60	Rip/6/10: 74 11 48 8b cf e8 ?? ?? ?? ?? 83 f8 05	-		58	-	-	
-leech.cpp	DifficultyRecord	Code	0x300830	Code/0/0: 40 53 56 57 48 83 ec 30 0f b6 c1	-		59	-	-	
+leech.cpp	Leech	Code	0x450c90	Code/0/0: 40 55 56 57 41 56 48 83 ec 58	-		52	ok	-	
+leech.cpp	IsPet	Code	0x3af240	Code/0/0: 40 56 48 83 ec 20 48 8b f1 e8 ?? ?? ?? ?? 83 f8 01	-		56	-	-	
+leech.cpp	Disguise	Code	0x33a1f0	Code/0/0: 4c 89 4c 24 20 55 41 55	-		57	-	-	
+leech.cpp	UnitClassId	Rip	0x349860	Rip/1/5: e8 ?? ?? ?? ?? 8b d0 44 8d 47 03	-		58	-	-	
+leech.cpp	UnitMode	Rip	0x34ab60	Rip/6/10: 74 11 48 8b cf e8 ?? ?? ?? ?? 83 f8 05	-		59	-	-	
+leech.cpp	DifficultyRecord	Code	0x300830	Code/0/0: 40 53 56 57 48 83 ec 30 0f b6 c1	-		60	-	-	
 loot_filter.cpp	HandlerRva	Code	0x11c470	Code/0/0: 48 83 ec 28 e8 ?? ?? ?? ?? 84 c0 74 1c	-		43	-	-	
-loot_filter.cpp	line64	Rip	0x1196f0	Rip/1/309: e8 ?? ?? ?? ?? 03 c7 48 98 48 6b d8 1c 49 03 dc	-		64	-	-	
-loot_filter.cpp	line65	Rip	0x119700	Rip/1/325: e8 ?? ?? ?? ?? 03 c7 48 98 48 6b d8 1c 49 03 dc	-		65	-	-	
+loot_filter.cpp	line64	Rip	0x1196f0	Rip/1/309: e8 ?? ?? ?? ?? 03 c7 48 98 48 6b d8 1c 49 03 dc	-		64	-	-	chance match: next 309 > 16, do not trust the pattern
+loot_filter.cpp	line65	Rip	0x119700	Rip/1/325: e8 ?? ?? ?? ?? 03 c7 48 98 48 6b d8 1c 49 03 dc	-		65	-	-	chance match: next 325 > 16, do not trust the pattern
 loot_filter.cpp	line66	cache-only	0x11c450		-		66	-	-	no unique pattern
 loot_filter.cpp	line67	cache-only	0x11c460		-		67	-	-	no unique pattern
 monster_hp.cpp	line107	Code	0x543ddc	Code/0/0: 48 8d 53 24 0f 57 c0	-		107	ok	-	
@@ -266,13 +266,13 @@ monster_level.cpp	IsPet	Code	0x3af240	Code/0/0: 40 56 48 83 ec 20 48 8b f1 e8 ??
 monster_level.cpp	SetStat	Rip	0x2f7d10	Rip/1/5: e8 ?? ?? ?? ?? 45 33 c9 48 8b ce 41 8d 51 43	-		127	-	-	
 monster_level.cpp	MonsterStats	Code	0x3a26c0	Code/0/0: 48 89 5c 24 18 55 56 57 41 54 41 56 48 83 ec 40 4c 63 b4 24 a8 00 00 00	-		147	-	-	
 near_alloc.h	Step	cache-only	0x10000		-		25	-	-	no unique pattern
-open_wounds.cpp	BodyRva	Code	0x3ce6c0	Code/4/0: ba 2d 00 00 00 0f b6 87 10 01 00 00	-		71	-	-	
-open_wounds.cpp	CurveRva	Code	0x3ce753	Code/0/0: 85 c0 74 64 0f b6 83 10 01 00 00	-		72	-	-	
-open_wounds.cpp	NegRva	Rip	0x3ce7ea	Rip/2/53: 0f 85 ?? ?? ?? ?? 49 8b cf e8 ?? ?? ?? ?? 8b d0	-		73	-	-	
-open_wounds.cpp	ResumeRva	Code	0x3ce802	Code/1/0: 41 0f b6 cc 45 8d 41 16	-		74	-	-	
-open_wounds.cpp	BlockRva	Code	0x630160	Code/1/0: e8 ?? ?? ?? ?? eb 02 33 c0 ff c8	-		75	-	-	
-open_wounds.cpp	SlotRva	Code	0x3ce878	Code/6/0: 49 8b ce e8 ?? ?? ?? ?? 48 8b f8 48 85 c0 75 13	-		76	-	-	
-open_wounds.cpp	line129	Code	0x3ce880	Code/14/0: 49 8b ce e8 ?? ?? ?? ?? 48 8b f8 48 85 c0 75 13	-		129	-	-	
+open_wounds.cpp	BodyRva	Code	0x3ce6c0	Code/4/0: ba 2d 00 00 00 0f b6 87 10 01 00 00	-		71	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+open_wounds.cpp	CurveRva	Code	0x3ce753	Code/0/0: 85 c0 74 64 0f b6 83 10 01 00 00	-		72	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+open_wounds.cpp	NegRva	Rip	0x3ce7ea	Rip/2/53: 0f 85 ?? ?? ?? ?? 49 8b cf e8 ?? ?? ?? ?? 8b d0	-		73	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern; chance match: next 53 > 16, do not trust the pattern
+open_wounds.cpp	ResumeRva	Code	0x3ce802	Code/1/0: 41 0f b6 cc 45 8d 41 16	-		74	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+open_wounds.cpp	BlockRva	Code	0x630160	Code/1/0: e8 ?? ?? ?? ?? eb 02 33 c0 ff c8	-		75	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+open_wounds.cpp	SlotRva	Code	0x3ce878	Code/6/0: 49 8b ce e8 ?? ?? ?? ?? 48 8b f8 48 85 c0 75 13	-		76	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+open_wounds.cpp	line129	Code	0x3ce880	Code/14/0: 49 8b ce e8 ?? ?? ?? ?? 48 8b f8 48 85 c0 75 13	-		129	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern; size expression (a - b), not an address
 open_wounds.cpp	MonsterFlag	Code	0x3aeff0	Code/0/0: 48 89 5c 24 08 57 48 83 ec 20 48 8b fa 48 8b d9 48 85 d2 75 20	-		165	-	-	
 open_wounds.cpp	MonsterType	Rip	0x38e870	Rip/1/5: e8 ?? ?? ?? ?? 84 c0 74 28 48 8b cf	-		166	-	-	
 reduce_defense.cpp	Entry	Code	0x4503c0	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 57 41 56 41 57 48 83 ec 20 49 8b f0 48 8b da 45 33 c0	-		63	-	-	

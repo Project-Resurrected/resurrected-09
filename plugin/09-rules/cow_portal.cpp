@@ -67,7 +67,7 @@ using d2r::At;
 using d2r::Unit;
 
 // The three code addresses are 09's own signature entries (own_sigs.h): the pattern is the function's first bytes, `Code`,
-// found exactly once on both builds (tools/address_scan.py); the cache rows give the RVA on each known build.
+// found exactly once on 93847, the only image checked (tools/address_scan.py); the cache rows give the RVA on each known build.
 sigscan::Entry g_portalOperate {"CowPortalOperate", "cowportal", sigscan::Kind::Code, 0, 0,
                                 "48 89 4c 24 08 55 53 56 57 41 56 41 57"};
 sigscan::Entry g_sendRefusal {"CowSendRefusal", "cowportal", sigscan::Kind::Code, 0, 0,
@@ -193,8 +193,6 @@ auto Hooked(uint8_t* context) noexcept -> int32_t {
 void InstallCowPortal(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
 	g_trace = off_switch::Off("cowtrace");
 	g_test = off_switch::Off("cowtest");
-	// plugin.cpp resolves every registered entry (own_sigs::ResolveAll) before the install; again here is a cache lookup
-	sigscan::Resolve(g_ownEntries, std::size(g_ownEntries), context->exeBase, Caches, std::size(Caches));
 	const uint64_t PortalOperate = g_portalOperate.rva;  // the part runs only when its `uses` all resolved
 	if (!context->InstallInlineHook(PortalOperate, PortalOperateEntry, sizeof(PortalOperateEntry), Hooked, &g_operate)) {
 		g_operate = nullptr;
