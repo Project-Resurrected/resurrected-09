@@ -61,7 +61,5 @@ python <toolkit>/testing/game_checks.py --config %MODKIT_TESTING_CONFIG% --path 
 python <toolkit>/testing/game_slots.py unlock 9 <lane>
 ```
 
-`--path` must be absolute. `skeleton` checks that 09-rules logs that it loaded, then creates a new Lord of
-Destruction (Expansion) character, saves it, restarts the game, loads it and saves it again. It deletes and remakes
-the character `lodcheck` in the slot's own save folder. It covers the Expansion version only: no game check makes
-a Classic or Reign of the Warlock character yet.
+`--path` must be absolute. `skeleton` checks that 09-rules logs that it loaded, then creates a new Reign of the Warlock character, saves it, restarts the game, loads it and saves it again. It deletes and remakes
+the character `lodcheck` in the slot's own save folder.
