@@ -5,9 +5,7 @@ build, the `offsets` part of 09-rules finds it after every table load and gives 
 Blizzard moved a column, the part reads the new place. If the offset can't be told apart, the part stays off. It never
 reads the wrong field.
 
-Code: `plugin/09-rules/offset_calibration.{h,cpp}`, test `plugin/tests/offset_calibration_test.cpp`. The generic half
-(`calib`) is also prepared for the toolkit's `shared/plugin-common` (#323). Once that lands and the toolkit pin moves,
-09 drops its copy.
+Code: `plugin/09-rules/offset_calibration.{h,cpp}`, test `plugin/tests/offset_calibration_test.cpp`. The generic rule (`calib`: txt reader, sampling, build-cache decision) is the toolkit's `shared/plugin-common/src/calib.{h,cpp}`; 09 keeps only its own fields.
 
 ## How a field is found
 
