@@ -67,7 +67,7 @@ class LookupTests(unittest.TestCase):
         self.assertEqual([zombie[f"aip1{d}"] for d in C.DIFF], ["60", "70", "80"])  # P2 + 10 per difficulty
         self.assertEqual([slot("Brute", ["75", "30", "0", "0", "0"])[f"aip4{d}"] for d in C.DIFF], ["70"] * 3)  # 100-P2
         thorn, other = slot("ThornHulk", ["1"] * 5), slot("Skeleton", ["1"] * 5)
-        self.assertEqual([thorn["aip6"], other["aip6"]], ["4", ""])  # past aip5: blank unless set; keep_slots fills it
+        self.assertEqual([thorn["aip6"], other["aip6"]], ["5", ""])  # past aip5: blank unless set; keep_slots fills it
         self.assertEqual(C.ai_params(C.SLOT_MAP["Zombie"], ["5", "60", "40", "0", "0"])[-1], "5,60,40,0,0")  # for the way back
         self.assertEqual(slot("Trap-Missile", ["1"] * 5)["aip3"], "")  # keep: keep_slots fills it from 1.13c
         self.assertEqual([slot("Swarm", ["0"] * 5)[f"aip3{d}"] for d in C.DIFF], ["50"] * 3)  # 1.09d's constant, every difficulty

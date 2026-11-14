@@ -58,7 +58,7 @@ Vulture	aip2	8	row 23 note: idle 8 vs aip2
 Vulture	aip4	30	row 23 note: 1.09d 70% chase else strafe, D2R rand<aip4 strafe else chase
 Arach	aip2	P3	row 26 params: the near circle-walk roll; 1.09d reads P3 there (0x913c2) and never P2, D2R reads aip2 (0x5b4c1f) (#255)
 Arach	aip4	8	D2R tests the distance gate aip4 <= dist, 1.09d 7 < dist; its HP threshold (P4 = 75 in 1.09d) is hard-coded in D2R as < 76 (#255)
-ThornHulk	aip6	4	row 27: 1.09d idles one frame, then casts 5 times (count 5); D2R casts at once and then aip6 more times, so 1+aip6 casts: 4 (#257)
+ThornHulk	aip6	5	row 27: 1.09d idles one frame, then casts 5 times (count 5); the 09-rules ai100med2 patch at 0x5b59d8 turns the first cast into that idle, so 5 casts follow (#257)
 ClawViper	aip1	P4	P4->aip1 (charge chance); the far branch is ported in plugin ai100med2 (#257)
 ClawViper	aip2	P3	P3->aip2 (approach chance, read by the ported far branch)
 ClawViper	aip3	P1	P1->aip3 (near attack chance)

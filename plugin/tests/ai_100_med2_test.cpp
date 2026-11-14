@@ -6,8 +6,8 @@
 namespace ai_100_med2 {
 struct Patch {
 	uint64_t rva;
-	uint8_t expected[6];
-	uint8_t patched[6];
+	uint8_t expected[19];
+	uint8_t patched[19];
 	uint8_t size;
 	const char* what;
 };
@@ -33,19 +33,25 @@ void Check(bool ok, const char* what) {
 
 int main() {
 	using namespace ai_100_med2;
-	Check(PatchCount == 3, "three byte patches: GreaterMummy, ThornHulk, PinHead");
+	Check(PatchCount == 4, "four byte patches: GreaterMummy, ThornHulk (jg, idle), PinHead");
 	for (size_t i = 0; i < PatchCount; ++i) {
 		const auto& p = Patches[i];
 		bool nops = true;
 		for (int k = 0; k < p.size; ++k) {
 			nops &= p.patched[k] == 0x90;
 		}
-		Check(p.size >= 2 && p.size <= 6 && nops, p.what);
+		Check(p.size >= 2 && p.size <= 19 && (nops || i == 2), p.what);
 	}
 	Check(Patches[0].expected[0] == 0x7d && Patches[0].size == 2, "GreaterMummy: the jge past the strafe (rand >= 50 idles 6) is nopped");
 	Check(Patches[1].expected[0] == 0x0f && Patches[1].expected[1] == 0x8f && Patches[1].size == 6,
 	      "ThornHulk: the jg on the cooldown (ctrl +0x48 > 0) is nopped");
-	Check(Patches[2].expected[0] == 0x74 && Patches[2].size == 2, "PinHead: the je that skips the P1 gate on the first near think is nopped");
+	// ThornHulk idle: the first cast becomes AiIdle(game, unit, 1) (mov r8d,1 .. call 0x4a6d10) and jumps to 0x5b5a38 (count = aip6)
+	const auto& idle = Patches[2];
+	Check(idle.rva == 0x5b59d8 && idle.size == 19 && idle.patched[0] == 0x41 && idle.patched[1] == 0xb8 && idle.patched[2] == 1 &&
+	          idle.patched[12] == 0xe8 && idle.patched[13] == 0x27 && idle.patched[14] == 0x13 && idle.patched[15] == 0xef &&
+	          idle.patched[16] == 0xff && idle.patched[17] == 0xeb && idle.patched[18] == 0x4d,
+	      "ThornHulk: the first cast of the burst is AiIdle(1) then a jump to the count store");
+	Check(Patches[3].expected[0] == 0x74 && Patches[3].size == 2, "PinHead: the je that skips the P1 gate on the first near think is nopped");
 
 	// ClawViper far branch, 1.09d 0x9429a: rand < P3 approaches, else dist < 8 rolls P4 for the Charge, else idle P5.
 	Check(ClawFirst(49, 50, 20) == ClawStep::Approach && ClawFirst(0, 1, 2) == ClawStep::Approach, "approach when the roll is below aip2");

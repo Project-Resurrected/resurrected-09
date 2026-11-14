@@ -14,7 +14,7 @@
 //    The search radius is aip5 in D2R (0 in the merged data): the slot map sets 25 (Radament 35 by D2R's own +10).
 //  - ThornHulk (0x5b5880, 1.09d 0x8ead0): D2R keeps a cooldown in ctrl+0x48 (3 after a burst, one less per normal attack) and
 //    starts no burst while it is above 0; 1.09d has none: the jg at 0x5b599b is nopped. D2R also casts at once and then
-//    aip6 times; 1.09d idles 1 frame and then casts 5 times: aip6 is 4 in the slot map (needs owner decision: the idle frame).
+//    aip6 times; 1.09d idles 1 frame and then casts 5 times: the first cast becomes AiIdle(1) (0x5b59d8), aip6 is 5.
 //  - PinHead (0x5b2b10, 1.09d 0x943e0): the first near think after an approach attacks at once in D2R (state +0x44 is 0); 1.09d
 //    rolls the P1 + 10 * difficulty gate on every near think: the je at 0x5b2b5e is nopped. Sk1mode comes from the patch file.
 //
@@ -35,8 +35,8 @@ namespace ai_100_med2 {
 
 struct Patch {
 	uint64_t rva;
-	uint8_t expected[6];
-	uint8_t patched[6];
+	uint8_t expected[19];
+	uint8_t patched[19];
 	uint8_t size;
 	const char* what;
 };
@@ -46,7 +46,13 @@ extern const size_t PatchCount;
 const Patch Patches[] = {
 	{0x5b0a33, {0x7d, 0x12}, {0x90, 0x90}, 2, "GreaterMummy"},                                            // jge idle 6 -> nop nop
 	{0x5b599b, {0x0f, 0x8f, 0xa8, 0, 0, 0}, {0x90, 0x90, 0x90, 0x90, 0x90, 0x90}, 6, "ThornHulk"},       // jg (cooldown) -> 6 nops
-	{0x5b2b5e, {0x74, 0x4a}, {0x90, 0x90}, 2, "PinHead"},                                                 // je (state 0) -> nop nop
+	// The burst's first cast (movsx r9d,[r15+0x1c4] .. call 0x4a7bc0, then the animation delay) becomes AiIdle(game, unit, 1) and
+	// a jump to 0x5b5a38, which stores aip6 as the count: 1.09d idles one frame, then casts count times (aip6 = 5).
+	{0x5b59d8,
+	 {0x45, 0x0f, 0xbf, 0x8f, 0xc4, 0x01, 0x00, 0x00, 0x33, 0xc9, 0xc6, 0x44, 0x24, 0x38, 0x00, 0x41, 0xb0, 0x05, 0x89},
+	 {0x41, 0xb8, 0x01, 0x00, 0x00, 0x00, 0x4c, 0x89, 0xf2, 0x48, 0x89, 0xe9, 0xe8, 0x27, 0x13, 0xef, 0xff, 0xeb, 0x4d},
+	 19, "ThornHulk idle"},  // mov r8d,1 / mov rdx,r14 / mov rcx,rbp / call 0x4a6d10 / jmp 0x5b5a38
+	{0x5b2b5e, {0x74, 0x4a}, {0x90, 0x90}, 2, "PinHead"},                                               // je (state 0) -> nop nop
 };
 const size_t PatchCount = sizeof(Patches) / sizeof(Patches[0]);
 
@@ -102,7 +108,7 @@ constexpr uint8_t SaveEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x08, 0x48, 0x89, 0x6c,
 
 constexpr int State44 = 0x44, State48 = 0x48;
 constexpr int Aip1 = 0x90, Aip2 = 0x96, Aip5 = 0xa8, Aip6 = 0xae, Skill1 = 0x1c4, Sk1Mode = 0x1d4;
-constexpr int32_t ApproachRange = 7, ModeNeutral = 1;
+constexpr int32_t ApproachRange = 7;
 constexpr uint32_t LogMax = 12;
 
 using ThinkFn = void (*)(Game* game, Unit* unit, uint8_t* tick) noexcept;
@@ -218,8 +224,8 @@ void HookedPin(Game* game, Unit* unit, uint8_t* tick) noexcept {
 	const bool near = At<int32_t>(tick, d2r::rva::AiTickInMelee) != 0;
 	g_pin(game, unit, tick);
 	const int32_t mode = At<int32_t>(unit, d2r::rva::UnitMode);
-	if (near && state == 0 && mode == ModeNeutral) {
-		Trace(3, "first near think idled on the gate (D2R always attacked here)", unit, state, mode);
+	if (near && state == 0 && At<int32_t>(control, State44) == 0) {  // D2R writes 1 there on every near think (0x5b2baa)
+		Trace(3, "first near think idled on the gate (state stayed 0; D2R always writes 1)", unit, state, mode);
 	} else {
 		Trace(3, "think: near, mode", unit, near ? 1 : 0, mode);
 	}
@@ -261,6 +267,6 @@ void InstallAi100Med2(const D2RL::PluginContext* context, char* report, size_t s
 		         context->InstallInlineHook(PinThink, SaveEntry, sizeof(SaveEntry), HookedPin, &g_pin);
 	}
 	std::snprintf(report, size,
-	              "on: GreaterMummy 0x5b0a33, ThornHulk 0x5b599b, PinHead 0x5b2b5e patched; ClawViper 0x5acdb0 runs 1.09d's far branch%s",
+	              "on: GreaterMummy 0x5b0a33, ThornHulk 0x5b599b + 0x5b59d8 (idle), PinHead 0x5b2b5e patched; ClawViper 0x5acdb0 runs 1.09d's far branch%s",
 	              g_trace ? (traced ? ", tracing" : ", tracing PARTLY") : "");
 }
