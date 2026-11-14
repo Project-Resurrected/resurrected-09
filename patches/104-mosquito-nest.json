@@ -1,0 +1,69 @@
+{
+ "about": "#104: the four MosquitoNest rows (suckernest1-4) as 1.09d plays them. 1.09d's nest AI 0x983e0 hard-codes a cap of 0x10 (the nest dies when it has made more than 16), a range of 0x1a (acts at distance 25 or less) and an interval of P1 frames (200), and casts in mode 0xe (SQ). D2R's AI 0x5c0ba0 reads these from aip1 (cap), aip2 (range) and aip3 (interval, re-armed after each cast), so the merge's plain copy (aip1 = 200, aip2 = aip3 = 0) made a nest that never acts. aip3 is 199, not 200: D2R casts when the timer is strictly below the frame, 1.09d when the gap is P1 or more, and the ai104 init (09-rules) starts the timer at frame + aip3 as 1.09d's init starts it at the frame. Sk1mode stays seq_mosquitonest, a monseq sequence name; that D2R casts it in the sequence mode (14, 1.09d's 0xe) is not checked.",
+ "ops": [
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "suckernest1",
+   "set": {
+    "aip1": 16,
+    "aip1(N)": 16,
+    "aip1(H)": 16,
+    "aip2": 25,
+    "aip2(N)": 25,
+    "aip2(H)": 25,
+    "aip3": 199,
+    "aip3(N)": 199,
+    "aip3(H)": 199
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "suckernest2",
+   "set": {
+    "aip1": 16,
+    "aip1(N)": 16,
+    "aip1(H)": 16,
+    "aip2": 25,
+    "aip2(N)": 25,
+    "aip2(H)": 25,
+    "aip3": 199,
+    "aip3(N)": 199,
+    "aip3(H)": 199
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "suckernest3",
+   "set": {
+    "aip1": 16,
+    "aip1(N)": 16,
+    "aip1(H)": 16,
+    "aip2": 25,
+    "aip2(N)": 25,
+    "aip2(H)": 25,
+    "aip3": 199,
+    "aip3(N)": 199,
+    "aip3(H)": 199
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "suckernest4",
+   "set": {
+    "aip1": 16,
+    "aip1(N)": 16,
+    "aip1(H)": 16,
+    "aip2": 25,
+    "aip2(N)": 25,
+    "aip2(H)": 25,
+    "aip3": 199,
+    "aip3(N)": 199,
+    "aip3(H)": 199
+   }
+  }
+ ]
+}

@@ -72,7 +72,7 @@ Trap-LeftArrow	aip1	6	row 79 note: window 6..14 vs P1..P2
 Trap-LeftArrow	aip2	14	row 79 note: window 6..14 vs P1..P2
 InvisoSpawner	aip1	4	row 82 note: consts 4->P1
 InvisoSpawner	aip2	5	row 82 note: consts 5->P2
-InvisoSpawner	aip3	124	row 82 note: consts 0x7c->P3
+InvisoSpawner	aip3	0	row 82 note: consts 0x7c->P3; 0: 1.09d never re-arms the timer (docs/differences.md ai104), the 125-frame wait is the ai104 init
 Trap-Missile	aip1	19	row 77 note: dies at dist>19 (P1); 1.09d consts 19 and 1
 Trap-Missile	aip2	1	row 77 note: D2R fires P2 shots, 1.09d one (const 1)
 Trap-Missile	aip3	keep	row 77 note: D2R idles P3 between shots; with one shot it never runs
