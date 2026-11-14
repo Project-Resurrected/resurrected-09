@@ -36,6 +36,8 @@
 #include "env_guard.h"
 #include "log.h"
 #include "off_switch.h"
+#include "own_sigs.h"
+#include "parts.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -184,10 +186,10 @@ Part g_parts[] = {
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {
 	for (Part& p : g_parts) {
-		if (off_switch::Off(p.word)) {
-			std::snprintf(p.report, sizeof(p.report), "off: left out by %s-off.txt", PluginName);
-		} else if (p.engine && !imageOk) {
-			std::snprintf(p.report, sizeof(p.report), "off: game image differs from the one this plugin was built for");
+		// A part that registered its signature entries (own_sigs.h) installs on any image where they all resolved
+		const parts::Part gate {p.word, p.engine, nullptr, nullptr, own_sigs::UsesOf(p.word)};
+		if (parts::SkipReason(gate, imageOk, PluginName, p.report, sizeof(p.report))) {
+			// the reason is in p.report
 		} else {
 			p.install(context, p.report, sizeof(p.report));
 		}
@@ -258,6 +260,7 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 	if (!imageOk) {
 		plog::Warn("not the expected game image: every engine part stays off");
 	}
+	own_sigs::ResolveAll(g_stamp != 0 ? context->exeBase : 0);  // the parts' own signature entries
 	InstallParts(context, imageOk);
 	return context->RegisterConsoleCommand(PluginName, StatusCommand, "Status of Resurrected 09's engine plugin and its guards.");
 }
