@@ -1,4 +1,6 @@
 // cow_portal: the refusal rule and D2R's own rule for a portal to the Secret Cow Level.
+#include "own_sigs.h"
+
 #include <cstdint>
 #include <cstdio>
 
@@ -38,5 +40,17 @@ int main() {
 	Check(D2rAllows(1, 39, 59, true, false), "D2R: the player's own town portal, quest not done: allowed (the gap)");
 	Check(D2rAllows(1, 39, 60, false, false), "D2R: a class 60 portal, quest not done: allowed (the gap)");
 	Check(D2rAllows(1, 40, 59, false, false), "D2R: another destination: allowed");
+	// The part registered its signature entries: three of its own, six shared ones and the record offsets, every own
+	// pattern well formed
+	const auto uses = own_sigs::UsesOf("cowportal");
+	Check(uses.size() == 10, "cowportal registered ten entries in its uses");
+	bool parsed = !uses.empty();
+	for (const sigscan::Entry* e : uses) {
+		uint8_t bytes[sigscan::MaxPattern];
+		bool fixedByte[sigscan::MaxPattern];
+		parsed = parsed && (e->pattern[0] == 0 || sigscan::Parse(e->pattern, bytes, fixedByte) > 0);
+	}
+	Check(parsed, "every pattern parses");
+	Check(own_sigs::UsesOf("nosuchpart").empty(), "an unregistered part has no uses");
 	return g_failures == 0 ? 0 : 1;
 }
