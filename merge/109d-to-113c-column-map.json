@@ -10102,7 +10102,7 @@
       "*Skill1Seq 1.09d"
      ],
      "kind": "recode",
-     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column"
+     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column"
     },
     "Skill1Lvl": {
      "to": [
@@ -10123,7 +10123,7 @@
       "*Skill2Seq 1.09d"
      ],
      "kind": "recode",
-     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column"
+     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column"
     },
     "Skill2Lvl": {
      "to": [
@@ -10144,7 +10144,7 @@
       "*Skill3Seq 1.09d"
      ],
      "kind": "recode",
-     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column"
+     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column"
     },
     "Skill3Lvl": {
      "to": [
@@ -10165,7 +10165,7 @@
       "*Skill4Seq 1.09d"
      ],
      "kind": "recode",
-     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column"
+     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column"
     },
     "Skill4Lvl": {
      "to": [
@@ -10186,7 +10186,7 @@
       "*Skill5Seq 1.09d"
      ],
      "kind": "recode",
-     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column"
+     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column"
     },
     "Skill5Lvl": {
      "to": [
@@ -12763,7 +12763,7 @@
     "ModFuncOffset": {
      "to": [],
      "kind": "drop",
-     "transform": "comment column: 1.09d's properties loader (D2Common 0x6fd482c0, field table {'code', type 0x10} then 'end' at 0x6fdc5404) reads only 'code', and the names in this column (ARMORCLASS, FASTESTATTACKRATE...) are in none of D2Common, D2Game or Fog. 1.09d binds each property to a function in code; D2R's func1-7/stat1-7 for the code stay, not compared (docs/deviations.md)"
+     "transform": "comment column: 1.09d's properties loader (D2Common 0x6fd482c0, field table {'code', type 0x10} then 'end' at 0x6fdc5404) reads only 'code', and the names in this column (ARMORCLASS, FASTESTATTACKRATE...) are in none of D2Common, D2Game or Fog. 1.09d binds each property to a function in code; D2R's func1-7/stat1-7 for the code stay, not compared (docs/differences.md)"
     },
     "Description": {
      "to": [
@@ -15723,32 +15723,32 @@
     "itemclass1": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)"
+     "transform": "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/differences.md, not yet)"
     },
     "itemclass2": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)"
+     "transform": "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/differences.md, not yet)"
     },
     "itemclass3": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)"
+     "transform": "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/differences.md, not yet)"
     },
     "itemclass4": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)"
+     "transform": "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/differences.md, not yet)"
     },
     "itemclass5": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)"
+     "transform": "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/differences.md, not yet)"
     },
     "itemclass6": {
      "to": [],
      "kind": "drop",
-     "transform": "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)"
+     "transform": "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/differences.md, not yet)"
     },
     "anim": {
      "to": [

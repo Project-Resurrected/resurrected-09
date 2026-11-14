@@ -12,9 +12,9 @@ _Avoid_: Project 09, project-09
 The frozen, hash-recorded Lord of Destruction 1.09d game files that every comparison is made against, for every game mode (Classic, Expansion, Reign of the Warlock).
 _Avoid_: Diablo 09 (a separate third-party mod)
 
-**Deviation**:
-Any listed way Resurrected 09 differs from 1.09d gameplay, kept on purpose and checked by the table-diff gate.
-_Avoid_: exception, approximation, disposition
+**Difference**:
+Any listed place where Resurrected 09 differs, or might differ, from 1.09d gameplay, with the game it plays like (`D2R`, `1.09d`, `same`) and checked by the table-diff gate. Listed in `docs/differences.md`.
+_Avoid_: deviation, exception, approximation, disposition
 
 **Classic import**:
 Turning classic `.txt` tables into D2R's schemas, shared through d2rAI-toolkit (found by the toolkit finder, pinned in `toolkit.version`).

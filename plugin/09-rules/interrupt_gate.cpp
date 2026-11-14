@@ -11,7 +11,7 @@
 // skill's interrupt flag, concentration) apply to the requests 1.09d lets through.
 //
 // Requested modes 0, 1, 5 and 0x11 are left to D2R's gate (1.09d passes them at once). D2R holds modes 1 and 5 inside its
-// windowed branch for a Dodge in progress; who requests them there was not traced (docs/deviations.md).
+// windowed branch for a Dodge in progress; who requests them there was not traced (docs/differences.md).
 #include <D2RLPlugin/api.h>
 
 #include "d2r.h"

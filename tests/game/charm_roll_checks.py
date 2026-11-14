@@ -3,7 +3,7 @@
 1.09d skips the unique, set and rare rolls for an item type whose itemtypes `Rare` flag is 0 (charms), so a charm that
 drops is always magic. D2R rolls unique and set for every type; a charm that wins one of those rolls falls back to magic
 (no `uniqueitems` row on cm1/cm2/cm3 is enabled, no `setitems` row names a charm), so the end result is the same and no
-09-rules part is needed (plugin/09-rules/charm_roll.cpp, docs/deviations.md). This check shows it in game.
+09-rules part is needed (plugin/09-rules/charm_roll.cpp, docs/differences.md). This check shows it in game.
 
 Run in a slot you locked, after the skeleton checks made the character `lodcheck` (README.md "Game checks"):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module charm_roll_checks run charm-roll --slot N

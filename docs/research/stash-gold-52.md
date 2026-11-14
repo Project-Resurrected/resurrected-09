@@ -70,7 +70,7 @@ It takes the unit in `rcx` and ignores it (every call site loads `rcx` with the 
 |---|---|---|
 | Stash cap (this issue) | `0x34b310` | constant 2,500,000 |
 | Inventory cap | `0x34b320` | `GetUnitStat(unit, 0xc) * 10000` via `0x2f5020`. **Matches 1.09d** (level times 10000) |
-| Shared stash total | `0x34b2f0` | `FUN_140388c70() * 2500000`, no direct callers. Tab count read from the code as a saved count (or 3) plus 2 when the version byte is 3; 5 tabs would give the 12.5M `docs/deviations.md` states (inferred, not run). Unaffected by this issue |
+| Shared stash total | `0x34b2f0` | `FUN_140388c70() * 2500000`, no direct callers. Tab count read from the code as a saved count (or 3) plus 2 when the version byte is 3; 5 tabs would give the 12.5M `docs/differences.md` states (inferred, not run). Unaffected by this issue |
 
 A scalar search for 2,500,000 over the whole dump finds only three places: `0x34b2f0`, `0x34b310`, and a client-side compare at `0x133962` (see below). So there is no second copy of the personal cap.
 
@@ -120,7 +120,7 @@ Also, the stash-tab units themselves are items: `0x4ba580` (call `0x4bb11b`, no 
 3. If the hook library cannot steal fewer than its jump size from a 6-byte function: write the 14-byte absolute jump `FF 25 00 00 00 00 <abs64>` over the 16-byte slot with `PatchBytes` (the Patched array built at install). Nothing else lives in the slot (it ends at the `0x34b320` function start).
 4. **Required.** Overwrite the 5-byte call at `0x530012` (`E8 F9 B2 E1 FF`) with `B8 A0 25 26 00` (`mov eax,2500000`), via `PatchBytes` with an expected-bytes check. Safe because: same length; the next instruction is `3B 45 CC` (`cmp eax,[rbp-0x34]`), so only `eax` is consumed; the call clobbered more registers than the `mov` does; and there is no rel32 call to a stub that may not reach the plugin DLL within +/-2 GB. Every other site stays on the level cap. (Alternative: a `_ReturnAddress() == base+0x530017` test inside the hook.)
 5. The inventory cap needs nothing: `0x34b320` already is `level * 10000`.
-6. `docs/deviations.md` has no stash cap row today; add none, or remove the row the issue's acceptance mentions once the game check passes. The load-clamp risk is its own section below.
+6. `docs/differences.md` has no stash cap row today; add none, or remove the row the issue's acceptance mentions once the game check passes. The load-clamp risk is its own section below.
 7. Client: `0x23afe0` and `0x14f5610` read the local player's level (stat 0xc), which is replicated, so the stash panel's `GoldMax` follows the new cap with no client patch.
 
 ## Load-clamp risk: OWNER DECISION

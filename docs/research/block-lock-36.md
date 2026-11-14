@@ -140,7 +140,7 @@ Yes. The comparison, per question:
 
 **These eight cells are already fixed in the merged table.** The merge maps `skills.Interrupt` to `interrupt` (a rename, case only) and writes 1 into all eight rows (and 0 into fourteen more that were blank). The review checked this with a run of `merge_109d.py` into a scratch folder. So there is **no data fix** in this issue. The table above describes the shipped D2R data only.
 
-**Separate deviation, outside #36 (hit recovery; for `docs/deviations.md` or a follow-up issue).** `0x42d840` allows a requested get-hit (4) whenever `interrupt` is set. With the merged 1s, a get-hit can now interrupt Jab, Impale, Dragon Flight, Dragon Talon and Dragon Tail in D2R, and 1.09d's gate refuses that (modes 0x12 and 0xc, see above). Strafe, Zeal and Wearbear (modes 7 and 10) are the same in both builds.
+**Separate deviation, outside #36 (hit recovery; for `docs/differences.md` or a follow-up issue).** `0x42d840` allows a requested get-hit (4) whenever `interrupt` is set. With the merged 1s, a get-hit can now interrupt Jab, Impale, Dragon Flight, Dragon Talon and Dragon Tail in D2R, and 1.09d's gate refuses that (modes 0x12 and 0xc, see above). Strafe, Zeal and Wearbear (modes 7 and 10) are the same in both builds.
 
 ## Fixes
 
@@ -206,4 +206,4 @@ Game-check results so far (#204, #224). Run `pr204c` (Slot10, commit `22a98fd`, 
 - **Monster block.** Monsters block through a different mode in 1.09d (`FUN_6fc5d5b0(unit, 6)` for monster mode 6) and the D2R monster branch of `0x44a9b0` was not read. Everything above is the player.
 - **A whole-DLL proof that 1.09d reads no block stat.** Only the hit path and a scan for the immediates `0x5f` and `0x66` (see above).
 - **Get-hit's `FUN_14044fba0`** and the get-hit branch's own cooldown, if any.
-- **`docs/deviations.md`.** This PR does not touch it; the line for block lock stays until the part ships.
+- **`docs/differences.md`.** This PR does not touch it; the line for block lock stays until the part ships.

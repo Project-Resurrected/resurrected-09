@@ -1,6 +1,6 @@
 # Assassin trap scaling (issue #44)
 
-Answers the research half of [#44](https://github.com/synpoox/resurrected-09/issues/44) ("1.09d scaling" against D2R's "traps use +% elemental skill damage"). Static read in Ghidra only (private copies of the 1.09d projects and of the D2R dump, stamp `0x6ab3782c`); nothing was run in game. Where a link was not read to the bottom it says **not settled**. 1.09d addresses are virtual addresses (D2Game base `0x6fc30000`, D2Common base `0x6fd40000`); D2R addresses are RVAs. Names: D2R "Fire Trauma" is 1.09d Fire Blast (skill 251), "Shock Field" is Shock Web (256), "Inferno Sentry" is Wake of Inferno (272). The summon level, hit points and defense of the sentries are the existing `docs/deviations.md` rows for skills 261, 262, 271, 272 and 276 (owner decision #53) and are not repeated here.
+Answers the research half of [#44](https://github.com/synpoox/resurrected-09/issues/44) ("1.09d scaling" against D2R's "traps use +% elemental skill damage"). Static read in Ghidra only (private copies of the 1.09d projects and of the D2R dump, stamp `0x6ab3782c`); nothing was run in game. Where a link was not read to the bottom it says **not settled**. 1.09d addresses are virtual addresses (D2Game base `0x6fc30000`, D2Common base `0x6fd40000`); D2R addresses are RVAs. Names: D2R "Fire Trauma" is 1.09d Fire Blast (skill 251), "Shock Field" is Shock Web (256), "Inferno Sentry" is Wake of Inferno (272). The summon level, hit points and defense of the sentries are the existing `docs/differences.md` rows for skills 261, 262, 271, 272 and 276 (owner decision #53) and are not repeated here.
 
 ## Verdict
 
@@ -10,7 +10,7 @@ Answers the research half of [#44](https://github.com/synpoox/resurrected-09/iss
 - 1.09d has no such stat or step. Trap damage is the skill row's `EMin`/`EMax` with its level brackets, shifted by `HitShift`, plus the creator's flat elemental damage stats. It reads no stat 329-332.
 - The merge keeps D2R's `passivestat`/`passivecalc` cells on those five rows (checked against `merge_109d.py` output: the cells are identical to D2R's), and the two stats stay D2R's rows (`merge/placeholders-109d.tsv` lines 317-318). So today a merged-build sentry whose owner has stat 329 or 330 does more damage than a 1.09d one.
 - Blank those cells (the Valkyrie rows already do the same in `merge/merge_109d.py`, `VALKYRIE_CELLS`) and the difference is gone without any plugin code. How often the stat reaches an Assassin in the merged build is the first "not settled" item.
-- The other D2R scaling on traps is the synergy (`EDmgSymPerCalc`, e.g. Fire Trauma gets +% per level of the other traps). The merge already blanks it everywhere because 1.09d has none (`docs/deviations.md`, the line that says 1.09d has no synergies). No new row needed for that.
+- The other D2R scaling on traps is the synergy (`EDmgSymPerCalc`, e.g. Fire Trauma gets +% per level of the other traps). The merge already blanks it everywhere because 1.09d has none (`docs/differences.md`, the line that says 1.09d has no synergies). No new row needed for that.
 
 ## 1.09d: how a trap damages
 
@@ -46,7 +46,7 @@ D2R data (shipped `skills.txt`): all five sentry rows carry the `passivestat` li
 
 Owner: **data patch** in `merge/merge_109d.py`; no plugin part for the damage itself.
 
-1. Blank `passivestat*`/`passivecalc*` on skill rows 261, 262, 271, 272 and 276 (the mastery pairs at minimum; the pierce pairs ride the same copy and should go with them unless #33/#34 decide otherwise, so blank the whole list on those rows and record it once). This mirrors `VALKYRIE_CELLS` and needs the same `table_gate.py` cell statement, tests, and one `docs/deviations.md` row. Result: the sentries carry nothing from the owner and their missiles are 1.09d's `EMin`/`EMax` plus the creator's flat stats.
+1. Blank `passivestat*`/`passivecalc*` on skill rows 261, 262, 271, 272 and 276 (the mastery pairs at minimum; the pierce pairs ride the same copy and should go with them unless #33/#34 decide otherwise, so blank the whole list on those rows and record it once). This mirrors `VALKYRIE_CELLS` and needs the same `table_gate.py` cell statement, tests, and one `docs/differences.md` row. Result: the sentries carry nothing from the owner and their missiles are 1.09d's `EMin`/`EMax` plus the creator's flat stats.
 2. No change to `0x55ef80`, `0x3bf9b0` or the mastery getters. They stay generic and unreached by these rows.
 3. Stats 329-332 themselves stay as D2R rows (placeholders file). Whether to stop the player from ever holding them is #34 (Cold Mastery and pierce) and the D2R-only item affixes; see "Not settled".
 4. If, after the data fix, a runtime test still shows owner-scaled sentry damage, the remaining path is the player's stat via Fire Trauma / Shock Field (owner-created) and the stat getter thunk; the fix then becomes a code patch in `0x337f40` returning 0 for the creator's stat for these skills. Not needed on the evidence read.
@@ -56,7 +56,7 @@ Owner: **data patch** in `merge/merge_109d.py`; no plugin part for the damage it
 - 1.09d `0x6fdabc20` builds trap damage from the skill row and the creator's flat stats; no 329-332 read, no synergy term.
 - D2R mastery reaches a sentry only through the `passivestat` copy in `0x55ef80` (the sentry is the missile creator); the getters then apply it.
 - The merged `skills.txt` keeps D2R's `passivestat`/`passivecalc` cells on all five sentry rows, identical to the shipped D2R file, so the merged build has the D2R behaviour. `EDmgSymPerCalc` is blank and the `sumsk2-5calc` cells are 0 in the merged rows.
-- No existing `docs/deviations.md` row covers the passive cells on the sentries; this is new.
+- No existing `docs/differences.md` row covers the passive cells on the sentries; this is new.
 
 ## Not settled
 

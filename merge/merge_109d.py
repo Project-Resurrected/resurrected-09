@@ -68,7 +68,7 @@ DISABLE = {
     "magicprefix": {"spawnable": "0"}, "magicsuffix": {"spawnable": "0"}, "automagic": {"spawnable": "0"},
     "monstats": {"enabled": "0"}, "cubemain": {"enabled": "0"}, "runes": {"complete": "0"},
 }
-# D2R rows kept enabled for a convenience (deviations.md): table -> {row key (lower case): why}
+# D2R rows kept enabled for a convenience (differences.md): table -> {row key (lower case): why}
 KEPT = {
     "misc": {c: "Token of Absolution and its essences (respec convenience)" for c in ("toa", "tes", "ceh", "bet", "fed")},
 }
