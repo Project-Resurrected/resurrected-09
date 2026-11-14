@@ -7,7 +7,7 @@ game's fixed point value (<< 8), and the new life is clamped at 0.
 D2RCore's sink (0x3cec90, where D2R's own blow also ends) rounds the resist step differently for a big blow: from
 0x100001 on it takes (blow / 100) * resist, not blow * resist / 100 (0x3cede6..0x3cedff). 09-rules' crushblow part turns the
 branch over it into a jump (0x3cedec), so every blow takes 1.09d's step and `classic` is what the game does. `unpatched_sink`
-models the sink without that patch (docs/deviations.md).
+models the sink without that patch (docs/differences.md).
 
 1.09d multiplies in 32 bits (0x6fce45d0, imul eax, esi) before dividing by 100, so the product wraps once blow * resist
 reaches 2^31; `classic` models that (a blow of 21.4 million points at resist 100: a target of about 335000 life at /4).

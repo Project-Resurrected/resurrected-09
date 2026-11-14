@@ -173,7 +173,7 @@ Reading:
 - D2R `dm34` (`0x33b3b0` case 3, label `0x33b46f`): the same formula.
 - Both write the result to **stat 0x44** on the state list (1.09d `push 0x44` at `0x6fda5f62`, then `call 0x6fda7da0`; D2R Wearwolf `aurastat2 = attackrate`, `aurastatcalc2 = dm34`). The bonus therefore adds to the player's base 100 in the same stat that `R` sums (`R = 100 + bonus + ...`).
 - Wearbear has no attack-rate stat in either build. 1.09d Wearbear Params 1..6 are damage, AC and HP; D2R Wearbear's aurastats are `damagepercent`, `skill_armor_percent`, `item_maxhp_percent` and `skill_concentration`. A werebear's `R` is `100 + DR(IAS)`.
-- Merged `skills.txt` rows 223 (Wearwolf) and 228 (Wearbear): Wearwolf Params 10 / 80 (lo / hi) match 1.09d; Wearbear has no speed calc. Level to bonus: 1 gives 20, 5 gives 45, 10 gives 57, 20 gives 68, 30 gives 73, 60 gives 80. Both rows are listed in `docs/deviations.md` as kept (use the D2R function, owner decision #53).
+- Merged `skills.txt` rows 223 (Wearwolf) and 228 (Wearbear): Wearwolf Params 10 / 80 (lo / hi) match 1.09d; Wearbear has no speed calc. Level to bonus: 1 gives 20, 5 gives 45, 10 gives 57, 20 gives 68, 30 gives 73, 60 gives 80. Both rows are listed in `docs/differences.md` as kept (use the D2R function, owner decision #53).
 
 ## Stat identity (verdict 8)
 
@@ -207,7 +207,7 @@ Both were read in the decompile. `FUN_6fd44400` (Ordinal 10884, rva `0x4400`) bu
 Nothing here is applied; all steps wait for the owner's decision and the runtime tests below.
 
 1. Cap. Lowering the were-form cap at `0x351466` from 250 to 175 (the `mov edx,0xfa` at `0x351465`, to `0xaf`) is probably the main parity change, because it is what makes 1.09d's wolf stop at 10 ticks. It is also the cap in the issue's own rule ("cap +150%").
-2. Add a `docs/deviations.md` row for the were-form attack-frame source: the 250 cap, the empty-hand record (16 against 19), and the `N` weapon scaling. Mark it "kept" unless the owner wants 1.09d speed back.
+2. Add a `docs/differences.md` row for the were-form attack-frame source: the 250 cap, the empty-hand record (16 against 19), and the `N` weapon scaling. Mark it "kept" unless the owner wants 1.09d speed back.
 3. If the owner wants parity, the change is in the ratio block, in this shape (not "add the weapon to `R` a second time"):
    - Scale `Q` by `(100 + wIAS + w44) / 100`, where `wIAS` and `w44` are the swing weapon's own IAS and stat 0x44. In 1.09d the second count is in the divisor `N`, linear and outside the 15..175 clamp, so it multiplies the rate (ticks = `N * 100 / R`). Adding it to `R` would diminish nothing but would be capped and would add where 1.09d multiplies: at the cap, 30 weapon IAS gives 1.09d an effective `175 * 130 / 100 = 227`, but "R + 30" gives 205.
    - Use 19 in place of the hth record's 16 when the hand is empty.

@@ -1562,24 +1562,24 @@ monstats	Light	monstats2	Light	moved	row: monstats2 named by monstats.MonStatsEx
 monstats	NoUniqueShift	monstats2	noUniqueShift	moved	row: monstats2 named by monstats.MonStatsEx (= monstats Id)
 monstats	CompositeDeath	monstats2	compositeDeath	moved	row: monstats2 named by monstats.MonStatsEx (= monstats Id)
 monstats	Skill1	monstats	Skill1	recode	1.09d skills row number -> skills name
-monstats	Skill1Seq	monstats	Sk1mode	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
-monstats	Skill1Seq	monstats	*Skill1Seq 1.09d	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
+monstats	Skill1Seq	monstats	Sk1mode	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column
+monstats	Skill1Seq	monstats	*Skill1Seq 1.09d	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column
 monstats	Skill1Lvl	monstats	Sk1lvl	rename	
 monstats	Skill2	monstats	Skill2	recode	1.09d skills row number -> skills name
-monstats	Skill2Seq	monstats	Sk2mode	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
-monstats	Skill2Seq	monstats	*Skill2Seq 1.09d	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
+monstats	Skill2Seq	monstats	Sk2mode	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column
+monstats	Skill2Seq	monstats	*Skill2Seq 1.09d	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column
 monstats	Skill2Lvl	monstats	Sk2lvl	rename	
 monstats	Skill3	monstats	Skill3	recode	1.09d skills row number -> skills name
-monstats	Skill3Seq	monstats	Sk3mode	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
-monstats	Skill3Seq	monstats	*Skill3Seq 1.09d	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
+monstats	Skill3Seq	monstats	Sk3mode	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column
+monstats	Skill3Seq	monstats	*Skill3Seq 1.09d	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column
 monstats	Skill3Lvl	monstats	Sk3lvl	rename	
 monstats	Skill4	monstats	Skill4	recode	1.09d skills row number -> skills name
-monstats	Skill4Seq	monstats	Sk4mode	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
-monstats	Skill4Seq	monstats	*Skill4Seq 1.09d	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
+monstats	Skill4Seq	monstats	Sk4mode	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column
+monstats	Skill4Seq	monstats	*Skill4Seq 1.09d	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column
 monstats	Skill4Lvl	monstats	Sk4lvl	rename	
 monstats	Skill5	monstats	Skill5	recode	1.09d skills row number -> skills name
-monstats	Skill5Seq	monstats	Sk5mode	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
-monstats	Skill5Seq	monstats	*Skill5Seq 1.09d	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column
+monstats	Skill5Seq	monstats	Sk5mode	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column
+monstats	Skill5Seq	monstats	*Skill5Seq 1.09d	recode	value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column
 monstats	Skill5Lvl	monstats	Sk5lvl	rename	
 monstats	LightR	monstats2	light-r	moved	row: monstats2 named by monstats.MonStatsEx (= monstats Id)
 monstats	LightG	monstats2	light-g	moved	row: monstats2 named by monstats.MonStatsEx (= monstats Id)
@@ -1961,7 +1961,7 @@ plrtype	Name	plrtype	Name	same
 plrtype	Token	plrtype	Token	same	
 properties	Code	properties	code	rename	case only
 properties	Done	properties	*done	rename	comment column
-properties	ModFuncOffset			drop	comment column: 1.09d's properties loader (D2Common 0x6fd482c0, field table {'code', type 0x10} then 'end' at 0x6fdc5404) reads only 'code', and the names in this column (ARMORCLASS, FASTESTATTACKRATE...) are in none of D2Common, D2Game or Fog. 1.09d binds each property to a function in code; D2R's func1-7/stat1-7 for the code stay, not compared (docs/deviations.md)
+properties	ModFuncOffset			drop	comment column: 1.09d's properties loader (D2Common 0x6fd482c0, field table {'code', type 0x10} then 'end' at 0x6fdc5404) reads only 'code', and the names in this column (ARMORCLASS, FASTESTATTACKRATE...) are in none of D2Common, D2Game or Fog. 1.09d binds each property to a function in code; D2R's func1-7/stat1-7 for the code stay, not compared (docs/differences.md)
 properties	Description	properties	*desc	rename	comment column
 properties	Param	properties	*param	rename	comment column
 properties	Min	properties	*min	rename	comment column
@@ -2357,12 +2357,12 @@ skills	ClassReq			drop	comment/bookkeeping; no 1.13c column (ClassReq/Monster we
 skills	Monster			drop	comment/bookkeeping; no 1.13c column (ClassReq/Monster were editor flags)
 skills	Enhanceable	skills	enhanceable	rename	case only
 skills	AttackRank	skills	attackrank	rename	case only
-skills	itemclass1			drop	1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)
-skills	itemclass2			drop	1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)
-skills	itemclass3			drop	1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)
-skills	itemclass4			drop	1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)
-skills	itemclass5			drop	1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)
-skills	itemclass6			drop	1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/deviations.md, not yet)
+skills	itemclass1			drop	1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/differences.md, not yet)
+skills	itemclass2			drop	1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/differences.md, not yet)
+skills	itemclass3			drop	1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/differences.md, not yet)
+skills	itemclass4			drop	1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/differences.md, not yet)
+skills	itemclass5			drop	1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/differences.md, not yet)
+skills	itemclass6			drop	1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value table exists: D2R's restrictions stay (docs/differences.md, not yet)
 skills	anim	skills	anim	recode	value_maps['skills.anim']: 1.09d mode words -> plrmode codes. Several words share a code (a1/attack, aura/none), so the 1.09d word also goes to the comment column
 skills	anim	skills	*anim 1.09d	recode	value_maps['skills.anim']: 1.09d mode words -> plrmode codes. Several words share a code (a1/attack, aura/none), so the 1.09d word also goes to the comment column
 skills	monanim	skills	monanim	recode	value_maps['skills.monanim']: 1.09d mode words -> monmode codes; a1/attack share A1, so the 1.09d word also goes to the comment column

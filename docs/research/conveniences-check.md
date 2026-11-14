@@ -53,11 +53,11 @@ Caveats: this edits the file, so it is not something a player does in game; goin
 
 ## Open question for the owner
 
-[#58](https://github.com/synpoox/resurrected-09/issues/58) asked about "no Warlock". On RotW and on converted characters the Chronicle's Sets list shows a Warlock class tab, so the Chronicle is not Warlock-free. That fits the Chronicle row in deviations.md ("D2R's default behaviour in every mode"), but whether a Warlock class tab in the Chronicle is acceptable, or the Chronicle needs trimming, is the owner's call. `deviations.md` is not edited here.
+[#58](https://github.com/synpoox/resurrected-09/issues/58) asked about "no Warlock". On RotW and on converted characters the Chronicle's Sets list shows a Warlock class tab, so the Chronicle is not Warlock-free. That fits the Chronicle row in differences.md ("D2R's default behaviour in every mode"), but whether a Warlock class tab in the Chronicle is acceptable, or the Chronicle needs trimming, is the owner's call. `differences.md` is not edited here.
 
 ## Follow-up work
 
-From the table above, against the keeps in [docs/deviations.md](../deviations.md) "D2R conveniences":
+From the table above, against the keeps in [docs/differences.md](../differences.md) "D2R conveniences":
 
 - Stackable stash tabs are kept but present for RotW only: enable them for Classic and LoD characters.
 - Personal stash at 10x10 is kept but a Classic character gets 4x6: enable the 10x10 stash for Classic characters.

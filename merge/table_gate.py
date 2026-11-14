@@ -4,13 +4,13 @@
                                [--report <file>] [--tables a,b,...]
 
 Passes (exit 0) only when every difference is a placeholder row (merge/placeholders-109d.tsv) or a line on
-docs/deviations.md; fails (exit 1) listing each open difference as `table.row.column`, with the 1.09d value and the
+docs/differences.md; fails (exit 1) listing each open difference as `table.row.column`, with the 1.09d value and the
 merged one. Refuses to run (exit 2) when the 1.09d install does not match 09-baseline.json.
 
 What it compares: every table of the 1.13c-shaped 1.09d set (merge/to_113c.py through merge/merge_109d.py's source
 stage) against the table the merge wrote, row by row and column by column, with d2rAI-toolkit's gate
 (shared/classic_import/diff.py). A table the merge wrote only as D2R's own (the presentation tables) is compared the
-same way, and what differs there is on the deviation list; a table D2R lacks is a difference of the whole table.
+same way, and what differs there is on the differences list; a table D2R lacks is a difference of the whole table.
 Beyond the toolkit gate it also checks that:
   - both table sets (excel/ and excel/base/) hold the same bytes for every table they share;
   - every merged row the 1.09d set has no row for is a placeholder row listed in placeholders-109d.tsv, and every
@@ -25,10 +25,10 @@ what the patches change. `--built <excel folder>` names the modkit build output 
 its `base/`, e.g. `<slot mod folder>/Resurrected09.mpq/data/global/excel`), which is reused as it stands. Without it
 the patches' table ops (set, add_row, clone_row, delete_row) are run by modkit's own code on a copy of the merge
 output, so the gate needs no build; the `skill` op and any op the gate does not know need `--built`. Every cell the built tables hold differently from the merge output
-must match a Gate pattern on docs/deviations.md, else it is an open difference (`table.row.column`). BLIND SPOT: ops
+must match a Gate pattern on docs/differences.md, else it is an open difference (`table.row.column`). BLIND SPOT: ops
 on JSON and HD files are not compared (BLIND_SPOT below names it; the report repeats it); a `layout` or `copy` op is skipped unless it writes an excel .txt (apply_table_ops).
 
-The deviation list's Gate column holds the patterns (`table.row.column`, fnmatch, lower case; see the toolkit's diff.py).
+The differences list's Gate column holds the patterns (`table.row.column`, fnmatch, lower case; see the toolkit's diff.py).
 """
 from __future__ import annotations
 
@@ -56,10 +56,10 @@ from shared.classic_import.ids import Table  # noqa: E402
 import modkit.project as P  # noqa: E402  (the toolkit's, read-only: the patches' table ops run through its code)
 
 ROOT = HERE.parent
-DEVIATIONS = ROOT / "docs" / "deviations.md"
+DEVIATIONS = ROOT / "docs" / "differences.md"
 PLACEHOLDERS = MG.PLACEHOLDERS
 PATCHES = ROOT / "patches"
-STATUSES = ("kept", "cut", "not a deviation", "not yet")  # docs/deviations.md's, in its order
+STATUSES = ("D2R", "1.09d", "same", "not yet")  # docs/differences.md's, in its order
 LISTED = ("placeholder", "kept")  # the placeholders-list statuses that name a merged row with no 1.09d row
 EXIT_FAIL, EXIT_REFUSED = 1, 2
 
@@ -264,7 +264,7 @@ CANSTEAL = ("1", "true")
 EXP_RATIO = "1024"  # no experience penalty from level 70
 SKILL_ROWS = 319  # the skills 1.09d has: rows 0-318 (later rows are unreachable D2R placeholders)
 ES_MANA_UNIT = 4  # Energy Shield's Param5: 1.09d counts mana per damage in fourths, D2R in sixteenths
-# The skill cells the gate states itself, in columns 1.09d has none for (see docs/deviations.md):
+# The skill cells the gate states itself, in columns 1.09d has none for (see docs/differences.md):
 #  - the Energy Shield's absorbed percent and mana cost;
 #  - the Valkyrie: 1.09d's summon handler gives her Param2 / Param4 percent damage / to-hit per level above 1, no
 #    strength, dexterity, flat attack rating or resists (D2R's own formulas read Param2 and Param4 as strength and
@@ -526,7 +526,7 @@ def expected_values(props: dict[str, str]):
 def gate(src_excel: Path, mod_excel: Path, d2r_excel: Path, deviation_list: Path, *, merge_dir: Path = HERE,
          placeholders: Path = PLACEHOLDERS, lists: dict | None = None, id_map: dict | None = None,
          steal: list[str] | None = None, select=lambda table: True) -> diff.Report:
-    """The gate over src_excel and mod_excel; see the module docstring. Raises diff.GateError on a bad deviation list."""
+    """The gate over src_excel and mod_excel; see the module docstring. Raises diff.GateError on a bad differences list."""
     listed = read_placeholders(placeholders)
     lists = {t: ids.read_list(ids.list_path(merge_dir, t)) for t in MG.ID_TABLES} if lists is None else lists
     tables_json = {t: {"rows": r} for t, r in MG.ROWS.items()}
@@ -687,7 +687,7 @@ def check_built(merged: Path, built: Path, select=lambda table: True) -> list[tu
 def check_patches(out: Path, patches: Path, built: Path | None, select=lambda table: True,
                   deviation_list: Path = DEVIATIONS) -> diff.Result:
     """The second pass: the tables the patches leave (the build output `built`, else the merge output `out` with the
-    patches' set ops applied) against the merge output, triaged by the deviation list."""
+    patches' set ops applied) against the merge output, triaged by the differences list."""
     patterns, _ = diff.deviations(deviation_list, STATUSES)
     if built is not None:
         res = check_built(ids.excel(out), built, select)

@@ -116,7 +116,7 @@ Use the pd2-resurrected pattern (`InstallInlineHook`, bytes checked first; refus
 2. **Stat 213 (decide after the runtime test).** If the test shows 213 is always 0, do nothing. If it is not, nop the three bytes `44 03 f8` at `0x351429` after checking them.
 3. **Cap and shapeshift base: #31.** #30 does not patch `0x351466` or the helper's `0x34a5eb`. #31 owns the 250 cap (it is that issue's +150%) together with the ratio override that consumes the clamped rate. Runtime test 3 below measures both changes together and is shared.
 4. **Frame estimator `0x56ac00` / `0x568f40`.** Leave alone until its role and a 1.09d counterpart are settled (see the estimator section). Do not patch the helper `0x34a5c0` before then.
-5. Remove or reword the matching line in `docs/deviations.md` once the runtime test has passed.
+5. Remove or reword the matching line in `docs/differences.md` once the runtime test has passed.
 
 ## Runtime test (written, not run)
 

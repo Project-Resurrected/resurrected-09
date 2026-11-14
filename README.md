@@ -3,7 +3,7 @@
 A Lord of Destruction 1.09d recreation in Diablo II: Resurrected, built as a 3.3 mod on D2RLoader. It also supports every game version on the version dropdown (Classic, Expansion, Reign of the Warlock); the Warlock class stays hidden on the HD character create screen in all of them (legacy graphics still show it).
 
 Status: skeleton. Plan and open decisions: [map issue #12](https://github.com/synpoox/resurrected-09/issues/12).
-Deviations from 1.09d: [docs/deviations.md](docs/deviations.md).
+Differences from 1.09d: [docs/differences.md](docs/differences.md).
 
 ## Layout
 
@@ -14,7 +14,7 @@ Deviations from 1.09d: [docs/deviations.md](docs/deviations.md).
 | `patches/` | modkit change lists applied at build ([#24](https://github.com/synpoox/resurrected-09/issues/24): Terror Zones, Heralds and the Colossal Summit portal off; [#75](https://github.com/synpoox/resurrected-09/issues/75): Warlock hidden on the character create screen) |
 | `merge/` | The 1.09d-to-1.13c column map and the converter that applies it ([merge/README.md](merge/README.md)) |
 | `tests/game/` | Game checks (the shared helpers, `stats.py` and the menu positions among them, are the toolkit's `testing/`) |
-| `docs/` | Deviation list |
+| `docs/` | Differences from 1.09d |
 
 ## d2rAI-toolkit
 
