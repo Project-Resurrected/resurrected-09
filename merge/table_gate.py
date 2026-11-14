@@ -59,7 +59,7 @@ ROOT = HERE.parent
 DEVIATIONS = ROOT / "docs" / "differences.md"
 PLACEHOLDERS = MG.PLACEHOLDERS
 PATCHES = ROOT / "patches"
-STATUSES = ("D2R", "1.09d", "same", "not yet")  # docs/differences.md's, in its order
+STATUSES = ("D2R", "1.09d", "same", "not yet", "partial")  # docs/differences.md's, in its order
 LISTED = ("placeholder", "kept")  # the placeholders-list statuses that name a merged row with no 1.09d row
 EXIT_FAIL, EXIT_REFUSED = 1, 2
 
