@@ -154,6 +154,13 @@ void Hit(int slot, const char* what) noexcept {
 	}
 }
 
+// Entry trace, before the class gate: proves the hook is reached and for which class.
+void ThinkTrace(int slot, const char* ai, Unit* u) noexcept {
+	if (plog::Sample(g_hits[slot])) {
+		plog::Info("ai101med: %s think class=%d (%u so far)", ai, d2r::At<int32_t>(u, d2r::rva::UnitClassId), g_hits[slot].load());
+	}
+}
+
 using AiFn = void (*)(Game*, Unit*, uint8_t*) noexcept;
 AiFn g_archer = nullptr, g_lancer = nullptr, g_mega = nullptr, g_frog = nullptr, g_regur = nullptr;
 
@@ -210,6 +217,7 @@ void Archer(Game* g, Unit* u, uint8_t* raw) noexcept {
 
 // CorruptLancer 0x5ad9e0 (1.09d 0x96150).
 void Lancer(Game* g, Unit* u, uint8_t* raw) noexcept {
+	ThinkTrace(12, "CorruptLancer", u);
 	if (!Old(u)) {
 		g_lancer(g, u, raw);
 		return;
@@ -276,6 +284,7 @@ void Mega(Game* g, Unit* u, uint8_t* raw) noexcept {
 // FrogDemon 0x5afb80 (1.09d 0x91550). States 0 (submerged) and 2 (surfaced) as 1.09d; state 1 (diving) and a dive from far away
 // stay D2R's own function.
 void Frog(Game* g, Unit* u, uint8_t* raw) noexcept {
+	ThinkTrace(13, "FrogDemon", u);
 	if (!Old(u)) {
 		g_frog(g, u, raw);
 		return;
@@ -342,6 +351,7 @@ auto UnitId(Unit* u) noexcept -> int32_t {
 
 // Regurgitator 0x5b3040 (1.09d 0x9a9a0). State at +0x44, the shared corpse id / retry count at +0x48.
 void Regur(Game* g, Unit* u, uint8_t* raw) noexcept {
+	ThinkTrace(14, "Regurgitator", u);
 	if (!Old(u)) {
 		g_regur(g, u, raw);
 		return;

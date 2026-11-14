@@ -12,6 +12,7 @@ loudly, when the restore did not verify: the slot's saves are not as they were).
 
 Spec (JSON): {"part": "ai107small", "trace_word": "ai107trace", "monsters": [{"name": "FrozenHorror", "spawn": "frozenhorror1",
 "difficulty": "hell", "warp": "2", "count": 3, "wait": 30, "patterns": ["regex", {"regex": "regex", "min": 2}]}]}.
+A monster may carry "pre": ["cheat ...", ...], console commands run (4 s apart) after the warp and before the spawn.
 `warp` is a `cheat goto` argument (`level` or `level,x,y`, default 2, the Blood Moor); a monster with `"skip": "why"` is
 reported skipped. Exit: 0 every monster passed or skipped (and one passed) and the restore verified; 1 a failure, nothing
 passed or the restore not verified; 2 bad usage; 3 slot busy.
@@ -71,6 +72,9 @@ def parse_spec(obj) -> dict:
         warp = str(m.get("warp", DEFAULT_WARP))
         if not re.fullmatch(r"\d+(,\d+,\d+)?", warp):
             raise SpecError(f"{where}.warp must be 'level' or 'level,x,y'")
+        pre = m.get("pre", [])
+        if not isinstance(pre, list) or not all(isinstance(c, str) and re.fullmatch(r"cheat [A-Za-z0-9_ ,]+", c) for c in pre):
+            raise SpecError(f"{where}.pre must be a list of 'cheat ...' console commands")
         skip = m.get("skip")
         pats = []
         for p in m.get("patterns", []):
@@ -85,7 +89,7 @@ def parse_spec(obj) -> dict:
             raise SpecError(f"{where} needs patterns (or skip: why)")
         out.append({"name": m.get("name", m["spawn"]), "spawn": m["spawn"], "difficulty": diff, "warp": warp,
                     "count": int(m.get("count", DEFAULT_COUNT)), "wait": float(m.get("wait", DEFAULT_WAIT)),
-                    "patterns": pats, "skip": skip})
+                    "patterns": pats, "skip": skip, "pre": pre})
     return {"part": part, "trace_word": word, "plugin": obj.get("plugin", PLUGIN), "monsters": out}
 
 
@@ -206,6 +210,9 @@ def _session(tk, cfg, slot, game, group, spec, results, ctx):
             continue
         game.console(f"cheat goto {m['warp']}")  # a new level: the earlier monster is gone
         time.sleep(4)
+        for cmd in m["pre"]:  # setup before the spawn, e.g. fodder to kill for corpses
+            game.console(cmd)
+            time.sleep(4)
         mark = len(ch.plugin_log(ctx, plugin))
         if not game.console(f"cheat mspawn {m['spawn']},{m['count']}"):
             results.append({"name": m["name"], "status": "failed", "message": f"console refused mspawn {m['spawn']}", "matches": []})
