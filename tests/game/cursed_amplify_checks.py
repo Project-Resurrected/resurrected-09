@@ -1,8 +1,8 @@
 """Game check for the Cursed unique mod (#179): its hit handler curses 50% of the time with Amplify Damage at level clvl/4, as 1.09d.
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module cursed_amplify_checks run cursed-amplify --slot N
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module cursed_amplify_checks run cursed-amplify-baseline --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module cursed_amplify_checks run cursed-amplify --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module cursed_amplify_checks run cursed-amplify-baseline --slot N
 
 The test words of the cursed part and of umodtimer's trace (09-rules-off.txt) do the work (see cursed_amplify.cpp):
   umodtrace    adds `umod-force 7`: the next unique the creator makes also gets the Cursed mod (id 7);
@@ -30,8 +30,10 @@ from game_checks import check
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
 
 import cursed_amplify  # noqa: E402
-from crushing_blow_checks import HELL, _unlock_hell  # noqa: E402
-from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
+from crushing_blow_checks import HELL  # noqa: E402
+from skeleton_checks import PLUGIN, unlock_hell  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 MAX_LIFE, LIFE = 100000, 50000
 UNIQUE_ROW = 5  # monstats row of zombie1
@@ -44,7 +46,7 @@ def _spawn_cursed(ctx) -> int:
     """Arms umod-force 7 and curse-sample, spawns a unique until the samples ran. Returns the log mark before the spawn."""
     toggle = False  # `cheat champions` toggles and cannot be read back; flipped when the force did not take
     for _ in range(MAX_SPAWNS):
-        mark = len(_plugin_log(ctx))
+        mark = len(plugin_log(ctx, PLUGIN))
         ctx.game.console("umod-force 7")
         ctx.game.console(f"curse-sample {SAMPLES}")
         ctx.game.console(f"cheat stat hitpoints,{LIFE}")
@@ -53,11 +55,11 @@ def _spawn_cursed(ctx) -> int:
         ctx.game.console(f"cheat monster player unique:{UNIQUE_ROW}")
         for _ in range(10):
             time.sleep(1)
-            if cursed_amplify.sampled(_plugin_log(ctx)[mark:]):
+            if cursed_amplify.sampled(plugin_log(ctx, PLUGIN)[mark:]):
                 return mark
         toggle = True
     raise AssertionError(f"no unique took the forced Cursed mod and the samples in {MAX_SPAWNS} spawns:\n" + "\n".join(
-        re.findall(r"(?:cursedtrace|umodtrace): [^\n]*", _plugin_log(ctx))[-20:]))
+        re.findall(r"(?:cursedtrace|umodtrace): [^\n]*", plugin_log(ctx, PLUGIN))[-20:]))
 
 
 @check("cursed-amplify", tags=["cursed-amplify", "game"])
@@ -87,7 +89,7 @@ def _with_words(ctx, words: str, patched: bool):
 
 
 def _run(ctx, patched: bool):
-    _unlock_hell(ctx)
+    unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
     time.sleep(15)
@@ -96,7 +98,7 @@ def _run(ctx, patched: bool):
     ctx.game.click(*HELL)
     time.sleep(16)
     ctx.shot("entered")
-    log = _plugin_log(ctx)
+    log = plugin_log(ctx, PLUGIN)
     if patched:
         assert re.search(rf"{PLUGIN}: cursed on: ", log), "the cursed part is not on: " + "; ".join(re.findall(rf"{PLUGIN}: cursed [^\n]*", log))
     else:
@@ -113,16 +115,16 @@ def _run(ctx, patched: bool):
     try:
         mark = _spawn_cursed(ctx)
         ctx.shot("spawned-cursed")
-        sampled_at = len(_plugin_log(ctx))
+        sampled_at = len(plugin_log(ctx, PLUGIN))
         time.sleep(REAL_HIT_SECONDS)
         ctx.shot("after-real-hits")
     finally:
         ctx.game.console("umod-force 0")
         ctx.game.console("cheat resetnominions")
-    tail = _plugin_log(ctx)[mark:]
+    tail = plugin_log(ctx, PLUGIN)[mark:]
     events = cursed_amplify.casts(tail)
     skipped = cursed_amplify.skips(tail)
-    sample_events = cursed_amplify.casts(_plugin_log(ctx)[mark:sampled_at])
+    sample_events = cursed_amplify.casts(plugin_log(ctx, PLUGIN)[mark:sampled_at])
     real = len(events) - len(sample_events)
     assert len(sample_events) >= SAMPLES * 3 // 4, (
         f"{len(sample_events)} of {SAMPLES} samples took a roll ({skipped} skipped: monster flags 0x410 skip the handler):\n"

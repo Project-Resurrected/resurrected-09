@@ -1,10 +1,10 @@
 """Game check for the hireling rules (#42): the hire level and the class-restricted gear rule, as in 1.09d.
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hire_checks run hire-rules --slot N
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hire_checks run hire-rules-baseline --slot N
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hire_checks run hire-act2-weapons --slot N
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hire_checks run hire-merc-gear --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module hire_checks run hire-rules --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module hire_checks run hire-rules-baseline --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module hire_checks run hire-act2-weapons --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module hire_checks run hire-merc-gear --slot N
 
 The Kashya dialog is not needed: 09-rules' test word `hiretrace` (09-rules-off.txt) hooks the hire list builder 0x3c17b0 so it logs
 every hireling it makes (row id, level, the player's level) and adds two console commands:
@@ -45,8 +45,10 @@ from game_checks import check
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
 
 import hire  # noqa: E402
-from crushing_blow_checks import HELL, _unlock_hell  # noqa: E402
-from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
+from crushing_blow_checks import HELL  # noqa: E402
+from skeleton_checks import PLUGIN, unlock_hell  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 PLAYER_LEVEL = 60
 CLASSES = (560, 561, 559, 562, 271, 338, 359, 0)
@@ -93,7 +95,7 @@ def _with_words(ctx, words: str, patched: bool, run=None):
 
 
 def _run(ctx, patched: bool):
-    _unlock_hell(ctx)
+    unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
     time.sleep(15)
@@ -102,7 +104,7 @@ def _run(ctx, patched: bool):
     ctx.game.click(*HELL)
     time.sleep(16)
     ctx.shot("entered")
-    log = _plugin_log(ctx)
+    log = plugin_log(ctx, PLUGIN)
     for part in ("hiregear", "hirelevel"):
         lines = re.findall(rf"{PLUGIN}: {part} [^\n]*", log)
         if patched:
@@ -112,7 +114,7 @@ def _run(ctx, patched: bool):
             assert any(f"{part} off: hirebaseline" in ln for ln in lines), f"the {part} part did not take hirebaseline: {lines}"
     assert ctx.game.console("debug_mode"), "console refused debug_mode"
     time.sleep(1)
-    mark = len(_plugin_log(ctx))
+    mark = len(plugin_log(ctx, PLUGIN))
     for cmd in (f"cheat stat level,{PLAYER_LEVEL}", f"cheat stat experience,{3_000_000_000}"):
         ctx.game.console(cmd)
         time.sleep(1)
@@ -124,7 +126,7 @@ def _run(ctx, patched: bool):
         time.sleep(2)
     time.sleep(3)
     ctx.shot("probed")
-    tail = _plugin_log(ctx)[mark:]
+    tail = plugin_log(ctx, PLUGIN)[mark:]
     answers = hire.gear_answers(tail)
     hits = hire.hirings(tail)
     assert answers, "no hiregear-probe answer in the log:\n" + "\n".join(re.findall(r"hire[a-z]*: [^\n]*", tail)[-20:])
@@ -143,7 +145,7 @@ EXCEL = Path(__file__).resolve().parents[2] / "generated" / "data" / "global" / 
 
 
 def _run_arm(ctx, patched: bool):
-    _unlock_hell(ctx)
+    unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
     time.sleep(15)
@@ -152,7 +154,7 @@ def _run_arm(ctx, patched: bool):
     ctx.game.click(*HELL)
     time.sleep(16)
     ctx.shot("entered")
-    log = _plugin_log(ctx)
+    log = plugin_log(ctx, PLUGIN)
     lines = re.findall(rf"{PLUGIN}: hiregear [^\n]*", log)
     assert any("hirearm-probe registered" in ln for ln in lines), f"hirearm-probe is not registered: {lines}"
     assert ctx.game.console("debug_mode"), "console refused debug_mode"
@@ -161,12 +163,12 @@ def _run_arm(ctx, patched: bool):
     for cmd in ("cheat clearinventory", "cheat itemspawnlevel 1", *(f"cheat spawn {code},inv 0" for code in hire.ACT2_TAKES)):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(1)
-    mark = len(_plugin_log(ctx))
+    mark = len(plugin_log(ctx, PLUGIN))
     assert ctx.game.console(f"hirearm-probe {hire.ACT2_CLASS}"), "console refused hirearm-probe"
     time.sleep(3)
     ctx.shot("probed")
-    tail = _plugin_log(ctx)[mark:]
-    assert "hirearm:" in tail, "no hirearm line in the log:\n" + "\n".join(re.findall(r"hire[a-z]*: [^\n]*", _plugin_log(ctx))[-20:])
+    tail = plugin_log(ctx, PLUGIN)[mark:]
+    assert "hirearm:" in tail, "no hirearm line in the log:\n" + "\n".join(re.findall(r"hire[a-z]*: [^\n]*", plugin_log(ctx, PLUGIN))[-20:])
     got = hire.verify_arm(tail, classes, hire.ACT2_CLASS, hire.type_record(str(EXCEL), "sppl"),
                           hire.type_record(str(EXCEL), "none"))
     return (f"class {hire.ACT2_CLASS} arm types right {got['right']} (sppl) left {got['left']}; right-arm type test "
@@ -174,7 +176,7 @@ def _run_arm(ctx, patched: bool):
 
 
 def _run_merc(ctx, patched: bool):
-    _unlock_hell(ctx)
+    unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
     time.sleep(15)
@@ -183,7 +185,7 @@ def _run_merc(ctx, patched: bool):
     ctx.game.click(*HELL)
     time.sleep(16)
     ctx.shot("entered")
-    log = _plugin_log(ctx)
+    log = plugin_log(ctx, PLUGIN)
     lines = re.findall(rf"{PLUGIN}: hiregear [^\n]*", log)
     assert any("hirearm-probe registered" in ln for ln in lines), f"hirearm-probe is not registered: {lines}"
     assert ctx.game.console("debug_mode"), "console refused debug_mode"
@@ -195,12 +197,12 @@ def _run_merc(ctx, patched: bool):
         for cmd in ("cheat clearinventory", "cheat itemspawnlevel 1", *(f"cheat spawn {code},inv 0" for code in gear)):
             assert ctx.game.console(cmd), f"console refused {cmd!r}"
             time.sleep(1)
-        mark = len(_plugin_log(ctx))
+        mark = len(plugin_log(ctx, PLUGIN))
         assert ctx.game.console(f"hirearm-probe {cls} {body}"), "console refused hirearm-probe"
         time.sleep(3)
         ctx.shot(f"probed-{cls}")
-        tail = _plugin_log(ctx)[mark:]
-        assert "hirearm:" in tail, "no hirearm line in the log:\n" + "\n".join(re.findall(r"hire[a-z]*: [^\n]*", _plugin_log(ctx))[-20:])
+        tail = plugin_log(ctx, PLUGIN)[mark:]
+        assert "hirearm:" in tail, "no hirearm line in the log:\n" + "\n".join(re.findall(r"hire[a-z]*: [^\n]*", plugin_log(ctx, PLUGIN))[-20:])
         right, left = hire.arm_type_records(str(EXCEL), cls)
         done[cls] = hire.verify_merc_gear(tail, classes, cls, right, left)["items"]
     return "type test (right, left, body) by class: " + "; ".join(f"{c}: {i}" for c, i in done.items())

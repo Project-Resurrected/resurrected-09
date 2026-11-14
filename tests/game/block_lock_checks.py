@@ -11,7 +11,7 @@ Two checks, one game run each, the same setup (docs/research/block-lock-36.md, r
   block-lock-baseline  the part's patches left out (`blbase`): every gap must be at or above D2R's floor
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module block_lock_checks run block-lock --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module block_lock_checks run block-lock --slot N
 
 A block start is read directly: the unit's mode after the original call is 9 (the part logs it), and a roll that began in
 get-hit (4) or block (9) is no start (knockback 0x13 is one: since #37 a block from it is real, as in 1.09d).
@@ -38,8 +38,10 @@ from game_checks import check
 
 import block_lock
 import build_stamp
-from crushing_blow_checks import HELL, _unlock_hell
-from skeleton_checks import PLAY, PLUGIN, _plugin_log
+from crushing_blow_checks import HELL
+from skeleton_checks import PLUGIN, unlock_hell
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 MAX_LIFE, LIFE = 100000, 50000
 BLOCK_CHANCE, BLOCK_SPEED = 75, 40
@@ -68,7 +70,7 @@ def _run_with_words(ctx, words: str, run):
 
 def _setup(ctx, want_state: str, want_line: str):
     ctx.log(build_stamp.stamp(ctx))  # the commit and DLL hashes next to the results (#204)
-    _unlock_hell(ctx)
+    unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
     time.sleep(15)  # the main menu answers clicks late after a fresh install (run 1 clicked Play at 5 s and never left the menu)
@@ -77,7 +79,7 @@ def _setup(ctx, want_state: str, want_line: str):
     ctx.game.click(*HELL)
     time.sleep(16)
     ctx.shot("entered")
-    log = _plugin_log(ctx)
+    log = plugin_log(ctx, PLUGIN)
     assert f"{PLUGIN}: blocklock {want_state}" in log, (
         f"09-rules' blocklock part is not {want_state} (off-file, image or bytes?): "
         f"{[l for l in log.splitlines() if 'blocklock' in l][:3]}")
@@ -121,7 +123,7 @@ def _equip_shield(ctx) -> None:
 
 def _collect(ctx) -> list[dict]:
     """Zombies hit the standing character; waits until enough block starts are logged."""
-    mark = len(_plugin_log(ctx))
+    mark = len(plugin_log(ctx, PLUGIN))
     rs: list[dict] = []
     for _ in range(MAX_ROUNDS):
         for cmd in (f"cheat stat hitpoints,{LIFE}", "cheat mspawn zombie1,12"):
@@ -129,7 +131,7 @@ def _collect(ctx) -> list[dict]:
         for _ in range(ROUND_SECONDS // 5):
             time.sleep(5)
             ctx.game.console(f"cheat stat hitpoints,{LIFE}")
-        rs = block_lock.rolls(_plugin_log(ctx)[mark:])
+        rs = block_lock.rolls(plugin_log(ctx, PLUGIN)[mark:])
         if len(block_lock.starts(rs)) >= MIN_STARTS:
             break
     ctx.shot("fought")
@@ -154,7 +156,7 @@ def _need_blocks(ctx, rs, pairs):
     starts = len(block_lock.starts(rs))
     assert starts >= MIN_STARTS, (
         f"only {starts} block starts logged ({len(rs)} block rolls): no block chance or no hits? {_summary(rs, pairs)}; "
-        f"first hits (mode, flags) {block_lock.hits(_plugin_log(ctx))[:8]}; a player needs a shield to have a block chance")
+        f"first hits (mode, flags) {block_lock.hits(plugin_log(ctx, PLUGIN))[:8]}; a player needs a shield to have a block chance")
 
 
 @check("block-lock", tags=["block-lock", "game"])

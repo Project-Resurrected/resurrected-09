@@ -7,7 +7,7 @@ Attack (weapsel 0) kept its single-hand rate. 09-rules' dualwield part opens tha
 average at 0x3513ff.
 
 Run in a slot you locked (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module dual_wield_checks run dual-wield --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module dual_wield_checks run dual-wield --slot N
 
 The check closes the game, turns on `dwtrace` in the 09-rules off-file, makes a new Lord of Destruction Barbarian `dwcheck`, closes the
 game and edits the save (one point in Double Swing and Frenzy, F1 and F2 on them), enters the Blood Moor in Normal and puts a normal
@@ -52,7 +52,9 @@ from modkit.tsv import Table  # noqa: E402
 import dual_wield as dw  # noqa: E402
 import game_ctl  # noqa: E402
 import lod_checks  # noqa: E402
-from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
+from skeleton_checks import PLUGIN  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 CHAR = "dwcheck"  # letters only; deleted and made again on every run
 BARBARIAN = 4  # the class byte of the save (0x18)
@@ -185,7 +187,7 @@ def _swing(ctx, button: str) -> None:
 
 
 def _lines(ctx, mark: int) -> list[dict]:
-    return [e for e in dw.events(_plugin_log(ctx)[mark:]) if e["type"] == 0]
+    return [e for e in dw.events(plugin_log(ctx, PLUGIN)[mark:]) if e["type"] == 0]
 
 
 def _miss_report(log: str, mark: int, unit: str | None = None) -> str:
@@ -219,7 +221,7 @@ def _stage(ctx, name: str, button: str, modes: tuple[int, ...], wss: tuple[int, 
 
     Round 1 that logs no attack line at all (reached or missed, any unit of type 0) fails at once: "no cast".
     With `swings`, rounds go on until the main unit has that many swings (bursts of lines), not lines: one swing is two to five lines."""
-    mark = len(_plugin_log(ctx))
+    mark = len(plugin_log(ctx, PLUGIN))
     evs: list[dict] = []
     for rnd in range(MAX_ROUNDS):
         if skill_key:
@@ -242,7 +244,7 @@ def _stage(ctx, name: str, button: str, modes: tuple[int, ...], wss: tuple[int, 
             ctx.shot(f"{name}-round{rnd + 1}")
         evs = _lines(ctx, mark)
         if rnd == 0:
-            text = _plugin_log(ctx)[mark:]
+            text = plugin_log(ctx, PLUGIN)[mark:]
             tried = [e for e in evs if e["mode"] in modes] + [m for m in dw.NO_STEP.findall(text) if m[1] == "0" and int(m[2]) in modes]
             assert tried, (f"{name}: no cast: round 1 logged no attack line (modes {modes}) of a type 0 unit, reached or missed "
                            f"(mode, weapsel) seen: {sorted({(e['mode'], e['ws']) for e in evs})}; see {name}-round1")
@@ -254,7 +256,7 @@ def _stage(ctx, name: str, button: str, modes: tuple[int, ...], wss: tuple[int, 
     got = [e for e in evs if e["mode"] in modes and e["ws"] in wss]
     modes_seen = sorted({(e["mode"], e["ws"]) for e in evs})
     assert len(got) >= want, (f"{name}: {len(got)} dualwield lines with mode {modes} and weapsel {wss} after {MAX_ROUNDS} rounds "
-                             f"(want {want}); (mode, weapsel) seen: {modes_seen}; {_miss_report(_plugin_log(ctx), mark)}")
+                             f"(want {want}); (mode, weapsel) seen: {modes_seen}; {_miss_report(plugin_log(ctx, PLUGIN), mark)}")
     # The character is two type 0 units in the game; the one that carries nearly every swing is the one judged. A swing of that unit
     # that skipped the step ('no averaging step') is a miss.
     counts: dict[str, int] = {}
@@ -262,17 +264,17 @@ def _stage(ctx, name: str, button: str, modes: tuple[int, ...], wss: tuple[int, 
         counts[e["unit"]] = counts.get(e["unit"], 0) + 1
     unit = max(counts, key=counts.get)
     got = [e for e in got if e["unit"] == unit]
-    assert len(got) >= want, f"{name}: only {len(got)} lines for the main unit {unit} (units {counts}); {_miss_report(_plugin_log(ctx), mark, unit)}"
+    assert len(got) >= want, f"{name}: only {len(got)} lines for the main unit {unit} (units {counts}); {_miss_report(plugin_log(ctx, PLUGIN), mark, unit)}"
     assert dw.swing_count(got, unit) >= swings, (f"{name}: only {dw.swing_count(got, unit)} swings of the main unit {unit} after {MAX_ROUNDS} "
                                                  f"rounds (want {swings}; {len(got)} lines)")
     # A miss counts only when it is persistent: the last rate line of its burst for the unit (lines up to 150 ms apart) is a miss. A miss
     # followed by a reached line in the same burst is the server's equip re-check (0x470ca0) marking worn items 0x4000 for one round
     # (run dw211-r3): reported, not failed.
-    persistent, transient = dw.burst_misses(_plugin_log(ctx)[mark:], unit)
+    persistent, transient = dw.burst_misses(plugin_log(ctx, PLUGIN)[mark:], unit)
     if transient:
         ctx.log(f"{name}: {len(transient)} transient misses of unit {unit} (a reached line followed in the same burst), not failed")
     assert not persistent, (f"{name}: {len(persistent)} persistent misses of unit {unit} among {len(got)} lines that reached the step, "
-                            f"{_miss_report(_plugin_log(ctx), mark, unit)}")
+                            f"{_miss_report(plugin_log(ctx, PLUGIN), mark, unit)}")
     return got
 
 
@@ -328,7 +330,7 @@ def _setup(ctx) -> None:
     time.sleep(5)
     ctx.game.click(*PLAY)
     time.sleep(14)
-    log = _plugin_log(ctx)
+    log = plugin_log(ctx, PLUGIN)
     assert "dualwield: trace on" in log, "09-rules' dualwield part did not read dwtrace from its off-file"
     assert "dualwield on:" in log, "09-rules' dualwield part is not on (image or bytes?)"
     assert "gate opened at exe+0x3512a3" in log, "09-rules did not open the weapsel gate"

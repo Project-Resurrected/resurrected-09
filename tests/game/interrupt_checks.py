@@ -2,8 +2,8 @@
 running game, and a hit does not interrupt a kick or a sequence skill, as in 1.09d (D12).
 
 Run after the skeleton checks (README.md "Game checks"), in a slot you locked:
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module interrupt_checks run interrupt --slot N
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module interrupt_checks run interrupt-control --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module interrupt_checks run interrupt --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module interrupt_checks run interrupt-control --slot N
 
 Both checks make two Lord of Destruction characters like pets_checks does (a new character through the create screen, the
 game closed, the save edited): Assassin `intkick` with Dragon Talon (255, a kick: mode 0xc) on F1, and Amazon `intjab` with
@@ -66,7 +66,9 @@ from crushing_blow_checks import HELL, PLAYER, _modules  # noqa: E402
 from modkit import saves  # noqa: E402
 from modkit.tsv import Table  # noqa: E402
 from tools.dump_image import PROCESS_QUERY_INFORMATION, PROCESS_VM_READ, k32, read  # noqa: E402
-from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
+from skeleton_checks import PLUGIN  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 REACTION_RETURN = 0x44adfb
 HOTKEYS = 0x28  # F1-F16 in the save: u32 skill ids
@@ -305,7 +307,7 @@ def _play(ctx, who: dict, hooked: bool, mark_text: dict) -> dict:
     _give_skills(ctx, who)
     _enter(ctx)
     ctx.shot(f"{who['name']}-entered")
-    log0 = _plugin_log(ctx)
+    log0 = plugin_log(ctx, PLUGIN)
     for word in ("evade", "intgate", "knockback", "intwrap"):
         assert f"{PLUGIN}: {word} " in log0, f"09-rules logged nothing for {word}: the plugin is not loaded?"
     for word in ("evade", "knockback", "intwrap"):
@@ -326,17 +328,17 @@ def _play(ctx, who: dict, hooked: bool, mark_text: dict) -> dict:
         ctx.game.key("f1")
         time.sleep(0.5)
         _hold_round(ctx, ROUND_SECONDS)
-        lines = _wrapper_lines(_plugin_log(ctx)[start:])
+        lines = _wrapper_lines(plugin_log(ctx, PLUGIN)[start:])
         got = _hit_requests(lines, mode, cls, skill)
         ctx.log(f"{who['name']} round {rnd + 1}: {len(lines)} player requests, {len(got)} hit requests in mode 0x{mode:x}, "
                 f"returns {sorted({w[5] for w in got})}")
-        text = _plugin_log(ctx)[start:]
+        text = plugin_log(ctx, PLUGIN)[start:]
         real_anim = len(_real_anim(_wrapper_lines(text))) if (hooked and who is JAB) else NEED
         if len(got) >= NEED and real_anim >= NEED and _probes_enough(who, text):
             break
     ctx.shot(f"{who['name']}-fought")
-    Path(ctx.run_dir, f"{who['name']}-09-rules.log").write_text(_plugin_log(ctx), encoding="utf-8")  # the game's next start rewrites it
-    return {"text": _plugin_log(ctx)[start:], "log": _plugin_log(ctx)}
+    Path(ctx.run_dir, f"{who['name']}-09-rules.log").write_text(plugin_log(ctx, PLUGIN), encoding="utf-8")  # the game's next start rewrites it
+    return {"text": plugin_log(ctx, PLUGIN)[start:], "log": plugin_log(ctx, PLUGIN)}
 
 
 def _verify_char(who: dict, text: str, hooked: bool) -> str:
@@ -532,7 +534,7 @@ def _play_amazon(ctx, hooked: bool) -> str:
     _give_skills(ctx, who)
     _enter(ctx)
     ctx.shot(f"{who['name']}-entered")
-    log0 = _plugin_log(ctx)
+    log0 = plugin_log(ctx, PLUGIN)
     for word in ("evade", "intgate", "knockback", "intwrap"):
         assert f"{PLUGIN}: {word} " in log0, f"09-rules logged nothing for {word}: the plugin is not loaded?"
     for word in ("evade", "intgate", "knockback"):
@@ -545,7 +547,7 @@ def _play_amazon(ctx, hooked: bool) -> str:
     start = len(log0)
     rounds_done: dict = {}
     for rnd in range(MAX_PLAY_ROUNDS):
-        counts = _amazon_counts(_plugin_log(ctx)[start:])
+        counts = _amazon_counts(plugin_log(ctx, PLUGIN)[start:])
         todo = [k for k in ROUND_KINDS if not _kind_done(k, counts, hooked, rounds_done)]
         if not todo:
             break
@@ -555,12 +557,12 @@ def _play_amazon(ctx, hooked: bool) -> str:
         ctx.game.key("f2" if kind == "impale" else "f1")
         time.sleep(0.5)
         _hold_round(ctx, ROUND_SECONDS)
-        c = _amazon_counts(_plugin_log(ctx)[start:])
+        c = _amazon_counts(plugin_log(ctx, PLUGIN)[start:])
         ctx.log(f"{who['name']} round {rnd + 1} ({kind}): jab {len(c['jab'])}, impale {len(c['impale'])}, real 0xd {len(c['real_anim'])} "
                 f"(accepted {sum(1 for w in c['real_anim'] if w['ret'] == 0)})")
     ctx.shot(f"{who['name']}-fought")
-    Path(ctx.run_dir, f"{who['name']}-09-rules.log").write_text(_plugin_log(ctx), encoding="utf-8")
-    return _plugin_log(ctx)[start:]
+    Path(ctx.run_dir, f"{who['name']}-09-rules.log").write_text(plugin_log(ctx, PLUGIN), encoding="utf-8")
+    return plugin_log(ctx, PLUGIN)[start:]
 
 
 def _verify_play(text: str, hooked: bool) -> str:

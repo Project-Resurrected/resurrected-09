@@ -4,7 +4,7 @@
   hit-click-default  the same with the plugin's default (D2R's answer, or the rule once the default is flipped; see DEFAULT_WANT)
 
 Run after the skeleton checks (the character `lodcheck`, a Barbarian; README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hit_click_checks run hit-click --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module hit_click_checks run hit-click --slot N
 
 Setup as the other hit-recovery checks (Hell, `cheat goto 2`, zombies spawned a few at a time around the standing character),
 plus a tower shield and a 50% block chance, so both get-hit (4) and block (9) happen. 09-rules' `hitclicktrace` logs every
@@ -34,9 +34,11 @@ import build_stamp  # noqa: E402
 import game_ctl  # noqa: E402
 import hit_click  # noqa: E402
 import unit_probe  # noqa: E402
-from crushing_blow_checks import HELL, PLAYER, _unlock_hell  # noqa: E402
+from crushing_blow_checks import HELL, PLAYER  # noqa: E402
 from hit_recovery_checks import _with_words  # noqa: E402
-from skeleton_checks import PLAY, _plugin_log  # noqa: E402
+from skeleton_checks import PLUGIN, unlock_hell  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 MAX_LIFE, LIFE = 500, 500  # a hit starts get-hit from maxhp / 16 of damage (hit_recovery_checks.py)
 BLOCK_CHANCE = 50
@@ -150,7 +152,7 @@ def _quiet(cp: ClientPlayer, seconds: float) -> None:
 
 
 def _classify_all(ctx, cp: ClientPlayer, kind: str, clicks: list[float], mark: int) -> list[dict]:
-    text = _plugin_log(ctx)[mark:]
+    text = plugin_log(ctx, PLUGIN)[mark:]
     rs, ms = hit_click.reqs(text), hit_click.modes(text)
     died = hit_click.death(rs, ms)
     assert died is None, f"the character died ({died}); {len(clicks)} clicks made"
@@ -197,7 +199,7 @@ def _phase(ctx, cp: ClientPlayer, kind: str, seconds: float, need_clicks: int, n
 def _enter(ctx, rule_on: bool) -> int:
     """Start the game, enter Hell, set the character up (shield, block chance, life), and return the log mark for the trace."""
     ctx.log(build_stamp.stamp(ctx))
-    _unlock_hell(ctx)
+    unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
     time.sleep(15)
@@ -206,7 +208,7 @@ def _enter(ctx, rule_on: bool) -> int:
     ctx.game.click(*HELL)
     time.sleep(16)
     ctx.shot("entered")
-    log = _plugin_log(ctx)
+    log = plugin_log(ctx, PLUGIN)
     lines = [l for l in log.splitlines() if " hitrec " in l or " hitclick " in l]
     want = ON_WANT if rule_on else DEFAULT_WANT
     assert any(f" hitrec {want}" in l for l in lines), f"09-rules' hitrec part is not '{want}': {lines[:4]}"
@@ -219,7 +221,7 @@ def _enter(ctx, rule_on: bool) -> int:
     _equip_shield(ctx)
     ctx.game.click(0.5, 0.62)  # `goto` leaves the unit in town-neutral mode 5; a click on the ground walks, into the field's modes
     time.sleep(3)
-    return len(_plugin_log(ctx))
+    return len(plugin_log(ctx, PLUGIN))
 
 
 def _session(ctx, rule_on: bool) -> str:

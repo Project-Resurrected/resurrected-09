@@ -11,7 +11,7 @@ Two checks, one game run each, the same setup (docs/research/hit-recovery-38.md,
                         off-file (no hook, no trace line).
 
 Run after the skeleton checks, which make the character `lodcheck` (a Barbarian; README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hit_recovery_checks run hit-recovery --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module hit_recovery_checks run hit-recovery --slot N
 
 The character stays alive: max life 500 (a hit starts get-hit only from maxhp / 16 of damage; see MAX_LIFE) topped up to full from
 inside the game every frame it is below half (09-rules' `hitalive`, hit_click_trace.cpp; a driver top-up every 0.3 s did not keep
@@ -41,9 +41,11 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks._
 import game_ctl  # noqa: E402
 import hit_click  # noqa: E402
 import hit_recovery  # noqa: E402
-from crushing_blow_checks import HELL, PLAYER, _modules, _unlock_hell  # noqa: E402
+from crushing_blow_checks import HELL, PLAYER, _modules  # noqa: E402
 from tools.dump_image import PROCESS_QUERY_INFORMATION, PROCESS_VM_READ, k32, read  # noqa: E402
-from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
+from skeleton_checks import PLUGIN, unlock_hell  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 # A hit starts get-hit only when its damage is at least maxhp / 16 (and always from maxhp / 4; docs/research/interrupt-37.md,
 # the damage threshold), so the life pool is small: a hell zombie hits for 29 to 91. A pool of 100000 got only blocks (run
@@ -86,7 +88,7 @@ def _hold_round(ctx, seconds: float, mark: int = 0) -> None:
                 game_ctl.post(hwnd, game_ctl.WM_MOUSEMOVE, 1, lp(xy))
                 k, last_move = k + 1, now
             if now - last_look > 3.0:  # a death fails the run at once, not after the rounds
-                text = _plugin_log(ctx)[mark:]
+                text = plugin_log(ctx, PLUGIN)[mark:]
                 died = hit_click.death(hit_click.reqs(text), hit_click.modes(text))
                 assert died is None, f"the character died ({died})"
                 last_look = now
@@ -130,7 +132,7 @@ def _with_words(ctx, words: str, run):
 
 
 def _fight(ctx, pass_through: bool) -> str:
-    _unlock_hell(ctx)
+    unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
     time.sleep(15)
@@ -139,7 +141,7 @@ def _fight(ctx, pass_through: bool) -> str:
     ctx.game.click(*HELL)
     time.sleep(16)
     ctx.shot("entered")
-    log = _plugin_log(ctx)
+    log = plugin_log(ctx, PLUGIN)
     assert any(" hitclick on:" in l and "hitalive" in l for l in log.splitlines()), "09-rules' hitclick trace is not on with hitalive"
     lines = [l for l in log.splitlines() if " hitrec " in l]
     want = "built, opt-in" if pass_through else "on (hitrecon)"
@@ -151,14 +153,14 @@ def _fight(ctx, pass_through: bool) -> str:
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(0.5)
     time.sleep(3)
-    mark = len(_plugin_log(ctx))
+    mark = len(plugin_log(ctx, PLUGIN))
     cs: list[dict] = []
     for rnd in range(MAX_ROUNDS):
         ctx.game.console(f"cheat stat hitpoints,{LIFE}")
         ctx.game.console(f"cheat mspawn zombie1,{ZOMBIES}")
         time.sleep(3)
         _hold_round(ctx, ROUND_SECONDS, mark)
-        text = _plugin_log(ctx)[mark:]
+        text = plugin_log(ctx, PLUGIN)[mark:]
         died = hit_click.death(hit_click.reqs(text), hit_click.modes(text))
         assert died is None, f"the character died ({died}) in round {rnd + 1}"
         cs = hit_recovery.calls(text)

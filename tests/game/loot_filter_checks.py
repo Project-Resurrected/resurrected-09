@@ -10,7 +10,7 @@ opens (the game still takes input; nothing modal is left open). The .key file is
 back as it was.
 
 Run in a slot you locked (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <this repo>/tests/game --module loot_filter_checks run loot-filter --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module loot_filter_checks run loot-filter --slot N
 
 Needs a RotW character named `rotwchk` in the slot's save folder (see conveniences_checks in #58).
 """
@@ -21,7 +21,9 @@ import game_checks
 from game_checks import check
 from game_ctl import signature_distance
 
-from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402  (also puts the toolkit on sys.path)
+from skeleton_checks import PLUGIN  # noqa: E402  (also puts the toolkit on sys.path)
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 CHAR = "rotwchk"
 ROW_X = 0.89
@@ -137,7 +139,7 @@ def hotkey(ctx):
             time.sleep(2)
             ctx.shot("hotkey-after-k")
             after_k = ctx.game.screenshot()
-            log = _plugin_log(ctx)
+            log = plugin_log(ctx, PLUGIN)
             ctx.game.key("esc")
             time.sleep(2)
             ctx.shot("hotkey-after-esc")

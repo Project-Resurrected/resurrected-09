@@ -4,8 +4,8 @@ short (the sequence-mode exception). D2R has no such refusals (its takeover test
 `interrupt` column is 1, and it is 1 on all of these); 09-rules' `blocklock` part puts a hook in front of the takeover test.
 
 Run in a slot you locked (README.md "Game checks"), after the skeleton checks:
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module block_modes_checks run block-modes --slot N
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module block_modes_checks run block-modes-control --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module block_modes_checks run block-modes --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module block_modes_checks run block-modes-control --slot N
 
 Both checks make five Lord of Destruction characters like pets_checks and interrupt_checks (#37) do: a new character through
 the create screen, the game closed, the save edited (class skills at SKILL_LEVEL, F-keys on them, Hell open):
@@ -45,6 +45,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks._
 
 import game_ctl  # noqa: E402
 import lod_checks  # noqa: E402
+import save_edit  # noqa: E402
 from modkit import saves  # noqa: E402
 from modkit.tsv import Table  # noqa: E402
 
@@ -53,7 +54,9 @@ import build_stamp  # noqa: E402
 from block_lock_checks import _run_with_words  # noqa: E402
 from crushing_blow_checks import HELL, PLAYER  # noqa: E402
 from shapeshift_checks import LOCAL_ID, _players  # noqa: E402
-from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
+from skeleton_checks import PLUGIN  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 from unit_probe import UnitProbe  # noqa: E402
 
 HOTKEYS = 0x28  # F1-F16 in the save: u32 skill ids
@@ -101,8 +104,7 @@ def _give_skills(ctx, who: dict) -> None:
         s.set_class_skill(skill - who["first"], level)
     for i, skill in enumerate(who["keys"]):
         s.data[HOTKEYS + 4 * i:HOTKEYS + 4 * i + 4] = skill.to_bytes(4, "little")
-    s.data[0x15] = 0x0f  # progression: every difficulty done
-    s.data[0x98:0x9b] = b"\x00\x00\x80"  # Normal, Nightmare, Hell: Hell current, act 1
+    s.data[:] = save_edit.unlocked(bytes(s.data))  # every difficulty done, Hell current, act 1
     s.save()
     got = s.class_skills()
     assert all(got[skill - who["first"]] == level for skill, level in who["skills"]), got.hex()
@@ -208,7 +210,7 @@ def _spawn(ctx) -> None:
 
 
 def _rolls(ctx, start: int) -> list[dict]:
-    return block_lock.rolls(_plugin_log(ctx)[start:])
+    return block_lock.rolls(plugin_log(ctx, PLUGIN)[start:])
 
 
 def _stand(ctx, seconds: float) -> None:
@@ -252,7 +254,7 @@ def _play(ctx, who: dict, state: str, drive) -> dict:
     _give_skills(ctx, who)
     _enter(ctx)
     ctx.shot(f"{who['name']}-entered")
-    log0 = _plugin_log(ctx)
+    log0 = plugin_log(ctx, PLUGIN)
     assert f"{PLUGIN}: blocklock {state}" in log0, (
         f"09-rules' blocklock part is not {state}: {[l for l in log0.splitlines() if 'blocklock' in l][:3]}")
     assert "tracing block rolls" in log0, "09-rules did not read bltrace from its off-file (or the entry hook failed)"
@@ -265,7 +267,7 @@ def _play(ctx, who: dict, state: str, drive) -> dict:
     start = len(log0)
     drive(start)
     ctx.shot(f"{who['name']}-fought")
-    text = _plugin_log(ctx)  # the plugin log restarts with every launch, so each character's own is kept in the run folder
+    text = plugin_log(ctx, PLUGIN)  # the plugin log restarts with every launch, so each character's own is kept in the run folder
     os.makedirs(ctx.run_dir, exist_ok=True)
     with open(os.path.join(ctx.run_dir, f"09-rules-{who['name']}-{state}.log"), "w", encoding="utf-8", newline="\n") as f:
         f.write(text)

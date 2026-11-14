@@ -3,7 +3,7 @@ look like for a Classic, a Lord of Destruction (Expansion) and a Reign of the Wa
 happens to a Classic or LoD character whose save is converted to RotW.
 
 Run in a slot you locked (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <this repo>/tests/game --module conveniences_checks run conveniences --slot 9
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module conveniences_checks run conveniences --slot 9
 
 How a character becomes RotW. The version dropdown on the create screen is the only in-game control, and it only
 applies to a new character. The save holds the version in one byte, file offset 0xF8: 1 Classic, 2 Lord of Destruction,
@@ -35,7 +35,8 @@ import stash_grid
 from game_checks import check
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-from skeleton_checks import PLAY, SAVE_AND_EXIT  # noqa: E402  (also puts the toolkit on sys.path)
+import skeleton_checks  # noqa: E402,F401  (puts the toolkit on sys.path)
+from menu_layout import PLAY, SAVE_AND_EXIT  # noqa: E402
 from modkit.saves import backup, finalize  # noqa: E402
 
 VERSION_BYTE = 0xF8

@@ -1,8 +1,8 @@
 """Game check for the level requirement of crafted items (#45): no cap at 98, as in 1.09d (D2R: min(98, affixMax + 10 + 3n)).
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module item_req_checks run item-req --slot N
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module item_req_checks run item-req-baseline --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module item_req_checks run item-req --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module item_req_checks run item-req-baseline --slot N
 
 A crafted item needs `max(affix level requirement) + 10 + 3 per affix`. D2R 3.3 keeps the lower of that and 98 (experience.txt
 MaxLvl 99 minus 1) at D2RCore 0x3d45a6 (`cmovl ebx, ecx`); the 09-rules part `itemreq` makes it a nop. It clips when the top
@@ -27,7 +27,8 @@ from game_checks import check
 
 from item_req import judge  # noqa: E402
 from monster_level_checks import _enter_hell, _restore  # noqa: E402  (also puts the toolkit on sys.path)
-from skeleton_checks import PLUGIN, _plugin_log  # noqa: E402
+from skeleton_checks import PLUGIN  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 FORCED = ("494", "495", "496")  # pre/suf N is stored as N+1: the magicsuffix row 495 (of Freezing Arrows) is one of these
 CONTROLS = 2
@@ -37,7 +38,7 @@ def _run(ctx, patched: bool) -> str:
     words = ("itemreqtrace",) if patched else ("itemreqtrace", "itemreq")
     off, before = _enter_hell(ctx, words, monlevel=False)
     try:
-        log = _plugin_log(ctx)
+        log = plugin_log(ctx, PLUGIN)
         part = next((ln.strip() for ln in log.splitlines() if f"{PLUGIN}: itemreq " in ln), "no itemreq line")
         trace = next((ln.strip() for ln in log.splitlines() if f"{PLUGIN}: itemreqlog " in ln), "no itemreqlog line")
         assert "itemreq-probe registered" in trace, f"step 0: the probe is not registered: {trace}"
@@ -46,7 +47,7 @@ def _run(ctx, patched: bool) -> str:
         else:
             assert "left out" in part, f"step 0: the baseline must have the part left out: {part}"
         ctx.log(f"{part}; {trace}")
-        mark = len(_plugin_log(ctx))
+        mark = len(plugin_log(ctx, PLUGIN))
         for cmd in ["cheat clearinventory"] + [f"cheat spawn lgl,typ r,lvl 99,suf {s},inv 0" for s in FORCED] + \
                    ["cheat spawn lgl,typ r,lvl 5,inv 0"] * CONTROLS + ["cheat idall"]:
             assert ctx.game.console(cmd), f"console refused {cmd!r}"
@@ -58,7 +59,7 @@ def _run(ctx, patched: bool) -> str:
         time.sleep(1.0)
         assert ctx.game.console("itemreq-probe"), "console refused itemreq-probe"
         time.sleep(2.0)
-        text = _plugin_log(ctx)[mark:]
+        text = plugin_log(ctx, PLUGIN)[mark:]
         with open(f"{ctx.run_dir}/itemreq-probe-{'on' if patched else 'baseline'}.txt", "w", encoding="utf-8") as f:
             f.write("\n".join(ln for ln in text.splitlines() if "itemreq" in ln) + "\n")
         return judge(text, patched)

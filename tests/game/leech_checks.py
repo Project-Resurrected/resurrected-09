@@ -2,7 +2,7 @@
 difficulty divisor, as 1.09d does, so 5% steals 1% (stock D2R: 1.67%).
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module leech_checks run leech --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module leech_checks run leech --slot N
 
 The check closes the game, unlocks Hell on `lodcheck` (save progression byte 0x15, difficulty bytes 0x98-0x9a), enters
 Hell, sets life steal and mana steal 5%, a big max life and a small max mana (30; lowering max mana empties the pool,
@@ -11,7 +11,7 @@ raising it fills it) with the cheats, spawns zombies in the Blood Moor and shift
 and the attacker's life and mana around D2R's leech. Every hit whose add is not capped must add exactly
 leech.classic(), 1.09d's amount, and some of them must differ from stock D2R's (leech.d2r()). The cap is the
 attacker's max life / max mana that the leech part logs for the hit, not an assumed cheat value.
-Leech is not random: each hit is checked exactly, so stats.py is not needed.
+Leech is not random: each hit is checked exactly, so the toolkit's stats.py is not needed.
 """
 import math
 import os
@@ -25,10 +25,11 @@ import game_ctl
 from game_checks import check
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
-from modkit.saves import finalize  # noqa: E402
 
 import leech  # noqa: E402
-from skeleton_checks import CHAR, PLAY, PLUGIN, _plugin_log  # noqa: E402
+from skeleton_checks import PLUGIN, unlock_hell  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 HELL = (0.5, 0.542)  # in the Select Difficulty dialog after Play
 PLAYER = (0.5, 0.45)  # the character on screen
@@ -44,19 +45,8 @@ LINE = re.compile(r"leech: attacker 0 target (\d+) difficulty (\d+) divisors (-?
                   r"life (-?\d+) -> (-?\d+) mana (-?\d+) -> (-?\d+) max (-?\d+)/(-?\d+)")
 
 
-def _unlock_hell(ctx) -> None:
-    """Hell open and current on lodcheck, with the game closed (the save is read at character select)."""
-    path = Path(ctx.cfg.save_dir(ctx.slot)) / f"{CHAR}.d2s"
-    if not path.is_file():
-        ctx.skip(f"no {CHAR}.d2s in the slot's saves: run the skeleton checks first")
-    data = bytearray(path.read_bytes())
-    data[0x15] = 0x0f  # progression: every difficulty done
-    data[0x98:0x9b] = b"\x00\x00\x80"  # Normal, Nightmare, Hell: Hell current, act 1
-    finalize(path, data)
-
-
 def _hits(ctx, mark: int) -> list[tuple[int, ...]]:
-    return [tuple(int(v) for v in m.groups()) for m in LINE.finditer(_plugin_log(ctx)[mark:])]
+    return [tuple(int(v) for v in m.groups()) for m in LINE.finditer(plugin_log(ctx, PLUGIN)[mark:])]
 
 
 def _attack_round(ctx) -> None:
@@ -111,7 +101,7 @@ def leech_rounding(ctx):
 
 
 def _leech_rounding(ctx):
-    _unlock_hell(ctx)
+    unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
     time.sleep(5)
@@ -120,8 +110,8 @@ def _leech_rounding(ctx):
     ctx.shot("difficulty")
     ctx.game.click(*HELL)
     time.sleep(14)
-    mark = len(_plugin_log(ctx))
-    log = _plugin_log(ctx)
+    mark = len(plugin_log(ctx, PLUGIN))
+    log = plugin_log(ctx, PLUGIN)
     assert f"{PLUGIN}: leech on" in log, "09-rules' leech part is not on (off-file or image?)"
     assert "tracing hits" in log, "09-rules did not read leechtrace from its off-file"
     for cmd in ("debug_mode", "cheat invincible 0", "cheat goto 2", f"cheat stat maxhp,{MAX_LIFE}",

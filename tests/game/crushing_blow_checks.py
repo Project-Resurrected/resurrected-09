@@ -8,7 +8,7 @@ big blow is pinned by the unit test (tests/game/test_crushing_blow.py), the runn
 branch, and a big blow, if one is logged, is counted and compared like any other; a run need not reach one.
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module crushing_blow_checks run crushing-blow --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module crushing_blow_checks run crushing-blow --slot N
 
 The check closes the game, unlocks Hell on `lodcheck`, enters Hell, sets crushing blow 100% (the roll is D2R's own and
 untouched, so a certain proc makes every hit a sample) and a big max life, hits plain zombies (no boss fight, no Andariel: at most 3 rounds of 8 swings, 9 minutes), then with `cheat nominions 1` spawns a
@@ -43,11 +43,12 @@ import game_ctl
 from game_checks import check
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
-from modkit.saves import finalize  # noqa: E402
 
 import crushing_blow  # noqa: E402
 from tools.dump_image import PROCESS_QUERY_INFORMATION, PROCESS_VM_READ, k32, psapi, read  # noqa: E402
-from skeleton_checks import CHAR, PLAY, PLUGIN, _plugin_log  # noqa: E402
+from skeleton_checks import PLUGIN, unlock_hell  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 HELL = (0.5, 0.542)  # in the Select Difficulty dialog after Play
 PLAYER = (0.5, 0.45)  # the character on screen
@@ -91,18 +92,8 @@ LINE = re.compile(r"crushblow: target (-?\d+) class (-?\d+) pet (\d) boss (\d) t
                   r"(-?\d+) missile (-?\d+) players (-?\d+) resist (-?\d+) life (-?\d+) -> (-?\d+) result (-?\d+)")
 
 
-def _unlock_hell(ctx) -> None:
-    path = Path(ctx.cfg.save_dir(ctx.slot)) / f"{CHAR}.d2s"
-    if not path.is_file():
-        ctx.skip(f"no {CHAR}.d2s in the slot's saves: run the skeleton checks first")
-    data = bytearray(path.read_bytes())
-    data[0x15] = 0x0f
-    data[0x98:0x9b] = b"\x00\x00\x80"
-    finalize(path, data)
-
-
 def _blows(ctx, mark: int) -> list[tuple[int, ...]]:
-    return [tuple(int(v) for v in m.groups()) for m in LINE.finditer(_plugin_log(ctx)[mark:])]
+    return [tuple(int(v) for v in m.groups()) for m in LINE.finditer(plugin_log(ctx, PLUGIN)[mark:])]
 
 
 def _attack_round(ctx) -> None:
@@ -220,7 +211,7 @@ def _fight_typed(ctx, mark: int, want: str, toggle: bool) -> int:
     set; "unique": bit 8 set, bits 2 and 4 clear) is logged. `cheat champions` is a toggle whose state cannot be read,
     so when the other kind came out the toggle is flipped and the monster respawned. Returns the new log mark."""
     for _ in range(MAX_SPAWNS):
-        mark = len(_plugin_log(ctx))
+        mark = len(plugin_log(ctx, PLUGIN))
         if toggle:
             ctx.game.console("cheat champions")
         for cmd in (f"cheat stat hitpoints,{LIFE}", f"cheat monster player unique:{UNIQUE_ROW}"):
@@ -252,7 +243,7 @@ def crushing_blow_divisors(ctx):
 
 def _run(ctx):
     begin = time.time()
-    _unlock_hell(ctx)
+    unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
     time.sleep(15)  # the main menu answers clicks late after a fresh install (a click at 5 s did nothing in the run before)
@@ -261,8 +252,8 @@ def _run(ctx):
     ctx.game.click(*HELL)
     time.sleep(16)
     ctx.shot("entered")
-    mark = len(_plugin_log(ctx))
-    log = _plugin_log(ctx)
+    mark = len(plugin_log(ctx, PLUGIN))
+    log = plugin_log(ctx, PLUGIN)
     assert f"{PLUGIN}: crushblow on" in log, "09-rules' crushblow part is not on (off-file, image or D2RCore bytes?)"
     patch = _check_patch(ctx)
     assert "tracing blows" in log, "09-rules did not read cbtrace from its off-file"
