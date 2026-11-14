@@ -27,6 +27,8 @@ from check_helpers import plugin_log  # noqa: E402
 
 LINE = re.compile(r"ai106med: GoodNpcRanged class (\d+): gate bit (\d) aip2 (-?\d+) aip3 (-?\d+), D2R mode (-?\d+), 1\.09d mode (\d+)")
 SCOUT = 270  # monstats row of rogue2
+CREEPER = 413  # class id of bladecreeper (monstats row 414)
+CREEPER_LINE = re.compile(r"ai106med: BladeCreeper class (\d+): Skill1 id (-?\d+), spawned (\d), 1\.09d spawns (\d)")
 
 
 @check("ai106med-ranged", tags=["ai106med", "game"])
@@ -58,6 +60,41 @@ def ai106med_ranged(ctx):
         gated = [ln for ln in lines if ln[1]]
         return (f"{len(lines)} think calls of class {SCOUT} traced, 1.09d mode 4 every time; {len(gated)} with the gate bit set "
                 f"(a hireling; a spawned Scout has none), aip2/aip3 {lines[0][2]}/{lines[0][3]}")
+    finally:
+        if before is None:
+            if off.is_file():
+                off.unlink()
+        else:
+            off.write_text(before, encoding="utf-8")
+
+
+@check("ai106med-creeper", tags=["ai106med", "game"])
+def ai106med_creeper(ctx):
+    """A spawned Blade Creeper keeps thinking (Skill1 set), spawns its blade once and the part reports the count gate patched."""
+    ctx.game.stop()
+    off = Path(ctx.cfg.mod_dir(ctx.slot)) / "d2rloader" / "plugins" / f"{PLUGIN}-off.txt"
+    before = off.read_text(encoding="utf-8") if off.is_file() else None
+    have = (before or "").split()
+    off.write_text((before or "") + ("" if "ai106trace" in have else " ai106trace"), encoding="utf-8")
+    try:
+        ctx.ensure_running()
+        ctx.require_harness()
+        time.sleep(12)
+        ctx.game.click(*PLAY)
+        time.sleep(10)
+        log = plugin_log(ctx, PLUGIN)
+        assert "BladeCreeper spawns once, no count gate" in log, "the BladeCreeper count gate patch is not on"
+        mark = len(log)
+        for cmd in ("debug_mode", "cheat god 1", "cheat mspawn bladecreeper,1"):
+            assert ctx.game.console(cmd), f"console refused {cmd!r}"
+            time.sleep(0.5)
+        time.sleep(10)
+        ctx.shot("creeper")
+        lines = [tuple(int(v) for v in m.groups()) for m in CREEPER_LINE.finditer(plugin_log(ctx, PLUGIN)[mark:])]
+        assert lines, "no BladeCreeper trace line after the spawn"
+        assert all(ln[0] == CREEPER and ln[1] > 0 for ln in lines), f"wrong class or blank Skill1 in {lines[:3]}"
+        assert any(ln[2] == 1 for ln in lines), "the creeper never reached the spawned state"
+        return f"{len(lines)} think calls, Skill1 id {lines[0][1]}, spawned flag set in {sum(1 for ln in lines if ln[2])}, 1.09d spawns once"
     finally:
         if before is None:
             if off.is_file():
