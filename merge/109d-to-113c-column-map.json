@@ -21398,6 +21398,12 @@
     "aip3": "P1",
     "aip4": "100-P2"
    },
+   "ClawViper": {
+    "aip1": "P4",
+    "aip2": "P3",
+    "aip3": "P1",
+    "aip4": "P2"
+   },
    "CorruptRogue": {
     "aip1": "P1",
     "aip2": "P3",
@@ -21450,6 +21456,9 @@
     "aip2": "10",
     "aip3": "80"
    },
+   "GreaterMummy": {
+    "aip5": "25"
+   },
    "InvisoSpawner": {
     "aip1": "4",
     "aip2": "5",
@@ -21459,6 +21468,9 @@
     "aip3": "100",
     "aip4": "P3",
     "aip5": "10"
+   },
+   "PinHead": {
+    "aip1": "P1+10*d"
    },
    "QuillMother": {
     "aip4": "P3"

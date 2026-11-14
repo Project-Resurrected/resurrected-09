@@ -58,7 +58,13 @@ Vulture	aip2	8	row 23 note: idle 8 vs aip2
 Vulture	aip4	30	row 23 note: 1.09d 70% chase else strafe, D2R rand<aip4 strafe else chase
 Arach	aip2	P3	row 26 params: the near circle-walk roll; 1.09d reads P3 there (0x913c2) and never P2, D2R reads aip2 (0x5b4c1f) (#255)
 Arach	aip4	8	D2R tests the distance gate aip4 <= dist, 1.09d 7 < dist; its HP threshold (P4 = 75 in 1.09d) is hard-coded in D2R as < 76 (#255)
-ThornHulk	aip6	5	row 27 note: count=aip6 (1.09d: const 5)
+ThornHulk	aip6	5	row 27: 1.09d idles one frame, then casts 5 times (count 5); the 09-rules ai100med2 patch at 0x5b59d8 turns the first cast into that idle, so 5 casts follow (#257)
+ClawViper	aip1	P4	P4->aip1 (charge chance); the far branch is ported in plugin ai100med2 (#257)
+ClawViper	aip2	P3	P3->aip2 (approach chance, read by the ported far branch)
+ClawViper	aip3	P1	P1->aip3 (near attack chance)
+ClawViper	aip4	P2	P2->aip4 (near mode 4 vs 5)
+GreaterMummy	aip5	25	D2R reads the corpse/wounded-ally search radius from aip5 (Radament +10); 1.09d is 25 (0x19), Radament 35 (#257)
+PinHead	aip1	P1+10*d	1.09d idles when rand(100) >= P1+10*difficulty (D2R: rand >= aip1) (#257)
 Andariel	aip1	30	row 34 note: 1.09d hard-codes 30/10/30/50, D2R uses aip1-4
 Andariel	aip2	10	row 34 note: as aip1
 Andariel	aip3	30	row 34 note: as aip1
