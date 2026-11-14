@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Issues and specs live in GitHub Issues for `synpoox/project-09`.
+Issues and specs live in GitHub Issues for `synpoox/resurrected-09`.
 Use the `gh` CLI from this repo.
 
 ## Conventions
