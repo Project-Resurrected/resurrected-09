@@ -17,7 +17,7 @@ import time
 import game_checks
 from game_checks import check
 
-from d2r_only import TERROR_PURPLE_MIN, colossal_portals, terror_purple, zone_switches
+from d2r_only import LEAVES_TOWN, TERROR_PURPLE_MIN, colossal_portals, terror_purple, zone_switches
 import lod_checks
 from menu_layout import PLAY
 from skeleton_checks import CHAR
@@ -49,7 +49,7 @@ def terror_zones_config(ctx):
     return f"{len(doc['desecrated_zones'])} config(s), every switch off; no Colossal Summit portal recipe"
 
 
-@check("no-terror-zone-in-game", tags=["d2r-only", "game"])
+@check("no-terror-zone-in-game", tags=["d2r-only", "game", LEAVES_TOWN])
 def no_terror_zone_in_game(ctx):
     """An LoD character, minimap overlay open, goes to the first level of every scheduled Terror Zone: no Terror Zone
     text (announcement or overlay line) shows anywhere. Then a positive control: `cheat heraldspawn` forces a level

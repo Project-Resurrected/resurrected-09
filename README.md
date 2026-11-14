@@ -43,9 +43,9 @@ ctest --test-dir plugin\build -C Release      (the plugin's C++ tests, built by 
 ## Game checks
 
 On this machine the config is `C:\D2RTestSlots\modkit-testing-09.toml`: always pass it explicitly
-(`MODKIT_TESTING_CONFIG` or `--config`), the toolkit refuses to touch a slot without one. Which slots this project may
-lock is in the toolkit's slot registry (`~/.d2r-modkit/slots.toml`, enforced by `game_slots lock`): name one every time,
-never `lock any`. The slot needs the test harness (`test-harness.dll`) as its only game-wide plugin.
+(`MODKIT_TESTING_CONFIG` or `--config`) so a stray default config is never used. This project owns Slot9 and
+Slot10; the toolkit's slot registry (`~/.d2r-modkit/slots.toml`, outside the repo, enforced by `game_slots lock`) records that. Name a slot
+every time, never `lock any`. The slot needs the test harness (`test-harness.dll`) as its only game-wide plugin.
 
 ```
 set MODKIT_TESTING_CONFIG=C:\D2RTestSlots\modkit-testing-09.toml

@@ -11,7 +11,7 @@ raising it fills it) with the cheats, spawns zombies in the Blood Moor and shift
 and the attacker's life and mana around D2R's leech. Every hit whose add is not capped must add exactly
 leech.classic(), 1.09d's amount, and some of them must differ from stock D2R's (leech.d2r()). The cap is the
 attacker's max life / max mana that the leech part logs for the hit, not an assumed cheat value.
-Leech is not random: each hit is checked exactly, so stats.py is not needed.
+Leech is not random: each hit is checked exactly, so the toolkit's stats.py is not needed.
 """
 import math
 import os

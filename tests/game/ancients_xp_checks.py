@@ -8,11 +8,8 @@ MOV EBX,ESI / NOP x3.
 Run in a slot you locked (README.md "Game checks"):
   python <toolkit>/testing/game_checks.py --path <this repo>/tests/game --module ancients_xp_checks run ancientsxp --slot 9
 """
-import ctypes
 import os
-import struct
 import sys
-from ctypes import wintypes
 
 import game_checks
 import game_ctl
@@ -26,7 +23,7 @@ try:
                                              prefer=os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))))
 except toolkit_boot.ToolkitUnavailable as e:
     sys.exit(f"error: {e}")
-from tools.dump_image import PROCESS_QUERY_INFORMATION, PROCESS_VM_READ, k32, psapi, read  # noqa: E402
+from image_bytes import read_image  # noqa: E402
 
 from skeleton_checks import PLUGIN  # noqa: E402
 from check_helpers import plugin_log  # noqa: E402
@@ -39,30 +36,12 @@ CONTEXT_BEFORE = (0x550cd9, bytes.fromhex("2bd8"))  # SUB EBX,EAX
 CONTEXT_AFTER = (0x550ce0, bytes.fromhex("85db"))   # TEST EBX,EBX
 
 
-def _image(pid: int, spans: list[tuple[int, int]]) -> tuple[int, list[bytes]]:
-    """PE stamp of the running game's main module and the bytes at each (rva, size) span."""
-    h = k32.OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, False, pid)
-    assert h, f"OpenProcess({pid}) failed ({ctypes.get_last_error()})"
-    try:
-        mods = (ctypes.c_void_p * 1)()
-        needed = wintypes.DWORD()
-        assert psapi.EnumProcessModulesEx(h, mods, ctypes.sizeof(mods), ctypes.byref(needed), 0x03), \
-            "EnumProcessModulesEx"
-        base = mods[0]
-        head = read(h, base, 0x400)
-        stamp = struct.unpack_from("<I", head, struct.unpack_from("<I", head, 0x3C)[0] + 8)[0]
-        return stamp, [read(h, base + rva, size) for rva, size in spans]
-    finally:
-        k32.CloseHandle(h)
-
-
-@check("ancients-xp-budget", tags=["ancientsxp", "game"])
 def ancients_xp_budget(ctx):
     """The running game starts the Ancients' experience loop from the whole budget, not D2R's one-level clamp."""
     ctx.ensure_running()
     game_ctl.wait_for(lambda: "environment" in plugin_log(ctx, PLUGIN), 90, 2.0, "09-rules' parts installed")
     line = next((ln.strip() for ln in plugin_log(ctx, PLUGIN).splitlines() if "09-rules: ancientsxp" in ln), "no ancientsxp line")
-    stamp, (before, code, after) = _image(ctx.game.pids()[0], [(CONTEXT_BEFORE[0], len(CONTEXT_BEFORE[1])),
+    stamp, (before, code, after) = read_image(ctx.game.pids()[0], [(CONTEXT_BEFORE[0], len(CONTEXT_BEFORE[1])),
                                                               (SITE, len(CLAMP)),
                                                               (CONTEXT_AFTER[0], len(CONTEXT_AFTER[1]))])
     assert stamp == STAMP, f"game image stamp 0x{stamp:x}, the addresses are for 0x{STAMP:x} (build 93847)"
