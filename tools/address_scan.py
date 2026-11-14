@@ -14,7 +14,11 @@ An RVA literal is not always an address (0x186a0 is a limit): such rows are nois
 An address whose recorded bytes differ from the 93847 dump is not made into a pattern (it is probably D2RCore.dll's,
 not D2R.exe's): it is written cache-only with that note.
 
-Usage: python tools/address_scan.py --dump93 PATH [--dump34 PATH] [--out docs/research/address-scan-95032.tsv]
+The TSV is named for the code that runs today: the image inside D2RLoader.exe 1.3.1 (stamp 0x6ab3782c, build 93847),
+even in a 3.4 install (#309). The 3.4 columns (result34, rva34, bytes34) stay "-" until a D2RLoader release ships new
+code and it is dumped; then run with --dump34.
+
+Usage: python tools/address_scan.py --dump93 PATH [--dump34 PATH] [--out docs/research/address-scan-93847.tsv]
        python tools/address_scan.py --self-test
 Needs numpy and capstone (pip install numpy capstone); the dumps come from the toolkit's tools/dump_image.py.
 """
@@ -164,7 +168,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--dump93", type=Path, default=Path(os.environ.get("MODKIT_GHIDRA_WORK") or r"C:\ghidra-work") / "D2RLoader_6ab3782c_dump.exe")
     ap.add_argument("--dump34", type=Path)
-    ap.add_argument("--out", type=Path, default=ROOT / "docs" / "research" / "address-scan-95032.tsv")
+    ap.add_argument("--out", type=Path, default=ROOT / "docs" / "research" / "address-scan-93847.tsv")
     ap.add_argument("--only", nargs="*", help="file names to scan (default: every 09-rules .cpp and .h)")
     ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args()
