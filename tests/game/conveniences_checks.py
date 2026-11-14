@@ -35,7 +35,8 @@ import stash_grid
 from game_checks import check
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-from skeleton_checks import PLAY, SAVE_AND_EXIT  # noqa: E402  (also puts the toolkit on sys.path)
+import skeleton_checks  # noqa: E402,F401  (puts the toolkit on sys.path)
+from menu_layout import PLAY, SAVE_AND_EXIT  # noqa: E402
 from modkit.saves import backup, finalize  # noqa: E402
 
 VERSION_BYTE = 0xF8

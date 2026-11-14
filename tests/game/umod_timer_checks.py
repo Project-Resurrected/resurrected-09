@@ -28,8 +28,10 @@ from game_checks import check
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
 
 import umod_timer  # noqa: E402
-from crushing_blow_checks import HELL, _attack_round, _unlock_hell  # noqa: E402
-from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
+from crushing_blow_checks import HELL, _attack_round  # noqa: E402
+from skeleton_checks import PLUGIN, unlock_hell  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 MAX_LIFE, LIFE = 100000, 50000
 UNIQUE_ROW = 5  # monstats row of zombie1
@@ -41,7 +43,7 @@ MAX_SECONDS = 540
 def _wait_forced(ctx, mark: int) -> bool:
     for _ in range(10):
         time.sleep(1)
-        if umod_timer.forced(_plugin_log(ctx)[mark:]):
+        if umod_timer.forced(plugin_log(ctx, PLUGIN)[mark:]):
             return True
     return False
 
@@ -50,7 +52,7 @@ def _spawn(ctx, force: str) -> int:
     """Arms umod-force and spawns a unique until the force took effect. Returns the log mark before the spawn."""
     toggle = False  # `cheat champions` toggles and cannot be read back; flipped when the force did not take
     for _ in range(MAX_SPAWNS):
-        mark = len(_plugin_log(ctx))
+        mark = len(plugin_log(ctx, PLUGIN))
         ctx.game.console(f"umod-force {force}")
         ctx.game.console(f"cheat stat hitpoints,{LIFE}")
         if toggle:
@@ -90,7 +92,7 @@ def _with_words(ctx, words: str, patched: bool):
 
 def _run(ctx, patched: bool):
     begin = time.time()
-    _unlock_hell(ctx)
+    unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
     time.sleep(15)
@@ -99,7 +101,7 @@ def _run(ctx, patched: bool):
     ctx.game.click(*HELL)
     time.sleep(16)
     ctx.shot("entered")
-    log = _plugin_log(ctx)
+    log = plugin_log(ctx, PLUGIN)
     if patched:
         assert re.search(rf"{PLUGIN}: umodtimer on: ", log), "the umodtimer part is not on: " + "; ".join(re.findall(rf"{PLUGIN}: umodtimer [^\n]*", log))
     else:
@@ -118,30 +120,30 @@ def _run(ctx, patched: bool):
         ctx.shot("spawned-fire-lightning")
         for _ in range(3):
             _attack_round(ctx)
-        results["recovery"] = umod_timer.timers(_plugin_log(ctx)[markA:])
+        results["recovery"] = umod_timer.timers(plugin_log(ctx, PLUGIN)[markA:])
         for cmd in ("cheat stat mindamage,200000", "cheat stat maxdamage,200000"):
             ctx.game.console(cmd)
         for _ in range(KILL_ROUNDS):
-            if any(e["id"] == 9 for e in umod_timer.timers(_plugin_log(ctx)[markA:])) or time.time() - begin > MAX_SECONDS:
+            if any(e["id"] == 9 for e in umod_timer.timers(plugin_log(ctx, PLUGIN)[markA:])) or time.time() - begin > MAX_SECONDS:
                 break
             _attack_round(ctx)
         time.sleep(6)
         ctx.shot("killed-fire-lightning")
-        results["A"] = umod_timer.timers(_plugin_log(ctx)[markA:])
+        results["A"] = umod_timer.timers(plugin_log(ctx, PLUGIN)[markA:])
         # B: Fire + Cold, the kill starts both death timers.
         markB = _spawn(ctx, "9,18")
         ctx.shot("spawned-fire-cold")
         for _ in range(KILL_ROUNDS):
-            if any(e["id"] == 9 for e in umod_timer.timers(_plugin_log(ctx)[markB:])) or time.time() - begin > MAX_SECONDS:
+            if any(e["id"] == 9 for e in umod_timer.timers(plugin_log(ctx, PLUGIN)[markB:])) or time.time() - begin > MAX_SECONDS:
                 break
             _attack_round(ctx)
         time.sleep(6)
         ctx.shot("killed-fire-cold")
-        results["B"] = umod_timer.timers(_plugin_log(ctx)[markB:])
+        results["B"] = umod_timer.timers(plugin_log(ctx, PLUGIN)[markB:])
     finally:
         ctx.game.console("umod-force 0")
         ctx.game.console("cheat resetnominions")
-    tail = _plugin_log(ctx)
+    tail = plugin_log(ctx, PLUGIN)
     a, b = results.get("A", []), results.get("B", [])
     # the lines belong to the forced units: their mod bytes name 9 and 17 / 18
     a = [e for e in a if 9 in e["mods"] and 17 in e["mods"]]

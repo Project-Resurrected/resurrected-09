@@ -36,7 +36,8 @@ import lod_checks  # noqa: E402
 import shapeshift as ss  # noqa: E402
 import unit_probe  # noqa: E402
 from pets_checks import CAST_AT, DRUID, DRUID_PORTRAIT, FIRST_DRUID_SKILL, HOTKEYS  # noqa: E402
-from skeleton_checks import PLAY, PLUGIN  # noqa: E402
+from skeleton_checks import PLUGIN  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
 from unit_probe import UnitProbe  # noqa: E402
 
 CHAR = "formcheck"

@@ -35,9 +35,11 @@ import game_checks
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
 
 import open_wounds  # noqa: E402
-from crushing_blow_checks import HELL, PLAYER, _modules, _unlock_hell  # noqa: E402
+from crushing_blow_checks import HELL, PLAYER, _modules  # noqa: E402
 from tools.dump_image import PROCESS_QUERY_INFORMATION, PROCESS_VM_READ, k32, read  # noqa: E402
-from skeleton_checks import PLAY, PLUGIN, _plugin_log
+from skeleton_checks import PLUGIN, unlock_hell
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 CHANCE = 100
 MAX_LIFE, LIFE = 100000, 50000
@@ -53,7 +55,7 @@ LINE = re.compile(r"openwounds: level (\d+) target (-?\d+) boss (\d) types (\d+)
 
 
 def _wounds(ctx, mark: int) -> list[tuple[int, ...]]:
-    return [tuple(int(v) for v in m.groups()) for m in LINE.finditer(_plugin_log(ctx)[mark:])]
+    return [tuple(int(v) for v in m.groups()) for m in LINE.finditer(plugin_log(ctx, PLUGIN)[mark:])]
 
 
 def _attack_round(ctx) -> None:
@@ -154,7 +156,7 @@ def _fight(ctx, mark, spawn, done, start):
 
 
 def _run(ctx):
-    _unlock_hell(ctx)
+    unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
     time.sleep(5)
@@ -162,8 +164,8 @@ def _run(ctx):
     time.sleep(3)
     ctx.game.click(*HELL)
     time.sleep(14)
-    mark = len(_plugin_log(ctx))
-    log = _plugin_log(ctx)
+    mark = len(plugin_log(ctx, PLUGIN))
+    log = plugin_log(ctx, PLUGIN)
     assert f"{PLUGIN}: openwounds on" in log, "09-rules' openwounds part is not on (off-file or image?)"
     assert "tracing wounds" in log, "09-rules did not read owtrace from its off-file"
     patch = _check_patch(ctx)

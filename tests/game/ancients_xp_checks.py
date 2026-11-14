@@ -28,7 +28,8 @@ except toolkit_boot.ToolkitUnavailable as e:
     sys.exit(f"error: {e}")
 from tools.dump_image import PROCESS_QUERY_INFORMATION, PROCESS_VM_READ, k32, psapi, read  # noqa: E402
 
-from skeleton_checks import _plugin_log  # noqa: E402
+from skeleton_checks import PLUGIN  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 STAMP = 0x6ab3782c  # D2R 3.3.0 build 93847 under D2RLoader 1.3.1
 SITE = 0x550cdb     # the clamp: CMP ESI,EBX / CMOVLE EBX,ESI
@@ -59,8 +60,8 @@ def _image(pid: int, spans: list[tuple[int, int]]) -> tuple[int, list[bytes]]:
 def ancients_xp_budget(ctx):
     """The running game starts the Ancients' experience loop from the whole budget, not D2R's one-level clamp."""
     ctx.ensure_running()
-    game_ctl.wait_for(lambda: "environment" in _plugin_log(ctx), 90, 2.0, "09-rules' parts installed")
-    line = next((ln.strip() for ln in _plugin_log(ctx).splitlines() if "09-rules: ancientsxp" in ln), "no ancientsxp line")
+    game_ctl.wait_for(lambda: "environment" in plugin_log(ctx, PLUGIN), 90, 2.0, "09-rules' parts installed")
+    line = next((ln.strip() for ln in plugin_log(ctx, PLUGIN).splitlines() if "09-rules: ancientsxp" in ln), "no ancientsxp line")
     stamp, (before, code, after) = _image(ctx.game.pids()[0], [(CONTEXT_BEFORE[0], len(CONTEXT_BEFORE[1])),
                                                               (SITE, len(CLAMP)),
                                                               (CONTEXT_AFTER[0], len(CONTEXT_AFTER[1]))])

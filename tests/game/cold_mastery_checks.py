@@ -21,8 +21,10 @@ from pathlib import Path
 import game_checks
 from game_checks import check
 
-from crushing_blow_checks import HELL, PLAYER, _unlock_hell
-from skeleton_checks import PLAY, PLUGIN, _plugin_log
+from crushing_blow_checks import HELL, PLAYER
+from skeleton_checks import PLUGIN, unlock_hell
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 PCT = {1: 23, 20: 85}  # Ordinal 11034 over Param1 10 / Param2 100
 MAX_LIFE, LIFE = 100000, 50000
@@ -35,7 +37,7 @@ def pct(level: int) -> int:
 
 
 def _steps(ctx, mark: int) -> list[tuple[int, int, int]]:
-    return [tuple(int(v) for v in m.groups()) for m in LINE.finditer(_plugin_log(ctx)[mark:])]
+    return [tuple(int(v) for v in m.groups()) for m in LINE.finditer(plugin_log(ctx, PLUGIN)[mark:])]
 
 
 def _attack_round(ctx) -> None:
@@ -52,7 +54,7 @@ def _stage(ctx, level: int, spawn: str, want):
     """Sets Cold Mastery to `level`, spawns, attacks until want(steps) holds; returns the steps."""
     assert ctx.game.console(f"cheat sklvl Cold Mastery,{level}"), "console refused sklvl"
     time.sleep(1)
-    mark = len(_plugin_log(ctx))
+    mark = len(plugin_log(ctx, PLUGIN))
     steps: list[tuple[int, int, int]] = []
     for _ in range(MAX_ROUNDS):
         for cmd in (f"cheat stat hitpoints,{LIFE}", spawn):
@@ -82,7 +84,7 @@ def cold_mastery_percent(ctx):
 
 
 def _run(ctx):
-    _unlock_hell(ctx)
+    unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
     time.sleep(5)
@@ -90,7 +92,7 @@ def _run(ctx):
     time.sleep(3)
     ctx.game.click(*HELL)
     time.sleep(14)
-    log = _plugin_log(ctx)
+    log = plugin_log(ctx, PLUGIN)
     assert f"{PLUGIN}: coldmastery on" in log, "09-rules' coldmastery part is not on (off-file, image or bytes?)"
     assert "tracing steps" in log, "09-rules did not read cmtrace from its off-file"
     for cmd in ("debug_mode", "cheat invincible 0", "cheat goto 2", f"cheat stat maxhp,{MAX_LIFE}",
@@ -110,7 +112,7 @@ def _run(ctx):
         got[level] = under[0]
     steps = _stage(ctx, 20, "cheat mspawn frozenhorror1,1", lambda s: any(r >= 100 for r, _, _ in s))
     immune = [(r, f, o) for r, f, o in steps if r >= 100]
-    other = re.findall(r"coldmastery: other stat (\d+) resist (-?\d+) out (-?\d+)", _plugin_log(ctx)[-60000:])
+    other = re.findall(r"coldmastery: other stat (\d+) resist (-?\d+) out (-?\d+)", plugin_log(ctx, PLUGIN)[-60000:])
     assert immune, (f"no stat-335 step on an immune monster ({len(steps)} steps: {steps[:6]}); other-stat steps seen: "
                     f"{sorted({(int(a), int(b)) for a, b, _ in other})[:12]}")
     for r, f, o in immune:

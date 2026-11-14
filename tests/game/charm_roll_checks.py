@@ -24,8 +24,9 @@ from pathlib import Path
 
 from game_checks import check
 
-from monster_level_checks import HELL, _unlock_hell  # noqa: E402  (also puts the toolkit on sys.path)
-from skeleton_checks import PLAY  # noqa: E402
+from monster_level_checks import HELL  # noqa: E402  (also puts the toolkit on sys.path)
+from skeleton_checks import unlock_hell  # noqa: E402  (also puts the toolkit on sys.path)
+from menu_layout import PLAY  # noqa: E402
 from charm_roll import HIGH, read_drops, tally  # noqa: E402
 
 ANDARIEL = 156  # monstats class id (the data row; it sits before the Expansion separator row)
@@ -54,7 +55,7 @@ def _wait_file(path: Path, since: float) -> bool:
 def charm_roll(ctx):
     """One monster (Andariel), its Hell treasure class run n times: every charm that drops is magic."""
     ctx.game.stop()
-    _unlock_hell(ctx)
+    unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
     time.sleep(12)

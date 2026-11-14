@@ -25,10 +25,11 @@ import game_ctl
 from game_checks import check
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
-from modkit.saves import finalize  # noqa: E402
 
 import leech  # noqa: E402
-from skeleton_checks import CHAR, PLAY, PLUGIN, _plugin_log  # noqa: E402
+from skeleton_checks import PLUGIN, unlock_hell  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 HELL = (0.5, 0.542)  # in the Select Difficulty dialog after Play
 PLAYER = (0.5, 0.45)  # the character on screen
@@ -44,19 +45,8 @@ LINE = re.compile(r"leech: attacker 0 target (\d+) difficulty (\d+) divisors (-?
                   r"life (-?\d+) -> (-?\d+) mana (-?\d+) -> (-?\d+) max (-?\d+)/(-?\d+)")
 
 
-def _unlock_hell(ctx) -> None:
-    """Hell open and current on lodcheck, with the game closed (the save is read at character select)."""
-    path = Path(ctx.cfg.save_dir(ctx.slot)) / f"{CHAR}.d2s"
-    if not path.is_file():
-        ctx.skip(f"no {CHAR}.d2s in the slot's saves: run the skeleton checks first")
-    data = bytearray(path.read_bytes())
-    data[0x15] = 0x0f  # progression: every difficulty done
-    data[0x98:0x9b] = b"\x00\x00\x80"  # Normal, Nightmare, Hell: Hell current, act 1
-    finalize(path, data)
-
-
 def _hits(ctx, mark: int) -> list[tuple[int, ...]]:
-    return [tuple(int(v) for v in m.groups()) for m in LINE.finditer(_plugin_log(ctx)[mark:])]
+    return [tuple(int(v) for v in m.groups()) for m in LINE.finditer(plugin_log(ctx, PLUGIN)[mark:])]
 
 
 def _attack_round(ctx) -> None:
@@ -111,7 +101,7 @@ def leech_rounding(ctx):
 
 
 def _leech_rounding(ctx):
-    _unlock_hell(ctx)
+    unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
     time.sleep(5)
@@ -120,8 +110,8 @@ def _leech_rounding(ctx):
     ctx.shot("difficulty")
     ctx.game.click(*HELL)
     time.sleep(14)
-    mark = len(_plugin_log(ctx))
-    log = _plugin_log(ctx)
+    mark = len(plugin_log(ctx, PLUGIN))
+    log = plugin_log(ctx, PLUGIN)
     assert f"{PLUGIN}: leech on" in log, "09-rules' leech part is not on (off-file or image?)"
     assert "tracing hits" in log, "09-rules did not read leechtrace from its off-file"
     for cmd in ("debug_mode", "cheat invincible 0", "cheat goto 2", f"cheat stat maxhp,{MAX_LIFE}",

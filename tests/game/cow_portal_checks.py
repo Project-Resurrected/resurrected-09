@@ -27,8 +27,10 @@ from game_checks import check
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
 
 import cow_portal as cp  # noqa: E402
-from crushing_blow_checks import HELL, PLAYER, _unlock_hell  # noqa: E402
-from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
+from crushing_blow_checks import HELL, PLAYER  # noqa: E402
+from skeleton_checks import PLUGIN, unlock_hell  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 MAX_ROUNDS = 4
 
@@ -42,7 +44,7 @@ def _click_around(ctx) -> None:
 
 
 def _operates(ctx, mark: int):
-    return cp.operates(_plugin_log(ctx)[mark:])
+    return cp.operates(plugin_log(ctx, PLUGIN)[mark:])
 
 
 @check("cow-portal", tags=["cow-portal", "game"])
@@ -62,7 +64,7 @@ def cow_portal(ctx):
 
 
 def _run(ctx):
-    _unlock_hell(ctx)
+    unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
     time.sleep(15)
@@ -71,7 +73,7 @@ def _run(ctx):
     ctx.game.click(*HELL)
     time.sleep(16)
     ctx.shot("entered")
-    log = _plugin_log(ctx)
+    log = plugin_log(ctx, PLUGIN)
     assert f"{PLUGIN}: cowportal on:" in log, "09-rules' cowportal part is not on (off-file, image or bytes?): " + \
         "; ".join(l for l in log.splitlines() if "cowportal" in l)[-400:]
     assert "tracing" in log and "test destination" in log, "09-rules did not read cowtrace and cowtest from its off-file"
@@ -79,7 +81,7 @@ def _run(ctx):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(1)
     time.sleep(4)
-    mark = len(_plugin_log(ctx))
+    mark = len(plugin_log(ctx, PLUGIN))
     seen = []
     for _ in range(MAX_ROUNDS):
         assert ctx.game.console("cheat ospawn 60"), "console refused ospawn"
@@ -97,7 +99,7 @@ def _run(ctx):
     assert refused, f"no class 60 operate where D2R allows and 09-rules refuses: {seen}"
     assert all(o.cls == 60 and o.level == 1 and o.dest == 39 and o.quest == 0 for o in refused), refused
     # the control: with the quests done the same kind of portal is let through (observed)
-    mark2 = len(_plugin_log(ctx))
+    mark2 = len(plugin_log(ctx, PLUGIN))
     ctx.game.console("cheat quests")
     time.sleep(3)
     ctx.game.console("cheat ospawn 60")

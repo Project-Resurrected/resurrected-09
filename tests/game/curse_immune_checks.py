@@ -35,7 +35,9 @@ import curse_immune as ci  # noqa: E402
 import lod_checks  # noqa: E402
 from crushing_blow_checks import HELL, PLAYER  # noqa: E402
 from pets_checks import HOTKEYS, _monstats_rows  # noqa: E402
-from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
+from skeleton_checks import PLUGIN  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 # the create screen's portraits, left to right: Amazon, Assassin, Necromancer, Barbarian, Paladin, Sorceress, Druid
 # (Barbarian 0.448, Druid 0.805 and Assassin 0.329 are measured; Necromancer and Paladin are read off the create screen: the figures stand at 0.40 and 0.61)
@@ -90,7 +92,7 @@ def _enter_hell(ctx, spec) -> None:
     time.sleep(3)
     ctx.game.click(*HELL)
     time.sleep(14)
-    log = _plugin_log(ctx)
+    log = plugin_log(ctx, PLUGIN)
     assert f"{PLUGIN}: curseimmune on:" in log, "09-rules' curseimmune part is not fully on (off-file, image or bytes?): " + \
         "; ".join(l for l in log.splitlines() if "curseimmune" in l)[-400:]
     assert "tracing" in log, "09-rules did not read citrace from its off-file"
@@ -165,12 +167,12 @@ def _assert_control(found, what: str) -> None:
 
 
 def _lr_stage(ctx, name: str, cls: int, want):
-    mark = len(_plugin_log(ctx))
+    mark = len(plugin_log(ctx, PLUGIN))
     mine = []
     for _ in range(MAX_ROUNDS):
         _spawn(ctx, name)
         _cast_round(ctx)
-        mine = [c for c in ci.casts(_plugin_log(ctx)[mark:]) if c.cls == cls]
+        mine = [c for c in ci.casts(plugin_log(ctx, PLUGIN)[mark:]) if c.cls == cls]
         if want(mine):
             break
     return mine
@@ -192,7 +194,7 @@ def _lr(ctx):
     ctx.shot("selected")
     fire = _lr_stage(ctx, FIRE_IMMUNE, rows[FIRE_IMMUNE], lambda cs: any(c.steps for c in cs))
     ctx.shot("after-first-stage")
-    assert fire, f"no Lower Resist cast on {FIRE_IMMUNE} (class {rows[FIRE_IMMUNE]}); casts seen {ci.casts(_plugin_log(ctx)[-20000:])[:4]}"
+    assert fire, f"no Lower Resist cast on {FIRE_IMMUNE} (class {rows[FIRE_IMMUNE]}); casts seen {ci.casts(plugin_log(ctx, PLUGIN)[-20000:])[:4]}"
     cold = _lr_stage(ctx, COLD_IMMUNE, rows[COLD_IMMUNE], lambda cs: any(c.steps for c in cs))
     assert cold, f"no Lower Resist cast on {COLD_IMMUNE} (class {rows[COLD_IMMUNE]})"
     ctrl = _lr_stage(ctx, CONTROL, rows[CONTROL], lambda cs: len(cs) >= 2 and all(c.steps for c in cs))
@@ -227,12 +229,12 @@ def _lr(ctx):
 
 
 def _conviction_stage(ctx, name: str, cls: int):
-    mark = len(_plugin_log(ctx))
+    mark = len(plugin_log(ctx, PLUGIN))
     _spawn(ctx, name)
     found = []
     for _ in range(8):
         time.sleep(2)
-        found = [s for s in ci.steps(_plugin_log(ctx)[mark:]) if s.cls == cls]
+        found = [s for s in ci.steps(plugin_log(ctx, PLUGIN)[mark:]) if s.cls == cls]
         if len({s.stat for s in found}) >= 3 and len(found) >= 6:
             break
     return found

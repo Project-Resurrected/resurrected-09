@@ -27,10 +27,11 @@ import game_checks
 from game_checks import check
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
-from modkit.saves import finalize  # noqa: E402
 
 import monster_hp  # noqa: E402
-from skeleton_checks import CHAR, PLAY, PLUGIN, _plugin_log  # noqa: E402
+from skeleton_checks import PLUGIN, unlock_hell  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 HELL = (0.5, 0.542)  # in the Select Difficulty dialog after Play
 ZOMBIE = "fetish1"
@@ -55,30 +56,20 @@ def _range(ctx) -> tuple[int, int, int]:
     ctx.skip(f"{ZOMBIE} is not in {path}")
 
 
-def _unlock_hell(ctx) -> None:
-    path = Path(ctx.cfg.save_dir(ctx.slot)) / f"{CHAR}.d2s"
-    if not path.is_file():
-        ctx.skip(f"no {CHAR}.d2s in the slot's saves: run the skeleton checks first")
-    data = bytearray(path.read_bytes())
-    data[0x15] = 0x0f
-    data[0x98:0x9b] = b"\x00\x00\x80"  # Hell current, act 1
-    finalize(path, data)
-
-
 def _set_players(ctx, n: int) -> None:
     """The players setting through the monhp part's test command (only registered under hptrace)."""
-    mark = len(_plugin_log(ctx))
+    mark = len(plugin_log(ctx, PLUGIN))
     assert ctx.game.console(f"monhp-players {n}"), f"console refused monhp-players {n}"
     time.sleep(1)
-    assert f"monhp: players setting {n}" in _plugin_log(ctx)[mark:], f"monhp-players {n} did not reach the part (not registered?)"
+    assert f"monhp: players setting {n}" in plugin_log(ctx, PLUGIN)[mark:], f"monhp-players {n} did not reach the part (not registered?)"
 
 
 def _lives(ctx, mark: int) -> list[tuple[int, ...]]:
-    return [tuple(int(v) for v in m.groups()) for m in LIFE.finditer(_plugin_log(ctx)[mark:])]
+    return [tuple(int(v) for v in m.groups()) for m in LIFE.finditer(plugin_log(ctx, PLUGIN)[mark:])]
 
 
 def _structs(ctx, mark: int) -> list[tuple[int, ...]]:
-    return [tuple(int(v) for v in m.groups()) for m in STRUCT.finditer(_plugin_log(ctx)[mark:])]
+    return [tuple(int(v) for v in m.groups()) for m in STRUCT.finditer(plugin_log(ctx, PLUGIN)[mark:])]
 
 
 @check("monster-hp", tags=["monster-hp", "game"])
@@ -90,7 +81,7 @@ def monster_hp_by_players(ctx):
     before = off.read_text(encoding="utf-8") if off.is_file() else None
     off.write_text((before or "") + " hptrace", encoding="utf-8")
     try:
-        _unlock_hell(ctx)
+        unlock_hell(ctx)
         ctx.ensure_running()
         ctx.require_harness()
         time.sleep(12)
@@ -99,7 +90,7 @@ def monster_hp_by_players(ctx):
         ctx.game.click(*HELL)
         time.sleep(16)
         ctx.shot("entered")
-        log = _plugin_log(ctx)
+        log = plugin_log(ctx, PLUGIN)
         assert f"{PLUGIN}: monhp on" in log, "09-rules' monhp part is not on (off-file, image or bytes?)"
         assert "tracing inits" in log, "09-rules did not read hptrace from its off-file"
         for cmd in ("debug_mode", "cheat invincible 0", "cheat goto 2", "cheat stat maxhp,100000", "cheat stat hitpoints,50000"):
@@ -109,7 +100,7 @@ def monster_hp_by_players(ctx):
         report = []
         for players in PLAYERS:
             _set_players(ctx, players)
-            mark = len(_plugin_log(ctx))
+            mark = len(plugin_log(ctx, PLUGIN))
             for _ in range(6):
                 ctx.game.console("cheat stat hitpoints,50000")
                 for _ in range(6):  # `monster player <row>` spawns one at the character (docs/research/test-spawns.md)

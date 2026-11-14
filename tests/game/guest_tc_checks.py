@@ -45,7 +45,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks._
 
 from guest_tc import clear_gated, compare_gated, expected_tc, ids, judge, save_gated  # noqa: E402
 from monster_level_checks import _enter_hell, _restore  # noqa: E402
-from skeleton_checks import PLUGIN, _plugin_log  # noqa: E402
+from skeleton_checks import PLUGIN  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 MONSTER = "goatman1"
 MONSTER_CLASS = 53  # monstats row of goatman1 (before the Expansion separator row, so row = class)
@@ -61,7 +62,7 @@ def _excel(ctx) -> Path:
 
 
 def _kill_goatmen(ctx) -> str:
-    log = _plugin_log(ctx)
+    log = plugin_log(ctx, PLUGIN)
     mark = len(log)
     for _ in range(2):
         ctx.game.console(f"cheat mspawn {MONSTER},6")
@@ -70,7 +71,7 @@ def _kill_goatmen(ctx) -> str:
             ctx.game.console("cheat killmonster")
             time.sleep(1.5)
     ctx.shot("killed")
-    return _plugin_log(ctx)[mark:]
+    return plugin_log(ctx, PLUGIN)[mark:]
 
 
 def _record_path() -> Path:
@@ -79,7 +80,7 @@ def _record_path() -> Path:
 
 def _dll_sha256(ctx) -> str:
     """sha256 of the 09-rules.dll installed in the slot."""
-    dll = Path(ctx.cfg.mod_dir(ctx.slot)) / "d2rloader" / "plugins" / f"{PLUGIN}.dll"  # the mod-scoped plugin, as _plugin_log's log
+    dll = Path(ctx.cfg.mod_dir(ctx.slot)) / "d2rloader" / "plugins" / f"{PLUGIN}.dll"  # the mod-scoped plugin, as plugin_log's log
     assert dll.is_file(), f"no {dll}: install the mod into the slot first"
     return hashlib.sha256(dll.read_bytes()).hexdigest()
 
@@ -100,7 +101,7 @@ def _run(ctx, gated: bool) -> str:
         clear_gated(_record_path(), ctx.slot)  # before anything is judged: a failed gated run leaves no record
     off, before = _enter_hell(ctx, ("mltrace", "tctrace") if gated else ("tctrace", "monlevel"), monlevel=gated)
     try:
-        log = _plugin_log(ctx)
+        log = plugin_log(ctx, PLUGIN)
         drop = [ln for ln in log.splitlines() if f"{PLUGIN}: tcdrop " in ln]
         assert drop and "tracing the treasure class step" in drop[-1], f"step 0: the tcdrop trace is not in: {drop[-1:]}"
         if not gated:

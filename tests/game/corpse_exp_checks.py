@@ -27,7 +27,8 @@ except toolkit_boot.ToolkitUnavailable as e:
     sys.exit(f"error: {e}")
 from tools.dump_image import PROCESS_QUERY_INFORMATION, PROCESS_VM_READ, k32, psapi, read  # noqa: E402
 
-from skeleton_checks import _plugin_log  # noqa: E402
+from skeleton_checks import PLUGIN  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 STAMP = 0x6ab3782c  # D2R 3.3.0 build 93847 under D2RLoader 1.3.1
 IMUL = 0x42c71d     # IMUL R9,RCX,<percent>
@@ -56,8 +57,8 @@ def _image(pid: int, spans: list[tuple[int, int]]) -> tuple[int, list[bytes]]:
 def corpse_exp_50(ctx):
     """The running game credits a corpse with 50% of the lost experience, not D2R's 75%."""
     ctx.ensure_running()
-    game_ctl.wait_for(lambda: "environment" in _plugin_log(ctx), 90, 2.0, "09-rules' parts installed")
-    line = next((ln.strip() for ln in _plugin_log(ctx).splitlines() if "09-rules: corpseexp" in ln), "no corpseexp line")
+    game_ctl.wait_for(lambda: "environment" in plugin_log(ctx, PLUGIN), 90, 2.0, "09-rules' parts installed")
+    line = next((ln.strip() for ln in plugin_log(ctx, PLUGIN).splitlines() if "09-rules: corpseexp" in ln), "no corpseexp line")
     stamp, (recip, code) = _image(ctx.game.pids()[0], [(RECIPROCAL[0], len(RECIPROCAL[1])), (IMUL, 4)])
     assert stamp == STAMP, f"game image stamp 0x{stamp:x}, the addresses are for 0x{STAMP:x} (build 93847)"
     assert recip == RECIPROCAL[1], f"0x{RECIPROCAL[0]:x}: {recip.hex()} (not the expected D2R code)"

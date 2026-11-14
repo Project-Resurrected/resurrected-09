@@ -13,7 +13,7 @@ Deviations from 1.09d: [docs/deviations.md](docs/deviations.md).
 | `plugin/` | `09-rules`, the engine-rules plugin, on the toolkit's shared plugin library |
 | `patches/` | modkit change lists applied at build ([#24](https://github.com/synpoox/resurrected-09/issues/24): Terror Zones, Heralds and the Colossal Summit portal off; [#75](https://github.com/synpoox/resurrected-09/issues/75): Warlock hidden on the character create screen) |
 | `merge/` | The 1.09d-to-1.13c column map and the converter that applies it ([merge/README.md](merge/README.md)) |
-| `tests/game/` | Game checks, and `stats.py` for statistical checks of random outcomes |
+| `tests/game/` | Game checks (the shared helpers, `stats.py` and the menu positions among them, are the toolkit's `testing/`) |
 | `docs/` | Deviation list |
 
 ## d2rAI-toolkit
@@ -42,11 +42,13 @@ ctest --test-dir plugin\build -C Release      (the plugin's C++ tests, built by 
 
 ## Game checks
 
-On this machine the config is `C:\D2RTestSlots\modkit-testing-09.toml` (set `MODKIT_TESTING_CONFIG`). Lock a free
-slot; that config gives Resurrected 09 Slot9 and Slot10, so name one rather than `lock any`. The slot needs the test
-harness (`test-harness.dll`) as its only game-wide plugin.
+On this machine the config is `C:\D2RTestSlots\modkit-testing-09.toml`: always pass it explicitly
+(`MODKIT_TESTING_CONFIG` or `--config`), the toolkit refuses to touch a slot without one. Which slots this project may
+lock is in the toolkit's slot registry (`~/.d2r-modkit/slots.toml`, enforced by `game_slots lock`): name one every time,
+never `lock any`. The slot needs the test harness (`test-harness.dll`) as its only game-wide plugin.
 
 ```
+set MODKIT_TESTING_CONFIG=C:\D2RTestSlots\modkit-testing-09.toml
 set MODKIT_RUN=<lane>
 python <toolkit>/testing/game_slots.py lock 9 <lane>
 python <toolkit>/testing/slot_install.py --slot 9 <this repo>

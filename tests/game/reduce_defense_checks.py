@@ -41,9 +41,11 @@ from game_checks import check
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
 
 import reduce_defense  # noqa: E402
-from crushing_blow_checks import HELL, PLAYER, _modules, _unlock_hell  # noqa: E402
+from crushing_blow_checks import HELL, PLAYER, _modules  # noqa: E402
 from tools.dump_image import PROCESS_QUERY_INFORMATION, PROCESS_VM_READ, k32, read  # noqa: E402
-from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
+from skeleton_checks import PLUGIN, unlock_hell  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 MAX_LIFE, LIFE = 100000, 50000
 MAX_SECONDS = 540  # hard wall-clock cap for the fights
@@ -70,7 +72,7 @@ REQUIRED = {
 
 
 def _hits(ctx, mark: int) -> list[tuple[int, ...]]:
-    return [tuple(int(v) for v in m.groups()) for m in LINE.finditer(_plugin_log(ctx)[mark:])]
+    return [tuple(int(v) for v in m.groups()) for m in LINE.finditer(plugin_log(ctx, PLUGIN)[mark:])]
 
 
 def _attack_round(ctx) -> None:
@@ -175,12 +177,12 @@ def _save_log(ctx):
     os.makedirs(ctx.run_dir, exist_ok=True)
     if os.path.isfile(path):
         shutil.copyfile(path, os.path.join(ctx.run_dir, f"{PLUGIN}.log"))
-    lines = re.findall(r"[^\n]*reducedef: [^\n]*", _plugin_log(ctx))
+    lines = re.findall(r"[^\n]*reducedef: [^\n]*", plugin_log(ctx, PLUGIN))
     Path(ctx.run_dir, "reducedef-lines.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def _run(ctx):
-    _unlock_hell(ctx)
+    unlock_hell(ctx)
     ctx.ensure_running()
     ctx.require_harness()
     time.sleep(15)  # the main menu answers clicks late after a fresh install (a click at 5 s did nothing in run pr35)
@@ -189,8 +191,8 @@ def _run(ctx):
     ctx.game.click(*HELL)
     time.sleep(16)
     ctx.shot("entered")
-    mark = len(_plugin_log(ctx))
-    log = _plugin_log(ctx)
+    mark = len(plugin_log(ctx, PLUGIN))
+    log = plugin_log(ctx, PLUGIN)
     assert f"{PLUGIN}: reducedef on" in log, "09-rules' reducedef part is not on (off-file or image?)"
     assert "tracing hits" in log, "09-rules did not read rdtrace from its off-file"
     hook = _check_hook(ctx)

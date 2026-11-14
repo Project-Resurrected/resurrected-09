@@ -27,7 +27,8 @@ from modkit.tsv import Table  # noqa: E402
 
 import lod_checks  # noqa: E402
 import menu_layout as ml  # noqa: E402
-from skeleton_checks import PLAY  # noqa: E402
+import skeleton_checks  # noqa: E402,F401  (puts the toolkit on sys.path)
+from menu_layout import PLAY  # noqa: E402
 from unit_probe import MONSTER, UnitProbe  # noqa: E402
 
 CHAR = "petcheck"

@@ -29,7 +29,8 @@ import hit_click  # noqa: E402
 import hit_hold  # noqa: E402
 from hit_click_checks import PLAYER, QUIET, ClientPlayer, _enter, _point, _quiet  # noqa: E402
 from hit_recovery_checks import _with_words  # noqa: E402
-from skeleton_checks import _plugin_log  # noqa: E402
+from skeleton_checks import PLUGIN  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 NEED, NEED4, NEED9 = 14, 4, 6
 SECONDS = 600
@@ -76,7 +77,7 @@ def _hold(ctx, cp: ClientPlayer, xy, mode: int) -> tuple[float, float]:
 
 
 def _measure_all(ctx, cp: ClientPlayer, presses: list[tuple[float, float, int]], mark: int) -> list[dict]:
-    text = _plugin_log(ctx)[mark:]
+    text = plugin_log(ctx, PLUGIN)[mark:]
     rs, ms = hit_click.reqs(text), hit_click.modes(text)
     died = hit_click.death(rs, ms)
     assert died is None, f"the character died ({died}); {len(presses)} presses made"
