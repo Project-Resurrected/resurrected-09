@@ -1,15 +1,14 @@
 {
- "about": "#266: normal Duriel carries the Holy Freeze aura. 1.09d's Duriel AI (0x97d90) puts skill 0x72 (Holy Freeze) at level 5 on himself at the start of his first think; D2R's Duriel AI (0x5adfc0) does the same from Skill4 at level aip1 (as the D2R-only uberduriel row does), but the merged normal row leaves Skill4 empty.",
+ "about": "#266: normal Duriel carries the Holy Freeze aura. 1.09d's Duriel AI (0x97d90) puts skill 0x72 (Holy Freeze) at level 5 on himself at the start of his first think; D2R's Duriel AI (0x5adfc0) does the same from Skill4 at level aip1 (the level is aip1, so no Sk4lvl), but the merged normal row leaves Skill4 empty. The skill is the 1.09d row Holy Freeze, not the D2R-only MonHolyFreeze.",
  "ops": [
   {
    "op": "set",
    "table": "monstats",
    "key": "duriel",
    "set": {
-    "Skill4": "MonHolyFreeze",
+    "Skill4": "Holy Freeze",
     "Sk4mode": "NU",
-    "Sk4lvl": 1,
-    "aip1": 5,
+       "aip1": 5,
     "aip1(N)": 5,
     "aip1(H)": 5
    }
