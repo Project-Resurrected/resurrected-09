@@ -219,13 +219,25 @@ def _session(tk, cfg, slot, game, group, spec, results, ctx):
         results.append(r)
 
 
-def run(spec, cfg, slot, lane, project, save_set=True, out=print) -> tuple:
-    """Returns (exit code, results, restore line)."""
-    root, tk = _toolkit()
+def _sha(data):
+    return None if data is None else hashlib.sha256(data).hexdigest()
+
+
+def run(spec, cfg, slot, lane, project, save_set=True, out=print, toolkit=None) -> tuple:
+    """Returns (exit code, results, restore line). `toolkit` is (root, modules) for tests; default the real toolkit."""
+    root, tk = toolkit or _toolkit()
     gs = tk["game_slots"]
     slot = cfg.check_slot_number(slot)
     if slot not in SLOTS:
         raise SpecError(f"slot {slot} is not ours: Slot6-Slot9")
+    saves = Path(cfg.save_dir(slot))
+    backup = Path(cfg.run_dir(lane)) / "ai-save-backup"
+    if backup.exists():  # a failed restore of an earlier run of this lane: the snapshot copy is the only good one
+        out(f"refused: {backup} exists, a restore did not verify earlier. Copy its files over {saves} (delete files "
+            f"that are not in it), delete {backup}, then unlock slot {slot}: game_slots.py unlock {slot} {lane}")
+        return 2, [], ""
+    info = gs.lock_info(cfg, slot)
+    held_before = info is not None and info.owner == lane  # a lock this lane already held is not ours to free
     ok, msg = gs.acquire(cfg, slot, lane, pid=0, registry=tk["slot_registry"].load(), project=project)  # pid 0: Game.stop() keeps it
     if not ok:
         out(f"slot busy: {msg}")
@@ -234,14 +246,14 @@ def run(spec, cfg, slot, lane, project, save_set=True, out=print) -> tuple:
     ctx = SimpleNamespace(cfg=cfg, slot=slot, skip=lambda why: None)
     results, restore_line, restore_ok, started = [], "restore: not needed (nothing was changed)", True, False
     off = Path(cfg.mod_dir(slot)) / "d2rloader" / "plugins" / f"{spec['plugin']}-off.txt"
-    off_before, saves = None, Path(cfg.save_dir(slot))
-    snap = backup = None
+    off_before = off.read_bytes() if off.is_file() else None  # None: the file did not exist
+    wrote_off = False
+    snap = None
     try:
         if game.is_running():
             raise RuntimeError(f"a game already runs in slot {slot}; not ours to stop")
         out(tk["slot_install"].install(cfg, slot, str(ROOT), lane))
         snap = snapshot(saves)
-        backup = Path(cfg.run_dir(lane)) / "ai-save-backup"
         shutil.rmtree(backup, ignore_errors=True)
         shutil.copytree(saves, backup)
         if not (saves / f"{CHAR}.d2s").is_file():
@@ -249,45 +261,50 @@ def run(spec, cfg, slot, lane, project, save_set=True, out=print) -> tuple:
         if save_set:
             subprocess.run([sys.executable, "-m", "modkit", "save-set", "--extended", "--project", str(ROOT),
                             str(saves / f"{CHAR}.d2s"), *STATS], cwd=root, check=True)  # this mod's mod.json: extendedSaves
-        off_before = off.read_text(encoding="utf-8") if off.is_file() else None
-        off.write_text((off_before or "") + " " + spec["trace_word"], encoding="utf-8")
+        wrote_off = True
+        off.parent.mkdir(parents=True, exist_ok=True)
+        off.write_bytes((off_before or b"") + b" " + spec["trace_word"].encode())
         for diff in DIFFICULTIES:
             group = [m for m in spec["monsters"] if m["difficulty"] == diff]
             if group:
-                started = True
+                started = True  # from here a game of this run may be up
                 _session(tk, cfg, slot, game, group, spec, results, ctx)
                 game.stop()
                 started = False
     except Exception as e:  # report what ran; cleanup below
         results.append({"name": "(run)", "status": "failed", "message": f"{type(e).__name__}: {e}", "matches": []})
     finally:
+        # Each step catches BaseException: a second Ctrl-C while the game stops is logged and the steps after it still run
+        # (the restore then reports any file the game still held); a third interrupt can still cut the cleanup short.
         try:
-            if started or game.is_running():
-                game.stop()  # the slot is ours under the lock and was checked free at the start: only our game runs there
-        except Exception as e:
-            out(f"could not stop the game: {e}")
-        if off_before is not None or off.is_file():
+            if started:  # only a game this run started
+                game.stop()
+        except BaseException as e:
+            out(f"could not stop the game: {type(e).__name__}: {e}")
+        if wrote_off:
             try:
-                if off_before is not None:
-                    off.write_text(off_before, encoding="utf-8")
+                if off_before is None:
+                    off.unlink(missing_ok=True)
                 else:
-                    off.unlink()
-            except OSError as e:
-                out(f"could not put {off.name} back: {e}")
+                    off.write_bytes(off_before)
+                if _sha(off.read_bytes() if off.is_file() else None) != _sha(off_before):
+                    raise OSError("content differs after the restore")
+            except BaseException as e:
+                out(f"could not put {off.name} back exactly: {type(e).__name__}: {e}")
         if snap is not None:
             try:
                 problems = restore(saves, backup, snap)
-            except Exception as e:  # a file the game still holds
+            except BaseException as e:  # a file the game still holds
                 problems = [f"{type(e).__name__}: {e}"]
             restore_ok = not problems
             restore_line = (f"restore verified: {len(snap)} files in {saves.name}, every SHA256 matches the snapshot" if restore_ok
                             else f"RESTORE NOT VERIFIED ({'; '.join(problems[:5])}); backup kept in {backup}")
             if restore_ok:
                 shutil.rmtree(backup, ignore_errors=True)
-        if restore_ok:
-            gs.release(cfg, slot, lane, manual=True)
-        else:
+        if not restore_ok:
             out(f"slot {slot} stays locked by {lane}: fix the saves from {backup}, then game_slots.py unlock {slot} {lane}")
+        elif not held_before:
+            gs.release(cfg, slot, lane, manual=True)
     return exit_code(results, restore_ok), results, restore_line
 
 
