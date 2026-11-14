@@ -27,9 +27,13 @@ build. The build, the merge scripts and the game checks find the toolkit with th
 ## Build
 
 ```
+python merge/merge_109d.py
 powershell -ExecutionPolicy Bypass -File plugin\build.ps1
 python -m modkit build <this repo>      (run in <toolkit>)
 ```
+
+The merge writes the 1.09d tables to `generated/` (git-ignored). `patches/00-require-merge.json` fails the build
+without them: D2R's own `monstats` read by 09-rules as 1.09d values makes every monster 20-50 times too strong.
 
 ## Tests
 
@@ -43,7 +47,8 @@ ctest --test-dir plugin\build -C Release      (the plugin's C++ tests, built by 
 ## Game checks
 
 On this machine the config is `C:\D2RTestSlots\modkit-testing-09.toml` (set `MODKIT_TESTING_CONFIG`). Lock a free
-slot; that config gives Resurrected 09 Slot9 and Slot10, so name one rather than `lock any`. The slot needs the test
+slot; `~/.d2r-modkit/slots.toml` gives Resurrected 09 Slot6 to Slot9, so name one rather than `lock any`. Build (above)
+right before you install: `slot_install.py` installs whatever the last build left. The slot needs the test
 harness (`test-harness.dll`) as its only game-wide plugin.
 
 ```
