@@ -15,10 +15,15 @@
 //     The spawn itself is D2R's think, run with its timer one frame back and the count put in; D2R-only class 0x2c7 (demonhole)
 //     keeps D2R's whole AI.
 //   InvisoSpawner (82): init t0 = frame + 125, count aip1; the data (ai-slot-map aip3 = 0) makes D2R's think spawn on every think from
-//     then on, as 1.09d, which never re-arms t0 (0x9cdb0 spawns four in a row, 10 frames apart; D2R's think waits 15).
+//     then on, as 1.09d, which never re-arms t0 (0x9cdb0 spawns four in a row). The think slot runs D2R's think and then idles 10 frames,
+//     not its 15 (a second Idle replaces the first one's event).
 //   MosquitoNest (83): init t0 = frame + aip3, count 0; patches/104-mosquito-nest.json gives D2R's think the 1.09d numbers (cap 16,
-//     range 25, interval 200). Left different: it idles 25 frames, not 20, between tries.
+//     range 25, interval 200). The think slot runs D2R's think and then idles 20 frames, not its 25, unless it died or cast. The placement
+//     check D2R's think uses (0x5a7b70, class 0x14e) is 1.09d's 0x2f410: room at (x-2, y-2), collision mask 0x1c0, size 2.
 #include <D2RLPlugin/api.h>
+
+#include "log.h"
+#include "off_switch.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -43,8 +48,21 @@ struct Api {
 	void (*delay)(void* game, void* unit, int frames) noexcept;
 	void* (*skillRec)(uint32_t diff, int skill) noexcept;
 	ThinkFn evilHoleThink;  // D2R's, the spawn engine
+	ThinkFn invisoThink;  // D2R's
+	ThinkFn nestThink;  // D2R's
 };
 Api g_api {};
+bool g_trace = false;  // the `ai104trace` word of 09-rules-off.txt: one log line per think and init, for the game check
+
+// "ai104: <ai> <what> unit=<p> frame=<f> dist=<d> mode=<m> count=<n> t0=<t>" (dist and mode as the AI sees them on entry)
+void Trace(const char* ai, const char* what, void* game, void* unit, Ctl* ctl, int mode) noexcept {
+	if (g_trace) {
+		const int frame = *reinterpret_cast<int*>(static_cast<char*>(game) + 0x170);
+		const char* st = reinterpret_cast<const char*>(ctl[0]);
+		plog::Info("ai104: %s %s unit=%p frame=%d dist=%d mode=%d count=%d t0=%d", ai, what, unit, frame, static_cast<int>(ctl[4]), mode,
+		           *reinterpret_cast<const int*>(st + 0x48), *reinterpret_cast<const int*>(st + 0x44));
+	}
+}
 
 inline int Frame(void* game) { return *reinterpret_cast<int*>(static_cast<char*>(game) + 0x170); }
 inline uint32_t Diff(void* game) { return *reinterpret_cast<uint8_t*>(static_cast<char*>(game) + 0x106); }
@@ -57,12 +75,13 @@ inline int Aip(void* row, int n, uint32_t diff) {
 }
 
 void BoneWallInit(void* game, void* unit, Ctl* ctl) noexcept {
-	(void)unit;
 	const void* rec = g_api.skillRec(Diff(game), BoneWallSkill);
 	T0(ctl) = (rec ? *reinterpret_cast<const int*>(static_cast<const char*>(rec) + 0x1bc) : 0) + Frame(game);
+	Trace("bonewall", "init", game, unit, ctl, 0);
 }
 
 void BoneWallThink(void* game, void* unit, Ctl* ctl) noexcept {
+	Trace("bonewall", "think", game, unit, ctl, 0);
 	if (T0(ctl) < Frame(game)) {
 		g_api.setMode(game, unit, 0, 0, 0);
 	} else {
@@ -76,6 +95,7 @@ void EvilHoleInit(void* game, void* unit, Ctl* ctl) noexcept {
 	}
 	T0(ctl) = Frame(game);
 	Count(ctl) = EvilHoleCount;
+	Trace("evilhole", "init", game, unit, ctl, 0);
 }
 
 void EvilHoleThink(void* game, void* unit, Ctl* ctl) noexcept {
@@ -84,6 +104,7 @@ void EvilHoleThink(void* game, void* unit, Ctl* ctl) noexcept {
 		return;
 	}
 	const int mode = g_api.unitMode(unit);
+	Trace("evilhole", "think", game, unit, ctl, mode);
 	if (mode == 1) {
 		if (static_cast<int>(ctl[4]) <= EvilHoleOpenDist) {
 			g_api.setMode(game, unit, 10, 0, 0);
@@ -121,16 +142,39 @@ void EvilHoleThink(void* game, void* unit, Ctl* ctl) noexcept {
 	g_api.delay(game, unit, p2);
 }
 
+// D2R's think, then 1.09d's idle of 10 in place of its 15: Idle drops the unit's pending think event (type 2, 0x48b890) before it
+// schedules the new one, so the second call replaces the first. No idle when the think killed the spawner (count 0 in range).
+void InvisoThink(void* game, void* unit, Ctl* ctl) noexcept {
+	Trace("inviso", "think", game, unit, ctl, 0);
+	const bool dies = static_cast<int>(ctl[4]) <= Aip(reinterpret_cast<void*>(ctl[5]), 2, *reinterpret_cast<uint8_t*>(&ctl[7])) && Count(ctl) < 1;
+	g_api.invisoThink(game, unit, ctl);
+	if (!dies) {
+		g_api.idle(game, unit, 10);
+	}
+}
+
+// Likewise 20 in place of 25 for the nest, unless it died (more than the cap in range) or cast (its count went up).
+void NestThink(void* game, void* unit, Ctl* ctl) noexcept {
+	Trace("nest", "think", game, unit, ctl, 0);
+	const uint32_t diff = *reinterpret_cast<uint8_t*>(&ctl[7]);
+	const bool dies = static_cast<int>(ctl[4]) <= Aip(reinterpret_cast<void*>(ctl[5]), 2, diff) && Aip(reinterpret_cast<void*>(ctl[5]), 1, diff) < Count(ctl);
+	const int before = Count(ctl);
+	g_api.nestThink(game, unit, ctl);
+	if (!dies && Count(ctl) == before) {
+		g_api.idle(game, unit, 20);
+	}
+}
+
 void InvisoInit(void* game, void* unit, Ctl* ctl) noexcept {
-	(void)unit;
 	T0(ctl) = Frame(game) + InvisoWait;
 	Count(ctl) = Aip(reinterpret_cast<void*>(ctl[5]), 1, Diff(game));
+	Trace("inviso", "init", game, unit, ctl, 0);
 }
 
 void NestInit(void* game, void* unit, Ctl* ctl) noexcept {
-	(void)unit;
 	T0(ctl) = Frame(game) + Aip(reinterpret_cast<void*>(ctl[5]), 3, Diff(game));
 	Count(ctl) = 0;
+	Trace("nest", "init", game, unit, ctl, 0);
 }
 
 struct Slot {
@@ -149,19 +193,24 @@ void InstallAi104(const D2RL::PluginContext* context, char* report, size_t size)
 		std::snprintf(report, size, "FAILED: no exe image, nothing changed");
 		return;
 	}
+	g_trace = off_switch::Off("ai104trace");
 	g_api.unitMode = reinterpret_cast<decltype(g_api.unitMode)>(base + UnitModeRva);
 	g_api.setMode = reinterpret_cast<decltype(g_api.setMode)>(base + SetModeRva);
 	g_api.idle = reinterpret_cast<decltype(g_api.idle)>(base + IdleRva);
 	g_api.delay = reinterpret_cast<decltype(g_api.delay)>(base + DelayRva);
 	g_api.skillRec = reinterpret_cast<decltype(g_api.skillRec)>(base + SkillRecRva);
 	g_api.evilHoleThink = reinterpret_cast<ThinkFn>(base + ThinkEvilHole);
+	g_api.invisoThink = reinterpret_cast<ThinkFn>(base + ThinkInviso);
+	g_api.nestThink = reinterpret_cast<ThinkFn>(base + ThinkNest);
 	const Slot slots[] = {
 	    {RowBoneWall, false, InitBoneWall, reinterpret_cast<void*>(&BoneWallInit)},
 	    {RowBoneWall, true, ThinkBoneWall, reinterpret_cast<void*>(&BoneWallThink)},
 	    {RowEvilHole, false, 0, reinterpret_cast<void*>(&EvilHoleInit)},
 	    {RowEvilHole, true, ThinkEvilHole, reinterpret_cast<void*>(&EvilHoleThink)},
 	    {RowInvisoSpawner, false, 0, reinterpret_cast<void*>(&InvisoInit)},
+	    {RowInvisoSpawner, true, ThinkInviso, reinterpret_cast<void*>(&InvisoThink)},
 	    {RowMosquitoNest, false, 0, reinterpret_cast<void*>(&NestInit)},
+	    {RowMosquitoNest, true, ThinkNest, reinterpret_cast<void*>(&NestThink)},
 	};
 	int done = 0;
 	for (const Slot& s : slots) {
@@ -173,7 +222,8 @@ void InstallAi104(const D2RL::PluginContext* context, char* report, size_t size)
 	}
 	const int total = static_cast<int>(sizeof(slots) / sizeof(slots[0]));
 	if (done == total) {
-		std::snprintf(report, size, "on: BoneWall, EvilHole, InvisoSpawner and MosquitoNest as 1.09d (%d AI table slots, MinionSpawner not yet)", done);
+		std::snprintf(report, size, "on: BoneWall, EvilHole, InvisoSpawner and MosquitoNest as 1.09d (%d AI table slots, MinionSpawner not yet)%s", done,
+		              g_trace ? ", tracing" : "");
 	} else {
 		std::snprintf(report, size, "FAILED: %d of %d AI table slots written (the others hold something else), the rest left as D2R", done, total);
 	}

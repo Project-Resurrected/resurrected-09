@@ -21,6 +21,8 @@ struct Api {
 	void (*delay)(void* game, void* unit, int frames) noexcept;
 	void* (*skillRec)(uint32_t diff, int skill) noexcept;
 	ThinkFn evilHoleThink;
+	ThinkFn invisoThink;
+	ThinkFn nestThink;
 };
 extern Api g_api;
 void BoneWallInit(void*, void*, Ctl*) noexcept;
@@ -28,6 +30,8 @@ void BoneWallThink(void*, void*, Ctl*) noexcept;
 void EvilHoleInit(void*, void*, Ctl*) noexcept;
 void EvilHoleThink(void*, void*, Ctl*) noexcept;
 void InvisoInit(void*, void*, Ctl*) noexcept;
+void InvisoThink(void*, void*, Ctl*) noexcept;
+void NestThink(void*, void*, Ctl*) noexcept;
 void NestInit(void*, void*, Ctl*) noexcept;
 constexpr uint64_t TableRva = 0x2396e90;
 }  // namespace ai104
@@ -195,6 +199,79 @@ void TestInviso() {
 	Check(w.T0() == 1125 && w.Count() == 4, "InvisoSpawner init: t0 = frame + 125 (first spawn after 125 frames), count aip1 (4)");
 }
 
+// A fake D2R think: records itself, then does what the case says to the state.
+int g_nestAction = 0;  // 0: idles (D2R's 25), 1: casts (count + 1), 2: nothing
+void FakeNestThink(void*, void*, Ctl* ctl) noexcept {
+	g_calls += "orig ";
+	if (g_nestAction == 1) {
+		++*reinterpret_cast<int*>(reinterpret_cast<char*>(ctl[0]) + 0x48);
+	}
+}
+
+void TestIdles() {
+	g_api.invisoThink = FakeNestThink;
+	g_api.nestThink = FakeNestThink;
+	World a(1000, 332);
+	a.Aip(2, 5);
+	a.ctl[4] = 3;
+	a.Count() = 2;
+	a.Run(InvisoThink);
+	Check(g_calls == "orig idle10 ", "InvisoSpawner think: D2R's think, then idle 10 (D2R 15)");
+	World b(1000, 332);
+	b.Aip(2, 5);
+	b.ctl[4] = 9;
+	b.Count() = 0;
+	b.Run(InvisoThink);
+	Check(g_calls == "orig idle10 ", "InvisoSpawner think: out of range, idle 10");
+	World c(1000, 332);
+	c.Aip(2, 5);
+	c.ctl[4] = 5;
+	c.Count() = 0;
+	c.Run(InvisoThink);
+	Check(g_calls == "orig ", "InvisoSpawner think: count 0 in range dies, no idle");
+
+	World d(1000, 334);
+	d.Aip(1, 16);
+	d.Aip(2, 25);
+	d.ctl[4] = 30;
+	d.Count() = 3;
+	g_nestAction = 0;
+	d.Run(NestThink);
+	Check(g_calls == "orig idle20 ", "MosquitoNest think: out of range, idle 20 (D2R 25)");
+	World e(1000, 334);
+	e.Aip(1, 16);
+	e.Aip(2, 25);
+	e.ctl[4] = 25;
+	e.Count() = 3;
+	g_nestAction = 0;
+	e.Run(NestThink);
+	Check(g_calls == "orig idle20 ", "MosquitoNest think: in range, no cast, idle 20");
+	World f(1000, 334);
+	f.Aip(1, 16);
+	f.Aip(2, 25);
+	f.ctl[4] = 25;
+	f.Count() = 3;
+	g_nestAction = 1;
+	f.Run(NestThink);
+	Check(g_calls == "orig ", "MosquitoNest think: it cast (count went up), no idle");
+	World g(1000, 334);
+	g.Aip(1, 16);
+	g.Aip(2, 25);
+	g.ctl[4] = 10;
+	g.Count() = 17;
+	g_nestAction = 2;
+	g.Run(NestThink);
+	Check(g_calls == "orig ", "MosquitoNest think: more than 16 in range, dies, no idle");
+	World h(1000, 334);
+	h.Aip(1, 16);
+	h.Aip(2, 25);
+	h.ctl[4] = 10;
+	h.Count() = 16;
+	g_nestAction = 0;
+	h.Run(NestThink);
+	Check(g_calls == "orig idle20 ", "MosquitoNest think: exactly 16 in range does not die (1.09d: 0x10 < count)");
+}
+
 void TestNest() {
 	World w(1000, 334);
 	w.Aip(3, 199);
@@ -245,8 +322,12 @@ void TestInstall() {
 	      "install: BoneWall init and think");
 	Check(Slot(76, 8) == reinterpret_cast<uint64_t>(&EvilHoleInit) && Slot(76, 0x10) == reinterpret_cast<uint64_t>(&EvilHoleThink),
 	      "install: EvilHole init and think");
-	Check(Slot(82, 8) == reinterpret_cast<uint64_t>(&InvisoInit) && Slot(82, 0x10) == base + 0x5c00d0, "install: InvisoSpawner init only");
-	Check(Slot(83, 8) == reinterpret_cast<uint64_t>(&NestInit) && Slot(83, 0x10) == base + 0x5c0ba0, "install: MosquitoNest init only");
+	Check(Slot(82, 8) == reinterpret_cast<uint64_t>(&InvisoInit) && Slot(82, 0x10) == reinterpret_cast<uint64_t>(&InvisoThink),
+	      "install: InvisoSpawner init and think");
+	Check(Slot(83, 8) == reinterpret_cast<uint64_t>(&NestInit) && Slot(83, 0x10) == reinterpret_cast<uint64_t>(&NestThink),
+	      "install: MosquitoNest init and think");
+	Check(g_api.invisoThink == reinterpret_cast<ThinkFn>(base + 0x5c00d0) && g_api.nestThink == reinterpret_cast<ThinkFn>(base + 0x5c0ba0),
+	      "install: the originals kept for the wrappers are D2R's");
 	Check(Slot(121, 8) == base + 0x5b28e0 && Slot(121, 0x10) == base + 0x5c0a70, "install: MinionSpawner untouched");
 	Check(g_api.evilHoleThink == reinterpret_cast<ThinkFn>(base + 0x5ae410), "install: the spawn engine is D2R's EvilHole think");
 
@@ -283,6 +364,7 @@ int main() {
 	TestEvilHole();
 	TestInviso();
 	TestNest();
+	TestIdles();
 	std::printf("%s (%d failure(s))\n", g_failures == 0 ? "PASS" : "FAIL", g_failures);
 	return g_failures == 0 ? 0 : 1;
 }
