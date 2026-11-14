@@ -25,9 +25,11 @@
 #include "d2r.h"
 #include "log.h"
 #include "off_switch.h"
+#include "own_sigs.h"
 
 #include <cstdint>
 #include <cstdio>
+#include <iterator>
 
 namespace cow_portal {
 
@@ -64,13 +66,30 @@ namespace {
 using d2r::At;
 using d2r::Unit;
 
-constexpr uint64_t PortalOperate = 0x58f680;
+// The three code addresses are 09's own signature entries (own_sigs.h): the pattern is the function's first bytes, `Code`,
+// found exactly once on both builds (tools/address_scan.py); the cache rows give the RVA on each known build.
+sigscan::Entry g_portalOperate {"CowPortalOperate", "cowportal", sigscan::Kind::Code, 0, 0,
+                                "48 89 4c 24 08 55 53 56 57 41 56 41 57"};
+sigscan::Entry g_sendRefusal {"CowSendRefusal", "cowportal", sigscan::Kind::Code, 0, 0,
+                              "48 89 5c 24 08 48 89 74 24 18 57 48 83 ec 20 49 8b f8 0f b7 f2"};
+sigscan::Entry g_partnerPortal {"CowPartnerPortal", "cowportal", sigscan::Kind::Code, 0, 0,
+                                "48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 57 41 56 41 57 48 83 ec 30 48 8b fa"};
+sigscan::Entry* const g_ownEntries[] = {&g_portalOperate, &g_sendRefusal, &g_partnerPortal};
+constexpr sigscan::CacheRow Cache93847[] = {{&g_portalOperate, 0x58f680}, {&g_sendRefusal, 0x491960}, {&g_partnerPortal, 0x490070}};
+constexpr sigscan::Cache Caches[] = {{0x6ab3782c, Cache93847, 3}};
+// Everything the part reads: its own entries, the shared ones, and the record offsets (UnitType, PlayerQuests, ...)
+sigscan::Entry* const g_uses[] = {&g_portalOperate,       &g_sendRefusal,       &g_partnerPortal,
+                                  &d2r::sig::UnitPlayerData, &d2r::sig::QuestFlag, &d2r::sig::PortalLevel,
+                                  &d2r::sig::SetPortalLevel, &d2r::sig::UnitRoom,  &d2r::sig::RoomLevelId,
+                                  &d2r::sig::RecordOffsets};
+const own_sigs::Register g_register {"cowportal", g_uses, g_ownEntries, Caches};
+
 // mov [rsp+8],rcx / push rbp / push rbx / push rsi / push rdi / push r14 / push r15 / mov rbp,rsp (16 bytes, whole
 // instructions, none position dependent)
 constexpr uint8_t PortalOperateEntry[] = {0x48, 0x89, 0x4c, 0x24, 0x08, 0x55, 0x53, 0x56,
                                           0x57, 0x41, 0x56, 0x41, 0x57, 0x48, 0x8b, 0xec};
-constexpr uint64_t SendRefusal = 0x491960;    // (player, code, player): D2R's own failure reply
-constexpr uint64_t PartnerPortal = 0x490070;  // (game, portal) -> the other end of the pair, or null
+// g_sendRefusal: (player, code, player), D2R's own failure reply; g_partnerPortal: (game, portal) -> the other end of the
+// pair, or null
 constexpr int32_t RefusalCode = 0x14;
 constexpr int PlayerOwnPortal = 0xa0;  // player data: unit id of the player's own town portal
 constexpr int ContextGame = 0;
@@ -94,7 +113,7 @@ bool g_test = false;
 
 // 1 when the player's quest for the cow level is done, 0 when not, -1 when there is no record (the caller refuses)
 auto QuestDone(void* game, Unit* player) noexcept -> int32_t {
-	auto* data = static_cast<uint8_t*>(d2r::Engine<UnitFn>(d2r::rva::UnitPlayerData)(player));
+	auto* data = static_cast<uint8_t*>(d2r::Engine<UnitFn>(d2r::sig::UnitPlayerData)(player));
 	if (data == nullptr) {
 		return -1;
 	}
@@ -107,11 +126,11 @@ auto QuestDone(void* game, Unit* player) noexcept -> int32_t {
 		return -1;
 	}
 	const int32_t quest = cow_portal::QuestFor(d2r::DataFlag(static_cast<d2r::Game*>(game)));
-	return d2r::Engine<QuestFlagFn>(d2r::rva::QuestFlag)(record, quest, 0) != 0 ? 1 : 0;
+	return d2r::Engine<QuestFlagFn>(d2r::sig::QuestFlag)(record, quest, 0) != 0 ? 1 : 0;
 }
 
 auto IsOwn(void* game, Unit* portal, Unit* player) noexcept -> bool {
-	auto* data = static_cast<uint8_t*>(d2r::Engine<UnitFn>(d2r::rva::UnitPlayerData)(player));
+	auto* data = static_cast<uint8_t*>(d2r::Engine<UnitFn>(d2r::sig::UnitPlayerData)(player));
 	if (data == nullptr) {
 		return false;
 	}
@@ -122,7 +141,7 @@ auto IsOwn(void* game, Unit* portal, Unit* player) noexcept -> bool {
 	if (At<int32_t>(portal, d2r::rva::UnitIdField) == mine) {
 		return true;
 	}
-	const Unit* partner = d2r::Engine<PartnerFn>(PartnerPortal)(game, portal);
+	const Unit* partner = d2r::Engine<PartnerFn>(g_partnerPortal)(game, portal);
 	return partner != nullptr && At<int32_t>(partner, d2r::rva::UnitIdField) == mine;
 }
 
@@ -142,16 +161,16 @@ auto Hooked(uint8_t* context) noexcept -> int32_t {
 		return g_operate(context);
 	}
 	const int32_t klass = At<int32_t>(portal, d2r::rva::UnitClassId);
-	int32_t dest = d2r::Engine<PortalLevelFn>(d2r::rva::PortalLevel)(portal);
+	int32_t dest = d2r::Engine<PortalLevelFn>(d2r::sig::PortalLevel)(portal);
 	if (g_test && klass == 60 && dest == 0) {
-		d2r::Engine<SetPortalLevelFn>(d2r::rva::SetPortalLevel)(portal, cow_portal::CowLevel);
+		d2r::Engine<SetPortalLevelFn>(d2r::sig::SetPortalLevel)(portal, cow_portal::CowLevel);
 		dest = cow_portal::CowLevel;
 	}
 	if (dest != cow_portal::CowLevel) {
 		return g_operate(context);
 	}
-	void* room = d2r::Engine<UnitFn>(d2r::rva::UnitRoom)(portal);
-	const int32_t level = room != nullptr ? d2r::Engine<LevelOfRoomFn>(d2r::rva::RoomLevelId)(room) : -1;
+	void* room = d2r::Engine<UnitFn>(d2r::sig::UnitRoom)(portal);
+	const int32_t level = room != nullptr ? d2r::Engine<LevelOfRoomFn>(d2r::sig::RoomLevelId)(room) : -1;
 	if (level != cow_portal::TownLevel) {
 		return g_operate(context);
 	}
@@ -163,7 +182,7 @@ auto Hooked(uint8_t* context) noexcept -> int32_t {
 		           cow_portal::D2rAllows(level, dest, klass, own, done == 1) ? "allow" : "refuse", refuse ? "refuse" : "allow");
 	}
 	if (refuse) {
-		d2r::Engine<SendFn>(SendRefusal)(player, RefusalCode, player);
+		d2r::Engine<SendFn>(g_sendRefusal)(player, RefusalCode, player);
 		return 0;
 	}
 	return g_operate(context);
@@ -174,6 +193,9 @@ auto Hooked(uint8_t* context) noexcept -> int32_t {
 void InstallCowPortal(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
 	g_trace = off_switch::Off("cowtrace");
 	g_test = off_switch::Off("cowtest");
+	// plugin.cpp resolves every registered entry (own_sigs::ResolveAll) before the install; again here is a cache lookup
+	sigscan::Resolve(g_ownEntries, std::size(g_ownEntries), context->exeBase, Caches, std::size(Caches));
+	const uint64_t PortalOperate = g_portalOperate.rva;  // the part runs only when its `uses` all resolved
 	if (!context->InstallInlineHook(PortalOperate, PortalOperateEntry, sizeof(PortalOperateEntry), Hooked, &g_operate)) {
 		g_operate = nullptr;
 		std::snprintf(report, size,
