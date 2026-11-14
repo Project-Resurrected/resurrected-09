@@ -12,6 +12,7 @@ A blank cell means "1.09d has no value here"; the merge keeps D2R's own value fo
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Callable
@@ -82,6 +83,47 @@ def by16(v: str) -> str:
     if int(v) % 16:
         raise stage.MapError(f"{v} is not a whole number of eighths")
     return str(int(v) // 16)
+
+
+AIP_TARGETS = MAP["tables"]["monstats"]["columns"]["AIParam1"]["to"][:-1]  # aip1, aip1(N), aip1(H), ... ; then the comment column
+SLOT_VALUE = re.compile(r"(\d+|P[1-5]|\d+\*d)([+-](\d+|P[1-5]|\d+\*d))*")  # column_map.VALUE
+
+
+SLOT_MAP = MAP["value_maps"]["monstats.AIParam"]
+DIFF = ("", "(N)", "(H)")
+
+
+def ai_params(slots: dict[str, str] | None, p: list[str]) -> list[str]:
+    """aipN, aipN(N), aipN(H) for every target slot, then the comment column, of a monster whose AI has `slots` in the
+    AI slot map (None: the plain copy). p: 1.09d AIParam1-5. A "keep" slot is blank here; keep_slots fills it."""
+    out = []
+    for t in AIP_TARGETS:
+        s, d = int(t[3]), DIFF.index(t[4:])
+        v = (slots or {}).get(f"aip{s}")
+        if v is None:
+            out.append(p[s - 1] if s <= 5 else "")
+        elif v == "keep":
+            out.append("")
+        else:
+            if not SLOT_VALUE.fullmatch(v):
+                raise stage.MapError(f"AI slot map value {v!r}")
+            out.append(str(eval(v, {"__builtins__": {}}, {**{f"P{i}": int(x or 0) for i, x in enumerate(p, 1)}, "d": d})))
+    return out + [",".join(p) if slots else ""]
+
+
+def keep_slots(ms: Table, m13: Table) -> None:
+    """A "keep" slot of the AI slot map, and a slot past aip5 the map does not set (1.09d has no AIParam for it), takes
+    the cell of the 1.13c record at the same position (monstats rows pair by position): a blank would overwrite D2R's."""
+    past5 = sorted({t[:4] for t in AIP_TARGETS if int(t[3]) > 5})
+    for r, r13 in zip(ms.records(), m13.records()):
+        sl = SLOT_MAP.get(r[ms.col("AI")], {})
+        for s in [s for s, v in sl.items() if v == "keep"] + [s for s in past5 if s not in sl]:
+            for d in DIFF:
+                r[ms.col(s + d)] = r13[m13.col(s + d)]
+
+
+def params_back(c: dict, i: int) -> str:
+    return c["*AIParams 1.09d"].split(",")[i - 1] if c["*AIParams 1.09d"] else c[f"aip{i}"]
 
 
 def vmap(key: str) -> Lookup:
@@ -178,7 +220,11 @@ class Hooks:
             R[f"{t}.sound"] = (lambda v, row, t=t: L[t].fwd(v), lambda c, n, t=t: L[t].inv(c["dropsound"]))
         lk("missiles.Skill", L["skill"])
         R["missiles.SrcDamage"] = (lambda v, row: times16(v), lambda c, n: by16(c["SrcDamage"]))
-        lk("monstats.BaseId", L["monster"])
+        L["ai"] = vmap("monstats.BaseId")
+        lk("monstats.BaseId", L["ai"], "AI", keep="*BaseId 1.09d")
+        R["monstats.AIParam1"] = (lambda v, row: ai_params(SLOT_MAP.get(L["ai"].fwd(row["BaseId"])),
+                                                           [row[f"AIParam{i}"] for i in range(1, 6)]),
+                                  lambda c, n: params_back(c, 1))
         MISS = [f"Miss{m}" for m in "A1 A2 S1 S2 S3 S4 C SQ".split()]
 
         def invalid(row: dict) -> str:
@@ -215,7 +261,8 @@ class Hooks:
         R["uniqueitems.invtransform"] = (lambda v, row: tint(row) if v == "1" else "",
                                          lambda c, n: "1" if c["invtransform"] else "0")
         self.recode = R
-        self.back_only = {"uniqueitems.transform": lambda c, n: "1" if c["chrtransform"] else "0"}
+        self.back_only = {"uniqueitems.transform": lambda c, n: "1" if c["chrtransform"] else "0",
+                          **{f"monstats.AIParam{i}": lambda c, n, i=i: params_back(c, i) for i in range(2, 6)}}
 
         s13 = t13["skills"]
         desc13 = {r[s13.col("skill")].lower(): r[s13.col("skilldesc")] for r in s13.records()}
@@ -370,6 +417,7 @@ def forward(t9: dict[str, Table], t13: dict[str, Table]) -> dict[str, Table]:
     rec = {k: f for k, (f, _) in h.recode.items()}
     out = stage.apply(MAP, t9, recode=rec, moved=h.moved, restructure=h.restructure)
     carry_copies(t9, out)
+    keep_slots(out["monstats"], t13["monstats"])
     return out
 
 
