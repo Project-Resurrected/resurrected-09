@@ -27,9 +27,13 @@ build. The build, the merge scripts and the game checks find the toolkit with th
 ## Build
 
 ```
+python merge/merge_109d.py
 powershell -ExecutionPolicy Bypass -File plugin\build.ps1
 python -m modkit build <this repo>      (run in <toolkit>)
 ```
+
+The merge writes the 1.09d tables to `generated/` (git-ignored). `patches/00-require-merge.json` fails the build
+without them: D2R's own `monstats` read by 09-rules as 1.09d values makes every monster 20-50 times too strong.
 
 ## Tests
 
@@ -43,9 +47,10 @@ ctest --test-dir plugin\build -C Release      (the plugin's C++ tests, built by 
 ## Game checks
 
 On this machine the config is `C:\D2RTestSlots\modkit-testing-09.toml`: always pass it explicitly
-(`MODKIT_TESTING_CONFIG` or `--config`) so a stray default config is never used. This project owns Slot9 and
-Slot10; the toolkit's slot registry (`~/.d2r-modkit/slots.toml`, outside the repo, enforced by `game_slots lock`) records that. Name a slot
-every time, never `lock any`. The slot needs the test harness (`test-harness.dll`) as its only game-wide plugin.
+(`MODKIT_TESTING_CONFIG` or `--config`) so a stray default config is never used. This project owns Slot6 to Slot9;
+the toolkit's slot registry (`~/.d2r-modkit/slots.toml`, outside the repo, enforced by `game_slots lock`) records that.
+Name a slot every time, never `lock any`. Build (above) right before you install: `slot_install.py` installs whatever
+the last build left. The slot needs the test harness (`test-harness.dll`) as its only game-wide plugin.
 
 ```
 set MODKIT_TESTING_CONFIG=C:\D2RTestSlots\modkit-testing-09.toml
