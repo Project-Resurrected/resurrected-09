@@ -1,21 +1,22 @@
-// ai_cast: the idle after a failed cast (SandMaggot 30, 1.09d; every other caller keeps D2R's 10).
+// ai_cast: the helper's 10-frame idle after a failed cast (D2R) is dropped inside SandMaggot (its caller's 30/20/25, 1.09d)
+// and kept for every other caller.
 #include <cstdint>
 #include <cstdio>
 
 namespace ai_cast {
-auto FailedCastIdle(bool inSandMaggot, bool started) noexcept -> int32_t;
+auto DropHelperIdle(bool inSandMaggot, bool started) noexcept -> bool;
 }
 
 int main() {
-	using ai_cast::FailedCastIdle;
+	using ai_cast::DropHelperIdle;
 	int failures = 0;
 	auto check = [&](bool ok, const char* what) {
 		std::printf("%s: %s\n", ok ? "ok  " : "FAIL", what);
 		failures += ok ? 0 : 1;
 	};
-	check(FailedCastIdle(true, false) == 30, "SandMaggot, cast failed: 30 frames");
-	check(FailedCastIdle(true, true) == 0, "SandMaggot, cast started: nothing changed");
-	check(FailedCastIdle(false, false) == 0, "other caller (Scarab, BloodRaven), cast failed: D2R's 10 stays");
-	check(FailedCastIdle(false, true) == 0, "other caller, cast started: nothing changed");
+	check(DropHelperIdle(true, false), "SandMaggot, cast failed: the helper's 10 is dropped");
+	check(!DropHelperIdle(true, true), "SandMaggot, cast started: nothing changed");
+	check(!DropHelperIdle(false, false), "other caller (Scarab, BloodRaven), cast failed: D2R's 10 stays");
+	check(!DropHelperIdle(false, true), "other caller, cast started: nothing changed");
 	return failures == 0 ? 0 : 1;
 }

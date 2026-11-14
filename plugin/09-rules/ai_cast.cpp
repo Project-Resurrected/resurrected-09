@@ -1,18 +1,20 @@
 // ai_cast: monster AI part aicast (#254): the shared cast helper and SandMaggot's idle after a failed cast, as 1.09d.
 //
-// 1.09d (D2Game): the helper 0x8d170 sets mode 0xe and starts the skill with no failure path; SandMaggot's think 0x93cf0
-// follows it with the conditional idle 0x8d360(0x1e), so after a failed cast it thinks again after 30 frames (0x8d360 sets
-// the think event only when none is pending or the pending one is later).
+// 1.09d (D2Game): the helper 0x8d170 sets mode 0xe and starts the skill with no failure path. SandMaggot's think 0x93d70
+// follows each of its three casts with the conditional idle 0x8d360 (30, 20 or 25 frames by branch) and its callback 0x93cf0
+// with 0x8d360(30); 0x8d360 sets the think event only when none is pending or the pending one is later. So after a failed
+// cast it thinks again after 30, 20 or 25 frames (the research's 30/25/20).
 // D2R 3.3 (build 93847): the helper 0x4a7bc0 (game, unit, mode, skill, target, ...) idles 10 frames itself when the skill
-// start fails (0x4a6d10(game, unit, 10): back to mode 1, think event at now+10, replacing any pending one), so the later
-// 0x4a6690(30) of SandMaggot's think 0x5b1850 does not override it and SandMaggot thinks again after 10, not 30.
-// (The 30/25/20 of the research is not in either decompile: both hard-code 0x1e there.)
+// start fails (0x4a6d10(game, unit, 10): back to mode 1, think event at now+10, replacing any pending one). The later
+// 0x4a6690 of SandMaggot's think 0x5b12f0 and callback 0x5b1850 (the same idles, 30/20/25 and 30) does not override an
+// earlier pending event, so SandMaggot thinks again after 10 whatever the branch.
 //
-// Choice (the issue's second option): the helper keeps D2R's 10-frame idle for every other caller, and only a failed cast
-// made inside SandMaggot's think gets 1.09d's 30 (the helper's own idle is redone with 30; 0x4a6d10 also resets the mode
-// to 1, as D2R does). Scarab (0x5b3af0) and BloodRaven (0x5bbb30) call the helper with no idle after it in 1.09d, so a
-// failed cast schedules nothing there; what 1.09d does with no event pending is not established, and without the 10 a
-// D2R monster could stay idle for good, so they keep D2R's 10. Mephisto's jump table (#267) is 1.09d-side only.
+// Choice (the issue's second option): the helper keeps D2R's 10-frame idle for every other caller. A failed cast made
+// inside SandMaggot's think or callback has the helper's event removed (0x48b890(game, unit, 2), the step 0x4a6d10 itself
+// starts with; the mode stays reset to 1, as D2R has it), so the caller's own 0x4a6690(30/20/25) then sets 1.09d's idle.
+// Scarab (0x5b3af0) and BloodRaven (0x5bbb30) call the helper with no idle after it in 1.09d, so a failed cast schedules
+// nothing there; what 1.09d does with no event pending is not established, and without the 10 a D2R monster could stay
+// idle for good, so they keep D2R's 10. Mephisto's jump table (#267) is 1.09d-side only.
 //
 // Test word in 09-rules-off.txt: aictrace logs every cast through the helper (mode, result, the caller's context).
 #include <D2RLPlugin/api.h>
@@ -26,11 +28,9 @@
 
 namespace ai_cast {
 
-constexpr int32_t SandMaggotIdle = 30;  // 1.09d 0x8d360(0x1e)
-
-// The idle to put back after a cast that did not start: SandMaggot's 30, else 0 = leave D2R's 10.
-auto FailedCastIdle(bool inSandMaggot, bool started) noexcept -> int32_t {
-	return inSandMaggot && !started ? SandMaggotIdle : 0;
+// True when D2R's own 10-frame idle after a failed start is taken back (the caller's idle then applies, as in 1.09d).
+auto DropHelperIdle(bool inSandMaggot, bool started) noexcept -> bool {
+	return inSandMaggot && !started;
 }
 
 }  // namespace ai_cast
@@ -42,19 +42,24 @@ using d2r::Unit;
 constexpr uint64_t CastHelper = 0x4a7bc0;
 // mov [rsp+10h],rbp / mov [rsp+20h],rsi / push rdi / sub rsp,50h
 constexpr uint8_t CastHelperEntry[] = {0x48, 0x89, 0x6c, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x20, 0x57, 0x48, 0x83, 0xec, 0x50};
-constexpr uint64_t SandMaggotThink = 0x5b1850;  // (game, unit, ai data)
+constexpr uint64_t SandMaggotThink = 0x5b12f0;  // (game, unit, ai data)
+// mov [rsp+8],rbx / push rbp,rsi,rdi,r12,r13,r14,r15 / sub rsp,40h
+constexpr uint8_t SandMaggotThinkEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x08, 0x55, 0x56, 0x57, 0x41, 0x54,
+                                            0x41, 0x55, 0x41, 0x56, 0x41, 0x57, 0x48, 0x83, 0xec, 0x40};
+constexpr uint64_t SandMaggotCallback = 0x5b1850;  // (game, unit, ai data)
 // mov [rsp+8],rbx / mov [rsp+10h],rbp / mov [rsp+18h],rsi / mov [rsp+20h],rdi
-constexpr uint8_t SandMaggotEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x08, 0x48, 0x89, 0x6c, 0x24, 0x10,
-                                       0x48, 0x89, 0x74, 0x24, 0x18, 0x48, 0x89, 0x7c, 0x24, 0x20};
-constexpr uint64_t IdleStep = 0x4a6d10;  // (game, unit, frames)
+constexpr uint8_t SandMaggotCallbackEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x08, 0x48, 0x89, 0x6c, 0x24, 0x10,
+                                               0x48, 0x89, 0x74, 0x24, 0x18, 0x48, 0x89, 0x7c, 0x24, 0x20};
+constexpr uint64_t RemoveEvent = 0x48b890;  // (game, unit, 2): drops the think event, as 0x4a6d10 does first
 
 using CastFn = uint64_t (*)(void* game, Unit* unit, uint8_t mode, int32_t skill, uint64_t target, int32_t a6, int32_t a7,
                             uint8_t a8) noexcept;
 using ThinkFn = void (*)(void* game, Unit* unit, void* ai) noexcept;
-using IdleFn = void (*)(void* game, Unit* unit, int32_t frames) noexcept;
+using RemoveEventFn = void (*)(void* game, Unit* unit, int32_t event) noexcept;
 
 CastFn g_cast = nullptr;
 ThinkFn g_think = nullptr;
+ThinkFn g_callback = nullptr;
 bool g_trace = false;
 thread_local bool t_inSandMaggot = false;
 
@@ -65,14 +70,14 @@ auto HookedCast(void* game, Unit* unit, uint8_t mode, int32_t skill, uint64_t ta
 	}
 	const uint64_t r = g_cast(game, unit, mode, skill, target, a6, a7, a8);
 	const bool started = (r & 0xff) != 0;
-	const int32_t idle = ai_cast::FailedCastIdle(t_inSandMaggot, started);
-	if (idle != 0) {
-		d2r::Engine<IdleFn>(IdleStep)(game, unit, idle);
+	const bool drop = ai_cast::DropHelperIdle(t_inSandMaggot, started);
+	if (drop) {
+		d2r::Engine<RemoveEventFn>(RemoveEvent)(game, unit, 2);
 	}
 	if (g_trace) {
-		plog::Info("aicast: cast class %d mode %u skill %d started %d sandmaggot %d idle %d",
+		plog::Info("aicast: cast class %d mode %u skill %d started %d sandmaggot %d helper idle %s",
 		           d2r::At<int32_t>(unit, d2r::rva::UnitClassId), static_cast<unsigned>(mode), skill, started ? 1 : 0,
-		           t_inSandMaggot ? 1 : 0, idle != 0 ? idle : 10);
+		           t_inSandMaggot ? 1 : 0, drop ? "dropped (caller's 30/20/25 applies)" : "kept (10 if failed)");
 	}
 	return r;
 }
@@ -87,6 +92,16 @@ void HookedThink(void* game, Unit* unit, void* ai) noexcept {
 	t_inSandMaggot = saved;
 }
 
+void HookedCallback(void* game, Unit* unit, void* ai) noexcept {
+	if (g_callback == nullptr) {
+		return;
+	}
+	const bool saved = t_inSandMaggot;
+	t_inSandMaggot = true;
+	g_callback(game, unit, ai);
+	t_inSandMaggot = saved;
+}
+
 }  // namespace
 
 void InstallAiCast(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
@@ -98,11 +113,20 @@ void InstallAiCast(const D2RL::PluginContext* context, char* report, size_t size
 		              static_cast<unsigned long long>(CastHelper));
 		return;
 	}
-	const bool think = context->InstallInlineHook(SandMaggotThink, SandMaggotEntry, sizeof(SandMaggotEntry), HookedThink, &g_think);
+	const bool think = context->InstallInlineHook(SandMaggotThink, SandMaggotThinkEntry, sizeof(SandMaggotThinkEntry),
+	                                              HookedThink, &g_think);
+	const bool callback = context->InstallInlineHook(SandMaggotCallback, SandMaggotCallbackEntry,
+	                                                 sizeof(SandMaggotCallbackEntry), HookedCallback, &g_callback);
 	if (!think) {
 		g_think = nullptr;
 	}
-	std::snprintf(report, size, "%s: cast helper 0x%llx hooked, SandMaggot %s (0x%llx)%s", think ? "on" : "PARTLY",
-	              static_cast<unsigned long long>(CastHelper), think ? "idles 30 after a failed cast" : "FAILED (idles 10, D2R)",
-	              static_cast<unsigned long long>(SandMaggotThink), g_trace ? ", tracing" : "");
+	if (!callback) {
+		g_callback = nullptr;
+	}
+	std::snprintf(report, size, "%s: cast helper 0x%llx hooked, SandMaggot think 0x%llx %s, callback 0x%llx %s%s",
+	              think && callback ? "on" : "PARTLY", static_cast<unsigned long long>(CastHelper),
+	              static_cast<unsigned long long>(SandMaggotThink),
+	              think ? "idles 30/20/25 after a failed cast" : "FAILED (idles 10, D2R)",
+	              static_cast<unsigned long long>(SandMaggotCallback), callback ? "idles 30" : "FAILED (idles 10, D2R)",
+	              g_trace ? ", tracing" : "");
 }
