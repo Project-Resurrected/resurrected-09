@@ -1,0 +1,14 @@
+{
+ "about": "#269: the Blade Sentinel creeper's think reads the monstats Skill1 to spawn its blade creeper missile (1.09d 0x9d620 hardcodes missile 392, the srvmissilea of skill 257). The merged bladecreeper row has Skill1 blank, so D2R's think (0x5c7900) finds no skill and removes the creeper at once. Skill1 is Blade Sentinel at level 1, D2R's own stock values (the merge blanked them); Sk1mode (stock A1) is left blank, the creeper lives without it.",
+ "ops": [
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "bladecreeper",
+   "set": {
+    "Skill1": "Blade Sentinel",
+    "Sk1lvl": 1
+   }
+  }
+ ]
+}

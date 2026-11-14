@@ -46,7 +46,7 @@ int main() {
 	Check(TowerNext14(TowerStep::Attack) == 1 && TowerNext18(TowerStep::Attack, 1) == 0, "tower: attack sets s14 1, s18 0");
 	Check(TowerNext14(TowerStep::Rest) == 0 && TowerNext18(TowerStep::Rest, 0) == 0, "tower: rest clears s14, keeps s18");
 
-	Check(TurretPlan(-1, 0) == 0 && TurretPlan(-1, 500) == 0, "turret: no skill: idle 200 stub");
+	Check(TurretPlan(-1, 0) == 0 && TurretPlan(-1, 500) == 0, "turret: no skill: D2R think unchanged");
 	Check(TurretPlan(203, 0) == 1, "turret: skill, timer not set: first cast, idle P5");
 	Check(TurretPlan(203, 500) == 2, "turret: skill, timer set: think, SetDelay P5");
 	return g_failures == 0 ? 0 : 1;

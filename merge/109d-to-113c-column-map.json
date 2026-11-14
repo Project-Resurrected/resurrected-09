@@ -21368,6 +21368,10 @@
     "aip3": "30",
     "aip4": "50"
    },
+   "Arach": {
+    "aip2": "P3",
+    "aip4": "8"
+   },
    "Baboon": {
     "aip1": "33",
     "aip2": "P3",
@@ -21376,12 +21380,14 @@
    },
    "Bighead": {
     "aip1": "P1",
-    "aip2": "keep",
+    "aip2": "40",
+    "aip3": "0",
     "aip4": "60"
    },
    "BloodHawk": {
-    "aip1": "keep",
-    "aip2": "keep",
+    "aip1": "30",
+    "aip3": "0",
+    "aip2": "89",
     "aip4": "50",
     "aip5": "100"
    },
@@ -21413,6 +21419,12 @@
     "aip3": "80",
     "aip4": "10"
    },
+   "Duriel": {
+    "aip2": "34",
+    "aip3": "50",
+    "aip4": "50",
+    "aip5": "60"
+   },
    "Fallen": {
     "aip1": "P1",
     "aip2": "P3",
@@ -21427,7 +21439,8 @@
     "aip5": "15"
    },
    "FetishBlowgun": {
-    "aip1": "20"
+    "aip1": "20",
+    "aip2": "30"
    },
    "FingerMage": {
     "aip6": "5"
@@ -21440,9 +21453,11 @@
    "InvisoSpawner": {
     "aip1": "4",
     "aip2": "5",
-    "aip3": "124"
+    "aip3": "0"
    },
    "Mummy": {
+    "aip3": "100",
+    "aip4": "P3",
     "aip5": "10"
    },
    "QuillMother": {
@@ -21477,6 +21492,9 @@
     "aip3": "50"
    },
    "Tentacle": {
+    "aip6": "12"
+   },
+   "TentacleHead": {
     "aip6": "12"
    },
    "ThornHulk": {
@@ -21527,8 +21545,11 @@
     "aip2": "P3",
     "aip3": "P2"
    },
+   "ZakarumZealot": {
+    "aip4": "P4+10*d"
+   },
    "Zombie": {
-    "aip1": "keep",
+    "aip1": "P2+10*d",
     "aip2": "P1+5*d",
     "aip4": "P3"
    }

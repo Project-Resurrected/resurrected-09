@@ -60,10 +60,11 @@ class LookupTests(unittest.TestCase):
         skel = slot("Skeleton", ["10", "75", "15", "50", "0"])
         self.assertEqual([skel["aip1"], skel["aip2"], skel["aip3"], skel["aip3(H)"], skel["aip5"]], ["10", "15", "75", "75", "0"])
         hawk = slot("BloodHawk", ["0"] * 5)  # 1.09d hard-codes these; its params are all 0
-        self.assertEqual([hawk["aip1"], hawk["aip2"], hawk["aip4"], hawk["aip5(N)"]], ["", "", "50", "100"])  # aip1/2: keep
+        self.assertEqual([hawk["aip1"], hawk["aip2"], hawk["aip4"], hawk["aip5(N)"]], ["30", "89", "50", "100"])  # aip1: 1.09d's constant 30%; aip2: 89% vel -50
+        self.assertEqual(slot("Arach", ["1", "2", "3", "4", "5"])["aip2"], "3")  # 1.09d reads P3 where D2R reads aip2
         zombie = slot("Zombie", ["5", "60", "40", "0", "0"])
         self.assertEqual([zombie[f"aip2{d}"] for d in C.DIFF], ["5", "10", "15"])  # range +5 per difficulty
-        self.assertEqual([zombie[f"aip1{d}"] for d in C.DIFF], [""] * 3)  # keep: the chance's sense is not stated
+        self.assertEqual([zombie[f"aip1{d}"] for d in C.DIFF], ["60", "70", "80"])  # P2 + 10 per difficulty
         self.assertEqual([slot("Brute", ["75", "30", "0", "0", "0"])[f"aip4{d}"] for d in C.DIFF], ["70"] * 3)  # 100-P2
         thorn, other = slot("ThornHulk", ["1"] * 5), slot("Skeleton", ["1"] * 5)
         self.assertEqual([thorn["aip6"], other["aip6"]], ["5", ""])  # past aip5: blank unless set; keep_slots fills it

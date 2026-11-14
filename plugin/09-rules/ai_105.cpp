@@ -11,12 +11,14 @@
 //    too far; 1.09d then idles 40 frames, which puts the mode back to neutral so the trap stays. The hook runs D2R's think
 //    and idles 40 after a "too far" dissolve. The numbers (aip1 19, aip2 1) come from the slot map.
 //  - ArcaneTower (D2R 0x5bb240, 1.09d 0x97650): 1.09d's state machine is replaced whole: cast, attack, wait 150, repeat.
-//  - DesertTurret (D2R 0x5bc550, 1.09d 0x97410 and the idle stub 0x9a0d0): rows without a skill idle 200 as 1.09d's stub; the
-//    others get D2R's aim and cast with the data set to 1.09d's (no range gate, no burst limit, spread 16, wait aip6 = P5),
-//    and the wait after the think is 1.09d's: SetDelay P5, or idle P5 after the first cast.
+//  - DesertTurret (D2R 0x5bc550, 1.09d 0x97410): rows with a skill (FireTower) get D2R's aim and cast with the data set to
+//    1.09d's (no range gate, no burst limit, spread 16, wait aip6 = P5), and the wait after the think is 1.09d's: SetDelay P5,
+//    or idle P5 after the first cast. Rows without a skill (turret1-3) keep D2R's think (a 10 frame idle, nothing visible;
+//    1.09d's idle 200 stub is not ported, owner rule: keep D2R when it plays close).
 //
-// Test words in 09-rules-off.txt: ai105trace logs every call; ai105pick1 makes every arrow trap take the special cast branch
-// (the class's pick is a per-session random 0..2, 1.09d's too, so the game check forces it).
+// Test word in 09-rules-off.txt: ai105trace logs every call. The arrows' pick (helper 0x5b03d0) is a per-level roll cached in
+// the region record (0x508740(*(game+0x1d0), level) + 0x2d4): 0 for level ids below 40, else rand % 3, as in 1.09d; the game
+// check therefore runs in an Act 2 level and retries levels until a pick of 1 (the special cast) comes up.
 #include <D2RLPlugin/api.h>
 
 #include "d2r.h"
@@ -49,7 +51,7 @@ auto TowerNext18(TowerStep step, int32_t s18) noexcept -> int32_t {
 	return step == TowerStep::CastSequence ? 1 : step == TowerStep::Attack ? 0 : s18;
 }
 
-// DesertTurret: 0 = idle 200 (no skill, the 1.09d stub), 1 = think then idle P5 (first cast), 2 = think then SetDelay P5
+// DesertTurret: 0 = no skill: D2R's think unchanged, 1 = think then idle P5 (first cast), 2 = think then SetDelay P5
 auto TurretPlan(int32_t skill1, int32_t timer) noexcept -> int32_t {
 	return skill1 < 0 ? 0 : timer == 0 ? 1 : 2;
 }
@@ -86,9 +88,8 @@ constexpr uint8_t TurretEntry[] = {0x40, 0x53, 0x55, 0x56, 0x57, 0x41, 0x55, 0x4
 
 constexpr int State14 = 0x44, State18 = 0x48;
 constexpr int Aip1 = 0x90, Aip5 = 0xa8, Aip6 = 0xae, Skill1 = 0x1c4, Sk1Mode = 0x1d4;
-constexpr int TowerRest = 150, TrapRest = 40, StubRest = 200;
+constexpr int TowerRest = 150, TrapRest = 40;
 constexpr int32_t ModeA1 = 4;
-constexpr int PickCache = 0x2d4;  // the record's per-class cached roll (0..2) the arrows' pick helper 0x5b03d0 returns; 1 is the special cast
 
 using ThinkFn = void (*)(Game* game, Unit* unit, uint8_t* tick) noexcept;
 using CastFn = uint64_t (*)(Game* game, Unit* unit, uint8_t mode, int32_t skill, uint64_t target, int32_t x, int32_t y,
@@ -102,7 +103,6 @@ ThinkFn g_poison = nullptr;
 ThinkFn g_tower = nullptr;
 ThinkFn g_turret = nullptr;
 bool g_trace = false;
-bool g_forcePick = false;  // test word ai105pick1: every arrow trap takes the special cast branch
 std::atomic<uint32_t> g_calls[4];
 
 auto Record(const uint8_t* tick) noexcept -> const uint8_t* {
@@ -131,9 +131,6 @@ void LogArrow(ThinkFn orig, Game* game, Unit* unit, uint8_t* tick) noexcept {
 	if (orig == nullptr) {
 		return;
 	}
-	if (g_forcePick) {
-		*reinterpret_cast<int32_t*>(const_cast<uint8_t*>(Record(tick)) + PickCache) = 1;
-	}
 	if (g_trace) {
 		const auto* control = At<const uint8_t*>(tick, d2r::rva::AiTickControl);
 		Trace(3, "think: dist, gate", unit, At<int32_t>(tick, d2r::rva::AiTickDistance), At<int32_t>(control, State14) -
@@ -141,7 +138,7 @@ void LogArrow(ThinkFn orig, Game* game, Unit* unit, uint8_t* tick) noexcept {
 	}
 	orig(game, unit, tick);
 	if (g_trace) {
-		Trace(3, "after: pick, gate", unit, At<int32_t>(Record(tick), PickCache),
+		Trace(3, "after: dist, gate", unit, At<int32_t>(tick, d2r::rva::AiTickDistance),
 		      At<int32_t>(At<const uint8_t*>(tick, d2r::rva::AiTickControl), State14) - At<int32_t>(game, d2r::rva::GameFrame));
 	}
 }
@@ -212,12 +209,10 @@ void HookedTurret(Game* game, Unit* unit, uint8_t* tick) noexcept {
 	const auto* record = Record(tick);
 	const auto* control = At<const uint8_t*>(tick, d2r::rva::AiTickControl);
 	const int32_t plan = ai105::TurretPlan(At<int16_t>(record, Skill1), At<int32_t>(control, State14));
+	g_turret(game, unit, tick);
 	if (plan == 0) {
-		Trace(2, "no skill, idle 200", unit, 0, 0);
-		Idle(game, unit, StubRest);
 		return;
 	}
-	g_turret(game, unit, tick);
 	const int32_t p5 = Param(tick, Aip6);  // P5 moved to aip6 by the slot map; aip5 is D2R's spread
 	Trace(2, plan == 1 ? "first cast, idle P5" : "think, delay P5", unit, plan, p5);
 	if (plan == 1) {
@@ -231,7 +226,6 @@ void HookedTurret(Game* game, Unit* unit, uint8_t* tick) noexcept {
 
 void InstallAi105(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
 	g_trace = off_switch::Off("ai105trace");
-	g_forcePick = off_switch::Off("ai105pick1");
 	const bool right = context->PatchBytes(RightThinkStore, StoreOld, sizeof(StoreOld), StoreNew, sizeof(StoreNew));
 	const bool left = context->PatchBytes(LeftThinkStore, StoreOld, sizeof(StoreOld), StoreNew, sizeof(StoreNew));
 	const bool rightLog = context->InstallInlineHook(RightThink, ArrowEntry, sizeof(ArrowEntry), HookedRight, &g_right);

@@ -9,7 +9,7 @@ the Blood Moor and spawns each monster around the player with `cheat mspawn <Id>
   poison cloud  one cast, mode 4 (A1) skill 192; nova  one cast, mode 8 (S1) skill 48
   arrows        a cast in mode 8 (S1) of skill 200 (the special pick), on class trap-horzmissile or trap-vertmissile
   ArcaneTower   the 1.09d cycle: cast, rest 150, attack, rest 150
-  FireTower     first cast then idle P5, then the delay P5 after each think; Turret (no skill): idle 200
+  FireTower     first cast then idle P5, then the delay P5 after each think (turret1-3 keep D2R's think, not checked)
 """
 import os
 import re
@@ -29,9 +29,11 @@ from menu_layout import PLAY  # noqa: E402
 from pets_checks import _monstats_rows  # noqa: E402
 from skeleton_checks import CHAR, PLUGIN, unlock_hell  # noqa: E402
 
-WORDS = " ai105trace aictrace ai105pick1"
+WORDS = " ai105trace aictrace"
 SETTLE = 14.0
 WALK_STEPS = 8
+# the arrows' pick is a per-level roll (0 below level id 40, else rand % 3; 1 is the special cast): Act 2 levels, until one rolls 1
+ARROW_LEVELS = (41, 42, 43, 44, 45, 46, 47, 48)
 # screen points the character runs to along one world axis: up-right is +y/-y (the Right arrow compares x), up-left is x
 WALK = {"trap-horzmissile": ((0.9, 0.15), (0.1, 0.85)), "trap-vertmissile": ((0.1, 0.15), (0.9, 0.85))}
 
@@ -55,7 +57,7 @@ def ai_105(ctx):
 
 @check("ai-105-arrows", tags=["ai-105", "game"])
 def ai_105_arrows(ctx):
-    """The arrow traps cast the special shot (mode 8, skill 200) with a 200 frame lockout (the pick forced to 1)."""
+    """The arrow traps cast the special shot (mode 8, skill 200) with a 200 frame lockout (in an Act 2 level that rolled 1)."""
     return _with_words(ctx, arrows=True)
 
 
@@ -122,10 +124,6 @@ def _run(ctx, arrows):
     assert words and words[0] == "first cast, idle P5" and "think, delay P5" in words[1:], f"turret: {words[:6]}"
     assert _lines(ctx, mark, r"aicast: cast class %d mode \d+ skill 203 " % cls("firetower")), "no skill 203 cast"
 
-    mark = _spawn(ctx, "turret1", 1)
-    stub = _lines(ctx, mark, r"ai105: DesertTurret .*no skill, idle 200")
-    seen.append(f"turret1: {len(stub)} idle 200")
-    assert stub, "turret1 (no skill) did not idle 200"
     ctx.shot("done")
     return "; ".join(seen)
 
@@ -133,19 +131,24 @@ def _run(ctx, arrows):
 def _arrows(ctx, cls, seen):
     # mspawn puts a trap 5 away from the player and the arrows fire for 5 < dist < 15 in line with the player (|dx| for the
     # Right arrow, |dy| for the Left, <= 2), so the player runs along that axis away from the batch while the traps think
-    for name in ("trap-horzmissile", "trap-vertmissile"):
-        mark = _spawn(ctx, name, 20, wait=1.0)
-        casts = []
-        for step in range(WALK_STEPS):
-            ctx.game.click(*WALK[name][(step // 4) % 2])
-            time.sleep(2.0)
-            casts = _lines(ctx, mark, rf"aicast: cast class {cls(name)} mode 8 skill 200 ")
+    for level in ARROW_LEVELS:
+        assert ctx.game.console(f"cheat goto {level}"), f"console refused goto {level}"
+        time.sleep(6)
+        for name in ("trap-horzmissile", "trap-vertmissile"):
+            mark = _spawn(ctx, name, 20, wait=1.0)
+            casts = []
+            for step in range(WALK_STEPS):
+                ctx.game.click(*WALK[name][(step // 4) % 2])
+                time.sleep(2.0)
+                casts = _lines(ctx, mark, rf"aicast: cast class {cls(name)} mode 8 skill 200 ")
+                if casts:
+                    break
             if casts:
-                break
-        gates = [int(g) for g in re.findall(rf"Trap-Arrow class {cls(name)}: think: dist, gate \(-?\d+, (-?\d+)\)",
-                                           plugin_log(ctx, PLUGIN)[mark:])]
-        seen.append(f"{name}: {len(casts)} casts mode 8 skill 200, longest gate left {max(gates, default=0)} frames")
-        # the special cast itself was not seen in game (see differences.md); the check records what the think logged
-        assert gates, f"{name}: the arrow think never ran (pick forced to 1)"
-    ctx.shot("arrows")
-    return "; ".join(seen)
+                after = [int(g) for g in re.findall(rf"Trap-Arrow class {cls(name)}: after: dist, gate \(-?\d+, (-?\d+)\)",
+                                                    plugin_log(ctx, PLUGIN)[mark:])]
+                assert max(after, default=0) >= 150, f"{name}: no gate left of 150 frames or more after the cast: {after[-5:]}"
+                seen.append(f"{name} in level {level}: {len(casts)} casts mode 8 skill 200, gate left {max(after)} frames after")
+                ctx.shot("arrows")
+                return "; ".join(seen)
+        seen.append(f"level {level}: no special cast")
+    raise AssertionError("no arrow trap cast mode 8 skill 200 in levels %s: %s" % (ARROW_LEVELS, "; ".join(seen)))

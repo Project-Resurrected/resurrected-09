@@ -63,3 +63,17 @@ python <toolkit>/testing/game_slots.py unlock 9 <lane>
 
 `--path` must be absolute. `skeleton` checks that 09-rules logs that it loaded, then creates a new Reign of the Warlock character, saves it, restarts the game, loads it and saves it again. It deletes and remakes
 the character `lodcheck` in the slot's own save folder.
+
+### Monster AI parts
+
+`tests/game/ai_harness.py` proves, in one slot lock, that a monster AI part's 1.09d branch fired: it installs the last build, `save-set`s `lodcheck`, turns the part's trace word on, warps and spawns each monster of a spec (`tests/game/ai_specs/*.json`), and reads the part's trace lines from the plugin log. Per monster it prints passed, failed or skipped with the matching lines, and exits nonzero on any failure. Always, even on failure, it stops its game, puts the slot's save folder back and verifies every file by SHA256, then unlocks. Build first (above); the slot needs `lodcheck` (skeleton checks).
+
+```
+python tests/game/ai_harness.py --config C:\D2RTestSlots\modkit-testing-09.toml --slot 9 --lane <lane> tests/game/ai_specs/ai107small.json
+```
+
+**What counts as proof:** only PASSED on a pattern that matches the 1.09d branch's own trace line. SKIPPED is not proof, and neither is a pattern that also matches a "D2R only" or fallback line (that shows the think ran, not the branch). Write patterns that only the 1.09d branch can produce.
+
+**Recovering a stuck lock:** the harness takes the slot as a manual (pid 0) lock, so a killed run leaves it held. When the restore did not verify it also keeps `<runs.dir>/<lane>/ai-save-backup`, and a rerun on that lane refuses until you copy those files over the slot's save folder, delete the backup folder, and run `game_slots.py unlock <slot> <lane>`. A second Ctrl-C while the game is stopping is logged and the rest of the cleanup still runs.
+
+One attempt, no waiting: a taken slot exits 3. A new part copies an example spec (part word, trace word, per monster the `cheat mspawn` Id, difficulty, optional `warp`, and regexes with a `min` count; spec format in the script's docstring). Offline tests: `python -m unittest discover -s tests/game`.
