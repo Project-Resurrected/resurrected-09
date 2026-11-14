@@ -49,5 +49,34 @@ class Judge(unittest.TestCase):
         self.assertIn("did not open", a.evil_hole(a.by_unit(a.events(log(*t)), "evilhole")["A"]))
 
 
+class MinionAndSettle(unittest.TestCase):
+    def test_minion(self):
+        def run(step, first=100):
+            rows = [ev("minion", "init", "A", 0, t0=100)]
+            f, c = first, 0
+            for _ in range(6):
+                rows.append(ev("minion", "think", "A", f, count=c, dist=5))
+                c += 1
+                f += step
+            return a.by_unit(a.events(log(*rows)), "minion")["A"]
+        self.assertIsNone(a.minion(run(120)))
+        self.assertIn("spawn gaps", a.minion(run(60)))
+        self.assertIn("first spawn", a.minion(run(120, first=40)))
+        self.assertTrue(a.minion(run(120)[:3]).startswith(a.THIN))
+
+    def test_settle(self):
+        req = {"bonewall", "minion"}
+        ok, thin, bad = None, "fewer than 6 thinks", "lifetime 5 frames"
+        self.assertEqual(a.settle({"bonewall": {"u": ok}, "minion": {"u": ok}, "nest": {}}, req), (["bonewall", "minion"], ["nest"], None))
+        # a required case with only thin units, or none, fails
+        self.assertIn("minion", a.settle({"bonewall": {"u": ok}, "minion": {"u": thin}}, req)[2])
+        self.assertIn("minion", a.settle({"bonewall": {"u": ok}, "minion": {}}, req)[2])
+        # one good unit is enough when the others are thin, a real verdict anywhere fails
+        self.assertIsNone(a.settle({"bonewall": {"u": ok, "v": thin}, "minion": {"u": ok}}, req)[2])
+        self.assertIn("not 1.09d's", a.settle({"bonewall": {"u": ok, "v": bad}, "minion": {"u": ok}}, req)[2])
+        # a case that is not required may be empty
+        self.assertIsNone(a.settle({"bonewall": {"u": ok}, "minion": {"u": ok}, "nest": {}}, req)[2])
+
+
 if __name__ == "__main__":
     unittest.main()

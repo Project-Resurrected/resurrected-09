@@ -1,4 +1,4 @@
-"""Game check for the spawner and nest AIs (#104): a bone wall, an Inviso spawner, a mosquito nest and an Evil Hole think and spawn
+"""Game check for the spawner and nest AIs (#104): a bone wall, an Inviso spawner, a minion spawner, a mosquito nest and an Evil Hole think and spawn
 on 1.09d's timers, not D2R's.
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
@@ -10,9 +10,10 @@ line per init and per think (tests/game/ai_104.py). Each unit's trace is judged 
   - BoneWall (`bonewall`): lifetime 1200 frames (skill 78 Param2), thinks 10 frames apart, dies on the first think past it (D2R: dead at once);
   - InvisoSpawner (`invisospawner`): count 4, first spawn 125 frames after init, then a spawn on every think, 10 frames apart (D2R: one at once, then 124 apart);
   - MosquitoNest (`suckernest1`): first cast 200 frames after init, casts 200 apart, 20 frames between failed tries (D2R: at once, 25);
-  - EvilHole (`evilhole2`): opens at distance 10 or less and not beyond, spawns every 50 frames (D2R: opens at 5, every 100).
-Every unit with enough thinks must pass; at least one unit per AI must have enough, else the AI's part of the check is skipped
-and counted so (a run that exits 0 may have skipped what matters: read the counts in the log).
+  - MinionSpawner (`minionspawner1`): first spawn 100 frames after init, then one each 100 to 200 frames, from 20 or nearer (D2R: at once, aip1 0 never);
+  - EvilHole (`evilhole1`): opens at distance 10 or less and not beyond, spawns every 50 frames (D2R: opens at 5, every 100).
+Every unit with enough thinks must pass; at least one unit of each required AI (all but the nests, which `cheat mspawn` cannot make:
+monstats `enabled` is blank) must have enough, else the check fails; the log line lists the skipped ones.
 """
 import os
 import sys
@@ -34,15 +35,16 @@ HELL = (0.5, 0.542)  # in the Select Difficulty dialog after Play
 CASES = (
     ("bonewall", "bonewall", 2, 70, ai.bone_wall),
     ("inviso", "invisospawner", 2, 25, ai.inviso),
-    ("nest", "suckernest1", 2, 45, ai.nest),
-    ("evilhole", "evilhole2", 3, 45, ai.evil_hole),
+    ("minion", "minionspawner1", 1, 70, ai.minion),
+    ("evilhole", "evilhole1", 3, 45, ai.evil_hole),
+    ("nest", "suckernest1", 2, 45, ai.nest),  # `enabled` is blank in monstats: mspawn makes none, so this case is skipped
 )
-THIN = ("no init or fewer", "fewer than")  # a verdict that says the unit did not run long enough, not that it is wrong
+REQUIRED = {"bonewall", "inviso", "minion", "evilhole"}  # a run that judged none of one of these fails; nests cannot be spawned
 
 
 @check("ai104", tags=["ai104", "game"])
 def ai104(ctx):
-    """The four spawner and nest AIs keep 1.09d's timers (frame gaps read from the part's trace)."""
+    """The spawner and nest AIs keep 1.09d's timers (frame gaps read from the part's trace)."""
     ctx.game.stop()
     off = Path(ctx.cfg.mod_dir(ctx.slot)) / "d2rloader" / "plugins" / f"{PLUGIN}-off.txt"
     before = off.read_text(encoding="utf-8") if off.is_file() else None
@@ -73,7 +75,7 @@ def _run(ctx):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(1)
     time.sleep(4)
-    passed, skipped = [], []
+    results = {}
     for name, mon_id, count, seconds, judge in CASES:
         mark = len(plugin_log(ctx, PLUGIN))
         assert ctx.game.console(f"cheat mspawn {mon_id},{count}"), f"console refused mspawn {mon_id}"
@@ -81,14 +83,8 @@ def _run(ctx):
         ctx.shot(name)
         evs = ai.events(plugin_log(ctx, PLUGIN)[mark:])
         units = ai.by_unit(evs, name)
-        verdicts = {u: judge(e) for u, e in units.items()}
-        ctx.log(f"{name}: {len(units)} unit(s), verdicts {verdicts}")
-        wrong = {u: v for u, v in verdicts.items() if v and not v.startswith(THIN)}
-        assert not wrong, f"{name} is not 1.09d's: {wrong}"
-        if any(v is None for v in verdicts.values()):
-            passed.append(name)
-        else:
-            skipped.append(name)
-    ctx.log(f"ai104: passed {passed}, skipped (too few thinks seen) {skipped}")
-    # shortcut: nests and Evil Holes have `enabled` blank in monstats, so `cheat mspawn` makes none; they stay unverified in game until a level that places them is walked
-    assert not {"bonewall", "inviso"} & set(skipped), f"no unit of {skipped} ran long enough to judge"
+        results[name] = {u: judge(e) for u, e in units.items()}
+        ctx.log(f"{name}: {len(units)} unit(s), verdicts {results[name]}")
+    passed, skipped, why = ai.settle(results, REQUIRED)
+    ctx.log(f"ai104: passed {passed}, skipped (no unit judged) {skipped}")
+    assert why is None, why

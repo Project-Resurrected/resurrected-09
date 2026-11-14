@@ -1,7 +1,7 @@
 """Parsing and judging the 09-rules trace of the spawner and nest AIs (the `ai104` part with the `ai104trace` word, #104);
 no game needed.
 
-One line per init and per think of the four AIs: `ai104: <ai> <init|think> unit=<p> frame=<f> dist=<d> mode=<m> count=<n> t0=<t>`
+One line per init and per think of the five AIs: `ai104: <ai> <init|think> unit=<p> frame=<f> dist=<d> mode=<m> count=<n> t0=<t>`
 (dist, mode, count and t0 as the AI sees them on entry; after an init they are the values the init wrote).
 """
 import re
@@ -123,3 +123,39 @@ def evil_hole(unit: list[Ev]) -> str | None:
         if statistics.median(g) != 50:
             return f"spawn gaps {g}, 1.09d spawns every P2 = 50 frames (D2R every second delay, 100)"
     return None
+
+
+def minion(unit: list[Ev]) -> str | None:
+    init = [e for e in unit if e.what == "init"]
+    t = thinks(unit)
+    if not init or len(t) < 5:
+        return "no init or fewer than 5 thinks"
+    if init[0].t0 - init[0].frame != 100 or init[0].count != 0:
+        return f"init t0-frame {init[0].t0 - init[0].frame} count {init[0].count}, want 100 and 0"
+    sp = rises(t)
+    if len(sp) < 2:
+        return f"{len(sp)} spawn(s) seen, want 2 or more"
+    if sp[0].frame - init[0].frame < 100:
+        return f"first spawn {sp[0].frame - init[0].frame} frames after init, 1.09d waits P2 = 100"
+    g = gaps([e.frame for e in sp])
+    if any(not 100 <= x <= 200 for x in g):
+        return f"spawn gaps {g}, 1.09d spawns again once P2 = 100 frames have passed"
+    if any(a.dist > 20 and b.count > a.count for a, b in zip(t, t[1:])):
+        return "spawned from beyond distance 20"
+    return None
+
+
+THIN = ("no init or fewer", "fewer than")  # a verdict that says the unit did not run long enough, not that it is wrong
+
+
+def settle(results: dict[str, dict[str, str | None]], required: set[str]) -> tuple[list[str], list[str], str | None]:
+    """results: case -> unit -> verdict. Returns (passed cases, skipped cases, why the check fails or None):
+    it fails on a real verdict, and when a required case has no unit that passed (no units, or all too thin)."""
+    wrong = {c: {u: v for u, v in r.items() if v and not v.startswith(THIN)} for c, r in results.items()}
+    wrong = {c: w for c, w in wrong.items() if w}
+    passed = [c for c, r in results.items() if any(v is None for v in r.values()) and c not in wrong]
+    skipped = [c for c in results if c not in passed and c not in wrong]
+    if wrong:
+        return passed, skipped, "not 1.09d's: " + str(wrong)
+    short = sorted(required & set(skipped))
+    return passed, skipped, f"no unit of {short} ran long enough to judge" if short else None

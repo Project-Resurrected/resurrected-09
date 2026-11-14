@@ -1,6 +1,6 @@
-// ai104: the spawner and nest monster AIs of #104 play as 1.09d: EvilHole, InvisoSpawner, MosquitoNest, BoneWall.
-// Research: docs/research/monster-ai-functions.md (rows 76, 82, 83, 84); the addresses below were re-read by bytes in D2R build 93847.
-// MinionSpawner (row 121) is left D2R's (not yet). FoulCrowNest and Sarcophagus stay D2R by the owner's call.
+// ai104: the spawner and nest monster AIs of #104 play as 1.09d: EvilHole, InvisoSpawner, MosquitoNest, BoneWall, MinionSpawner.
+// Research: docs/research/monster-ai-functions.md (rows 76, 82, 83, 84, 121); the addresses below were re-read by bytes in D2R build 93847.
+// MinionSpawner (121) too, by data plus one init. FoulCrowNest and Sarcophagus stay D2R by the owner's call.
 //
 // D2R's AI table at exe+0x2396e90 has 32 bytes per AI, indexed by monstats.AI: init at +8, think at +0x10 (the initialiser 0x4a2690
 // calls init when it is not null and keeps think in the unit's AI control). Both are called as f(game, unit, ctl); ctl[0] is the
@@ -20,6 +20,12 @@
 //   MosquitoNest (83): init t0 = frame + aip3, count 0; patches/104-mosquito-nest.json gives D2R's think the 1.09d numbers (cap 16,
 //     range 25, interval 200). The think slot runs D2R's think and then idles 20 frames, not its 25, unless it died or cast. The placement
 //     check D2R's think uses (0x5a7b70, class 0x14e) is 1.09d's 0x2f410: room at (x-2, y-2), collision mask 0x1c0, size 2.
+//   MinionSpawner (121): 1.09d 0xa1b60 spawns skill 0x12e (mode 4) when the target is 20 or nearer and the gap to t0 is P2 or more, then
+//     sets t0 = frame and does not idle; otherwise idles P2. Its minion count (callback 0xa1c50 asks for class 0x1c5 and 0x1cd of the
+//     same unit) and its P3 test (ai+0x1c, never written, 0) never stop it. D2R's think 0x5c0a70 does the same from data: patches/
+//     104-minion-spawner.json gives rows minionspawner1-8 aip1 32767 (spawn cap, D2R counts casts), aip3 100 (= P2, its interval), aip4
+//     20 (range) and Skill1 MinionSpawner (302, mode A1 = 4). The init here starts t0 at frame + aip3 as 1.09d's gap test needs; D2R-only
+//     class 710 (demonspawner) keeps D2R's t0 = frame. The think slot only traces.
 #include <D2RLPlugin/api.h>
 
 #include "log.h"
@@ -33,10 +39,10 @@ namespace ai104 {
 
 constexpr uint64_t TableRva = 0x2396e90;
 constexpr uint64_t RowSize = 32;
-constexpr int RowEvilHole = 76, RowInvisoSpawner = 82, RowMosquitoNest = 83, RowBoneWall = 84;
-constexpr uint64_t ThinkEvilHole = 0x5ae410, ThinkInviso = 0x5c00d0, ThinkNest = 0x5c0ba0, ThinkBoneWall = 0x5bbdb0, InitBoneWall = 0x5bbdf0;
+constexpr int RowEvilHole = 76, RowInvisoSpawner = 82, RowMosquitoNest = 83, RowBoneWall = 84, RowMinionSpawner = 121;
+constexpr uint64_t ThinkEvilHole = 0x5ae410, ThinkInviso = 0x5c00d0, ThinkNest = 0x5c0ba0, ThinkBoneWall = 0x5bbdb0, InitBoneWall = 0x5bbdf0, InitMinion = 0x5b28e0, ThinkMinion = 0x5c0a70;
 constexpr uint64_t UnitModeRva = 0x34ab60, SetModeRva = 0x4a7930, IdleRva = 0x4a6d10, DelayRva = 0x4a6e50, SkillRecRva = 0x97790;
-constexpr uint32_t ClassDemonHole = 0x2c7;
+constexpr uint32_t ClassDemonHole = 0x2c7, ClassDemonSpawner = 710;
 constexpr int BoneWallSkill = 78, InvisoWait = 125, EvilHoleCount = 10, EvilHoleOpenDist = 10;
 
 using Ctl = uint64_t;
@@ -50,6 +56,7 @@ struct Api {
 	ThinkFn evilHoleThink;  // D2R's, the spawn engine
 	ThinkFn invisoThink;  // D2R's
 	ThinkFn nestThink;  // D2R's
+	ThinkFn minionThink;  // D2R's
 };
 Api g_api {};
 bool g_trace = false;  // the `ai104trace` word of 09-rules-off.txt: one log line per think and init, for the game check
@@ -177,6 +184,18 @@ void NestInit(void* game, void* unit, Ctl* ctl) noexcept {
 	Trace("nest", "init", game, unit, ctl, 0);
 }
 
+// MinionSpawner: D2R's init sets t0 = frame; 1.09d's gap test (P2 or more from t0) is D2R's `t0 < frame` with t0 = frame + aip3.
+void MinionInit(void* game, void* unit, Ctl* ctl) noexcept {
+	T0(ctl) = Frame(game) + (ClassId(unit) == ClassDemonSpawner ? 0 : Aip(reinterpret_cast<void*>(ctl[5]), 3, Diff(game)));
+	Count(ctl) = 0;
+	Trace("minion", "init", game, unit, ctl, 0);
+}
+
+void MinionThink(void* game, void* unit, Ctl* ctl) noexcept {
+	Trace("minion", "think", game, unit, ctl, 0);
+	g_api.minionThink(game, unit, ctl);
+}
+
 struct Slot {
 	int row;
 	bool think;  // the +0x10 slot, else init at +8
@@ -202,6 +221,7 @@ void InstallAi104(const D2RL::PluginContext* context, char* report, size_t size)
 	g_api.evilHoleThink = reinterpret_cast<ThinkFn>(base + ThinkEvilHole);
 	g_api.invisoThink = reinterpret_cast<ThinkFn>(base + ThinkInviso);
 	g_api.nestThink = reinterpret_cast<ThinkFn>(base + ThinkNest);
+	g_api.minionThink = reinterpret_cast<ThinkFn>(base + ThinkMinion);
 	const Slot slots[] = {
 	    {RowBoneWall, false, InitBoneWall, reinterpret_cast<void*>(&BoneWallInit)},
 	    {RowBoneWall, true, ThinkBoneWall, reinterpret_cast<void*>(&BoneWallThink)},
@@ -211,6 +231,8 @@ void InstallAi104(const D2RL::PluginContext* context, char* report, size_t size)
 	    {RowInvisoSpawner, true, ThinkInviso, reinterpret_cast<void*>(&InvisoThink)},
 	    {RowMosquitoNest, false, 0, reinterpret_cast<void*>(&NestInit)},
 	    {RowMosquitoNest, true, ThinkNest, reinterpret_cast<void*>(&NestThink)},
+	    {RowMinionSpawner, false, InitMinion, reinterpret_cast<void*>(&MinionInit)},
+	    {RowMinionSpawner, true, ThinkMinion, reinterpret_cast<void*>(&MinionThink)},
 	};
 	int done = 0;
 	for (const Slot& s : slots) {
@@ -222,7 +244,7 @@ void InstallAi104(const D2RL::PluginContext* context, char* report, size_t size)
 	}
 	const int total = static_cast<int>(sizeof(slots) / sizeof(slots[0]));
 	if (done == total) {
-		std::snprintf(report, size, "on: BoneWall, EvilHole, InvisoSpawner and MosquitoNest as 1.09d (%d AI table slots, MinionSpawner not yet)%s", done,
+		std::snprintf(report, size, "on: BoneWall, EvilHole, InvisoSpawner, MosquitoNest and MinionSpawner as 1.09d (%d AI table slots)%s", done,
 		              g_trace ? ", tracing" : "");
 	} else {
 		std::snprintf(report, size, "FAILED: %d of %d AI table slots written (the others hold something else), the rest left as D2R", done, total);

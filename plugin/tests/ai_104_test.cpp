@@ -23,6 +23,7 @@ struct Api {
 	ThinkFn evilHoleThink;
 	ThinkFn invisoThink;
 	ThinkFn nestThink;
+	ThinkFn minionThink;
 };
 extern Api g_api;
 void BoneWallInit(void*, void*, Ctl*) noexcept;
@@ -33,6 +34,8 @@ void InvisoInit(void*, void*, Ctl*) noexcept;
 void InvisoThink(void*, void*, Ctl*) noexcept;
 void NestThink(void*, void*, Ctl*) noexcept;
 void NestInit(void*, void*, Ctl*) noexcept;
+void MinionInit(void*, void*, Ctl*) noexcept;
+void MinionThink(void*, void*, Ctl*) noexcept;
 constexpr uint64_t TableRva = 0x2396e90;
 }  // namespace ai104
 
@@ -280,8 +283,25 @@ void TestNest() {
 	Check(w.T0() == 1199 && w.Count() == 0, "MosquitoNest init: t0 = frame + aip3 (D2R spawns when t0 < frame: at 1200), count 0");
 }
 
+void TestMinion() {
+	World w(1000, 484);
+	w.Aip(3, 100);
+	w.Count() = 7;
+	w.Run(MinionInit);
+	Check(w.T0() == 1100 && w.Count() == 0, "MinionSpawner init: t0 = frame + aip3 (D2R spawns when t0 < frame: 1.09d's gap of 100 or more), count 0");
+	World d(1000, 710);
+	d.Aip(3, 100);
+	d.Count() = 7;
+	d.Run(MinionInit);
+	Check(d.T0() == 1000 && d.Count() == 0, "MinionSpawner init: demonspawner (class 710) keeps D2R's t0 = frame");
+	g_api.minionThink = FakeEngine;
+	World t(1000, 484);
+	t.Run(MinionThink);
+	Check(g_calls == "engine ", "MinionSpawner think: D2R's think runs untouched (the slot only traces)");
+}
+
 void TestInstall() {
-	const size_t imageSize = TableRva + 100 * 32;
+	const size_t imageSize = TableRva + 130 * 32;
 	std::vector<uint8_t> image(imageSize, 0);
 	const uint64_t base = reinterpret_cast<uint64_t>(image.data());
 	const auto Put = [&](int row, int off, uint64_t rva) {
@@ -328,7 +348,9 @@ void TestInstall() {
 	      "install: MosquitoNest init and think");
 	Check(g_api.invisoThink == reinterpret_cast<ThinkFn>(base + 0x5c00d0) && g_api.nestThink == reinterpret_cast<ThinkFn>(base + 0x5c0ba0),
 	      "install: the originals kept for the wrappers are D2R's");
-	Check(Slot(121, 8) == base + 0x5b28e0 && Slot(121, 0x10) == base + 0x5c0a70, "install: MinionSpawner untouched");
+	Check(Slot(121, 8) == reinterpret_cast<uint64_t>(&MinionInit) && Slot(121, 0x10) == reinterpret_cast<uint64_t>(&MinionThink),
+	      "install: MinionSpawner init and think");
+	Check(g_api.minionThink == reinterpret_cast<ThinkFn>(base + 0x5c0a70), "install: the original MinionSpawner think is D2R's");
 	Check(g_api.evilHoleThink == reinterpret_cast<ThinkFn>(base + 0x5ae410), "install: the spawn engine is D2R's EvilHole think");
 
 	// A slot that holds something else is left alone and reported; the others still go in.
@@ -364,6 +386,7 @@ int main() {
 	TestEvilHole();
 	TestInviso();
 	TestNest();
+	TestMinion();
 	TestIdles();
 	std::printf("%s (%d failure(s))\n", g_failures == 0 ? "PASS" : "FAIL", g_failures);
 	return g_failures == 0 ? 0 : 1;
