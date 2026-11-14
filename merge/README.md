@@ -45,7 +45,7 @@ PD2's and D2R's copies are not 1.13c's. PD2's `automagic` has 58 rows to 1.13c's
 ```
 python merge/merge_109d.py            # merge, write generated/data and the placeholders list
 python -m unittest discover -s merge  # the real-merge tests merge into a temp folder unless MERGE_109D_OUT is set
-modkit build .                        # then slot_install.py and tests/game/merge_checks.py (game_checks.py run merge --slot N)
+modkit build .                        # then slot_install.py and tests/game/merge_checks.py (game_checks.py --config <testing config> run merge --slot N)
 ```
 
 ## The table-diff gate (#57)

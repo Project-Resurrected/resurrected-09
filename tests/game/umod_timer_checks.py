@@ -2,8 +2,8 @@
 1.09d (docs/research/umod-trigger-40.md, "Test (one game)").
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module umod_timer_checks run umod-timer --slot N
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module umod_timer_checks run umod-timer-baseline --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module umod_timer_checks run umod-timer --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module umod_timer_checks run umod-timer-baseline --slot N
 
 The console cannot pick a unique's mods, so the umodtimer part's test words do it: `umodtrace` (09-rules-off.txt) wraps the slot 2
 entries of the table and hooks the dispatcher, logging every timer (its mod id and the unit's mod bytes) and every slot 2 call

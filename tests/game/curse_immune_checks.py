@@ -4,8 +4,8 @@ full amount; the curse always lands. D2R 3.3 takes a fifth (`FUN_14055bfb0`, val
 more) and drops the whole curse when the first stat comes out 0.
 
 Run after the skeleton checks (README.md "Game checks"), one check per run (each makes its own character):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module curse_immune_checks run curse-immune-lr --slot N
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module curse_immune_checks run curse-immune-conviction --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module curse_immune_checks run curse-immune-lr --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module curse_immune_checks run curse-immune-conviction --slot N
 
 The check closes the game, turns on `citrace` in the 09-rules off-file, makes a Lord of Destruction Necromancer
 (`curselr`, Lower Resist) or Paladin (`curseconv`, Conviction), edits the save (the skill at level 5 on F1, Hell open),

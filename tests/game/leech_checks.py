@@ -2,7 +2,7 @@
 difficulty divisor, as 1.09d does, so 5% steals 1% (stock D2R: 1.67%).
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module leech_checks run leech --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module leech_checks run leech --slot N
 
 The check closes the game, unlocks Hell on `lodcheck` (save progression byte 0x15, difficulty bytes 0x98-0x9a), enters
 Hell, sets life steal and mana steal 5%, a big max life and a small max mana (30; lowering max mana empties the pool,

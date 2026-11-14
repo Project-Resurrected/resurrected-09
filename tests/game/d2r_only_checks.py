@@ -1,7 +1,7 @@
 """Game checks for #24: Terror Zones, Heralds, Sunder charms and Colossal Ancients are off.
 
 Run in a slot you locked, after the skeleton checks made the character `lodcheck` (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <this repo>/tests/game --module d2r_only_checks run d2r-only --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module d2r_only_checks run d2r-only --slot N
 
 How each is off (all data, in patches/24-d2r-only-content.json):
 - Terror Zones: every game mode and difficulty of desecratedzones.json has ladder_enabled and non_ladder_enabled false.

@@ -6,7 +6,7 @@ drops is always magic. D2R rolls unique and set for every type; a charm that win
 09-rules part is needed (plugin/09-rules/charm_roll.cpp, docs/deviations.md). This check shows it in game.
 
 Run in a slot you locked, after the skeleton checks made the character `lodcheck` (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module charm_roll_checks run charm-roll --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module charm_roll_checks run charm-roll --slot N
 
 The check unlocks Hell on `lodcheck`, enters it and runs D2R's own treasure test: `cheat testtreasure mon=<class>,num=<n>,
 dif=2,del,fil=<file>` makes a monster of that class `n` times, runs its monstats treasure class through the real drop

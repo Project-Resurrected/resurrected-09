@@ -4,7 +4,7 @@ it through the `group` column of pettype.txt, which is blank on every stock row.
 three rows group 1, so D2R's add (0x501550) removes the pets of the other two types.
 
 Run in a slot you locked (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module pets_checks run pets --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module pets_checks run pets --slot N
 
 The check makes a new Lord of Destruction Druid `petcheck` (the create screen's seventh portrait), closes the game and
 edits the save: one point in each of the three skills (class skill slots 6, 16 and 26 of skill ids 227, 237 and 247) and

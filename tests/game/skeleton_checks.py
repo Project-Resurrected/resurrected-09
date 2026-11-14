@@ -2,7 +2,7 @@
 Destruction character saves and reloads.
 
 Run in a slot you locked (README.md "Game checks" has the whole sequence):
-  python <toolkit>/testing/game_checks.py run skeleton --slot N --path tests/game --module skeleton_checks
+  python <toolkit>/testing/game_checks.py --config <testing config> run skeleton --slot N --path tests/game --module skeleton_checks
 
 The checks are the toolkit's lod_checks flow with this mod's plugin, mod and character name; the menu positions are the
 toolkit's menu_layout.py (D2R 3.3, 1920x1080). The other checks here take PLUGIN and CHAR from this module.

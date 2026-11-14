@@ -7,7 +7,7 @@ Attack (weapsel 0) kept its single-hand rate. 09-rules' dualwield part opens tha
 average at 0x3513ff.
 
 Run in a slot you locked (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module dual_wield_checks run dual-wield --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module dual_wield_checks run dual-wield --slot N
 
 The check closes the game, turns on `dwtrace` in the 09-rules off-file, makes a new Lord of Destruction Barbarian `dwcheck`, closes the
 game and edits the save (one point in Double Swing and Frenzy, F1 and F2 on them), enters the Blood Moor in Normal and puts a normal

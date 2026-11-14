@@ -5,7 +5,7 @@ row numbers, so the merged rows needed the freeze or poison state (`restrict` 2 
 caster) and the skills could not be used in a form at all. merge/to_113c.py now writes the form's state (`wolf`, `bear`).
 
 Run in a slot you locked (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module formonly_checks run formonly --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module formonly_checks run formonly --slot N
 
 The check makes a new Lord of Destruction Druid `formonly`, closes the game and edits the save: one point in Werewolf (223),
 Werebear (228), Feral Rage (232) and Maul (233) on F1 to F4. In Normal it enters the Blood Moor, makes the character invincible

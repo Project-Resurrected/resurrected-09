@@ -14,7 +14,7 @@ defense and 1.09d does not) is not reachable from the console; if a logged targe
 asserted to differ and counted, and it is not required.
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module reduce_defense_checks run reduce-defense --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module reduce_defense_checks run reduce-defense --slot N
 
 The check closes the game, turns on `rdtrace` in the 09-rules off-file, enters Hell on `lodcheck`, gives the character
 the stats with `cheat stat item_ignoretargetac,N` / `cheat stat item_fractionaltargetac,N`, spawns targets deterministically

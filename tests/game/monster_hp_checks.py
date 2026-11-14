@@ -1,7 +1,7 @@
 """Game check for monster life by player count (#60): a monster has 1.09d's life for the players in the game, not D2R's.
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module monster_hp_checks run monster-hp --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module monster_hp_checks run monster-hp --slot N
 
 The check closes the game, unlocks Hell on `lodcheck`, enters Hell with the monhp part's `hptrace` word on and, for 1, 3 and
 8 players (the part's test-only console command `monhp-players N`, which calls D2R's server-side players setter 0x425a60),

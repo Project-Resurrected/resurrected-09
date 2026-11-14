@@ -11,7 +11,7 @@ Two checks, one game run each, the same setup (docs/research/hit-recovery-38.md,
                         off-file (no hook, no trace line).
 
 Run after the skeleton checks, which make the character `lodcheck` (a Barbarian; README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hit_recovery_checks run hit-recovery --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module hit_recovery_checks run hit-recovery --slot N
 
 The character stays alive: max life 500 (a hit starts get-hit only from maxhp / 16 of damage; see MAX_LIFE) topped up to full from
 inside the game every frame it is below half (09-rules' `hitalive`, hit_click_trace.cpp; a driver top-up every 0.3 s did not keep

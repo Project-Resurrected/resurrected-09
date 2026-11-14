@@ -2,7 +2,7 @@
 D2R: a five-segment level curve), halved on a boss, with state 62.
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module open_wounds_checks run open-wounds --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module open_wounds_checks run open-wounds --slot N
 
 The check closes the game, turns on `owtrace` in the 09-rules off-file, enters Hell on `lodcheck`, sets open wounds 100%
 (the roll is D2R's own, so a certain proc makes every hit a sample) and a big max life, spawns zombies and shift-attacks.

@@ -1,7 +1,7 @@
 """Game checks for the 1.09d table merge (#56).
 
 Run in a slot you locked (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <this repo>/tests/game --module merge_checks run merge --slot 10
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module merge_checks run merge --slot 10
 
   merge-tables-installed  data check on the mod folder the slot runs: both table sets are identical, the Token of
                           Absolution recipe is the enabled four-essence one and its essences drop, no placeholder item or

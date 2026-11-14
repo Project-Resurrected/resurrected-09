@@ -6,7 +6,7 @@ caps at 75. D2R 0x4523e0 does the same (0x4524a5 MOV ECX,75; 0x4524dd 95) but at
 09-rules' drcap part rewrites that 50 to 75.
 
 Run in a slot you locked (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <this repo>/tests/game --module dr_cap_checks run drcap --slot 9
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module dr_cap_checks run drcap --slot 9
 """
 import os
 import sys

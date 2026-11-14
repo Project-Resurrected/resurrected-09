@@ -1,10 +1,10 @@
 """Game check for the hireling rules (#42): the hire level and the class-restricted gear rule, as in 1.09d.
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hire_checks run hire-rules --slot N
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hire_checks run hire-rules-baseline --slot N
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hire_checks run hire-act2-weapons --slot N
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hire_checks run hire-merc-gear --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module hire_checks run hire-rules --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module hire_checks run hire-rules-baseline --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module hire_checks run hire-act2-weapons --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module hire_checks run hire-merc-gear --slot N
 
 The Kashya dialog is not needed: 09-rules' test word `hiretrace` (09-rules-off.txt) hooks the hire list builder 0x3c17b0 so it logs
 every hireling it makes (row id, level, the player's level) and adds two console commands:

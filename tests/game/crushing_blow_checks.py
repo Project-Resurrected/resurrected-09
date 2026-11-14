@@ -8,7 +8,7 @@ big blow is pinned by the unit test (tests/game/test_crushing_blow.py), the runn
 branch, and a big blow, if one is logged, is counted and compared like any other; a run need not reach one.
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module crushing_blow_checks run crushing-blow --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module crushing_blow_checks run crushing-blow --slot N
 
 The check closes the game, unlocks Hell on `lodcheck`, enters Hell, sets crushing blow 100% (the roll is D2R's own and
 untouched, so a certain proc makes every hit a sample) and a big max life, hits plain zombies (no boss fight, no Andariel: at most 3 rounds of 8 swings, 9 minutes), then with `cheat nominions 1` spawns a

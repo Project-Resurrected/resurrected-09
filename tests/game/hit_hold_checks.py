@@ -12,7 +12,7 @@ server never ran (phantoms), and how many times the client asked again after a r
 are the counts (at least NEED presses, NEED4 of them in get-hit, NEED9 in block, each released at least 300 ms after the client
 left) and that the character did not die.
 
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hit_hold_checks run hit-hold --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module hit_hold_checks run hit-hold --slot N
 """
 import json
 import os

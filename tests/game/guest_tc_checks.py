@@ -2,8 +2,8 @@
 level drops from the TC monstats names, not from a later row of the group (1.09d; D2R 3.3 upgrades by monster level).
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module guest_tc_checks run guest-tc --slot N
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module guest_tc_checks run guest-tc-control --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module guest_tc_checks run guest-tc --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module guest_tc_checks run guest-tc-control --slot N
 
 D2R's TC lookup (0x397290) is given the monster's level and walks forward through the rows of the TC's `group` to the last
 row whose `level` is at or below it. The TC step of a drop, 0x441300, gives it 0 when the monster's monstats noRatio flag is

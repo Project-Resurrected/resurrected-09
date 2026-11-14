@@ -4,8 +4,8 @@ short (the sequence-mode exception). D2R has no such refusals (its takeover test
 `interrupt` column is 1, and it is 1 on all of these); 09-rules' `blocklock` part puts a hook in front of the takeover test.
 
 Run in a slot you locked (README.md "Game checks"), after the skeleton checks:
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module block_modes_checks run block-modes --slot N
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module block_modes_checks run block-modes-control --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module block_modes_checks run block-modes --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module block_modes_checks run block-modes-control --slot N
 
 Both checks make five Lord of Destruction characters like pets_checks and interrupt_checks (#37) do: a new character through
 the create screen, the game closed, the save edited (class skills at SKILL_LEVEL, F-keys on them, Hell open):

@@ -5,7 +5,7 @@ The rule has no random part, so the check reads the code the running game execut
 IMUL R9,RCX,0x4b (x 75, then / 100 by the reciprocal that follows); 09-rules' corpseexp part rewrites the 0x4b to 0x32.
 
 Run in a slot you locked (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <this repo>/tests/game --module corpse_exp_checks run corpseexp --slot 9
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module corpse_exp_checks run corpseexp --slot 9
 """
 import os
 import sys

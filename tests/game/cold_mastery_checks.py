@@ -3,7 +3,7 @@
 level 1, 85 at level 20, only when the resist is at least 1; a monster at 100 or more is skipped.
 
 Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module cold_mastery_checks run cold-mastery --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module cold_mastery_checks run cold-mastery --slot N
 
 The check closes the game, turns on `cmtrace` in the 09-rules off-file, enters Hell on `lodcheck`, gives the Barbarian
 cold damage (`cheat stat coldmindam/coldmaxdam`) and Cold Mastery (`cheat sklvl`), spawns by name (`cheat mspawn`, no

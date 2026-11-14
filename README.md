@@ -52,7 +52,7 @@ set MODKIT_TESTING_CONFIG=C:\D2RTestSlots\modkit-testing-09.toml
 set MODKIT_RUN=<lane>
 python <toolkit>/testing/game_slots.py lock 9 <lane>
 python <toolkit>/testing/slot_install.py --slot 9 <this repo>
-python <toolkit>/testing/game_checks.py --path <this repo>/tests/game --module skeleton_checks run skeleton --slot 9
+python <toolkit>/testing/game_checks.py --config %MODKIT_TESTING_CONFIG% --path <this repo>/tests/game --module skeleton_checks run skeleton --slot 9
 python <toolkit>/testing/game_slots.py unlock 9 <lane>
 ```
 

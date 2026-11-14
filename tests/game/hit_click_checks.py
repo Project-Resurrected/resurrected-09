@@ -4,7 +4,7 @@
   hit-click-default  the same with the plugin's default (D2R's answer, or the rule once the default is flipped; see DEFAULT_WANT)
 
 Run after the skeleton checks (the character `lodcheck`, a Barbarian; README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module hit_click_checks run hit-click --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module hit_click_checks run hit-click --slot N
 
 Setup as the other hit-recovery checks (Hell, `cheat goto 2`, zombies spawned a few at a time around the standing character),
 plus a tower shield and a 50% block chance, so both get-hit (4) and block (9) happen. 09-rules' `hitclicktrace` logs every

@@ -10,7 +10,7 @@ opens (the game still takes input; nothing modal is left open). The .key file is
 back as it was.
 
 Run in a slot you locked (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <this repo>/tests/game --module loot_filter_checks run loot-filter --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module loot_filter_checks run loot-filter --slot N
 
 Needs a RotW character named `rotwchk` in the slot's save folder (see conveniences_checks in #58).
 """
