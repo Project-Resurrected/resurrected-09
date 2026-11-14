@@ -147,9 +147,11 @@ void HookedHorror(Game* game, Unit* unit, uint8_t* tick) noexcept {
 	}
 	Trace(2, "attack roll missed, 1.09d tail", unit, static_cast<int32_t>(roll), p1);
 	// D2R's tree for "no target in range" is 1.09d's tree after a missed attack roll; the flag is put back for the caller
-	*reinterpret_cast<int32_t*>(tick + d2r::rva::AiTickInMelee) = 0;
+	auto* flag = reinterpret_cast<int32_t*>(tick + d2r::rva::AiTickInMelee);
+	const int32_t saved = *flag;
+	*flag = 0;
 	g_horror(game, unit, tick);
-	*reinterpret_cast<int32_t*>(tick + d2r::rva::AiTickInMelee) = 1;
+	*flag = saved;
 }
 
 }  // namespace
