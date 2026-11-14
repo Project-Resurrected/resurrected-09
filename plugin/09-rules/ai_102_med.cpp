@@ -8,15 +8,18 @@
 //  - BaalThrone (0x5c7070): 1.09d, when its step counter goes from 4 to 5, also sends the 0x22f notification (call 0x539330,
 //    (unit, id)); D2R's step 4 omits it, so the throne wave never ends. A hook on the think compares the counter
 //    (AI control +0x44) before and after and sends it.
-//  - Duriel: data only (merge/ai-slot-map.tsv), no code here.
+//  - Duriel: data only (merge/ai-slot-map.tsv for the attack odds, patches/266-duriel-aura.json for the aura), no code here.
 //
-// Test word in 09-rules-off.txt: ai102trace logs every BaalThrone call that sends the notification.
+// Test word in 09-rules-off.txt: ai102trace logs every BaalThrone call that sends the notification, and (sampled) the thinks
+// of PutridDefiler (0x5cc900) and Ancient (0x5c5f60), whose patches above sit inside those functions: a line is the proof the
+// patched function ran for that monster.
 #include <D2RLPlugin/api.h>
 
 #include "d2r.h"
 #include "log.h"
 #include "off_switch.h"
 
+#include <atomic>
 #include <cstdint>
 #include <cstdio>
 
@@ -50,13 +53,44 @@ constexpr uint64_t ThroneThink = 0x5c7070;
 constexpr uint8_t ThroneEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x20, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55,
                                    0x41, 0x56, 0x41, 0x57, 0x48, 0x81, 0xec, 0xd0, 0x00, 0x00, 0x00};
 constexpr uint64_t NotifyUnit = 0x539330;
+// Trace-only hooks: the thinks the two patches sit in. push rbx,rbp,rdi,r12,r14,r15 / sub rsp,0xc8
+constexpr uint64_t PutridThink = 0x5cc900;
+constexpr uint8_t PutridEntry[] = {0x40, 0x53, 0x55, 0x57, 0x41, 0x54, 0x41, 0x56, 0x41, 0x57, 0x48, 0x81, 0xec, 0xc8, 0x00, 0x00, 0x00};
+// mov [rsp+8],rbx / mov [rsp+0x10],rsi / push rdi / sub rsp,0x20
+constexpr uint64_t AncientThink = 0x5c5f60;
+constexpr uint8_t AncientEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x57, 0x48, 0x83, 0xec, 0x20};
 constexpr int ControlStep = 0x44;  // inside the AI control the tick points at
 
 using ThinkFn = void (*)(Game* game, Unit* unit, uint8_t* tick) noexcept;
 using NotifyFn = void (*)(Unit* unit, uint32_t id) noexcept;
 
 ThinkFn g_throne = nullptr;
+ThinkFn g_putrid = nullptr;
+ThinkFn g_ancient = nullptr;
 bool g_trace = false;
+std::atomic<uint32_t> g_calls[2];
+
+void Seen(int which, const char* name, Unit* unit) noexcept {
+	if (g_trace && plog::Sample(g_calls[which])) {
+		plog::Info("ai102med: %s think, class %d", name, At<int32_t>(unit, d2r::rva::UnitClassId));
+	}
+}
+
+void HookedPutrid(Game* game, Unit* unit, uint8_t* tick) noexcept {
+	if (g_putrid == nullptr) {
+		return;
+	}
+	Seen(0, "PutridDefiler", unit);
+	g_putrid(game, unit, tick);
+}
+
+void HookedAncient(Game* game, Unit* unit, uint8_t* tick) noexcept {
+	if (g_ancient == nullptr) {
+		return;
+	}
+	Seen(1, "Ancient", unit);
+	g_ancient(game, unit, tick);
+}
 
 auto Step(const uint8_t* tick) noexcept -> int32_t {
 	return At<int32_t>(At<const uint8_t*>(tick, d2r::rva::AiTickControl), ControlStep);
@@ -87,6 +121,14 @@ void InstallAi102Med(const D2RL::PluginContext* context, char* report, size_t si
 	const bool throne = context->InstallInlineHook(ThroneThink, ThroneEntry, sizeof(ThroneEntry), HookedThrone, &g_throne);
 	if (!throne) {
 		g_throne = nullptr;
+	}
+	if (g_trace) {
+		if (!context->InstallInlineHook(PutridThink, PutridEntry, sizeof(PutridEntry), HookedPutrid, &g_putrid)) {
+			g_putrid = nullptr;
+		}
+		if (!context->InstallInlineHook(AncientThink, AncientEntry, sizeof(AncientEntry), HookedAncient, &g_ancient)) {
+			g_ancient = nullptr;
+		}
 	}
 	std::snprintf(report, size, "%s: PutridDefiler %s, Ancient %s, BaalThrone %s; Duriel by data (0x%llx, 0x%llx, 0x%llx)%s",
 	              putrid && ancient && throne ? "on" : "PARTLY", putrid ? "always searches" : "FAILED (D2R)",
