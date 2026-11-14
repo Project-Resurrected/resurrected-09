@@ -1,0 +1,6 @@
+{
+ "about": "Build guard: fails `modkit build` when generated/ has no merge output (`python merge/merge_109d.py` not run). Without the merge the mod ships D2R's own monstats, which 09-rules' monlevel then reads as 1.09d absolute values: Blood Moor zombies with 101-181 life hitting for 51-151. The copy writes a 15-byte stamp the game never reads; any merged table proves the merge ran, this is the smallest.",
+ "ops": [
+  {"op": "copy", "from": "generated/data/global/excel/wanderingmon.txt", "to": "data/global/merge-109d.stamp"}
+ ]
+}
