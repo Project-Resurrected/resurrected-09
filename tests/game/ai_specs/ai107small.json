@@ -1,0 +1,11 @@
+{
+  "part": "ai107small",
+  "trace_word": "ai107trace",
+  "monsters": [
+    {"name": "FrozenHorror", "spawn": "frozenhorror1", "difficulty": "hell", "count": 3, "wait": 45,
+     "patterns": ["ai107small: FrozenHorror class 501: attack roll (hit|missed)"]},
+    {"name": "SuicideMinion (think reached)", "spawn": "suicideminion1", "difficulty": "hell", "count": 3, "wait": 45,
+     "patterns": ["ai107small: SuicideMinion class 461: (timer running, approach roll (hit|missed)|D2R only)"]},
+    {"name": "Minion", "spawn": "minion1", "difficulty": "hell", "skip": "Minion has no hook in ai107small, so no trace line"}
+  ]
+}
