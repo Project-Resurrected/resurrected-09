@@ -23,7 +23,7 @@
 // through with an empty hand). 1.09d skips the step unless both hands are valid melee weapons, which leaves the rate unchanged
 // (r15d); here a null hand returns r15d. A swing item of null (weapsel 4, the kicks and dragon skills: D2R's getter returns null)
 // is the first hand, as 1.09d's chooser defaults to the right hand; a non-null swing item that is neither hand keeps D2R's average. Whirlwind's estimator (0x568f40 and the helper 0x34a5c0) and the 250
-// cap (0x351466, 0x34a5eb) are not touched: the estimator is a kept deviation (owner decision #53), the cap is #31's.
+// cap (0x351466, 0x34a5eb) are not touched: the estimator stays D2R (owner decision #53), the cap is #31's.
 //
 // The gate: D2R sends only skills whose skills.txt weapsel byte ([skill+0x208]) is above 1 to the dual-wield step
 // (`cmp byte [rbx+0x208],1 / ja` at 0x35129c); 1.09d applies the step to every attack. The `ja` (77 1f at 0x3512a3) becomes
