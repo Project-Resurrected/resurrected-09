@@ -41,6 +41,7 @@
 #include <cstdio>
 #include <cstring>
 
+void InstallOffsetCalibration(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // offset_calibration.cpp (#323)
 void InstallDrCap(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // dr_cap.cpp
 void InstallWarlock(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // warlock.cpp
 void WarlockStatus(char* report, size_t size) noexcept;  // warlock.cpp
@@ -129,6 +130,7 @@ void InstallEnvironment(const D2RL::PluginContext* context, char* report, size_t
 
 Part g_parts[] = {
 	{"envguard", false, InstallEnvironment, ""},
+	{"offsets", false, InstallOffsetCalibration, ""},  // #323: record offsets found at table load, any build
 	{"drcap", true, InstallDrCap, ""},
 	{"warlock", true, InstallWarlock, ""},
 	{"leech", true, InstallLeech, ""},
