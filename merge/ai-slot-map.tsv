@@ -26,6 +26,7 @@ SandRaider	aip2	P2	row 8 params: P2->aip2+aip4 (1.09d reuses P2 for circle and a
 SandRaider	aip3	P3	row 8 params: P3->aip3
 SandRaider	aip4	P2	row 8 params: P2->aip2+aip4
 SandRaider	aip5	P5	row 8 params: P5->aip5
+SandRaider	aip8	P4	row 8 params: P4 idle frames -> aip8 (#256)
 Wraith	aip1	P1	row 9 params: P1->aip1
 Wraith	aip2	P3	row 9 params: P3->aip2
 Wraith	aip3	P2	row 9 params: P2->aip3
