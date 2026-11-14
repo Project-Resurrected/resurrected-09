@@ -21,7 +21,7 @@ Small code differences that I could not show to matter in play, and left as "not
 
 **#37 needs data fixes and two code patches in `plugin/09-rules`.** Most of it is data (1 to 4 and the Dodge/Avoid `Param8`). The code is: (a) skip `XOR SIL,SIL` at `0x44b142` so Evade plays its animation (5, D9); (b) the Amazon mode-0xd window and the mode-0x13 gate (2 and 6, D2, D10). None of these sits on #38's `0x42d700` entry; see "Overlap". Patch bytes are given for (a); for (b) only the site is named, and its bytes are to be taken when it is built.
 
-Acceptance in the issue (a `tests/game` check and a line in `docs/deviations.md`) is not done here; "Test" says what the check should assert.
+Acceptance in the issue (a `tests/game` check and a line in `docs/differences.md`) is not done here; "Test" says what the check should assert.
 
 ## Flags used below
 
@@ -161,7 +161,7 @@ The effect is that a second hit within 10 frames of the end of a hit-recovery, b
 
 **Data fix (exact).** `difficultylevels.txt`, rows Normal, Nightmare, Hell, columns `PlayerHitReactBufferVSPlayer` and `PlayerHitReactBufferVSMonster`: set to 0. With 0 the test `0 + stat0xb7 <= tick` is true as soon as stat 0xb7 is written with the current tick or earlier, which is always the case when the mode check passes. The `FUN_14034ce40` mode test stays. For modes 4, 9 and an Amazon's 0xd it is the condition the request gate enforces in 1.09d. **It does not hold for mode 0x13** (D10). So the data zero removes the D2R-only buffer and leaves the knockback difference, which needs code.
 
-**Where the fix goes.** A `patches/` set op on `difficultylevels` (rows Normal, Nightmare, Hell; the two columns), as #47 did for `levels`, with a Gate pattern under `## Tables` in `docs/deviations.md` (`difficultylevels.<row>.playerhitreactbuffervsplayer`, and the same for `...vsmonster`). Recommended over a merge rule: both columns are D2R-only, so the merge keeps D2R's 10 and `check_d2r_kept` flags any other value; a merge rule would have to change `check_d2r_kept` to state the exception. A `patches/` op leaves the merge alone, and the gate's second pass (built tables against the merge output) accepts it through the Gate pattern. Test item 1 therefore reads the **built** tables, not the merge output. The Dodge/Avoid `Param8` change goes the same way (skills `Param8` is D2R-only).
+**Where the fix goes.** A `patches/` set op on `difficultylevels` (rows Normal, Nightmare, Hell; the two columns), as #47 did for `levels`, with a Gate pattern under `## Tables` in `docs/differences.md` (`difficultylevels.<row>.playerhitreactbuffervsplayer`, and the same for `...vsmonster`). Recommended over a merge rule: both columns are D2R-only, so the merge keeps D2R's 10 and `check_d2r_kept` flags any other value; a merge rule would have to change `check_d2r_kept` to state the exception. A `patches/` op leaves the merge alone, and the gate's second pass (built tables against the merge output) accepts it through the Gate pattern. Test item 1 therefore reads the **built** tables, not the merge output. The Dodge/Avoid `Param8` change goes the same way (skills `Param8` is D2R-only).
 
 Not a full proof: I read the code path for "zero" but have not run it. The "Test" section covers that.
 
@@ -180,7 +180,7 @@ In D2R the start wrapper reaches the skill takeover gate `FUN_14042d840(game, un
 
 **What the data fix leaves.** The windowed branch of `FUN_14042d700` refuses a request (walk, run and the default modes) while more than one frame remains, and allows the last frame; requested modes 4, 9 and 0x13 it always refuses. 1.09d allows none for an Amazon. So after the data fix the difference is **1 frame in D2R against 0 in 1.09d**, not 1 against 3.
 
-**Who closes it.** The #38 hook (`hit-recovery-38.md`, patch step 3) acts only on current modes 4 and 9 and leaves every other case as D2R's, so it does not cover mode 0xd. **#37 owns this case**: a plugin part on the passive branch of `FUN_14042d840` (the `Param8 != 2` test), so that a passive current skill in mode 0xd refuses every requested mode except 0, 1, 5 and 0x11. It must not take the `FUN_14042d700` entry, which is #38's. Bytes to be taken when it is built. If it does not ship, the one-frame window goes in `docs/deviations.md`.
+**Who closes it.** The #38 hook (`hit-recovery-38.md`, patch step 3) acts only on current modes 4 and 9 and leaves every other case as D2R's, so it does not cover mode 0xd. **#37 owns this case**: a plugin part on the passive branch of `FUN_14042d840` (the `Param8 != 2` test), so that a passive current skill in mode 0xd refuses every requested mode except 0, 1, 5 and 0x11. It must not take the `FUN_14042d700` entry, which is #38's. Bytes to be taken when it is built. If it does not ship, the one-frame window goes in `docs/differences.md`.
 
 D2R also holds requested modes 1 and 5 (neutral, town neutral) inside the same window, where 1.09d lets them through at once. Who requests them during the animation was not traced. Not settled.
 
@@ -223,7 +223,7 @@ How D2R reads it: the bit is skills record bit 31 (byte +0x27, mask 0x80), teste
 
 D2R Wearbear: `aurastate bear`, `aurastat4 skill_concentration`, `aurastatcalc4 par6`, `Param5` 75, `Param6` 100. In the gate, state 0x8c (bear) with stat 0xa4 gives a `rand % 100 < stat` protection. 1.09d: `Param5` 50, `Param6` 0, and no stat. The merge writes `Param5`/`Param6` from 1.09d (75 is D2R's old value; the generated table has `Param6` 0, so the stat is 0 and there is no protection). I checked the generated row.
 
-The "Werebear attacks uninterruptible" in the issue text is therefore the D2R rule that `Param6` 100 gives. With `Param6` 0 plus `Interrupt` 1 the bear's attacks are interruptible as in 1.09d. The decision on Wearbear (#53, in `docs/deviations.md` line 249) keeps the D2R skill function; this row of the table is only the protection value.
+The "Werebear attacks uninterruptible" in the issue text is therefore the D2R rule that `Param6` 100 gives. With `Param6` 0 plus `Interrupt` 1 the bear's attacks are interruptible as in 1.09d. The decision on Wearbear (#53, in `docs/differences.md` line 249) keeps the D2R skill function; this row of the table is only the protection value.
 
 #### D5 to D8, not settled
 

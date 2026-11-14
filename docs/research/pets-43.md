@@ -1,6 +1,6 @@
 # Pets and summons (issue #43)
 
-Answers the research half of [#43](https://github.com/synpoox/resurrected-09/issues/43). Static read in Ghidra only; nothing was run in game. Where a link was not read to the bottom it says **not settled**. The Valkyrie's level, attack rating and defense are [#151](https://github.com/synpoox/resurrected-09/issues/151) and the per-skill summon rows in [deviations.md](../deviations.md) (Druid 226-246, Necromancer 70-94, Assassin sentries); they are not repeated here.
+Answers the research half of [#43](https://github.com/synpoox/resurrected-09/issues/43). Static read in Ghidra only; nothing was run in game. Where a link was not read to the bottom it says **not settled**. The Valkyrie's level, attack rating and defense are [#151](https://github.com/synpoox/resurrected-09/issues/151) and the per-skill summon rows in [differences.md](../differences.md) (Druid 226-246, Necromancer 70-94, Assassin sentries); they are not repeated here.
 
 ## Verdict
 
@@ -48,7 +48,7 @@ D2R's shipped rows (`monstats.txt`, build 93847, `excel/`; columns `minHP`, `max
 | claygolem, bloodgolem, irongolem, firegolem | 100, 201, 306, 313 (Nightmare 175, 388, 595, 613; Hell 275, 637, 980, 1013), min equal to max | identical to D2R's, and to 1.09d's |
 | necroskeleton | 21-21 / 30-30 / 42-42 | identical |
 
-The Druid pet rows in the merged build equal the 1.09d rows quoted above, difficulty by difficulty. D2R's shipped rows have min equal to max, so the random part exists only in the merged build, and only because the merge keeps 1.09d's columns. The 09-rules `monlevel` part sets the monstats noRatio flag on summon classes too (deviations.md, "Monster level in Nightmare and Hell"), so D2R reads these as 1.09d absolute values and the unchanged roll in `0x543e90` produces the spread. D2R rolls whole points against 1/256 in 1.09d; the mean is the same (deviations.md, "whole-point life rolls", already `not yet`). The Raven's 1.09d values are those of the `Druid Hawk` row. The golem and skeleton rows are fixed in both, so the Necromancer needs nothing. Skeleton mage was not looked up.
+The Druid pet rows in the merged build equal the 1.09d rows quoted above, difficulty by difficulty. D2R's shipped rows have min equal to max, so the random part exists only in the merged build, and only because the merge keeps 1.09d's columns. The 09-rules `monlevel` part sets the monstats noRatio flag on summon classes too (differences.md, "Monster level in Nightmare and Hell"), so D2R reads these as 1.09d absolute values and the unchanged roll in `0x543e90` produces the spread. D2R rolls whole points against 1/256 in 1.09d; the mean is the same (differences.md, "whole-point life rolls", already `not yet`). The Raven's 1.09d values are those of the `Druid Hawk` row. The golem and skeleton rows are fixed in both, so the Necromancer needs nothing. Skeleton mage was not looked up.
 
 ### (b) Several summon types
 
@@ -117,7 +117,7 @@ D2RCore.dll (`6ab37824`): I searched the file for the RVAs `0x575990`, `0x576f70
 | (c) | none | Record as "same". No change. |
 | (a) | none | The merged build already has min below max on every Druid pet row (table in (a)). No patch, no plugin. |
 | (b) | `patches/` data op (a new file, e.g. `patches/43-pet-groups.json`) | Three `set` ops on `pettype`, key = the `pet type` column (the first column), one group value on the three wolf-family rows. See the JSON below. Applies to both banks like the other patches. No plugin code. |
-| Per-type caps | out of scope | 1.09d derives caps from skill-level formulas, D2R from the pettype record; this overlaps the summon rows in deviations.md (owner decision #53). |
+| Per-type caps | out of scope | 1.09d derives caps from skill-level formulas, D2R from the pettype record; this overlaps the summon rows in differences.md (owner decision #53). |
 
 The patch, in the repo's patch shape (see `patches/47-town-portal-quest-gates.json`):
 
@@ -132,7 +132,7 @@ The patch, in the repo's patch shape (see `patches/47-town-portal-quest-gates.js
 }
 ```
 
-Add gate rows under `## Tables` in `docs/deviations.md` (`pettype.spiritwolf.group`, `pettype.fenris.group`, `pettype.grizzly.group`: 1.09d has no table, the merged value is 1) so the table-diff gate's patch pass accepts them. I did not run the gate or the build. The compile of the txt `group` column into the bin short at `+0xc` was not checked, so the first game check below is the proof.
+Add gate rows under `## Tables` in `docs/differences.md` (`pettype.spiritwolf.group`, `pettype.fenris.group`, `pettype.grizzly.group`: 1.09d has no table, the merged value is 1) so the table-diff gate's patch pass accepts them. I did not run the gate or the build. The compile of the txt `group` column into the bin short at `+0xc` was not checked, so the first game check below is the proof.
 
 ## Not settled
 

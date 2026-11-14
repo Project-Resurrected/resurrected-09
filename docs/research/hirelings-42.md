@@ -149,7 +149,7 @@ Searched `D2RCore.dll` (stamp 0x6ab37824) for the five exe rvas. 0x36bc50 and 0x
 3. Where the merc aura is switched on, its radius and recipients, and the D2R stat 151 handler (aura choice and level are settled).
 4. Whether Frenzy's double swing is skill/animation data or code, in D2R and in 1.09d.
 5. (closed) The 1.09d merc class-skill mapping was confirmed from disassembly.
-6. The `docs/deviations.md` gate for `hireling.txt` drops 1.09d columns that D2R lacks (Share, WType1, WType2, Head, Torso, Weapon, Shield); the inventory layout those columns held is not covered here.
+6. The `docs/differences.md` gate for `hireling.txt` drops 1.09d columns that D2R lacks (Share, WType1, WType2, Head, Torso, Weapon, Shield); the inventory layout those columns held is not covered here.
 7. How D2R rejects boots, gloves, belts, rings and amulets for a merc, and the D2RCore two-hand test (thunk 0x143e2b616) that backs `canNotUseTwoHandedItems`. (The allow-list counterpart and 0x376110 are settled above.)
 8. The vanilla-data condition behind the str/dex verdict (no stat 203 on merc gear).
 

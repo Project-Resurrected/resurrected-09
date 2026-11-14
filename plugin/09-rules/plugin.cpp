@@ -15,7 +15,7 @@
 // fills in its own files only:
 //   - 09-rules/<part>.cpp, one .cpp per part, named after the file (crushing_blow.cpp), not the off-switch word
 //   - plugin/tests/<part>_test.cpp, which CMake pairs with 09-rules/<part>.cpp (configure fails on a mismatch)
-//   - its own block in docs/deviations.md
+//   - its own block in docs/differences.md
 // A live status line rewrites the `report` buffer the part was given in Install<Part>; it does not edit StatusCommand.
 // A part that turns out not to be needed reports "off: not needed (#n)" and keeps its row; once every reserved part has
 // landed, such rows and their stubs are removed in one follow-up.

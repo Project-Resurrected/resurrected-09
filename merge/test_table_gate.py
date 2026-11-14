@@ -51,14 +51,14 @@ class Synthetic(unittest.TestCase):
         (self.excel(side) / f"{name}.txt").write_bytes(table(*rows))
 
     def dev(self, rows):
-        (self.root / "deviations.md").write_text(
-            "# Deviation list\n\n| Deviation | Status | Gate | Why |\n|---|---|---|---|\n" + rows, "utf-8")
+        (self.root / "differences.md").write_text(
+            "# Differences from 1.09d\n\n| Deviation | Status | Gate | Why |\n|---|---|---|---|\n" + rows, "utf-8")
 
     def placeholders(self, text):
         (self.root / "placeholders.tsv").write_text("# table\trow\tkey\tstatus\twhy\n" + text, "utf-8")
 
     def gate(self):
-        return G.gate(self.excel("src"), self.excel("mod"), self.excel("d2r"), self.root / "deviations.md",
+        return G.gate(self.excel("src"), self.excel("mod"), self.excel("d2r"), self.root / "differences.md",
                       placeholders=self.root / "placeholders.tsv", lists={})
 
     def same_tables(self):
@@ -78,7 +78,7 @@ class Synthetic(unittest.TestCase):
     def test_a_deviation_list_line_covers_the_cell(self):
         self.same_tables()
         self.write("mod", "lvlmaze", "Name | MonLvl", "Rogue Encampment | 1", "Blood Moor | 5")
-        self.dev("| Blood Moor is harder | kept | `lvlmaze.blood moor.monlvl` | test |\n")
+        self.dev("| Blood Moor is harder | D2R | `lvlmaze.blood moor.monlvl` | test |\n")
         self.assertTrue(self.gate().ok)
 
     def test_a_missing_row_fails(self):
@@ -260,7 +260,7 @@ class Install(unittest.TestCase):
 
 
 class PatchedTables(unittest.TestCase):
-    """The second pass (#144): the tables after patches/ against the merge output, by the deviation list."""
+    """The second pass (#144): the tables after patches/ against the merge output, by the differences list."""
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -277,14 +277,14 @@ class PatchedTables(unittest.TestCase):
         self._tmp.cleanup()
 
     def dev(self, rows):
-        (self.root / "deviations.md").write_text(
-            "# Deviation list\n\n| Deviation | Status | Gate | Why |\n|---|---|---|---|\n" + rows, "utf-8")
+        (self.root / "differences.md").write_text(
+            "# Differences from 1.09d\n\n| Deviation | Status | Gate | Why |\n|---|---|---|---|\n" + rows, "utf-8")
 
     def patch(self, *ops):
         (self.root / "patches" / "1-test.json").write_text(json.dumps({"about": "t", "ops": list(ops)}), "utf-8")
 
     def second_pass(self, built=None):
-        return G.check_patches(self.out, self.root / "patches", built, deviation_list=self.root / "deviations.md")
+        return G.check_patches(self.out, self.root / "patches", built, deviation_list=self.root / "differences.md")
 
     SET = {"op": "set", "table": "lvlmaze", "key": "Blood Moor", "set": {"MonLvl": 9}}
 
@@ -299,13 +299,13 @@ class PatchedTables(unittest.TestCase):
 
     def test_a_patch_changing_a_cell_a_pattern_names_passes(self):
         self.patch(self.SET)
-        self.dev("| Blood Moor is harder | kept | `lvlmaze.blood moor.monlvl` | test |\n")
+        self.dev("| Blood Moor is harder | D2R | `lvlmaze.blood moor.monlvl` | test |\n")
         res = self.second_pass()
         self.assertEqual((res.open, res.covered), ([], 2))
 
     def test_a_pattern_for_another_cell_does_not_cover_it(self):
         self.patch(self.SET)
-        self.dev("| Other | kept | `lvlmaze.rogue encampment.monlvl` | test |\n")
+        self.dev("| Other | D2R | `lvlmaze.rogue encampment.monlvl` | test |\n")
         self.assertEqual(len(self.second_pass().open), 2)
 
     def test_a_bank_option_limits_the_change_to_that_bank(self):
@@ -407,7 +407,7 @@ class PatchedTables(unittest.TestCase):
         shutil.copytree(self.excel, built)
         (built / "lvlmaze.txt").write_bytes(table("Name | MonLvl", "Rogue Encampment | 1", "Blood Moor | 7"))
         res = G.check_patches(self.out, self.root / "patches", built, lambda t: t != "lvlmaze",
-                              self.root / "deviations.md")
+                              self.root / "differences.md")
         self.assertEqual(res.open, [])
 
 
@@ -724,7 +724,7 @@ class RealTables(unittest.TestCase):
 
     def test_a_table_star_star_pattern_on_a_gameplay_table_is_refused(self):
         dev = Path(self._tmp.name) / "star.md"
-        dev.write_text("| Deviation | Status | Gate | Why |\n|---|---|---|---|\n| x | kept | `weapons.*.*` | x |\n", "utf-8")
+        dev.write_text("| Deviation | Status | Gate | Why |\n|---|---|---|---|\n| x | D2R | `weapons.*.*` | x |\n", "utf-8")
         src_root, lists, id_map, _ = self.prepared
         with self.assertRaisesRegex(diff.GateError, r"weapons\.\*\.\*"):
             G.gate(ids.excel(src_root), ids.excel(self.out), ids.excel(self.d2r), dev, lists=lists, id_map=id_map,

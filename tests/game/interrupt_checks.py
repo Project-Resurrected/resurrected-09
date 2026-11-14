@@ -616,7 +616,7 @@ def _play_check(ctx, hooked: bool) -> str:
 @check("interrupt-play", tags=["interrupt", "game"])
 def interrupt_play(ctx):
     """An Amazon with Jab, Impale, Dodge, Avoid and Evade fights zombies: every real mode-0xd request, Jab and Impale hit request is
-    read from the wrappers' trace (#212). All parts on. Knockback and Evade were never seen in play (see docs/deviations.md)."""
+    read from the wrappers' trace (#212). All parts on. Knockback and Evade were never seen in play (see docs/differences.md)."""
     return _with_off_words(ctx, "inttrace kbtrace wraptrace", lambda: _play_check(ctx, True))
 
 

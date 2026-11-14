@@ -400,7 +400,7 @@ class RealMerge(unittest.TestCase):
         ours = item_type_descendants(self.t("itemtypes"))
         lost = {(n, c) for n in named if n in theirs for c in sorted(theirs[n] - ours.get(n, set()))}
         # D2R changed the rule for Blade Mastery (swords and knives); 1.09d's Sword Mastery is swords only, so the merge
-        # writes `swor` on skills row 127 (docs/deviations.md). Only then may the knife types be missing under `blde`.
+        # writes `swor` on skills row 127 (docs/differences.md). Only then may the knife types be missing under `blde`.
         sk_m = self.t("skills")
         if sk_m.rows[sk_m.records()[127]][sk_m.header.index("passiveitype")] == "swor":
             lost -= {("blde", "knif"), ("blde", "tkni")}

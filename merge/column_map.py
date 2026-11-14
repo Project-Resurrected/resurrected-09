@@ -164,7 +164,7 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     for i in range(1, 7):
         cur("skills", f"itemclass{i}", None, "drop",
             "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value "
-            "table exists: D2R's restrictions stay (docs/deviations.md, not yet)")
+            "table exists: D2R's restrictions stay (docs/differences.md, not yet)")
     for c in ("SkillPage", "SkillRow", "SkillColumn", "IconCel"):
         cur("skills", c, f"skilldesc.{c}", "moved", "row: skilldesc named by 1.13c's skills.skilldesc for the skill (else its name); a name an earlier skill took gets ' #<Id>'")
     cur("skills", "anim", ["anim", "*anim 1.09d"], "recode", "value_maps['skills.anim']: 1.09d mode words -> plrmode codes. Several words share a code "
@@ -218,7 +218,7 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     for i in range(1, 6):
         cur("monstats", f"Skill{i}", f"Skill{i}", "recode", "1.09d skills row number -> skills name")
         cur("monstats", f"Skill{i}Seq", [f"Sk{i}mode", f"*Skill{i}Seq 1.09d"], "recode", "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence "
-            "number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column")
+            "number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column")
         cur("monstats", f"Skill{i}Lvl", f"Sk{i}lvl", "rename", "")
     for m in "A1 A2 S1 S2 S3 S4 C SQ".split():
         cur("monstats", f"Miss{m}", [f"Miss{m}", "*invalid refs 1.09d"], "recode", "1.09d missiles row number (65535 = none) -> missiles name "
@@ -320,7 +320,7 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     cur("properties", "ModFuncOffset", None, "drop", "comment column: 1.09d's properties loader (D2Common 0x6fd482c0, field table "
         "{'code', type 0x10} then 'end' at 0x6fdc5404) reads only 'code', and the names in this column (ARMORCLASS, "
         "FASTESTATTACKRATE...) are in none of D2Common, D2Game or Fog. 1.09d binds each property to a function in code; "
-        "D2R's func1-7/stat1-7 for the code stay, not compared (docs/deviations.md)")
+        "D2R's func1-7/stat1-7 for the code stay, not compared (docs/differences.md)")
     cur("sounds", "Handle", "Sound", "recode", "row key: ESOUND_FOO -> foo")
     cur("states", "state", "state", "recode", "row key: STATE_FOO -> foo; every other states column is new (hardcoded in 1.09d)")
     cur("superuniques", "Class", "Class", "recode", "1.09d monstats row number -> monstats Id")

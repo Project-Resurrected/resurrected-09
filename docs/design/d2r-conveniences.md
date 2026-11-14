@@ -34,7 +34,7 @@ progression. It can also increase retained wealth and reduce transfer friction.
 Exact capacity, transfer restrictions, runtime behavior, and acceptance checks
 remain to be resolved. This approves the intended behavior, not its implementation
 or verification.
-The Reign of the Warlock shared stash is for Reign of the Warlock characters only; see [docs/deviations.md](../deviations.md) (#81).
+The Reign of the Warlock shared stash is for Reign of the Warlock characters only; see [docs/differences.md](../differences.md) (#81).
 
 ### Personal stash capacity
 

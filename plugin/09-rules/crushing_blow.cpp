@@ -28,7 +28,7 @@
 // kill flag, the damage event) stays D2RCore's. The resist step of a blow of 0x100001 or more (D2RCore takes (blow / 100) * resist, up to
 // 99 * resist / 100 fixed-point points less than 1.09d) is made exact by turning the "jl" over it into a "jmp" (0x3cedec) onto the
 // small-blow code, which is 1.09d's step, 32-bit multiply included: it wraps as 1.09d's does once blow * resist reaches 2^31
-// (a blow of 21.4 million fixed-point points at resist 100, a target of about 335000 life at /4). The overlay stays (docs/deviations.md).
+// (a blow of 21.4 million fixed-point points at resist 100, a target of about 335000 life at /4). The overlay stays (docs/differences.md).
 #include <D2RLPlugin/api.h>
 
 #include "boss_set.h"
