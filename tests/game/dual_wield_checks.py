@@ -7,20 +7,26 @@ Attack (weapsel 0) kept its single-hand rate. 09-rules' dualwield part opens tha
 average at 0x3513ff.
 
 Run in a slot you locked (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module dual_wield_checks run dual-wield --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module dual_wield_checks run dual-wield --slot N
 
 The check closes the game, turns on `dwtrace` in the 09-rules off-file, makes a new Lord of Destruction Barbarian `dwcheck`, closes the
 game and edits the save (one point in Double Swing and Frenzy, F1 and F2 on them), enters the Blood Moor in Normal and puts a normal
 (white) Club in the left hand in place of the shield (inventory clicks). The setup is requirement-free (#211): no level, strength or
-dexterity cheats (a Hand Axe and a Club need none), no magic affix on the Club, and every swing is made in place with no target, so
-nothing dies and there is no XP or durability loss. God mode keeps the Barbarian alive. 09-rules logs every dual-wield rate: the swinging hand, the used
+dexterity cheats (a Hand Axe and a Club need none), no magic affix on the Club, and every swing is made in place at Hell zombies
+spawned at the character at the start of each round (a shift-click at empty ground made the Barbarian run: runs dw211-r2, r6, dwbis5
+and dwbis7 left the Blood Moor, once through the Den of Evil door). God mode keeps the Barbarian alive. 09-rules logs every dual-wield rate: the swinging hand, the used
 skill's weapsel and id, A, B, v1, v2, D2R's average, the rate before the step (base), the result and the rate stored in the unit.
   1. plain Attack (left button, shift-click): Attack (mode 7/8, weapsel 0) and Left Hand Swing (mode 15, weapsel 1) lines, each
      `out = v_swing - A + trunc((A + B) / 2)`, and `out` differs from D2R's (`base`) because A and B differ.
   2. `dw-baseline 1`, plain Attack: `out == base == v_swing`, D2R's unchanged rate.
   3. Double Swing (F1, right button, shift-click), baseline: `out == trunc((v1 + v2) / 2)`, D2R's average.
-  4. `dw-baseline 0`, Double Swing: mode 18 lines, each the 1.09d rule. No mode 18 line means the skill was not cast.
+  4. `dw-baseline 0`, Double Swing: mode 18 lines, each the 1.09d rule. No attack line in round 1 fails at once ("no cast"). D2R reports
+     the first hand for nearly every mode 18 line, and for the first hand the rule's value equals the average (the deviation rows
+     say so): what is kept is D2R's choice of hand, and no second-hand line is required.
   5. Frenzy (F2): the same, in its own window.
+A swing counts as a miss only when it is persistent: the unit's last rate line in a burst (lines up to 150 ms apart) is a "no averaging
+step" line. A miss followed by a reached line of the same unit in the same burst is the server's equip re-check (0x470ca0), which marks
+worn items 0x4000 for one round (run dw211-r3); it is reported, not failed, and it does not mean a lost item or a lost swing.
 A second check, `dual-wield-control`, swings Double Swing 15 or more times in one session under `dw-baseline 1`: D2R itself sends
 that skill to the step, so if the step stops being reached there, the cause is the session and not the opened gate. When the step is
 missed, 09-rules logs the two hand slots (`dualwield: slots:` lines: the item, whether it is usable and a weapon, flags, GUID, and the
@@ -46,7 +52,9 @@ from modkit.tsv import Table  # noqa: E402
 import dual_wield as dw  # noqa: E402
 import game_ctl  # noqa: E402
 import lod_checks  # noqa: E402
-from skeleton_checks import PLAY, PLUGIN, _plugin_log  # noqa: E402
+from skeleton_checks import PLUGIN  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 
 CHAR = "dwcheck"  # letters only; deleted and made again on every run
 BARBARIAN = 4  # the class byte of the save (0x18)
@@ -61,6 +69,7 @@ FIRST_CELL = (0.673, 0.60)
 SHIELD_SPOT = (0.74, 0.64)
 MAX_LIFE = 100000
 WANT = 6  # trace lines wanted per stage
+ZOMBIES = 3  # Hell zombies (zombie4), spawned at the character at the start of each round: a target for every swing (docs/research/test-spawns.md)
 MAX_ROUNDS = 8
 # A plain Attack alternates two skills: Attack (skill 0, weapsel 0, mode 7/8, right hand) and Left Hand Swing (skill 5, weapsel 1,
 # mode 15, left hand). D2R's gate (weapsel above 1) kept both out of the dual-wield step.
@@ -69,7 +78,6 @@ ATTACK_WEAPSEL = (0, 1)
 SEQUENCE_MODE = 18
 # stat 0x44 of the weapons as the trace reports them: the Hand Axe 0, the Club +10 (the faster weapon)
 A_STAT, B_STAT = 0, 10
-NO_STEP = re.compile(r"dualwield: no averaging step: unit=(\S+)")
 
 
 def _give_skills(ctx) -> None:
@@ -121,7 +129,7 @@ def _equip_club(ctx) -> None:
 
 
 HOLD_SECONDS = 10  # one round of held swings
-TOPUP = 0.4  # seconds between the life and mana top-ups, each pass presses the button anew
+REPRESS = 0.4  # seconds between presses of the button, each pass presses it anew
 
 
 def _ring(ctx, k: int, radius: float = 0.045) -> tuple[int, int]:
@@ -132,83 +140,123 @@ def _ring(ctx, k: int, radius: float = 0.045) -> tuple[int, int]:
 
 
 def _swing(ctx, button: str) -> None:
-    """One round of shift plus the button held, the cursor going round the character: an attack in place at the air (no target,
-    so nothing dies and there is no XP or durability loss). The button goes down anew on every pass: one press, or a held button,
+    """One round of shift plus the button held, the cursor going round the character: an attack in place (shift). Zombies beside the
+    character (right-button stages) are hit and die, so XP and durability loss happen. The button goes down anew on every pass: one press, or a held button,
     started a single swing in a minute (interrupt_checks)."""
     hn = ctx.game.need_harness()
     hwnd = ctx.game.need_window()
     hn.activate()
     hn.set_mods(["shift"])
+    shift = 4  # MK_SHIFT in the mouse messages' wParam
     bit, down, up = (1, game_ctl.WM_LBUTTONDOWN, game_ctl.WM_LBUTTONUP) if button == "left" else (2, game_ctl.WM_RBUTTONDOWN, game_ctl.WM_RBUTTONUP)
 
     def lp(xy):
         return ((xy[1] & 0xFFFF) << 16) | (xy[0] & 0xFFFF)
 
+    # Shift goes to the game through the harness block, and also as a key message and in the mouse messages' wParam.
+    scan = game_ctl.map_vk(game_ctl.VK["shift"])  # a key message without the scan code is not read as shift by the game (#230 review)
+    game_ctl.post(hwnd, game_ctl.WM_KEYDOWN, game_ctl.VK["shift"], game_ctl.key_lparam(game_ctl.VK["shift"], False, False, scan))
     xy = _ring(ctx, 0)
     hn.move(*xy)
-    game_ctl.post(hwnd, game_ctl.WM_MOUSEMOVE, 0, lp(xy))
+    game_ctl.post(hwnd, game_ctl.WM_MOUSEMOVE, shift, lp(xy))
     time.sleep(0.3)
     start, k, last_move, n = time.monotonic(), 0, 0.0, 0
     try:
         hn.buttons(bit)
-        game_ctl.post(hwnd, down, bit, lp(xy))
+        game_ctl.post(hwnd, down, bit | shift, lp(xy))
         while time.monotonic() - start < HOLD_SECONDS:
             if time.monotonic() - last_move > 1.5:
                 xy = _ring(ctx, k)
                 hn.move(*xy)
-                game_ctl.post(hwnd, game_ctl.WM_MOUSEMOVE, bit, lp(xy))
+                game_ctl.post(hwnd, game_ctl.WM_MOUSEMOVE, bit | shift, lp(xy))
                 k, last_move = k + 1, time.monotonic()
             n += 1
-            ctx.game.console(f"cheat stat hitpoints,{MAX_LIFE}", timeout=2.0)
-            if n % 4 == 0:
-                ctx.game.console("cheat setmana 1000", timeout=2.0)
-            time.sleep(TOPUP)
+            # no console traffic while the button is held (#211): life and mana are topped up once per round, before the hold
+            time.sleep(REPRESS)
             hn.set_mods(["shift"])  # a key press elsewhere clears it; without shift a melee skill on the ground only walks
             hn.buttons(0)
-            game_ctl.post(hwnd, up, 0, lp(xy))
+            game_ctl.post(hwnd, up, shift, lp(xy))
             time.sleep(0.05)
             hn.buttons(bit)
-            game_ctl.post(hwnd, down, bit, lp(xy))
+            game_ctl.post(hwnd, down, bit | shift, lp(xy))
     finally:
         hn.buttons(0)
         game_ctl.post(hwnd, up, 0, lp(xy))
+        game_ctl.post(hwnd, game_ctl.WM_KEYUP, game_ctl.VK["shift"], game_ctl.key_lparam(game_ctl.VK["shift"], False, True, scan))
         hn.set_mods([])
 
 
 def _lines(ctx, mark: int) -> list[dict]:
-    return [e for e in dw.events(_plugin_log(ctx)[mark:]) if e["type"] == 0]
+    return [e for e in dw.events(plugin_log(ctx, PLUGIN)[mark:]) if e["type"] == 0]
 
 
 def _miss_report(log: str, mark: int, unit: str | None = None) -> str:
     """The 'no averaging step' count (for `unit` when given) and the last slots line, for a failure message."""
     text = log[mark:]
-    misses = [u for u in NO_STEP.findall(text) if unit is None or u == unit]
+    misses = [m for m in dw.NO_STEP.findall(text) if unit is None or m[0] == unit]
     slots = [ln for ln in text.splitlines() if "dualwield: slots:" in ln]
     return f"{len(misses)} 'no averaging step' lines" + (f"; last slots line: {slots[-1].strip()}" if slots else "")
 
 
-def _stage(ctx, name: str, button: str, modes: tuple[int, ...], wss: tuple[int, ...], want: int = WANT, skill_key: str | None = None) -> list[dict]:
-    """Swings until `want` trace lines of the player with one of `modes` and a weapsel in `wss` are logged; returns those lines."""
-    mark = len(_plugin_log(ctx))
+def _main_unit_lines(evs: list[dict]) -> list[dict]:
+    """The lines of the unit with most lines (the character is two type 0 units in the game)."""
+    counts: dict[str, int] = {}
+    for e in evs:
+        counts[e["unit"]] = counts.get(e["unit"], 0) + 1
+    if not counts:
+        return []
+    unit = max(counts, key=counts.get)
+    return [e for e in evs if e["unit"] == unit]
+
+
+def _main_unit_swings(evs: list[dict]) -> int:
+    """The swings of the unit that carries nearly every line (the character is two type 0 units in the game)."""
+    units = {e["unit"] for e in evs}
+    return max((dw.swing_count(evs, u) for u in units), default=0)
+
+
+def _stage(ctx, name: str, button: str, modes: tuple[int, ...], wss: tuple[int, ...], want: int = WANT, skill_key: str | None = None,
+           swings: int = 0) -> list[dict]:
+    """Swings until `want` trace lines of the player with one of `modes` and a weapsel in `wss` are logged; returns those lines.
+
+    Round 1 that logs no attack line at all (reached or missed, any unit of type 0) fails at once: "no cast".
+    With `swings`, rounds go on until the main unit has that many swings (bursts of lines), not lines: one swing is two to five lines."""
+    mark = len(plugin_log(ctx, PLUGIN))
     evs: list[dict] = []
     for rnd in range(MAX_ROUNDS):
         if skill_key:
             ctx.game.key(skill_key)  # the skill on the right button again each round: run dw211-r2 lost the casting in its fourth stage
             time.sleep(0.5)
-        for cmd in (f"cheat stat hitpoints,{MAX_LIFE}", "cheat setmana 1000"):
+        # Life, mana and the round's targets, once per round and never while the button is held. Without a monster next to the
+        # character a shift-click on the ground made it run (runs dw211-r2, r6, dwbis5, dwbis7): it left the Blood Moor, once through the
+        # Den of Evil door (a loading screen, the unit made anew, an empty inventory for a moment, 'no averaging step'), and the
+        # Fallen came. Zombies spawned at the character give every swing a target, so it stays where it is.
+        # The left button (plain Attack) is left as it was in runs dw211-r2 and r6, which swung 36 lines: with zombies beside the character
+        # runs dw211-dw9 and dw10 swung twice in ten seconds and not at all (the left click on the ground is not the right button's cast).
+        cmds = [f"cheat stat hitpoints,{MAX_LIFE}", "cheat setmana 1000"]
+        if button == "right":
+            cmds.append(f"cheat mspawn zombie4,{ZOMBIES}")
+        for cmd in cmds:
             ctx.game.console(cmd)
         time.sleep(2)
         _swing(ctx, button)
-        if rnd == 0:
-            ctx.shot(f"{name}-round1")
+        if rnd < 2:
+            ctx.shot(f"{name}-round{rnd + 1}")
         evs = _lines(ctx, mark)
-        if len([e for e in evs if e["mode"] in modes and e["ws"] in wss]) >= want:
+        if rnd == 0:
+            text = plugin_log(ctx, PLUGIN)[mark:]
+            tried = [e for e in evs if e["mode"] in modes] + [m for m in dw.NO_STEP.findall(text) if m[1] == "0" and int(m[2]) in modes]
+            assert tried, (f"{name}: no cast: round 1 logged no attack line (modes {modes}) of a type 0 unit, reached or missed "
+                           f"(mode, weapsel) seen: {sorted({(e['mode'], e['ws']) for e in evs})}; see {name}-round1")
+        got_now = [e for e in evs if e["mode"] in modes and e["ws"] in wss]
+        main_now = _main_unit_lines(got_now)  # the lines of the unit that carries most: the other type 0 unit's few lines must not end the rounds
+        if len(main_now) >= want and _main_unit_swings(got_now) >= swings:
             break
     ctx.shot(name)
     got = [e for e in evs if e["mode"] in modes and e["ws"] in wss]
     modes_seen = sorted({(e["mode"], e["ws"]) for e in evs})
     assert len(got) >= want, (f"{name}: {len(got)} dualwield lines with mode {modes} and weapsel {wss} after {MAX_ROUNDS} rounds "
-                             f"(want {want}); (mode, weapsel) seen: {modes_seen}; {_miss_report(_plugin_log(ctx), mark)}")
+                             f"(want {want}); (mode, weapsel) seen: {modes_seen}; {_miss_report(plugin_log(ctx, PLUGIN), mark)}")
     # The character is two type 0 units in the game; the one that carries nearly every swing is the one judged. A swing of that unit
     # that skipped the step ('no averaging step') is a miss.
     counts: dict[str, int] = {}
@@ -216,9 +264,17 @@ def _stage(ctx, name: str, button: str, modes: tuple[int, ...], wss: tuple[int, 
         counts[e["unit"]] = counts.get(e["unit"], 0) + 1
     unit = max(counts, key=counts.get)
     got = [e for e in got if e["unit"] == unit]
-    assert len(got) >= want, f"{name}: only {len(got)} lines for the main unit {unit} (units {counts}); {_miss_report(_plugin_log(ctx), mark, unit)}"
-    skipped = [u for u in NO_STEP.findall(_plugin_log(ctx)[mark:]) if u == unit]
-    assert not skipped, f"{name}: {len(got)} swings of unit {unit} reached the step, {_miss_report(_plugin_log(ctx), mark, unit)}"
+    assert len(got) >= want, f"{name}: only {len(got)} lines for the main unit {unit} (units {counts}); {_miss_report(plugin_log(ctx, PLUGIN), mark, unit)}"
+    assert dw.swing_count(got, unit) >= swings, (f"{name}: only {dw.swing_count(got, unit)} swings of the main unit {unit} after {MAX_ROUNDS} "
+                                                 f"rounds (want {swings}; {len(got)} lines)")
+    # A miss counts only when it is persistent: the last rate line of its burst for the unit (lines up to 150 ms apart) is a miss. A miss
+    # followed by a reached line in the same burst is the server's equip re-check (0x470ca0) marking worn items 0x4000 for one round
+    # (run dw211-r3): reported, not failed.
+    persistent, transient = dw.burst_misses(plugin_log(ctx, PLUGIN)[mark:], unit)
+    if transient:
+        ctx.log(f"{name}: {len(transient)} transient misses of unit {unit} (a reached line followed in the same burst), not failed")
+    assert not persistent, (f"{name}: {len(persistent)} persistent misses of unit {unit} among {len(got)} lines that reached the step, "
+                            f"{_miss_report(plugin_log(ctx, PLUGIN), mark, unit)}")
     return got
 
 
@@ -251,7 +307,7 @@ def dual_wield_rate(ctx):
     return _with_trace(ctx, _run)
 
 
-CONTROL_SWINGS = 15
+CONTROL_SWINGS = 15  # swings (bursts of lines), not lines
 
 
 @check("dual-wield-control", tags=["dual-wield", "game"])
@@ -274,7 +330,7 @@ def _setup(ctx) -> None:
     time.sleep(5)
     ctx.game.click(*PLAY)
     time.sleep(14)
-    log = _plugin_log(ctx)
+    log = plugin_log(ctx, PLUGIN)
     assert "dualwield: trace on" in log, "09-rules' dualwield part did not read dwtrace from its off-file"
     assert "dualwield on:" in log, "09-rules' dualwield part is not on (image or bytes?)"
     assert "gate opened at exe+0x3512a3" in log, "09-rules did not open the weapsel gate"
@@ -291,11 +347,13 @@ def _control(ctx):
     assert ctx.game.console("dw-baseline 1"), "console refused dw-baseline"
     ctx.game.key("f1")
     time.sleep(1)
-    swings = _stage(ctx, "double-swing-control", "right", (SEQUENCE_MODE,), (WEAPSEL,), want=CONTROL_SWINGS, skill_key="f1")
+    swings = _stage(ctx, "double-swing-control", "right", (SEQUENCE_MODE,), (WEAPSEL,), want=1, skill_key="f1", swings=CONTROL_SWINGS)
     _the_weapons("Double Swing control", swings)
     dw.verify(swings, False)
     assert all(e["out"] == e["avg"] for e in swings), "baseline Double Swing: D2R's average"
-    return f"Double Swing under dw-baseline 1: {len(swings)} lines in one session, none missed the step, each the average"
+    unit = swings[0]["unit"]
+    return (f"Double Swing under dw-baseline 1: {dw.swing_count(swings, unit)} swings ({len(swings)} lines) of one unit in one session, "
+            f"none missed the step, each the average")
 
 
 def _run(ctx):

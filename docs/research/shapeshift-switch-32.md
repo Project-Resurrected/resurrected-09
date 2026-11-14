@@ -10,7 +10,7 @@ Research only. Nothing was built. Both builds were read in Ghidra on private cop
 - **D2R:** the same function removes every state in the same `states.txt` `group` (wolf and bear are both group 3) and then, if skills.txt `Param12` ("Allow Instant Direct Transformation", skill record `+0x1e4`) is 1 and the unit was not already in the cast skill's own form, morphs in the same cast. With `Param12` 0 it takes the 1.09d branch: remove only, delay, return 0.
 - **Merged tables today:** `Wearwolf` and `Wearbear` carry `Param12` 1, so the merged build switches directly, like D2R 2.7. `Param12` is a D2R-only column, so the merge keeps D2R's cell.
 
-**Fix:** set `Param12` to 0 on skill rows 223 (Wearwolf) and 228 (Wearbear). No code change and no plugin part. Owner: `merge/merge_109d.py`, with the matching statement in `merge/table_gate.py` and a row in `docs/deviations.md`. See "Build plan".
+**Fix:** set `Param12` to 0 on skill rows 223 (Wearwolf) and 228 (Wearbear). No code change and no plugin part. Owner: `merge/merge_109d.py`, with the matching statement in `merge/table_gate.py` and a row in `docs/differences.md`. See "Build plan".
 
 **Not settled** (listed in full at the end): the 1.09d client side (`cltstfunc` 45), where D2R starts the delay after a direct switch, and a side finding about how the merge writes `State1`..`State3`.
 
@@ -91,7 +91,7 @@ The merged `Wearwolf` and `Wearbear` rows (from a `merge_109d.py` run, `global/e
 
 - **#39 (casting delay):** the 25-frame lock between the two casts is the shared unit-state 0x79 timer that #39 maps to `globaldelay`. Werewolf and Werebear already hold `globaldelay` 25, so once the switch goes through the remove-only branch the lock is right with no further change. Not repeated here.
 - **#30 (shapeshift rate cap) and #31 (Werewolf/Werebear frames):** not touched. Neither depends on whether the switch is one cast or two.
-- `docs/deviations.md` rows for 223 and 228 ("Druid skill code differs ... uses the D2R function, owner decision #53") say the 1.09d code is not ported. This fix is consistent with that: it keeps D2R's function and selects its 1.09d-shaped branch through data.
+- `docs/differences.md` rows for 223 and 228 ("Druid skill code differs ... uses the D2R function, owner decision #53") say the 1.09d code is not ported. This fix is consistent with that: it keeps D2R's function and selects its 1.09d-shaped branch through data.
 
 ## Build plan
 
@@ -99,7 +99,7 @@ One part, data only. Owner: the merge (not a plugin part, not a `patches` op).
 
 1. In `merge/merge_109d.py`, after the skills table is merged, set the `Param12` cell of the rows named `Wearwolf` and `Wearbear` (records 223 and 228) to `0`. Write `0`, not blank: the merge already uses `0` for a cleared numeric cell, and D2R compares the cell as an integer against 1.
 2. In `merge/table_gate.py`, add the matching statement (the gate states the merge's deliberate writes independently of the merge): `skills` rows 223 and 228, column `Param12`, value `0`.
-3. Add a row to `docs/deviations.md` next to the 223 and 228 rows: Werewolf and Werebear `Param12` 0, so casting the other form removes the current form and a second cast morphs (1.09d), instead of switching in one cast. Decision: cut (D2R 2.7 behavior removed). Link this doc and #32.
+3. Add a row to `docs/differences.md` next to the 223 and 228 rows: Werewolf and Werebear `Param12` 0, so casting the other form removes the current form and a second cast morphs (1.09d), instead of switching in one cast. Decision: cut (D2R 2.7 behavior removed). Link this doc and #32.
 4. Run `merge/test_merge_109d.py` and `merge/test_table_gate.py`, adding a cell test for these two rows.
 
 The ticket's "D2R 2.7 switches directly" is exactly `Param12` 1.

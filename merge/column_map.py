@@ -4,6 +4,7 @@ Run `python merge/column_map.py`; never hand-edit the map. Change a curated rule
 """
 import hashlib
 import json
+import re
 import struct
 import sys
 from collections import Counter, defaultdict
@@ -37,6 +38,8 @@ wanderingmon skilltree misscode itemscode""".split()
 # 1.13c's patch ships only .bin for these: table -> (item-type slot offset in a 1.09d record, in a 1.13c record, slot count:
 # itype1-7 + etypes). 1.10 widened the slots from bytes to words; nothing else in the record changed.
 AFFIX = {"automagic": (105, 106, 12), "rareprefix": (16, 16, 11), "raresuffix": (16, 16, 11)}
+# ai-slot-map.tsv: a slot, and a value: an expression in the 1.09d AIParams P1-P5 and the difficulty d (0 Normal, 1 Nightmare, 2 Hell)
+SLOT, VALUE = re.compile(r"aip[1-8]"), re.compile(r"(\d+|P[1-5]|\d+\*d)([+-](\d+|P[1-5]|\d+\*d))*")
 
 
 def require_toolkit() -> Path:
@@ -164,7 +167,7 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     for i in range(1, 7):
         cur("skills", f"itemclass{i}", None, "drop",
             "1.09d weapon-class codes (bow, 1hs, !bw, xxx = none); 1.13c's itypea/b item types were rewritten per skill, so no value "
-            "table exists: D2R's restrictions stay (docs/deviations.md, not yet)")
+            "table exists: D2R's restrictions stay (docs/differences.md, not yet)")
     for c in ("SkillPage", "SkillRow", "SkillColumn", "IconCel"):
         cur("skills", c, f"skilldesc.{c}", "moved", "row: skilldesc named by 1.13c's skills.skilldesc for the skill (else its name); a name an earlier skill took gets ' #<Id>'")
     cur("skills", "anim", ["anim", "*anim 1.09d"], "recode", "value_maps['skills.anim']: 1.09d mode words -> plrmode codes. Several words share a code "
@@ -201,7 +204,9 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     cur("monstats", "Class", "NameStr", "rename", "1.09d display name; 1.13c NameStr is a string-table key (values match 99.6%)")
     cur("monstats", "Descriptor", "DescStr", "rename", "")
     cur("monstats", "Type", None, "drop", "comment: 1.09d's monstats loader (D2Common 0x6fd5ad40) has no Type field (Class, Descriptor, BaseId, ...)")
-    cur("monstats", "BaseId", "BaseId", "recode", "1.09d monstats row number -> monstats Id")
+    cur("monstats", "BaseId", ["AI", "*BaseId 1.09d"], "recode", "1.09d AI-table index (the loader D2Common 0x6fd5ad40 reads it into "
+        "record +0x168; 266 records), not a monstats row: value_maps['monstats.BaseId'] -> AI (the D2R AI of the rows that hold it; "
+        "rows pair by position). D2R keeps its own BaseId; the 1.09d value goes to the comment column (#93)")
     cur("monstats", "PopulateId", None, "drop", "1.09d row index of the populate chain; 1.13c uses NextInClass/hcIdx")
     cur("monstats", "namco", None, "drop", "comment")
     for c in ("Spawned", "Beta", "ClientOnly", "CanStealFrom", "SpawnComponents", "Switch"):
@@ -212,13 +217,26 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
                  ("eOpenDoors", "opendoors"), ("eBoss", "boss")):
         cur("monstats", a, b, "rename", "")
     cur("monstats", "eMagicUsing", None, "drop", "no 1.13c column")
-    for i in range(1, 6):
-        cur("monstats", f"AIParam{i}", [f"aip{i}", f"aip{i}(N)", f"aip{i}(H)"], "split", "1.10 made AI params per difficulty: copy")
+    # The AI slot map (curated from docs/research/monster-ai-functions.tsv; AIs it does not name keep the plain copy)
+    SLOTS = defaultdict(dict)
+    for line in (HERE / "ai-slot-map.tsv").read_text(encoding="utf-8").splitlines()[1:]:
+        ai, slot, value, _ = line.split("\t")
+        if not SLOT.fullmatch(slot) or not (value == "keep" or VALUE.fullmatch(value)) or slot in SLOTS[ai]:
+            sys.exit(f"ai-slot-map.tsv: bad or repeated line {line!r}")
+        SLOTS[ai][slot] = value
+    top = max(int(s[3:]) for v in SLOTS.values() for s in v)
+    cur("monstats", "AIParam1", [f"aip{s}{d}" for s in range(1, top + 1) for d in ("", "(N)", "(H)")] + ["*AIParams 1.09d"], "recode",
+        "all five AIParams -> aip1-aip%d per difficulty by value_maps['monstats.AIParam'] (the AI slot map, merge/ai-slot-map.tsv; "
+        "AI from BaseId): an AI it names takes each slot it lists from a 1.09d AIParam, a constant or a difficulty formula, or "
+        "keeps 1.13c's cell, and AIParam1-5 go to the comment column; any other slot, and every AI it does not name, is the "
+        "plain copy AIParamN -> aipN, aipN(N), aipN(H) (#93)" % top)
+    for i in range(2, 6):
+        cur("monstats", f"AIParam{i}", None, "recode", "converted with AIParam1 (the AI slot map)")
     cur("monstats", "Comment", None, "drop", "comment (5 duplicate columns)")
     for i in range(1, 6):
         cur("monstats", f"Skill{i}", f"Skill{i}", "recode", "1.09d skills row number -> skills name")
         cur("monstats", f"Skill{i}Seq", [f"Sk{i}mode", f"*Skill{i}Seq 1.09d"], "recode", "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence "
-            "number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/deviations.md, not yet), so the number also goes to the comment column")
+            "number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column")
         cur("monstats", f"Skill{i}Lvl", f"Sk{i}lvl", "rename", "")
     for m in "A1 A2 S1 S2 S3 S4 C SQ".split():
         cur("monstats", f"Miss{m}", [f"Miss{m}", "*invalid refs 1.09d"], "recode", "1.09d missiles row number (65535 = none) -> missiles name "
@@ -320,7 +338,7 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     cur("properties", "ModFuncOffset", None, "drop", "comment column: 1.09d's properties loader (D2Common 0x6fd482c0, field table "
         "{'code', type 0x10} then 'end' at 0x6fdc5404) reads only 'code', and the names in this column (ARMORCLASS, "
         "FASTESTATTACKRATE...) are in none of D2Common, D2Game or Fog. 1.09d binds each property to a function in code; "
-        "D2R's func1-7/stat1-7 for the code stay, not compared (docs/deviations.md)")
+        "D2R's func1-7/stat1-7 for the code stay, not compared (docs/differences.md)")
     cur("sounds", "Handle", "Sound", "recode", "row key: ESOUND_FOO -> foo")
     cur("states", "state", "state", "recode", "row key: STATE_FOO -> foo; every other states column is new (hardcoded in 1.09d)")
     cur("superuniques", "Class", "Class", "recode", "1.09d monstats row number -> monstats Id")
@@ -351,6 +369,13 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
           "skills.monanim": vmap("skills", "monanim", "monanim", ("skill", "skill")),
           "monstats.SkillSeq": vmap("monstats", "Skill1Seq", "Sk1mode", more=[(f"Skill{i}Seq", f"Sk{i}mode") for i in range(2, 6)]),
           **{f"{t}.sound": vmap(t, "sound", "dropsound", ("code", "code")) for t in ("armor", "weapons", "misc")}}
+    VM["monstats.BaseId"] = {k: v for k, v in vmap("monstats", "BaseId", "AI").items() if k}  # "": the Expansion separator row
+    if bad := {k: v for k, v in VM["monstats.BaseId"].items() if v["agree"] != 1}:
+        sys.exit(f"1.09d BaseId values that pair with more than one 1.13c AI: {bad}")
+    ais = {v["to"] for v in VM["monstats.BaseId"].values()}
+    if unknown := sorted(set(SLOTS) - ais):
+        sys.exit(f"ai-slot-map.tsv names AIs no 1.09d monster has: {unknown}")
+    VM["monstats.AIParam"] = {k: SLOTS[k] for k in sorted(SLOTS)}
     hc, rc = load("y113", "colors"); VM["colors"] = {str(i): r[hc.index("Code")] if "Code" in hc else r for i, r in enumerate(rc)}
 
     tables, tsv = {}, ["table\tcolumn_109d\ttable_113c\tcolumn_113c\tkind\ttransform"]

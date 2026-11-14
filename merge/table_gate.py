@@ -4,13 +4,13 @@
                                [--report <file>] [--tables a,b,...]
 
 Passes (exit 0) only when every difference is a placeholder row (merge/placeholders-109d.tsv) or a line on
-docs/deviations.md; fails (exit 1) listing each open difference as `table.row.column`, with the 1.09d value and the
+docs/differences.md; fails (exit 1) listing each open difference as `table.row.column`, with the 1.09d value and the
 merged one. Refuses to run (exit 2) when the 1.09d install does not match 09-baseline.json.
 
 What it compares: every table of the 1.13c-shaped 1.09d set (merge/to_113c.py through merge/merge_109d.py's source
 stage) against the table the merge wrote, row by row and column by column, with d2rAI-toolkit's gate
 (shared/classic_import/diff.py). A table the merge wrote only as D2R's own (the presentation tables) is compared the
-same way, and what differs there is on the deviation list; a table D2R lacks is a difference of the whole table.
+same way, and what differs there is on the differences list; a table D2R lacks is a difference of the whole table.
 Beyond the toolkit gate it also checks that:
   - both table sets (excel/ and excel/base/) hold the same bytes for every table they share;
   - every merged row the 1.09d set has no row for is a placeholder row listed in placeholders-109d.tsv, and every
@@ -25,10 +25,10 @@ what the patches change. `--built <excel folder>` names the modkit build output 
 its `base/`, e.g. `<slot mod folder>/Resurrected09.mpq/data/global/excel`), which is reused as it stands. Without it
 the patches' table ops (set, add_row, clone_row, delete_row) are run by modkit's own code on a copy of the merge
 output, so the gate needs no build; the `skill` op and any op the gate does not know need `--built`. Every cell the built tables hold differently from the merge output
-must match a Gate pattern on docs/deviations.md, else it is an open difference (`table.row.column`). BLIND SPOT: ops
+must match a Gate pattern on docs/differences.md, else it is an open difference (`table.row.column`). BLIND SPOT: ops
 on JSON and HD files are not compared (BLIND_SPOT below names it; the report repeats it); a `layout` or `copy` op is skipped unless it writes an excel .txt (apply_table_ops).
 
-The deviation list's Gate column holds the patterns (`table.row.column`, fnmatch, lower case; see the toolkit's diff.py).
+The differences list's Gate column holds the patterns (`table.row.column`, fnmatch, lower case; see the toolkit's diff.py).
 """
 from __future__ import annotations
 
@@ -56,10 +56,10 @@ from shared.classic_import.ids import Table  # noqa: E402
 import modkit.project as P  # noqa: E402  (the toolkit's, read-only: the patches' table ops run through its code)
 
 ROOT = HERE.parent
-DEVIATIONS = ROOT / "docs" / "deviations.md"
+DEVIATIONS = ROOT / "docs" / "differences.md"
 PLACEHOLDERS = MG.PLACEHOLDERS
 PATCHES = ROOT / "patches"
-STATUSES = ("kept", "cut", "not a deviation", "not yet")  # docs/deviations.md's, in its order
+STATUSES = ("D2R", "1.09d", "same", "not yet")  # docs/differences.md's, in its order
 LISTED = ("placeholder", "kept")  # the placeholders-list statuses that name a merged row with no 1.09d row
 EXIT_FAIL, EXIT_REFUSED = 1, 2
 
@@ -212,6 +212,36 @@ def check_charms(mod_excel: Path, select=lambda table: True) -> list[tuple[str, 
     return opened
 
 
+# D2R's code and data name some item types by a parent only D2R has: `sppl` is the Act 2 mercenary's arm type
+# (monstats act2hire, tested through the Equiv closure by the exe's 0x373890), `blde` is Blade Mastery's passiveitype,
+# `seco` is tested by the slot test 0x36e360. 1.09d's Equiv cell (`mele`, blank) would drop them. The merge keeps D2R's
+# parent; each parent sits under `mele` (or alone), so 1.09d's ancestors stay. Stated here, not read from the merge:
+# (itemtypes Code, column, the value). Row key as the gate prints it: `itemtypes.spea.equiv1`.
+ITEM_TYPE_PARENTS = (
+    ("spea", "equiv1", "sppl"), ("pole", "equiv1", "sppl"),
+    ("swor", "equiv1", "blde"), ("knif", "equiv1", "blde"),
+    ("bowq", "equiv2", "seco"), ("xboq", "equiv2", "seco"),
+)
+
+
+def check_item_type_parents(mod_excel: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences: an itemtypes cell of ITEM_TYPE_PARENTS that does not hold D2R's parent."""
+    path = mod_excel / "itemtypes.txt"
+    if not (select("itemtypes") and path.is_file()):
+        return []
+    t = Table(path, None)
+    head = [h.lower() for h in t.header]
+    rows = {r[head.index("code")]: r for r in t.rows}
+    return [(f"itemtypes.{code}.{column}", want, rows[code][head.index(column)] if code in rows else "no row")
+            for code, column, want in ITEM_TYPE_PARENTS
+            if code not in rows or rows[code][head.index(column)] != want]
+
+
+# #42: 1.09d gives the Act 2 Desert Mercenary (monster class 338) Paladin skills and the Act 3 Eastern Sorceror (359) Sorceress
+# skills from items (D2Game 0xb4a60). D2R reads `hireling.equivalentcharclass` for it and takes a blank as no class.
+# Stated here, not imported from the merge: monster class -> the class code on every hireling row of that class.
+HIRE_BONUS_CLASS = {"338": "pal", "359": "sor"}
+
 # What the merge writes in a column 1.09d has no cell for (ids.source_columns maps nothing onto it). The merge keeps
 # D2R's cell on a row D2R has, a blank on a row only 1.09d has, and writes the deliberate values below. They are stated
 # here, not imported from merge_109d.py, so the gate checks the merge rather than repeating it.
@@ -234,7 +264,7 @@ CANSTEAL = ("1", "true")
 EXP_RATIO = "1024"  # no experience penalty from level 70
 SKILL_ROWS = 319  # the skills 1.09d has: rows 0-318 (later rows are unreachable D2R placeholders)
 ES_MANA_UNIT = 4  # Energy Shield's Param5: 1.09d counts mana per damage in fourths, D2R in sixteenths
-# The skill cells the gate states itself, in columns 1.09d has none for (see docs/deviations.md):
+# The skill cells the gate states itself, in columns 1.09d has none for (see docs/differences.md):
 #  - the Energy Shield's absorbed percent and mana cost;
 #  - the Valkyrie: 1.09d's summon handler gives her Param2 / Param4 percent damage / to-hit per level above 1, no
 #    strength, dexterity, flat attack rating or resists (D2R's own formulas read Param2 and Param4 as strength and
@@ -258,6 +288,8 @@ SKILL_CELLS = {
     **{("blade sentinel", f"{k}{i}"): "" for i in range(1, 15) for k in ("passivestat", "passivecalc")},
     # #32: Param12 0 (D2R's remove-only branch) so a form-to-form cast removes the form and a second cast morphs, as 1.09d
     ("wearwolf", "param12"): "0", ("wearbear", "param12"): "0",
+    # #42: Sword Mastery (row 127) is 1.09d's `swor` only (D2Common 0x6fddd968: state 74, skill 127, type swor), not D2R's `blde`
+    ("blade mastery", "passiveitype"): "swor",
     # #33: Conviction's resist amounts without D2R's 150 cap, and Lower Resist's magic resist (1.09d lowers stat 0x25 too)
     **{("conviction", f"aurastatcalc{n}"): "-ln34" for n in (2, 3, 4)},
     ("lower resist", "aurastat5"): "magicresist", ("lower resist", "aurastatcalc5"): "-dm56",
@@ -361,6 +393,8 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
                     want = ""
                 elif "blvl" in want:
                     want = strip_synergy(want, row[0] if name == "skills" else row[mlow.get("skill", 0)])
+            elif name == "skilldesc" and h.startswith("dsc3"):
+                want = ""  # 1.09d's skill tab has no "Receives Bonuses From" block
             elif name == "skilldesc" and "blvl" in want and skills is not None:
                 d = row[mlow["skilldesc"]].lower()  # 1.09d has no synergies: another skill's level reads 0
                 own = users.get(d, set()) | {norm(d)}
@@ -381,6 +415,8 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
                 want = SKILL_CELLS[(label(mt, row), h)]
             if name == "skilldesc" and (label(mt, row), h) in DESC_CELLS:
                 want = DESC_CELLS[(label(mt, row), h)]
+            if name == "hireling" and h == "equivalentcharclass" and row[mlow["class"]] in HIRE_BONUS_CLASS:
+                want = HIRE_BONUS_CLASS[row[mlow["class"]]]
             if placeholder and h in DISABLED.get(name, {}):
                 want = DISABLED[name][h]
             if want != row[j]:
@@ -492,7 +528,7 @@ def expected_values(props: dict[str, str]):
 def gate(src_excel: Path, mod_excel: Path, d2r_excel: Path, deviation_list: Path, *, merge_dir: Path = HERE,
          placeholders: Path = PLACEHOLDERS, lists: dict | None = None, id_map: dict | None = None,
          steal: list[str] | None = None, select=lambda table: True) -> diff.Report:
-    """The gate over src_excel and mod_excel; see the module docstring. Raises diff.GateError on a bad deviation list."""
+    """The gate over src_excel and mod_excel; see the module docstring. Raises diff.GateError on a bad differences list."""
     listed = read_placeholders(placeholders)
     lists = {t: ids.read_list(ids.list_path(merge_dir, t)) for t in MG.ID_TABLES} if lists is None else lists
     tables_json = {t: {"rows": r} for t, r in MG.ROWS.items()}
@@ -525,7 +561,8 @@ def gate(src_excel: Path, mod_excel: Path, d2r_excel: Path, deviation_list: Path
     extra_res = diff.Result("(row counts and table sets)", check_placeholders(src_excel, mod_excel, listed, lists, select)
                             + check_d2r_kept(src_excel, mod_excel, d2r_excel, listed, steal, select)
                             + check_collapsed(lists, d2r_excel, select)
-                            + check_charms(mod_excel, select),
+                            + check_charms(mod_excel, select)
+                            + check_item_type_parents(mod_excel, select),
                             source="merged")
     rep.results.append(diff.triage(extra_res, patterns))
     return rep
@@ -652,7 +689,7 @@ def check_built(merged: Path, built: Path, select=lambda table: True) -> list[tu
 def check_patches(out: Path, patches: Path, built: Path | None, select=lambda table: True,
                   deviation_list: Path = DEVIATIONS) -> diff.Result:
     """The second pass: the tables the patches leave (the build output `built`, else the merge output `out` with the
-    patches' set ops applied) against the merge output, triaged by the deviation list."""
+    patches' set ops applied) against the merge output, triaged by the differences list."""
     patterns, _ = diff.deviations(deviation_list, STATUSES)
     if built is not None:
         res = check_built(ids.excel(out), built, select)

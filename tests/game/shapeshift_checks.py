@@ -9,7 +9,7 @@ branch. The switch cast is the case where the builds differ: after it the charac
 wolf) in stock D2R, so the check asserts "human" and a stock-D2R bear or wolf fails it.
 
 Run in a slot you locked (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <repo>/tests/game --module shapeshift_checks run shapeshift --slot N
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module shapeshift_checks run shapeshift --slot N
 
 The check makes a new Lord of Destruction Druid `formcheck`, closes the game and edits the save: one point in Werewolf (id 223,
 class skill slot 2) and Werebear (228, slot 7) with F1 and F2 bound to them. In Normal it enters the Blood Moor, makes the
@@ -36,7 +36,8 @@ import lod_checks  # noqa: E402
 import shapeshift as ss  # noqa: E402
 import unit_probe  # noqa: E402
 from pets_checks import CAST_AT, DRUID, DRUID_PORTRAIT, FIRST_DRUID_SKILL, HOTKEYS  # noqa: E402
-from skeleton_checks import PLAY, PLUGIN  # noqa: E402
+from skeleton_checks import PLUGIN  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
 from unit_probe import UnitProbe  # noqa: E402
 
 CHAR = "formcheck"

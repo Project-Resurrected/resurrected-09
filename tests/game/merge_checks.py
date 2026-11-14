@@ -1,7 +1,7 @@
 """Game checks for the 1.09d table merge (#56).
 
 Run in a slot you locked (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --path <this repo>/tests/game --module merge_checks run merge --slot 10
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module merge_checks run merge --slot 9
 
   merge-tables-installed  data check on the mod folder the slot runs: both table sets are identical, the Token of
                           Absolution recipe is the enabled four-essence one and its essences drop, no placeholder item or
@@ -23,8 +23,11 @@ import game_ctl
 from game_checks import check
 
 from merge_data import live_dead_rows, reachable_placeholders, token_problems
-from skeleton_checks import (BARBARIAN, CREATE, CREATE_NEW, EXPANSION, NAME_FIELD, SAVE_AND_EXIT, VERSION_LIST,
-                             _plugin_log)
+import skeleton_checks  # noqa: E402,F401  (puts the toolkit on sys.path, for modkit below)
+from menu_layout import CREATE, CREATE_NEW, EXPANSION, NAME_FIELD, SAVE_AND_EXIT, VERSION_LIST  # noqa: E402
+from menu_layout import CLASSES  # noqa: E402
+
+BARBARIAN = CLASSES["barbarian"][1]
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))

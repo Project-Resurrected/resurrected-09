@@ -23,7 +23,7 @@
 // through with an empty hand). 1.09d skips the step unless both hands are valid melee weapons, which leaves the rate unchanged
 // (r15d); here a null hand returns r15d. A swing item of null (weapsel 4, the kicks and dragon skills: D2R's getter returns null)
 // is the first hand, as 1.09d's chooser defaults to the right hand; a non-null swing item that is neither hand keeps D2R's average. Whirlwind's estimator (0x568f40 and the helper 0x34a5c0) and the 250
-// cap (0x351466, 0x34a5eb) are not touched: the estimator is a kept deviation (owner decision #53), the cap is #31's.
+// cap (0x351466, 0x34a5eb) are not touched: the estimator stays D2R (owner decision #53), the cap is #31's.
 //
 // The gate: D2R sends only skills whose skills.txt weapsel byte ([skill+0x208]) is above 1 to the dual-wield step
 // (`cmp byte [rbx+0x208],1 / ja` at 0x35129c); 1.09d applies the step to every attack. The `ja` (77 1f at 0x3512a3) becomes
@@ -270,6 +270,20 @@ void UsedSkill(void* unit, int32_t* weapsel, int32_t* id) noexcept {
 }
 SkillFn g_skill = UsedSkill;
 
+// The fields D2R's hand chooser reads for a weapsel 3 skill (dwtrace only): 0x34b000 sends weapsel 3 to 0x345060, which returns the
+// second hand when the animation has passed its first action frame. 0x345060 reads unit+0x128 bit 26, unit+0x40 (the action-frame
+// table), the current frame unit+0x4c (>> 8, parity picks the hand when bit 26 is set) and unit+0x5c (>> 8) against the next action
+// frame (0x33ad00). Logged for mode 18 so the run shows the frame the rate function is called at: the hand is `first` when it is
+// called at the start of the animation.
+void LogHandFields(const void* unit, int32_t mode) noexcept {
+	const auto* u = static_cast<const uint8_t*>(unit);
+	const uint32_t flags = *reinterpret_cast<const uint32_t*>(u + 0x128);
+	const void* table = *reinterpret_cast<void* const*>(u + 0x40);
+	plog::Info("dualwield: hand: unit=%p mode=%d bit26=%u table=%s frame4c=%d total48=%d frame5c=%d", unit, mode, (flags >> 26) & 1u,
+	           table != nullptr ? "set" : "null", *reinterpret_cast<const int32_t*>(u + 0x4c) >> 8, *reinterpret_cast<const int32_t*>(u + 0x48) >> 8,
+	           *reinterpret_cast<const int32_t*>(u + 0x5c) >> 8);
+}
+
 // Called by the cave with the unit, the two hand items, &v2 (v1 follows it) and the rate before the step. Never null-dereferences an item.
 auto Hook(void* unit, void* first, void* second, const int32_t* v, int32_t base) noexcept -> int32_t {
 	const int32_t v2 = v[0];
@@ -305,6 +319,9 @@ auto Hook(void* unit, void* first, void* second, const int32_t* v, int32_t base)
 		if (!g_bodyHooked) {
 			plog::Info("%s final=?", t_line);
 			t_line[0] = '\0';
+		}
+		if (mode == 0x12) {
+			LogHandFields(unit, mode);
 		}
 	}
 	return out;

@@ -110,7 +110,7 @@ History matches the patch notes: the 1.10 `missiles.txt` has the same `SrcTown` 
 With it come:
 
 - **A matching gate statement** in `table_gate.py` `check_d2r_kept`, written independently of the merge like the other deliberate writes (merge/README.md): those cells are blank on those rows in both `excel/` and `excel/base/`, and every other `SrcTown`, `CltSrcTown` and `Town` cell is still D2R's. A test in `test_table_gate.py` changes one such cell and the gate must name it.
-- **The #49 line in `docs/deviations.md`** (there is none today). It states that D2R's absentee rule on these nine missiles is removed on purpose, with the hook below, and that the Warlock rows and the unsettled Hydra, sentry and area-change cases are not covered.
+- **The #49 line in `docs/differences.md`** (there is none today). It states that D2R's absentee rule on these nine missiles is removed on purpose, with the hook below, and that the Warlock rows and the unsettled Hydra, sentry and area-change cases are not covered.
 
 **Code (rule B).** A new part in `plugin/09-rules` (for example `absentee_missiles.cpp`), scoped to those missiles:
 
