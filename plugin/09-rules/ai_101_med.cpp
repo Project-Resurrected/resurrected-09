@@ -255,7 +255,7 @@ void Mega(Game* g, Unit* u, uint8_t* raw) noexcept {
 	const Ctx x{raw};
 	Unit* const t = x.Target();
 	if (d2r::Engine<Fn<int32_t, Unit*, int>>(RvaHasState)(u, 0xc) != 0) {
-		d2r::Engine<Fn<void, Unit*, int>>(RvaRemoveState)(u, 0xc);
+		d2r::Engine<Fn<void, Unit*, int, int>>(RvaRemoveState)(u, 0xc, 0);
 	}
 	if (x.Flag() != 0) {
 		if (Roll(u, 100) < x.P(1)) {
@@ -289,9 +289,9 @@ void Frog(Game* g, Unit* u, uint8_t* raw) noexcept {
 			g_frog(g, u, raw);
 			return;
 		}
-		if (x.Skill2() >= 0 && d2r::Engine<Fn<int32_t, Game*, Unit*>>(RvaEmergeOk)(g, u) != 0) {
+		if (d2r::Engine<Fn<int32_t, Game*, Unit*>>(RvaEmergeOk)(g, u) != 0) {
 			Hit(6, "FrogDemon surfaces (within 0x20)");
-			Cast(g, u, x.Anim2(), x.Skill2(), u);
+			Cast(g, u, 8, 0xb4, u);
 			state = 2;
 			return;
 		}
