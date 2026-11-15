@@ -282,6 +282,21 @@ class HireClassSkillBonus(unittest.TestCase):
 
 @unittest.skipUnless(M.installs_present(),
                      "needs the 1.09d and 1.13c installs and D2R's data")
+class PlaceholdersFile(unittest.TestCase):
+    """#335: the writer and the committed file both use LF, so running the merge leaves git clean."""
+
+    def test_writer_uses_lf_and_committed_file_matches_form(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "p.tsv"
+            MG.write_placeholders(SimpleNamespace(placeholders=[("b", "2", "k", "s", "w"), ("a", "1", "k", "s", "w")]), out)
+            data = out.read_bytes()
+        self.assertNotIn(b"\r", data)
+        self.assertEqual(data.count(b"\n"), 3)
+        self.assertLess(data.index(b"\na\t"), data.index(b"\nb\t"))
+        self.assertNotIn(b"\r", MG.PLACEHOLDERS.read_bytes())
+
+
 class RealMerge(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
