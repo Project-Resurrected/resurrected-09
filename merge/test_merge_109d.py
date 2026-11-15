@@ -309,6 +309,17 @@ class RealMerge(unittest.TestCase):
     def t(self, name):
         return Table(self.ex / f"{name}.txt", ids.KEY.get(name))
 
+    def test_1_09d_items_have_no_d2r_only_properties_or_ladder_season(self):
+        """#329: D2R's extra property slots and ladder seasons on rows paired with 1.09d rows are blank; The Atlantian
+        (3.4 gave it `ease` -20 in prop11) is 1.09d's."""
+        t = self.t("uniqueitems")
+        h = {c: j for j, c in enumerate(t.header)}
+        row = next(r for r in t.rows if r[0] == "The Atlantian")
+        for c in ("prop11", "par11", "min11", "max11", "prop12", "firstLadderSeason", "lastLadderSeason"):
+            self.assertEqual(row[h[c]], "", c)
+        sets = self.t("setitems")
+        self.assertEqual(next(r for r in sets.rows if r[0] == "Isenhart's Parry")[sets.header.index("firstLadderSeason")], "")
+
     def test_casting_delay_is_one_shared_timer(self):
         t = self.t("skills")
         jl, jg = t.header.index("localdelay"), t.header.index("globaldelay")
