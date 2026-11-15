@@ -14,6 +14,7 @@ auto SmTrap(int32_t roll2) noexcept -> int32_t;
 auto SmOffset(int32_t roll20) noexcept -> int32_t;
 auto SmDist(int32_t dx, int32_t dy) noexcept -> int32_t;
 auto SmLifePct(int32_t life256, int32_t max256) noexcept -> int32_t;
+auto SmOwnerBonus(bool battleCommand, bool skillShrine) noexcept -> int32_t;
 auto SmBuffRolls(int i, int32_t roll, bool hasState) noexcept -> bool;
 auto SmManaPasses(int32_t roll, int32_t mana) noexcept -> bool;
 auto SmFatigueFloor(int32_t f) noexcept -> int32_t;
@@ -38,7 +39,15 @@ void Check(bool ok, const char* what) {
 int main() {
 	using namespace ai106sm;
 	// first think
-	Check(SmList[0] == 273 && SmList[2] == 277 && SmList[14] == 278, "the 15-skill list in 1.09d's order");
+	const int32_t list109[15] = {273, 264, 277, 271, 272, 266, 274, 265, 275, 270, 252, 263, 258, 267, 278};  // 0x9e1cd..0x9e84f
+	bool same = true;
+	for (int i = 0; i < 15; ++i) {
+		same = same && SmList[i] == list109[i];
+	}
+	Check(same, "all 15 list entries in 1.09d's order");
+	Check(SmOwnerBonus(false, false) == 0 && SmOwnerBonus(true, false) == 1 && SmOwnerBonus(false, true) == 2 && SmOwnerBonus(true, true) == 3,
+	      "owner bonus: Battle Command +1, skill shrine +2");
+	Check(SmLevel(4 + SmOwnerBonus(true, true), 10, 2) == 10, "the bonus goes into L before halving");
 	Check(SmLevel(0, 1, 0) == 3 && SmLevel(0, 10, 2) == 7 && SmLevel(40, 40, 2) == 24, "level clamp(L/2 + SM/2 + difficulty, 3, 24)");
 	Check(SmLevel(5, 5, 0) == 4, "halves truncate separately (2 + 2)");
 	// fatigue, attack chance

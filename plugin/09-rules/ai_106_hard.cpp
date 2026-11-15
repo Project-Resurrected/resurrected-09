@@ -64,6 +64,8 @@ auto SmLifePct(int32_t life256, int32_t max256) noexcept -> int32_t {
 	const int32_t mx = max256 >> 8;
 	return mx == 0 ? 0 : (life256 >> 8) * 100 / mx;
 }
+// 10968's owner bonus on a skill the shadow has: +1 under Battle Command (state 51), +2 under a skill shrine (state 134)
+auto SmOwnerBonus(bool battleCommand, bool skillShrine) noexcept -> int32_t { return (battleCommand ? 1 : 0) + (skillShrine ? 2 : 0); }
 auto SmBuffRolls(int i, int32_t roll, bool hasState) noexcept -> bool { return roll < SmBuffs[i].below && !hasState; }
 // Gate (0x9f280): mana roll, fatigue floor, fatigue added, cooldown
 auto SmManaPasses(int32_t roll, int32_t mana) noexcept -> bool { return roll <= 100 - 140 * mana / 100; }
@@ -259,7 +261,9 @@ void SmUse(const SmThinkState& s, int mode, int skill, Unit* target, int32_t x, 
 // 1.09d's plain attack after a refused gate in melee (mode 4, skill 0)
 auto SmPlain(const SmThinkState& s, Unit* target) noexcept -> bool {
 	if (target == nullptr) {
-		return false;  // shortcut: 1.09d would send the attack with no target; D2R's AiUseSkill is not given one
+		// shortcut: reached when the target was dropped (owner more than aip2 (25) away) while ctx still says melee: 1.09d swings at
+		// nothing (mode 4, no target); the port refuses and moves on to the next branch, since D2R's AiUseSkill is not given a null target
+		return false;
 	}
 	SmHit(20, "gate refused in melee: plain attack", 0);
 	SmUse(s, 4, 0, target, 0, 0);
@@ -320,7 +324,7 @@ auto SmGate(const SmThinkState& s, int skill, Unit* target, int32_t x, int32_t y
 	return true;
 }
 
-void SmFirstThink(Game* g, Unit* u, int32_t sm, int32_t diff) noexcept {
+void SmFirstThink(Game* g, Unit* u, Unit* owner, int32_t sm, int32_t diff) noexcept {
 	(void)g;
 	auto* const setStat = d2r::Engine<Fn<void, Unit*, int, int, int>>(d2r::sig::SetUnitStat);
 	setStat(u, 0, 10 * sm, 0);  // strength
@@ -329,7 +333,9 @@ void SmFirstThink(Game* g, Unit* u, int32_t sm, int32_t diff) noexcept {
 	int32_t last = 0;
 	for (int32_t id : ai106sm::SmList) {
 		// 1.09d's L is the shadow's own level of the skill before the list (0 when it lacks it), not the owner's
-		last = ai106sm::SmLevel(SmLevelOf(u, SmSkillOf(u, id)), sm, diff);
+		void* const sk = SmSkillOf(u, id);
+		const int32_t own = sk == nullptr ? 0 : SmLevelOf(u, sk) + ai106sm::SmOwnerBonus(SmHas(owner, 51), SmHas(owner, 134));
+		last = ai106sm::SmLevel(own, sm, diff);
 		add(u, id, last, 0, __FILE__, __LINE__);
 	}
 	if (SmSkillOf(u, 0) == nullptr) {
@@ -374,7 +380,7 @@ void SmThink(Game* g, Unit* u, uint8_t* ctx) noexcept {
 	const int32_t sm = SmOf(owner);
 	if (Ref<int32_t>(ctl, SmCtlFirst) == 0) {
 		Ref<int32_t>(ctl, SmCtlFirst) = 1;
-		SmFirstThink(g, u, sm, diff);
+		SmFirstThink(g, u, owner, sm, diff);
 	}
 	const int32_t life = SmLifePct(d2r::Engine<Fn<int32_t, Unit*, int>>(d2r::sig::UnitStatNoParam)(u, 6),
 	                               d2r::Engine<Fn<int32_t, Unit*>>(d2r::sig::UnitMaxLife)(u));
