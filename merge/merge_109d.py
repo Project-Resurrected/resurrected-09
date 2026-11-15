@@ -112,11 +112,15 @@ def load_dir(root: Path, names: list[str] | None = None) -> dict[str, Table]:
     return out
 
 
+D2R_BUILD = "95032"  # D2R 3.4: the data players run (#329)
+
+
 def find_d2r() -> Path:
-    found = sorted((M.require_toolkit() / "d2r-data").glob("*/data/global/excel"))
-    if not found:
-        sys.exit("no D2R data under the toolkit's d2r-data: run `modkit fetch` or pass --d2r")
-    return found[-1].parent.parent
+    root = M.require_toolkit() / "d2r-data" / D2R_BUILD
+    if not (root / "data" / "global" / "excel").is_dir():
+        sys.exit(f"no D2R {D2R_BUILD} data in {root.parent}: run `modkit fetch` on a 3.4 slot "
+                 f"(MODKIT_GAME=<slot>) or pass --d2r")
+    return root / "data"
 
 
 # --------------------------------------------------------------------------------------------- source tables
@@ -172,6 +176,15 @@ def mark(res: Result, name: str, t: Table, rows: list[int], why: str) -> None:
         res.placeholders.append((name, n, key, "placeholder", f"{why}; {how}"))
 
 
+# D2R-only columns that change what a 1.09d item does or when it drops (#329): the properties past 1.09d's slots and the
+# ladder seasons. Blank on every row paired with a 1.09d row. The other D2R-only columns keep D2R's value.
+D2R_GAMEPLAY_COLS = {
+    "uniqueitems": r"(prop|par|min|max)\d+|(first|last)LadderSeason",
+    "setitems": r"(first|last)LadderSeason",
+    "runes": r"(first|last)LadderSeason",
+}
+
+
 def merge_ids(res: Result, src_data: Path, d2r_data: Path, merge_dir: Path, d2r_files: dict[str, Table]) -> None:
     names = list(ID_TABLES)
     lists = ids.lists_for(merge_dir, names, src_data, d2r_data, seed_hint="run merge_109d.py --seed-ids")
@@ -180,8 +193,9 @@ def merge_ids(res: Result, src_data: Path, d2r_data: Path, merge_dir: Path, d2r_
     nid = ids_of(lists, src_data, nums)
     for name in names:
         d2r = d2r_files[name]
+        src = ids.load(src_data, name)
         merged, dropped = ids.merge_table(
-            name, ids.load(src_data, name), d2r, lists[name], ren, nid,
+            name, src, d2r, lists[name], ren, nid,
             d2r_columns=EVENT_COLS if name == "itemstatcost" else (), source="1.09d's")
         covered = {i for _, i, _ in lists[name] if i != ids.LEFT_OUT}
         only = [n for n in range(len(d2r.records())) if n not in covered]
@@ -191,6 +205,11 @@ def merge_ids(res: Result, src_data: Path, d2r_data: Path, merge_dir: Path, d2r_
                 for c in EVENT_COLS:
                     if (j := col(merged, c)) is not None:
                         merged.rows[records(merged)[n]][j] = ""
+        if name in D2R_GAMEPLAY_COLS:  # 1.09d items drop and play as in 1.09d: no D2R-only property slot, no ladder season
+            gone = [j for j, c in enumerate(merged.header) if c not in src.header and re.fullmatch(D2R_GAMEPLAY_COLS[name], c)]
+            for n in set(range(len(records(merged)))) - set(only):
+                for j in gone:
+                    merged.rows[records(merged)[n]][j] = ""
         res.tables[name] = merged
         res.stats[name] = (f"ids: {len(lists[name])} source rows, {sum(1 for _, i, _ in lists[name] if i >= len(d2r.records()))} "
                            f"appended, {len(only)} D2R-only")
@@ -731,6 +750,7 @@ def main() -> None:
     if not M.installs_present():
         sys.exit(f"needs {M.I109}, {M.I113} and {M.MPQ_READER}")
     d2r_root = a.d2r or find_d2r()
+    print(f"D2R data: {d2r_root}")
     t0 = time.process_time()
     with tempfile.TemporaryDirectory() as tmp:
         src_root, t9 = source_tables(Path(tmp))

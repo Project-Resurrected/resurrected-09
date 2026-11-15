@@ -258,6 +258,8 @@ SYNERGY = ("dmgsympercalc", "edmgsympercalc", "elensympercalc")  # 1.09d has no 
 SKILL_TERM = re.compile(r"skill\(\s*'([^']+)'\s*\.blvl\s*\)", re.I)  # another skill's base level in a formula
 OWN_PASSIVES = ("dodge", "avoid", "evade", "criticalstrike", "penetrate")  # shared with the Valkyrie: 1.09d has them
 GAMBLE_ODDS = {"gamblerare": "8000", "gambleset": "10", "gambleunique": "1"}  # 1.09d's, every difficulty
+GAMEPLAY_COLS = {"uniqueitems": r"(prop|par|min|max)\d+|(first|last)ladderseason",
+                 "setitems": r"(first|last)ladderseason", "runes": r"(first|last)ladderseason"}  # blank on 1.09d rows
 ITEM_EVENTS = ("itemevent1", "itemeventfunc1", "itemevent2", "itemeventfunc2")  # 1.09d has none: D2R-only stats lose them
 DRAIN = ("drain", "drain(n)", "drain(h)")  # 100 where 1.09d's CanStealFrom is true, else 0 (monsters 1.09d has)
 CANSTEAL = ("1", "true")
@@ -407,6 +409,8 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
                 want = GAMBLE_ODDS[h]
             elif name == "itemstatcost" and h in ITEM_EVENTS and placeholder:
                 want = ""
+            elif name in GAMEPLAY_COLS and listed.get(n) not in ("placeholder", "kept") and re.fullmatch(GAMEPLAY_COLS[name], h):
+                want = ""  # #329: a row 1.09d has plays and drops as in 1.09d: no D2R-only property slot or ladder season
             elif name in ITEM_TABLES and h == "namestr" and theirs is None:
                 want = row[mlow["code"]]  # D2R's name string key is the item's code, on every D2R row
             if name == "skills" and h == "globaldelay" and n is not None and n < min(SKILL_ROWS, len(delay)):

@@ -50,6 +50,8 @@ python -m unittest discover -s merge  # the real-merge tests merge into a temp f
 modkit build .                        # then slot_install.py and tests/game/merge_checks.py (game_checks.py --config <testing config> run merge --slot N)
 ```
 
+The merge reads D2R build 95032 (3.4) from the toolkit's `d2r-data/95032` and stops when it is missing (`modkit fetch` on a 3.4 slot). A column D2R has and 1.09d lacks keeps D2R's value on a merged row, except the gameplay ones: on every row paired with a 1.09d row in `uniqueitems`, `setitems` and `runes`, the D2R-only property slots (`prop11`-`prop12` with their `par`, `min`, `max`) and `firstLadderSeason`/`lastLadderSeason` are blank, so 1.09d's items play and drop as in 1.09d (`D2R_GAMEPLAY_COLS` in `merge_109d.py`, `GAMEPLAY_COLS` in the gate). D2R-only rows keep D2R's cells.
+
 ## The table-diff gate (#57)
 
 ```
