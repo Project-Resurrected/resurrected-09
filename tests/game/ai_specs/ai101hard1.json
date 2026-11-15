@@ -2,9 +2,15 @@
   "part": "ai101hard1",
   "trace_word": "ai101trace",
   "monsters": [
-    {"name": "ZakarumPriest", "spawn": "cantor1", "difficulty": "hell", "count": 4, "wait": 90,
-     "patterns": ["ai101hard1: ZakarumPriest (melee|heals|blizzard|missile|teleports)"]},
-    {"name": "HighPriest", "spawn": "councilmember1", "difficulty": "hell", "count": 3, "wait": 90,
-     "patterns": ["ai101hard1: HighPriest "]}
+    {"name": "ZakarumPriest melee", "spawn": "cantor1", "difficulty": "hell", "count": 3, "wait": 60,
+     "patterns": ["ai101hard1: ZakarumPriest melee, P1"]},
+    {"name": "ZakarumPriest blizzard", "spawn": "cantor1", "difficulty": "hell", "count": 3, "wait": 90,
+     "patterns": ["ai101hard1: ZakarumPriest blizzard"]},
+    {"name": "ZakarumPriest missile P3 (level 170 raise)", "spawn": "cantor1", "difficulty": "hell", "count": 3, "wait": 90,
+     "patterns": ["ai101hard1: ZakarumPriest missile on P3, skill raised to level 170 first"]},
+    {"name": "HighPriest melee 4 and 8", "spawn": "councilmember1", "difficulty": "hell", "count": 3, "wait": 60,
+     "patterns": ["ai101hard1: HighPriest melee, mode 4 on P1", "ai101hard1: HighPriest melee, mode 8 attack"]},
+    {"name": "ZakarumPriest heal, teleport; HighPriest casting, hydra, heal", "spawn": "cantor1",
+     "skip": "needs hurt monsters or a player out of contact; the harness has no way to do either (no hurt cheat, pcloud did not hurt them)"}
   ]
 }

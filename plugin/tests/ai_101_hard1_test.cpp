@@ -34,6 +34,9 @@ int main() {
 	Check(PriestP1(30, 20) == 40, "P1 + (100 - 20) / 8");
 	Check(PastTarget(10, 14, false) == 18 && PastTarget(10, 14, true) == 30, "teleport lands past the target, 4x in contact");
 	Check(PriestCandidate(false, 1, true, 1, 235, 1, 60, false, 35), "heal a cantor at 60% within 35");
+	Check(PriestCandidate(false, 1, true, 0, 235, 1, 50, false, 5), "alignment 0 (an ordinary monster) is healed");
+	Check(!PriestCandidate(false, 1, true, 2, 235, 1, 50, false, 5), "alignment 2 is skipped");
+	Check(HighCandidate(1, true, 0, 1, 50, false, 5, 100) && !HighCandidate(1, true, 2, 1, 50, false, 5, 100), "high priest skips alignment 2 only");
 	Check(!PriestCandidate(true, 1, true, 1, 235, 1, 50, false, 5), "never itself");
 	Check(!PriestCandidate(false, 1, true, 1, 234, 1, 50, false, 5), "class 234 is not a zealot or cantor");
 	Check(!PriestCandidate(false, 1, true, 1, 241, 12, 50, false, 5), "mode 12 is skipped");
@@ -49,7 +52,7 @@ int main() {
 	Check(HighSteps(39, 40, 98) && !HighSteps(39, 40, 99) && !HighSteps(40, 40, 50), "casting step needs roll < P2 and life < 99");
 	Check(HighRegroups(10, 20, 4) && !HighRegroups(10, 20, 5) && !HighRegroups(20, 20, 0), "regroup needs life < P4 and fewer than 5");
 	const auto uses = own_sigs::UsesOf("ai101hard1");
-	Check(uses.size() == 24, "ai101hard1 registered 24 entries in its uses");
+	Check(uses.size() == 25, "ai101hard1 registered 25 entries in its uses");
 	bool parsed = !uses.empty();
 	for (const sigscan::Entry* e : uses) {
 		uint8_t bytes[sigscan::MaxPattern];

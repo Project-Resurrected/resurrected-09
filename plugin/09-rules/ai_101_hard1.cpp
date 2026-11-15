@@ -41,7 +41,7 @@ auto PastTarget(int32_t own, int32_t target, bool melee) noexcept -> int32_t { r
 // The metric is unsigned in 1.09d.
 auto PriestCandidate(bool isSelf, int32_t type, bool ally, int32_t alignment, int32_t cls, int32_t mode, int32_t lifePct, bool full,
                      int32_t dist) noexcept -> bool {
-	return !isSelf && type == 1 && ally && alignment != 0 && cls >= 235 && cls <= 241 && mode != 0 && mode != 12 && lifePct <= 60 &&
+	return !isSelf && type == 1 && ally && alignment != 2 && cls >= 235 && cls <= 241 && mode != 0 && mode != 12 && lifePct <= 60 &&
 	       !full && static_cast<uint32_t>(dist) < 36;
 }
 
@@ -50,7 +50,7 @@ constexpr int32_t HydraBelow = 40, HealBelow = 80;  // state 2 roll: hydra under
 constexpr int32_t RegroupCap = 5;
 auto HighCandidate(int32_t type, bool ally, int32_t alignment, int32_t mode, int32_t lifePct, bool full, int32_t dist,
                    int32_t best) noexcept -> bool {
-	return type == 1 && ally && alignment != 0 && mode != 0 && mode != 12 && lifePct <= 75 && !full &&
+	return type == 1 && ally && alignment != 2 && mode != 0 && mode != 12 && lifePct <= 75 && !full &&
 	       static_cast<uint32_t>(dist) < 30 && best > lifePct;
 }
 auto HighSteps(int32_t roll, int32_t p2, int32_t lifePct) noexcept -> bool { return roll < p2 && lifePct < 99; }
@@ -74,31 +74,34 @@ sigscan::Entry g_zakThink {"Ai101ZakarumPriest", "ai101hard1", sigscan::Kind::Co
 sigscan::Entry g_highThink {"Ai101HighPriest", "ai101hard1", sigscan::Kind::Code, 0, 0,
                             "48 89 5c 24 20 55 56 57 41 54 41 55 41 56 41 57 48 81 ec 00 01 00 00 48 8b 05 ?? ?? ?? ?? 48 33 c4 48 89 "
                             "84 24 f0 00 00 00"};
-// (game, unit, target, mode, 0): 1.09d 0xbdbb0 (the strike that closes in on the target)
+// (game, unit, target, mode, 0): 1.09d 0x8dbb0 (the strike that closes in on the target)
 sigscan::Entry g_strike {"Ai101Strike", "ai101hard1", sigscan::Kind::Code, 0, 0, "48 89 5c 24 08 48 89 6c 24 18 56 57 41 56 48 83 ec 40 4c 8b f1"};
-// (game, unit, target, 6, 1): 1.09d 0xbd750
+// (game, unit, target, 6, 1): 1.09d 0x8d750
 sigscan::Entry g_approachRun {"Ai101ApproachRun", "ai101hard1", sigscan::Kind::Code, 0, 0, "48 89 5c 24 20 57 41 56 41 57 48 83 ec 40 45 0f b6 f1"};
-// (game, unit, frames): 1.09d 0xbd8d0
+// (game, unit, frames): 1.09d 0x8d8d0
 sigscan::Entry g_wander {"Ai101Wander", "ai101hard1", sigscan::Kind::Code, 0, 0, "48 89 5c 24 08 48 89 6c 24 18 48 89 74 24 20 57 41 56 41 57 48 83 ec 40 41 0f b6 e8"};
-// (game, unit, out, callback, 1): 1.09d 0xd4c50, runs the callback (game, self, candidate, out) on each unit near
+// (game, unit, out, callback, 1): 1.09d 0xa4c50, runs the callback (game, self, candidate, out) on each unit near
 sigscan::Entry g_search {"Ai101Search", "ai101hard1", sigscan::Kind::Code, 0, 0, "40 55 53 56 57 41 54 41 56 41 57 48 8d 6c 24 e1 48 81 ec 90 00 00 00 49 8b d9"};
-// (unit) -> 1 when it is in a mode that cannot act (1.09d 0xd59b0); (unit, target) -> 1 when it has a clear line (1.09d 0xd59a0)
+// (unit) -> 1 when it is in a mode that cannot act (1.09d 0xa59b0); (unit, target) -> 1 when it has a clear line (1.09d 0xa59a0)
 sigscan::Entry g_busy {"Ai101Busy", "ai101hard1", sigscan::Kind::Code, 0, 0, "48 83 ec 28 e8 ?? ?? ?? ?? 83 c0 fd"};
 sigscan::Entry g_clear {"Ai101Clear", "ai101hard1", sigscan::Kind::Code, 0, 0, "48 83 ec 28 41 b8 04 00 00 00"};
-// (game, unit, skill, target, x, y) -> 1 when the skill can be used there (1.09d 0xbf510)
+// (game, unit, skill, target, x, y) -> 1 when the skill can be used there (1.09d 0x8f510)
 sigscan::Entry g_castable {"Ai101Castable", "ai101hard1", sigscan::Kind::Code, 0, 0, "48 89 5c 24 10 48 89 6c 24 20 56 57 41 54 41 56 41 57 48 83 ec 50 4c 8b f9"};
 // (self, candidate) -> 1 when allied (D2Common 10563)
 sigscan::Entry g_ally {"Ai101Ally", "ai101hard1", sigscan::Kind::Code, 0, 0, "48 89 5c 24 08 57 48 83 ec 20 48 8b fa 48 85 c9"};
-// (self, candidate) -> 1.09d's distance metric: max + min/2 less the size of self (1.09d 0xd4150)
+// (self, candidate) -> 1.09d's distance metric: max + min/2 less the size of self (1.09d 0xa4150)
 sigscan::Entry g_dist {"Ai101Dist", "ai101hard1", sigscan::Kind::Code, 0, 0, "48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 ec 20 48 8b da"};
-sigscan::Entry* const g_ownEntries[] = {&g_zakThink, &g_highThink, &g_strike, &g_approachRun, &g_wander, &g_search,
+// (unit, skill, level, flag, file, line): D2R's set-skill-base-level (1.09d D2Common 10953); 1.09d sets MissileSkill1 to 170
+sigscan::Entry g_setSkillLevel {"Ai101SetSkillLevel", "ai101hard1", sigscan::Kind::Code, 0, 0,
+                                "48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 20 57 48 83 ec 30 41 8b e8"};
+sigscan::Entry* const g_ownEntries[] = {&g_setSkillLevel, &g_zakThink, &g_highThink, &g_strike, &g_approachRun, &g_wander, &g_search,
                                         &g_busy,     &g_clear,     &g_castable, &g_ally,       &g_dist};
-constexpr sigscan::CacheRow Cache93847[] = {{&g_zakThink, 0x5b9cc0}, {&g_highThink, 0x5be300}, {&g_strike, 0x4a7f70},
+constexpr sigscan::CacheRow Cache93847[] = {{&g_setSkillLevel, 0x33efb0}, {&g_zakThink, 0x5b9cc0}, {&g_highThink, 0x5be300}, {&g_strike, 0x4a7f70},
                                             {&g_approachRun, 0x4a7df0}, {&g_wander, 0x4a8320}, {&g_search, 0x596340},
                                             {&g_busy, 0x597450},     {&g_clear, 0x597470},     {&g_castable, 0x5a7510},
                                             {&g_ally, 0x2f32d0},     {&g_dist, 0x596720}};
-constexpr sigscan::Cache Caches[] = {{0x6ab3782c, Cache93847, 11}};
-sigscan::Entry* const g_uses[] = {&g_zakThink,  &g_highThink,        &g_strike,          &g_approachRun,       &g_wander,
+constexpr sigscan::Cache Caches[] = {{0x6ab3782c, Cache93847, 12}};
+sigscan::Entry* const g_uses[] = {&g_setSkillLevel, &g_zakThink,  &g_highThink,        &g_strike,          &g_approachRun,       &g_wander,
                                   &g_search,    &g_busy,             &g_clear,           &g_castable,          &g_ally,
                                   &g_dist,      &d2r::sig::AiIdle,   &d2r::sig::AiSetDelay, &d2r::sig::AiAttack, &d2r::sig::AiApproach,
                                   &d2r::sig::AiUseSkill, &d2r::sig::UnitSeed, &d2r::sig::UnitStat, &d2r::sig::UnitMaxLife,
@@ -171,7 +174,7 @@ void Search(Game* g, Unit* u, uint8_t* out, void* callback) noexcept {
 
 // Search callbacks (game, self, candidate, out). ZakarumPriest 1.09d 0x923a0 keeps the last candidate that passes.
 auto PriestCb(Game*, Unit* self, Unit* cand, uint8_t* out) noexcept -> int {
-	if (cand != self && UnitType(cand) == 1 && Ally(self, cand) && Alignment(cand) != 0) {
+	if (cand != self && UnitType(cand) == 1 && Ally(self, cand) && Alignment(cand) != 2) {
 		const int32_t life = LifePct(cand);
 		if (ai101hard1::PriestCandidate(false, 1, true, Alignment(cand), d2r::Engine<Fn<int32_t, Unit*>>(d2r::sig::UnitClassOf)(cand),
 		                                Mode(cand), life, Full(cand), Metric(self, cand))) {
@@ -215,6 +218,7 @@ void Zak(Game* g, Unit* u, uint8_t* raw) noexcept {
 	Unit* const t = x.Target();
 	if (t == nullptr) {
 		g_zakOrig(g, u, raw);
+		S1(x.State()) = S2(x.State()) = 0;  // D2R's own frame timers live here; the port reads them as its state
 		return;
 	}
 	auto* st = x.State();
@@ -264,7 +268,8 @@ void Zak(Game* g, Unit* u, uint8_t* raw) noexcept {
 			}
 			flag = 0;
 			if (Roll(u, 100) < x.P(3)) {
-				Hit(4, "ZakarumPriest missile on P3 (no level 170 raise, docs/differences.md)");
+				Hit(4, "ZakarumPriest missile on P3, skill raised to level 170 first");
+				d2r::Engine<Fn<void, Unit*, int, int, int, const char*, int>>(g_setSkillLevel)(u, x.Skill(2), 170, 0, __FILE__, __LINE__);
 				Cast(g, u, x.Skill(2), t, 0, 0);
 				return;
 			}
@@ -289,6 +294,7 @@ void High(Game* g, Unit* u, uint8_t* raw) noexcept {
 	Unit* const t = x.Target();
 	if (t == nullptr) {
 		g_highOrig(g, u, raw);
+		S1(x.State()) = S2(x.State()) = 0;
 		return;
 	}
 	auto* st = x.State();
