@@ -1,0 +1,6 @@
+{
+ "about": "#267: Mephisto's state 2 casts a third each of PrimeBolt, PrimeLightning and the Mephisto missile (1.09d: MissileSkill1 183 with its level set to 276, missile 276 = `mephisto`). D2R's own skill for that missile is MephistoMissile 334 (srvmissile `mephisto`), so Skill4 is MephistoMissile (the merged row carried 1.09d's MissileSkill1 at level 1, which fires no Mephisto missile) and the unit has it in its skill list for the 09-rules ai102hard cast.",
+ "ops": [
+  {"op": "set", "table": "monstats", "key": "mephisto", "set": {"Skill4": "MephistoMissile", "Sk4lvl": "1"}}
+ ]
+}
