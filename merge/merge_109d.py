@@ -77,7 +77,8 @@ ESSENCES = ("tes", "ceh", "bet", "fed", "toa")
 EVENT_COLS = ("itemevent1", "itemeventfunc1", "itemevent2", "itemeventfunc2")
 # columns where D2R's value stays on a merged row: strings (hireling descriptions, monster names) D2R's tables lack
 # 1.09d's keys for
-KEEP_D2R = {"hireling": ("HireDesc",), "monstats": ("NameStr",)}
+KEEP_D2R = {"hireling": ("HireDesc",), "monstats": ("NameStr",), "books": ("pSpell", "ScrollSkill", "BookSkill"),
+             "misc": ("spellicon",)}
 SYNERGY_COLS = ("DmgSymPerCalc", "EDmgSymPerCalc", "ELenSymPerCalc")
 BLVL_TERM = re.compile(r"skill\(\s*'([^']+)'\s*\.blvl\s*\)", re.I)
 # Amazon passives the Valkyrie shares with the player (sumsk1-5 calc, her attack rating): 1.09d has these, they are not
@@ -588,8 +589,6 @@ def schema(res: Result, d2r_files: dict[str, Table]) -> None:
         recode(ms, f"El{k}Mode", lambda v: (modes[int(v)] if int(v) else "") if v.isdigit() else v)
         recode(ms, f"El{k}Type", lambda v: (elems[int(v)] if int(v) else "") if v.isdigit() else v)
     recode(T_["missiles"], "EType", lambda v: "" if v.strip() in ("", "0") else v)
-    for c in ("ScrollSkill", "BookSkill"):
-        recode(T_["books"], c, lambda v: "" if v == "0" else v)
     sk = T_["skills"]
     recode(sk, "seqnum", lambda v: "" if v == "0" else v)
     recode(sk, "range", lambda v: "rng" if v == "range" else v)

@@ -338,6 +338,23 @@ class RealMerge(unittest.TestCase):
         sets = self.t("setitems")
         self.assertEqual(next(r for r in sets.rows if r[0] == "Isenhart's Parry")[sets.header.index("firstLadderSeason")], "")
 
+    def test_scrolls_and_tomes_keep_d2r_spell_columns(self):
+        """#338: 1.09d hard-codes the town portal and identify scroll and tome, so its cells are 0; D2R reads them."""
+        t = self.t("books")
+        h = {c.lower(): j for j, c in enumerate(t.header)}
+        got = {r[0]: (r[h["pspell"]], r[h["scrollskill"]], r[h["bookskill"]]) for r in t.rows}
+        d2r = {r[0]: (r[h["pspell"]], r[h["scrollskill"]], r[h["bookskill"]]) for r in Table(ids.excel(self.d2r) / "books.txt").rows}
+        for name, want in (("Tome of Town Portal", ("2", "Scroll of Townportal", "Book of Townportal")),
+                           ("Tome of Identify", ("1", "Scroll of Identify", "Book of Identify"))):
+            self.assertEqual(got[name], want, name)
+        self.assertEqual(got, d2r)
+        misc, dmisc = self.t("misc"), Table(ids.excel(self.d2r) / "misc.txt")
+        col = lambda t, c: t.header.index(c)
+        d2r_icon = {r[col(dmisc, "code")]: r[col(dmisc, "spellicon")] for r in dmisc.rows}
+        for r in misc.rows:
+            if r[col(misc, "code")] in ("isc", "ibk"):
+                self.assertEqual(r[col(misc, "spellicon")], d2r_icon[r[col(misc, "code")]], r[0])
+
     def test_casting_delay_is_one_shared_timer(self):
         t = self.t("skills")
         jl, jg = t.header.index("localdelay"), t.header.index("globaldelay")
