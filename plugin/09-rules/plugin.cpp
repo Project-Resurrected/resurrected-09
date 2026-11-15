@@ -95,6 +95,8 @@ void InstallAi104(const D2RL::PluginContext* context, char* report, size_t size)
 void InstallAi105(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_105.cpp (#105)
 void InstallAi106Med(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_106_med.cpp (#269)
 void InstallAi106Hard(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_106_hard.cpp (#270)
+void InstallAi106Sw(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_106_hard.cpp (#270, ShadowWarrior)
+void InstallAi106Pet(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_106_hard.cpp (#270, trace only)
 void InstallAi107Small(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_107_small.cpp (#271)
 void InstallAi107Med(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_107_med.cpp (#272)
 
@@ -182,6 +184,8 @@ Part g_parts[] = {
 	{"ai105", true, InstallAi105, ""},  // #105
 	{"ai106med", true, InstallAi106Med, ""},  // #269
 	{"ai106hard", true, InstallAi106Hard, ""},  // #270
+	{"ai106sw", true, InstallAi106Sw, ""},  // #270: ShadowWarrior, in ai_106_hard.cpp
+	{"ai106pet", true, InstallAi106Pet, ""},  // #270: a trace, idle unless the word ai106pettrace is in the off-file
 	{"ai107small", true, InstallAi107Small, ""},  // #271
 	{"ai107med", true, InstallAi107Med, ""},  // #272
 };
