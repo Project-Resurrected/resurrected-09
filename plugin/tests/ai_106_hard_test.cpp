@@ -28,15 +28,57 @@ auto SmSetCrowd(int32_t r) noexcept -> int32_t;
 auto SmSetFar(bool melee) noexcept -> int32_t;
 }  // namespace ai106sm
 
+// ---- ShadowWarrior (#270) ----
+namespace ai106hard {
+auto SwKeepsTarget(int32_t dist, int32_t ownerDist, int32_t p1, int32_t p2) noexcept -> bool;
+auto SwFatigueTick(int32_t f) noexcept -> int32_t;
+auto SwBuffState(int32_t skill) noexcept -> int32_t;
+auto SwBuffPick(int32_t left, bool leftHas, int32_t right, bool rightHas) noexcept -> int;
+auto SwGiveLevel(int32_t sw, int32_t level) noexcept -> int32_t;
+auto SwAttackChance(int32_t difficulty, int32_t sw) noexcept -> int32_t;
+auto SwFiltered(int32_t skill, int32_t charClass, int32_t rangeType, bool inMelee) noexcept -> bool;
+auto SwManaPasses(int32_t roll, int32_t mana) noexcept -> bool;
+auto SwFatigueFloor(int32_t f) noexcept -> int32_t;
+auto SwFatiguePasses(uint32_t fatigueRoll, uint32_t roll) noexcept -> bool;
+auto SwFatigueAdd(int32_t sw, int32_t mana) noexcept -> int32_t;
+auto SwCooldown(int32_t frame, int32_t delay) noexcept -> int32_t;
+}  // namespace ai106hard
+
 namespace {
 int g_failures = 0;
 void Check(bool ok, const char* what) {
 	std::printf("%s: %s\n", ok ? "ok  " : "FAIL", what);
 	g_failures += ok ? 0 : 1;
 }
+
+void SwTests() {
+	using namespace ai106hard;
+	Check(SwKeepsTarget(10, 20, 10, 20) && !SwKeepsTarget(11, 20, 10, 20) && !SwKeepsTarget(10, 21, 10, 20), "target kept within aip1 and owner within aip2");
+	Check(SwFatigueTick(10) == 9 && SwFatigueTick(0) == 0 && SwFatigueTick(0x2002) == 0 && SwFatigueTick(0x2001) == 0x2000, "fatigue -1 per think, out of 0..0x2000 -> 0");
+	Check(SwBuffState(277) == 158 && SwBuffState(267) == 159 && SwBuffState(258) == 157 && SwBuffState(278) == 31 && SwBuffState(0) == -1 && SwBuffState(268) == -1,
+	      "Blade Shield, Fade, Burst of Speed, Venom and their states");
+	Check(SwBuffPick(277, false, 267, false) == 2, "no target: right buff wins");
+	Check(SwBuffPick(277, false, 267, true) == 1, "right already on: left buff");
+	Check(SwBuffPick(277, true, 267, true) == 0 && SwBuffPick(0, false, 254, false) == 0, "nothing to buff");
+	Check(SwBuffPick(0, false, 278, false) == 2 && SwBuffPick(258, false, 0, false) == 1, "one buff on either side");
+	Check(SwGiveLevel(9, 10) == 8 && SwGiveLevel(0, 1) == 1 && SwGiveLevel(1, 0) == 1 && SwGiveLevel(20, 21) == 16, "given level max(1, SW/3 + lvl/2)");
+	Check(SwAttackChance(0, 1) == 59 && SwAttackChance(2, 20) == 24, "attack chance 60 - 8*difficulty - SW");
+	Check(SwAttackChance(2, 40) == 10 && SwAttackChance(0, 51) == 10 && SwAttackChance(0, 50) == 10 && SwAttackChance(0, -50) == 10 && SwAttackChance(0, -40) == 100,
+	      "attack chance outside 10..100 -> 10");
+	Check(SwFiltered(254, 6, 1, true) && SwFiltered(271, 6, 0, false), "assassin melee skill in melee, ranged one out of melee");
+	Check(!SwFiltered(271, 6, 0, true), "ranged skill refused in melee");
+	Check(!SwFiltered(2, 6, 1, true) && !SwFiltered(268, 6, 1, true) && !SwFiltered(279, 6, 1, true), "Throw, Shadow Warrior, Shadow Master refused");
+	Check(!SwFiltered(0, -1, 1, true) && !SwFiltered(36, 1, 0, false), "normal attack and other classes fail the class test");
+	Check(SwManaPasses(100, 0) && SwManaPasses(84, 10) && !SwManaPasses(85, 10) && SwManaPasses(83, 11) && !SwManaPasses(83, 11 + 1), "mana roll <= 100 - 1.6*mana");
+	Check(SwFatigueFloor(4) == 5 && SwFatigueFloor(5) == 5 && SwFatigueFloor(0x2000) == 0x2000 && SwFatigueFloor(0x2001) == 5, "gate fatigue floor 5, cap 0x2000");
+	Check(SwFatiguePasses(30, 30) && !SwFatiguePasses(31, 30), "rand(fatigue) <= rand(100)");
+	Check(SwFatigueAdd(1, 10) == 31 && SwFatigueAdd(20, 6) == 15 && SwFatigueAdd(0, 0) == 0, "fatigue += (320 - SW)*mana/(SW + 100)");
+	Check(SwCooldown(1000, 48) == 1034 && SwCooldown(1000, 0) == 1018, "cooldown frame + 18 + delay/3");
+}
 }  // namespace
 
 int main() {
+	SwTests();
 	using namespace ai106sm;
 	// first think
 	const int32_t list109[15] = {273, 264, 277, 271, 272, 266, 274, 265, 275, 270, 252, 263, 258, 267, 278};  // 0x9e1cd..0x9e84f
@@ -75,7 +117,7 @@ int main() {
 	Check(SmSetCrowd(32) == 266 && SmSetCrowd(65) == 273 && SmSetCrowd(66) == 264, "charged crowd: 33 / 66");
 	Check(SmSetFar(true) == 270 && SmSetFar(false) == 275, "charged, roll 80+: Dragon Tail in melee, Dragon Flight out");
 	const auto uses = own_sigs::UsesOf("ai106hard");
-	Check(uses.size() == 29, "ai106hard registered 29 entries in its uses");
+	Check(uses.size() == 44, "ai106hard registered 44 entries in its uses");
 	bool parsed = !uses.empty();
 	for (const sigscan::Entry* e : uses) {
 		uint8_t bytes[sigscan::MaxPattern];
