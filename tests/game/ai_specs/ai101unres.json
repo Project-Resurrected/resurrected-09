@@ -1,0 +1,11 @@
+{
+  "part": "ai101unres",
+  "trace_word": "ai101trace",
+  "monsters": [
+    {"name": "Fara (class 178) re-arms action 8", "spawn": "178", "difficulty": "hell", "warp": "109",
+     "skip": "a spawned Fara never gets a slot-5 scripted action (town setup gives it); no cheat does it. Tried once: 0 lines in 90 s (#260)"},
+    {"name": "FetishShaman strikes when it does not cast", "spawn": "fetishshaman1", "difficulty": "hell", "count": 3, "wait": 90,
+     "pre": ["cheat mspawn fetish1,4", "cheat killmonster"],
+     "patterns": ["ai101unres: FetishShaman strikes"]}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+ "about": "#260: the merged fetishshaman1-5 rows have a blank Sk1mode (the merge took 1.09d's cells). D2R's FetishShaman think keeps a branch that casts Skill1 (FetishInferno) in the Sk1mode mode while its counter is below the skill's level, so a blank cell casts it in mode 0. 1.09d casts skill 0xb2 in mode 4. Restored to D2R's own stock cell, A1.",
+ "ops": [
+  {"op": "set", "table": "monstats", "key": "fetishshaman1", "set": {"Sk1mode": "A1"}},
+  {"op": "set", "table": "monstats", "key": "fetishshaman2", "set": {"Sk1mode": "A1"}},
+  {"op": "set", "table": "monstats", "key": "fetishshaman3", "set": {"Sk1mode": "A1"}},
+  {"op": "set", "table": "monstats", "key": "fetishshaman4", "set": {"Sk1mode": "A1"}},
+  {"op": "set", "table": "monstats", "key": "fetishshaman5", "set": {"Sk1mode": "A1"}}
+ ]
+}
