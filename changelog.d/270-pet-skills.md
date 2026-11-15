@@ -1,0 +1,1 @@
+- The Druid's Cycle of Life and Vine Creature cast their corpse-eating heal again, and the Necromancer's Skeleton Mage fires its missile in the right animation (#270).
