@@ -348,6 +348,12 @@ class RealMerge(unittest.TestCase):
                            ("Tome of Identify", ("1", "Scroll of Identify", "Book of Identify"))):
             self.assertEqual(got[name], want, name)
         self.assertEqual(got, d2r)
+        misc, dmisc = self.t("misc"), Table(ids.excel(self.d2r) / "misc.txt")
+        col = lambda t, c: t.header.index(c)
+        d2r_icon = {r[col(dmisc, "code")]: r[col(dmisc, "spellicon")] for r in dmisc.rows}
+        for r in misc.rows:
+            if r[col(misc, "code")] in ("isc", "ibk"):
+                self.assertEqual(r[col(misc, "spellicon")], d2r_icon[r[col(misc, "code")]], r[0])
 
     def test_casting_delay_is_one_shared_timer(self):
         t = self.t("skills")
