@@ -13,6 +13,60 @@
 #include <cstdio>
 #include <cstring>
 
+// ---- ShadowWarrior (#270) ----
+// D2R's think 0x5ceea0 is replaced by 1.09d's 0x9da70 with its gate 0x9df90. Pure decisions: tests/ai_106_hard_test.cpp.
+namespace ai106hard {
+
+// 1.09d skill and state ids; D2R's skills.txt and states.txt rows have the same ids (merge/ids-skills.tsv, ids-states.tsv).
+constexpr int32_t SwThrow = 2, SwShadowWarrior = 268, SwShadowMaster = 279, SwAssassin = 6, SwMelee = 1;
+constexpr int32_t SwIdle = 25, SwFatigueCap = 0x2000, SwFatigueMin = 5;
+
+// Target dropped when it is farther than aip1 or the owner farther than aip2 (both builds).
+auto SwKeepsTarget(int32_t dist, int32_t ownerDist, int32_t p1, int32_t p2) noexcept -> bool { return dist <= p1 && ownerDist <= p2; }
+// Per think: fatigue - 1, out of 0..0x2000 -> 0 (1.09d 0x9daa4; D2R takes 1 + aip4 and caps at 64 * aip8(H)).
+auto SwFatigueTick(int32_t f) noexcept -> int32_t {
+	--f;
+	return f < 0 || f > SwFatigueCap ? 0 : f;
+}
+// The self-buff each buff skill tests: Blade Shield/bladeshield, Fade/fade, Burst of Speed/quickness, Venom/venomclaws.
+auto SwBuffState(int32_t skill) noexcept -> int32_t {
+	switch (skill) {
+	case 277: return 158;
+	case 267: return 159;
+	case 258: return 157;
+	case 278: return 31;
+	default: return -1;
+	}
+}
+// No target: 0 none, 1 the left skill, 2 the right one (tested second, so it wins).
+auto SwBuffPick(int32_t left, bool leftHas, int32_t right, bool rightHas) noexcept -> int {
+	if (SwBuffState(right) >= 0 && !rightHas) {
+		return 2;
+	}
+	return SwBuffState(left) >= 0 && !leftHas ? 1 : 0;
+}
+// Level the shadow gets of an owner skill: max(1, SW/3 + level/2).
+auto SwGiveLevel(int32_t sw, int32_t level) noexcept -> int32_t {
+	const int32_t l = sw / 3 + level / 2;
+	return l > 1 ? l : 1;
+}
+// Chance of the normal attack in melee: 60 - 8*difficulty - SW, outside 10..100 -> 10 (unsigned compare at 0x9ddd4).
+auto SwAttackChance(int32_t difficulty, int32_t sw) noexcept -> int32_t {
+	const int32_t c = 60 - 8 * difficulty - sw;
+	return c < 10 || c > 100 ? 10 : c;
+}
+// Gate filter: not Throw, Shadow Warrior or Shadow Master; an Assassin skill; a ranged one only out of melee.
+auto SwFiltered(int32_t skill, int32_t charClass, int32_t rangeType, bool inMelee) noexcept -> bool {
+	return skill != SwThrow && skill != SwShadowWarrior && skill != SwShadowMaster && charClass == SwAssassin && (rangeType == SwMelee || !inMelee);
+}
+auto SwManaPasses(int32_t roll, int32_t mana) noexcept -> bool { return roll <= 100 - mana * 160 / 100; }
+auto SwFatigueFloor(int32_t f) noexcept -> int32_t { return f < SwFatigueMin || f > SwFatigueCap ? SwFatigueMin : f; }
+auto SwFatiguePasses(uint32_t fatigueRoll, uint32_t roll) noexcept -> bool { return fatigueRoll <= roll; }
+auto SwFatigueAdd(int32_t sw, int32_t mana) noexcept -> int32_t { return (320 - sw) * mana / (sw + 100); }
+auto SwCooldown(int32_t frame, int32_t delay) noexcept -> int32_t { return frame + 18 + delay / 3; }
+
+}  // namespace ai106hard
+
 // ---- ShadowMaster (#270) ----
 // ShadowMaster (D2R init 0x5cec80, think 0x5cd740) plays 1.09d's think 0x9e130 (gate 0x9f280, special-target test 0x9f0d0,
 // scan callbacks 0x9f1d0 sentries, 0x9f180 enemies, 0x9f220 special, run by 0xa4c50). Research row 106. D2R's data-driven
@@ -170,7 +224,7 @@ constexpr int SmCtlCooldown = 0x44, SmCtlFatigue = 0x48, SmCtlFirst = 0x4c;
 std::atomic<uint32_t> g_smHits[24];
 bool g_smTrace = false;
 void SmHit(int slot, const char* what, int32_t skill) noexcept {
-	if (g_smTrace || plog::Sample(g_smHits[slot])) {
+	if (plog::Sample(g_smHits[slot]) || g_smTrace) {
 		plog::Info("ai106hard: ShadowMaster %s, skill %d (%u so far)", what, skill, g_smHits[slot].load());
 	}
 }
@@ -517,9 +571,233 @@ void SmInstall(const D2RL::PluginContext* context, char* on, size_t onCap, char*
 }
 // ---- end ShadowMaster ----
 
-sigscan::Entry* const g_ownEntries[] = {SM_OWN};
-constexpr sigscan::Cache Caches[] = {{0x6ab3782c, SmCache, sizeof(SmCache) / sizeof(SmCache[0])}};
-sigscan::Entry* const g_uses[] = {SM_USES};
+// ---- ShadowWarrior (#270) ----
+using SwUnit = void;
+using SwGame = void;
+using SwAiFn = void (*)(SwGame*, SwUnit*, uint8_t*) noexcept;
+template <typename R, typename... A>
+using SwFn = R (*)(A...) noexcept;
+
+// Own entries: function entries or call sites (Rip) found exactly once on the loader image's dump.
+// (game, unit, ctx): the think, 1.09d 0x9da70
+sigscan::Entry g_swThink {"SwThink", "ai106hard", sigscan::Kind::Code, 0, 0, "48 89 5c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 ec 60 49 8b 68 28"};
+// (unit) -> owner or null (1.09d 0x8c860)
+sigscan::Entry g_swOwner {"SwOwner", "ai106hard", sigscan::Kind::Code, 0, 0, "40 53 48 83 ec 20 48 8b d9 e8 ?? ?? ?? ?? 83 f8 01 0f 85 ?? ?? ?? ?? 48 85 db"};
+// (game, unit, target, owner, inMelee, ctx, 0, 6) -> non-zero when it moved (1.09d 0x90050)
+sigscan::Entry g_swFollow {"SwFollow", "ai106hard", sigscan::Kind::Code, 0, 0,
+                           "48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 48 89 4c 24 08 57 41 54 41 55 41 56 41 57 48 83 ec 60"};
+// (unit) -> left / right skill (1.09d 0xc4de2 / 0xc4dee), through the think's two calls at 0x5cefd9 / 0x5cefe4
+sigscan::Entry g_swLeft {"SwLeftSkill", "ai106hard", sigscan::Kind::Rip, 4, 8, "49 8b cc e8 ?? ?? ?? ?? 49 8b cc 48 8b d8 e8 ?? ?? ?? ?? 48 8b f8 48 85 db"};
+sigscan::Entry g_swRight {"SwRightSkill", "ai106hard", sigscan::Kind::Rip, 15, 19, "49 8b cc e8 ?? ?? ?? ?? 49 8b cc 48 8b d8 e8 ?? ?? ?? ?? 48 8b f8 48 85 db"};
+// (unit, skill id, level, 0, file, line): gives the unit the skill at that level (1.09d 0xc58ec)
+sigscan::Entry g_swAddSkill {"SwAddSkill", "ai106hard", sigscan::Kind::Code, 0, 0, "48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 20 57 48 83 ec 30 41 8b e8"};
+// (unit, skill id, -1) -> the unit's skill or null (1.09d 0xc4c44)
+sigscan::Entry g_swSkillById {"SwSkillById", "ai106hard", sigscan::Kind::Code, 0, 0, "48 89 5c 24 08 57 48 83 ec 20 41 8b d8 8b fa e8 ?? ?? ?? ?? 48 85 c0 75 20"};
+// (dataFlag, skill id) -> skills.txt charclass (1.09d D2Common 11008)
+sigscan::Entry g_swCharClass {"SwSkillCharClass", "ai106hard", sigscan::Kind::Code, 0, 0, "48 83 ec 28 e8 ?? ?? ?? ?? 48 85 c0 74 08 0f be 40 2c"};
+// (dataFlag, skill id, level) -> mana cost (1.09d 0xc5940)
+sigscan::Entry g_swMana {"SwManaCost", "ai106hard", sigscan::Kind::Code, 0, 0, "48 89 5c 24 08 57 48 83 ec 20 41 8b f8 e8 ?? ?? ?? ??"};
+// (unit, skill) -> range type, 1 = melee (1.09d D2Common 11016, 0xc5640)
+sigscan::Entry g_swRange {"SwRangeType", "ai106hard", sigscan::Kind::Code, 0, 0, "48 89 5c 24 08 57 48 83 ec 20 48 8b da 48 8b f9 48 85 d2 75 0f"};
+// (skill) -> the mode it is cast in (1.09d 0xc5934), through the think's call at 0x5cf2e8
+sigscan::Entry g_swMode {"SwSkillMode", "ai106hard", sigscan::Kind::Rip, 6, 10, "48 8b cf 8b d8 e8 ?? ?? ?? ?? 33 c9 c6 44 24 38 00"};
+// (game, unit, target): run at the target (1.09d 0x8d5f0)
+sigscan::Entry g_swRun {"SwRunApproach", "ai106hard", sigscan::Kind::Code, 0, 0, "48 83 ec 48 33 c0 66 89 44 24 38 c6 44 24 30 01 89 44 24 28 44 8d 48 0f"};
+
+template <typename T>
+auto SwFld(const uint8_t* p, int off) noexcept -> T {
+	return d2r::At<T>(p, off);
+}
+constexpr char SwFile[] = "ai_106_hard.cpp";
+
+// D2R's think context: +0 control (+0x44 cooldown, +0x48 fatigue), +0x10 target, +0x20 its distance, +0x24 in melee,
+// +0x28 monstats record, +0x38 difficulty. Game: +0x106 data flag, +0x170 frame.
+struct SwCtx {
+	uint8_t* c;
+	auto Ctrl() const noexcept -> uint8_t* { return SwFld<uint8_t*>(c, 0); }
+	auto Target() const noexcept -> SwUnit* { return SwFld<SwUnit*>(c, 0x10); }
+	auto Dist() const noexcept -> int32_t { return SwFld<int32_t>(c, 0x20); }
+	auto InMelee() const noexcept -> int32_t { return SwFld<int32_t>(c, 0x24); }
+	auto Diff() const noexcept -> int32_t { return SwFld<uint8_t>(c, 0x38); }
+	auto P(int n) const noexcept -> int32_t { return SwFld<int16_t>(SwFld<const uint8_t*>(c, 0x28), 0x90 + (n - 1) * 6 + Diff() * 2); }
+	auto Fatigue() const noexcept -> int32_t& { return *reinterpret_cast<int32_t*>(Ctrl() + 0x48); }
+	auto Cooldown() const noexcept -> int32_t& { return *reinterpret_cast<int32_t*>(Ctrl() + 0x44); }
+};
+auto SwFlag(SwGame* g) noexcept -> uint32_t { return SwFld<uint8_t>(static_cast<const uint8_t*>(g), 0x106); }
+auto SwFrame(SwGame* g) noexcept -> int32_t { return SwFld<int32_t>(static_cast<const uint8_t*>(g), 0x170); }
+
+auto SwRoll(SwUnit* u, uint32_t n) noexcept -> uint32_t { return d2r::RandomBelow(d2r::Engine<SwFn<uint32_t*, SwUnit*>>(d2r::sig::UnitSeed)(u), n); }
+void SwIdleFor(SwGame* g, SwUnit* u, int n) noexcept { d2r::Engine<SwFn<void, SwGame*, SwUnit*, int>>(d2r::sig::AiIdle)(g, u, n); }
+auto SwId(void* sk) noexcept -> int32_t { return d2r::Engine<SwFn<int32_t, void*, const char*, int>>(d2r::sig::UnitSkillId)(sk, SwFile, __LINE__); }
+auto SwLevel(SwUnit* u, void* sk) noexcept -> int32_t {
+	return sk == nullptr ? 0 : d2r::Engine<SwFn<int32_t, SwUnit*, void*, int, int>>(d2r::sig::UnitSkillLevel)(u, sk, 1, 0);
+}
+auto SwSkill(SwUnit* u, int32_t id) noexcept -> void* { return d2r::Engine<SwFn<void*, SwUnit*, int32_t, int32_t>>(g_swSkillById)(u, id, -1); }
+void SwGive(SwUnit* u, int32_t id, int32_t level) noexcept {
+	d2r::Engine<SwFn<void, SwUnit*, int32_t, int32_t, int32_t, const char*, int>>(g_swAddSkill)(u, id, level, 0, SwFile, __LINE__);
+}
+auto SwHas(SwUnit* u, int32_t state) noexcept -> bool { return d2r::Engine<SwFn<int32_t, SwUnit*, int32_t>>(d2r::sig::UnitHasState)(u, state) != 0; }
+// The owner's Shadow Warrior level with bonuses, read each think (1.09d 0x9dcc9; D2R reads ctrl+0x4c, set once at init).
+auto SwOf(SwUnit* owner) noexcept -> int32_t { return SwLevel(owner, SwSkill(owner, ai106hard::SwShadowWarrior)); }
+
+std::atomic<uint32_t> g_swHits[8];
+bool g_swTrace = false;
+// One log line the first time (and at 100, 10,000...) a branch is taken; the test word ai106swtrace logs every hit.
+void SwHit(int slot, const char* what, int32_t a, int32_t b) noexcept {
+	if (plog::Sample(g_swHits[slot]) || g_swTrace) {
+		plog::Info("ai106hard: ShadowWarrior %s (%d, %d) (%u so far)", what, a, b, g_swHits[slot].load());
+	}
+}
+
+// 1.09d's gate 0x9df90. sk may be the owner's skill (the no-target buffs pass it, as 1.09d does).
+auto SwGate(SwGame* g, SwUnit* u, SwUnit* owner, void* sk, bool inMelee, const SwCtx& x) noexcept -> bool {
+	using namespace ai106hard;
+	if (sk == nullptr) {
+		return false;
+	}
+	const int32_t id = SwId(sk);
+	const int32_t cls = d2r::Engine<SwFn<int32_t, uint32_t, int32_t>>(g_swCharClass)(SwFlag(g), id);
+	if (!SwFiltered(id, cls, d2r::Engine<SwFn<int32_t, SwUnit*, void*>>(g_swRange)(u, sk), inMelee)) {
+		return false;
+	}
+	if (SwBuffState(id) >= 0 && SwHas(u, SwBuffState(id))) {
+		return false;
+	}
+	if (id == 0) {
+		return true;
+	}
+	const int32_t mana = d2r::Engine<SwFn<int32_t, uint32_t, int32_t, int32_t>>(g_swMana)(SwFlag(g), id, SwLevel(u, sk));
+	if (!SwManaPasses(static_cast<int32_t>(SwRoll(u, 100)), mana) || x.Cooldown() > SwFrame(g)) {
+		return false;
+	}
+	x.Fatigue() = SwFatigueFloor(x.Fatigue());
+	const uint32_t fatigueRoll = SwRoll(u, static_cast<uint32_t>(x.Fatigue()));
+	if (!SwFatiguePasses(fatigueRoll, SwRoll(u, 100))) {
+		return false;
+	}
+	x.Fatigue() += SwFatigueAdd(SwOf(owner), mana);
+	return true;
+}
+
+void SwCast(SwGame* g, SwUnit* u, void* sk, SwUnit* target) noexcept {
+	const int32_t mode = d2r::Engine<SwFn<uint8_t, void*>>(g_swMode)(sk);
+	d2r::Engine<SwFn<int32_t, SwGame*, SwUnit*, int32_t, int32_t, SwUnit*, int32_t, int32_t, uint8_t>>(d2r::sig::AiUseSkill)(g, u, mode, SwId(sk), target, 0, 0, 0);
+}
+
+SwAiFn g_swOrig = nullptr;
+
+void SwThink(SwGame* g, SwUnit* u, uint8_t* raw) noexcept {
+	using namespace ai106hard;
+	const SwCtx x {raw};
+	if (x.Ctrl() == nullptr) {
+		g_swOrig(g, u, raw);
+		return;
+	}
+	// D2R's entry call kept: it drops the unit's pending event 2 (1.09d has no such call)
+	d2r::Engine<SwFn<void, SwGame*, SwUnit*, int, int>>(d2r::sig::RemoveUnitEvent)(g, u, 2, 0);
+	SwUnit* const owner = d2r::Engine<SwFn<SwUnit*, SwUnit*>>(g_swOwner)(u);
+	x.Fatigue() = SwFatigueTick(x.Fatigue());
+	if (owner == nullptr) {
+		SwHit(0, "no owner: idle 25", 0, 0);
+		SwIdleFor(g, u, SwIdle);
+		return;
+	}
+	const int32_t ownerDist = d2r::Engine<SwFn<int32_t, SwUnit*, SwUnit*>>(d2r::sig::UnitDistance)(u, owner);
+	SwUnit* target = x.Target();
+	if (!SwKeepsTarget(x.Dist(), ownerDist, x.P(1), x.P(2))) {
+		target = nullptr;
+	}
+	const bool inMelee = x.InMelee() != 0;
+	if (d2r::Engine<SwFn<int32_t, SwGame*, SwUnit*, SwUnit*, SwUnit*, int32_t, uint8_t*, int32_t, int32_t>>(g_swFollow)(g, u, target, owner, x.InMelee(), raw, 0, 6) != 0) {
+		SwHit(6, "follows its owner: target, owner distance", target != nullptr, ownerDist);
+		return;
+	}
+	void* const left = d2r::Engine<SwFn<void*, SwUnit*>>(g_swLeft)(owner);
+	void* const right = d2r::Engine<SwFn<void*, SwUnit*>>(g_swRight)(owner);
+	if (left == nullptr || right == nullptr) {
+		SwHit(7, "owner has no left or right skill: idle 25", left != nullptr, right != nullptr);
+		SwIdleFor(g, u, SwIdle);
+		return;
+	}
+	const int32_t leftId = SwId(left);
+	const int32_t rightId = SwId(right);
+	if (target == nullptr) {
+		const bool leftHas = SwBuffState(leftId) >= 0 && SwHas(u, SwBuffState(leftId));
+		const bool rightHas = SwBuffState(rightId) >= 0 && SwHas(u, SwBuffState(rightId));
+		const int pick = SwBuffPick(leftId, leftHas, rightId, rightHas);
+		void* const buff = pick == 2 ? right : pick == 1 ? left : nullptr;
+		if (buff != nullptr && SwGate(g, u, owner, buff, inMelee, x)) {
+			SwHit(1, "no target: self-buff, skill", SwId(buff), pick);
+			SwCast(g, u, buff, nullptr);  // no cooldown set, as 1.09d
+			return;
+		}
+		SwHit(2, "no target: no buff, idle 25", leftId, rightId);
+		SwIdleFor(g, u, SwIdle);
+		return;
+	}
+	const int32_t sw = SwOf(owner);
+	SwGive(u, leftId, SwGiveLevel(sw, SwLevel(owner, left)));
+	SwGive(u, rightId, SwGiveLevel(sw, SwLevel(owner, right)));
+	void* const mineL = SwSkill(u, leftId);
+	void* const mineR = SwSkill(u, rightId);
+	void* sk = SwRoll(u, 2) == 0 ? mineL : mineR;
+	const int32_t chance = SwAttackChance(x.Diff(), sw);
+	if (inMelee && static_cast<int32_t>(SwRoll(u, 100)) < chance) {
+		sk = SwSkill(u, 0);
+	}
+	if (!SwGate(g, u, owner, sk, inMelee, x)) {
+		sk = sk == mineR ? mineL : mineR;
+		if (!SwGate(g, u, owner, sk, inMelee, x)) {
+			sk = SwSkill(u, 0);
+			if (sk == nullptr) {
+				SwGive(u, 0, 1);
+				sk = SwSkill(u, 0);
+			}
+			if (sk == nullptr) {
+				SwIdleFor(g, u, SwIdle);
+				return;
+			}
+			SwHit(3, "gate refused both skills: plain attack, chance", chance, sw);
+		}
+	}
+	const int32_t id = SwId(sk);
+	if (d2r::Engine<SwFn<int32_t, SwUnit*, void*>>(g_swRange)(u, sk) == SwMelee && !inMelee) {
+		SwHit(4, "melee skill out of melee: run at the target, skill", id, 0);
+		d2r::Engine<SwFn<void, SwGame*, SwUnit*, SwUnit*>>(g_swRun)(g, u, target);
+		return;
+	}
+	SwCast(g, u, sk, target);
+	// cooldown X: the skill's globaldelay calc, which holds 1.09d's Delay (record +0xd0) on rows 0-318 (#39)
+	const uint8_t* rec = d2r::Engine<SwFn<const uint8_t*, uint32_t, int32_t>>(d2r::sig::GetSkillRecord)(SwFlag(g), id);
+	int32_t delay = 0;
+	if (rec != nullptr) {
+		const int32_t lvl = SwLevel(u, sk);
+		delay = d2r::Engine<SwFn<int32_t, uint32_t, SwUnit*, int32_t, int32_t, int32_t>>(d2r::sig::EvalSkillCalc)(SwFlag(g), u, SwFld<int32_t>(rec, 0x234), id,
+		                                                                                                       lvl > 1 ? lvl : 1);
+	}
+	x.Cooldown() = SwCooldown(SwFrame(g), delay);
+	SwHit(5, "casts on the target: skill, fatigue", id, x.Fatigue());
+}
+
+// mov [rsp+8],rbx / push rbp / push rsi / push rdi
+constexpr uint8_t SwThinkEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x08, 0x55, 0x56, 0x57};
+void SwInstall(const D2RL::PluginContext* context, char* on, size_t onCap, char* bad, size_t badCap) noexcept {
+	g_swTrace = off_switch::Off("ai106swtrace");
+	const bool ok = context->InstallInlineHook(g_swThink.rva, SwThinkEntry, sizeof(SwThinkEntry), reinterpret_cast<void*>(SwThink),
+	                                           reinterpret_cast<void**>(&g_swOrig));
+	const size_t n = std::strlen(ok ? on : bad);
+	std::snprintf((ok ? on : bad) + n, (ok ? onCap : badCap) - n, "%sShadowWarrior%s", n ? ", " : "", ok ? " 1.09d think" : "");
+}
+constexpr sigscan::CacheRow SwCache[] = {{&g_swThink, 0x5ceea0},   {&g_swOwner, 0x4a53c0},    {&g_swFollow, 0x5bd1e0}, {&g_swLeft, 0x34b400},
+                                         {&g_swRight, 0x34a540},   {&g_swAddSkill, 0x33efb0}, {&g_swSkillById, 0x33dcd0}, {&g_swCharClass, 0x337d80},
+                                         {&g_swMana, 0x33d480},    {&g_swRange, 0x33f790},    {&g_swMode, 0x33d900},   {&g_swRun, 0x4a74a0}};
+// ---- end ShadowWarrior ----
+
+
+sigscan::Entry* const g_ownEntries[] = {SM_OWN, &g_swThink, &g_swOwner, &g_swFollow, &g_swLeft, &g_swRight, &g_swAddSkill, &g_swSkillById, &g_swCharClass, &g_swMana, &g_swRange, &g_swMode, &g_swRun};
+constexpr sigscan::Cache Caches[] = {{0x6ab3782c, SmCache, sizeof(SmCache) / sizeof(SmCache[0])},
+                                     {0x6ab3782c, SwCache, sizeof(SwCache) / sizeof(SwCache[0])}};
+sigscan::Entry* const g_uses[] = {SM_USES, &g_swThink, &g_swOwner, &g_swFollow, &g_swLeft, &g_swRight, &g_swAddSkill, &g_swSkillById, &g_swCharClass, &g_swMana, &g_swRange, &g_swMode, &g_swRun, &d2r::sig::UnitSkillId, &d2r::sig::UnitDistance, &d2r::sig::RemoveUnitEvent};
 const own_sigs::Register g_register {"ai106hard", g_uses, g_ownEntries, Caches};
 
 }  // namespace
@@ -528,6 +806,7 @@ void InstallAi106Hard(const D2RL::PluginContext* context, char* report, size_t s
 	char on[160] = "";
 	char bad[160] = "";
 	SmInstall(context, on, sizeof(on), bad, sizeof(bad));
-	std::snprintf(report, size, "%s: %s%s%s; ShadowWarrior not built yet (#270); data: patches/270-pet-skills.json", bad[0] ? (on[0] ? "partly on" : "off") : "on", on,
+	SwInstall(context, on, sizeof(on), bad, sizeof(bad));
+	std::snprintf(report, size, "%s: %s%s%s; data: patches/270-pet-skills.json", bad[0] ? (on[0] ? "partly on" : "off") : "on", on,
 	              bad[0] ? "bytes differ, left as D2R: " : "", bad);
 }
