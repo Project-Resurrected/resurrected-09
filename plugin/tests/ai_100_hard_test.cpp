@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 
 namespace ai100hard {
 enum class Pick { ShootNearest, Sk2, Sk3, Approach };
@@ -22,6 +23,11 @@ auto BatWanders(int32_t roll) noexcept -> bool;
 auto BatAppro(int32_t dist) noexcept -> bool;
 auto FetishAttackContact(int32_t counter, int32_t targetLifePct) noexcept -> bool;
 auto FetishCalmsDown(int32_t counter, int32_t targetLifePct) noexcept -> bool;
+struct UnitRef {
+	int32_t type;
+	int32_t id;
+};
+auto AlarmUnit(const uint8_t* ev) noexcept -> UnitRef;
 auto FetishStrikes(int32_t roll) noexcept -> bool;
 }  // namespace ai100hard
 
@@ -73,6 +79,12 @@ int main() {
 	Check(FetishAttackContact(4, 100) && FetishAttackContact(9, 0x21) && !FetishAttackContact(5, 0x22), "melee until the 5th contact and the target above 33 percent");
 	Check(FetishCalmsDown(5, 0x22) && !FetishCalmsDown(4, 0x22) && !FetishCalmsDown(5, 0x21), "retreat state: counter over 4, target above 33");
 	Check(FetishStrikes(0x13) && !FetishStrikes(0x14), "far retreat: strike roll 20");
+
+	uint8_t ev[0x20] = {};
+	const int32_t type = 1, id = 0x1234;
+	std::memcpy(ev + 0x14, &type, 4);
+	std::memcpy(ev + 0x18, &id, 4);
+	Check(AlarmUnit(ev).type == 1 && AlarmUnit(ev).id == 0x1234, "the alarm lookup takes both the unit type (+0x14) and the id (+0x18)");
 
 	// The part registered its signature entries: 14 of its own, 8 shared ones and the record offsets; every pattern parses
 	const auto uses = own_sigs::UsesOf("ai100hard");

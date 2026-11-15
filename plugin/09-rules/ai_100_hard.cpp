@@ -40,7 +40,7 @@ constexpr int32_t VampFleeLife = 0x21;    // life percent below it: engaged and 
 constexpr int32_t VampRecoverLife = 0x4b;  // life percent above it: engaged ends (D2R 0x4a)
 auto VampEngages(int32_t lifePct) noexcept -> bool { return lifePct < VampFleeLife; }
 auto VampRecovers(int32_t lifePct) noexcept -> bool { return lifePct > VampRecoverLife; }
-// The shortest distance seen in melee: only below 20 (1.09d), kept as the lowest
+// The shortest distance seen in melee: only below 20 (1.09d), kept as the highest
 auto VampMinDist(int32_t minDist, int32_t dist) noexcept -> int32_t { return dist < 0x14 && minDist < dist ? dist : minDist; }
 // Engaged: run from a nearby target (closer than 14, or no farther than the shortest distance seen)
 auto VampFleesNow(int32_t dist, int32_t minDist) noexcept -> bool { return dist < 0xe || dist <= minDist; }
@@ -84,6 +84,17 @@ auto BatAppro(int32_t dist) noexcept -> bool { return dist < 0xb; }
 // --- Fetish (1.09d 0x92740) ---
 auto FetishAttackContact(int32_t counter, int32_t targetLifePct) noexcept -> bool { return counter < 5 || targetLifePct < 0x22; }
 auto FetishCalmsDown(int32_t counter, int32_t targetLifePct) noexcept -> bool { return counter > 4 && targetLifePct > 0x21; }
+// The alarm event of the AI queue: unit type at +0x14, unit id at +0x18 (what the unit lookup takes, after the game)
+struct UnitRef {
+	int32_t type;
+	int32_t id;
+};
+auto AlarmUnit(const uint8_t* ev) noexcept -> UnitRef {
+	UnitRef r;
+	std::memcpy(&r.type, ev + 0x14, 4);
+	std::memcpy(&r.id, ev + 0x18, 4);
+	return r;
+}
 auto FetishStrikes(int32_t roll) noexcept -> bool { return roll < 0x14; }
 
 }  // namespace ai100hard
@@ -361,7 +372,8 @@ void BatDemon(Game* g, Unit* u, uint8_t* raw) noexcept {
 	}
 	const int32_t life = LifePct(u);
 	if (s == 1) {
-		if (ai100hard::BatAttacks(Melee(u), t != nullptr, t != nullptr ? Roll(u, 100) : 0, dist, life)) {
+		const bool melee = Melee(u);
+		if (ai100hard::BatAttacks(melee, t != nullptr, !melee && t != nullptr ? Roll(u, 100) : 0, dist, life)) {
 			Mode(g, u, 9, nullptr);
 			s = 2;
 			return;
@@ -437,7 +449,8 @@ void Fetish(Game* g, Unit* u, uint8_t* raw) noexcept {
 	// A pack mate's alarm (event 1 or 10, D2R's own numbers): run to it
 	if (auto* ev = d2r::Engine<Fn<uint8_t*, Unit*>>(g_eventPeek)(u); ev != nullptr) {
 		const int32_t type = Fld<int32_t>(ev, 0x10);
-		Unit* const mate = (type == 1 || type == 10) ? d2r::Engine<Fn<Unit*, Game*, int32_t>>(g_unitById)(g, Fld<int32_t>(ev, 0x14)) : nullptr;
+		const auto ref = ai100hard::AlarmUnit(ev);
+		Unit* const mate = (type == 1 || type == 10) ? d2r::Engine<Fn<Unit*, Game*, int32_t, int32_t>>(g_unitById)(g, ref.type, ref.id) : nullptr;
 		if (mate != nullptr) {
 			Hit(10, "Fetish runs to a pack mate's alarm");
 			s = 0;
