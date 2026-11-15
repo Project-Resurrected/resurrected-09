@@ -1,5 +1,5 @@
 {
-  "part": "ai106hard",
+  "part": "ai106pet",
   "trace_word": "ai106pettrace",
   "monsters": [
     {"name": "Carrion Vine eats a corpse and heals the owner", "spawn": "cycleoflife", "difficulty": "hell",

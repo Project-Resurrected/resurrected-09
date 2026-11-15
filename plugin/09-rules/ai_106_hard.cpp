@@ -779,7 +779,8 @@ const own_sigs::Register g_swRegister {"ai106sw", g_swUses, g_swOwn, SwCaches};
 // ---- Pet trace (#270) ----
 // Log only: D2R's pet AI functions are kept (docs/differences.md, owner's decision); each hook logs the pet's class,
 // its mode before and after the call, Skill1, the target and the owner's life and mana, then D2R's code does all the work.
-// A sampled line per hook (first, 100th, 10,000th); the test word ai106pettrace also logs every think that changed the mode.
+// Its own part ai106pet, idle unless the test word ai106pettrace is in the off-file (players never get the hooks); then a
+// sampled line per hook (first, 100th, 10,000th) and a line for every think that changed the mode.
 sigscan::Entry g_ptColInit {"Ai106PtColInit", "ai106hard", sigscan::Kind::Code, 0, 0,
                             "49 8b 00 c7 40 44 00 00 00 00 c3 cc cc cc cc cc 48 89 5c 24 10 48 89 6c 24 18 56 57 41 56"};
 sigscan::Entry g_ptColThink {"Ai106PtColThink", "ai106hard", sigscan::Kind::Code, 0, 0,
@@ -804,7 +805,6 @@ PtHook g_pt[4] = {{"CycleOfLife init", &g_ptColInit, {0x49, 0x8b, 0x00, 0xc7, 0x
                   {"CycleOfLife think", &g_ptColThink, {0x40, 0x53, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41}, nullptr, {}},
                   {"NecroPet", &g_ptNecro, {0x48, 0x89, 0x5c, 0x24, 0x08, 0x48, 0x89, 0x74}, nullptr, {}},
                   {"DruidWolf", &g_ptWolf, {0x48, 0x89, 0x5c, 0x24, 0x08, 0x48, 0x89, 0x74}, nullptr, {}}};
-bool g_ptTrace = false;
 
 auto PtMode(Unit* u) noexcept -> uint32_t { return d2r::Engine<Fn<uint32_t, Unit*>>(d2r::sig::UnitModeOf)(u); }
 // (unit, stat, 0): the read D2R's CycleOfLife think makes (0x5c83c0)
@@ -817,7 +817,7 @@ void PtThink(Game* g, Unit* u, uint8_t* ctx) noexcept {
 	h.orig(g, u, ctx);
 	const bool sampled = plog::Sample(h.hits);
 	const uint32_t after = PtMode(u);
-	if (!sampled && !(g_ptTrace && after != before)) {
+	if (!sampled && after == before) {
 		return;
 	}
 	Unit* const owner = SmOwnerOf(u);
@@ -829,20 +829,22 @@ void PtThink(Game* g, Unit* u, uint8_t* ctx) noexcept {
 constexpr PtAiFn PtFns[4] = {PtThink<0>, PtThink<1>, PtThink<2>, PtThink<3>};
 
 void PtInstall(const D2RL::PluginContext* context, char* on, size_t onCap, char* bad, size_t badCap) noexcept {
-	g_ptTrace = off_switch::Off("ai106pettrace");
 	for (int i = 0; i < 4; ++i) {
 		PtHook& h = g_pt[i];
 		const bool ok = context->InstallInlineHook(h.entry->rva, h.bytes, sizeof(h.bytes), reinterpret_cast<void*>(PtFns[i]), reinterpret_cast<void**>(&h.orig));
 		const size_t n = std::strlen(ok ? on : bad);
-		std::snprintf((ok ? on : bad) + n, (ok ? onCap : badCap) - n, "%spet trace %s", n ? ", " : "", h.name);
+		std::snprintf((ok ? on : bad) + n, (ok ? onCap : badCap) - n, "%s%s", n ? ", " : "", h.name);
 	}
 }
+sigscan::Entry* const g_ptOwn[] = {PT_OWN};
+constexpr sigscan::Cache PtCaches[] = {{0x6ab3782c, PtCache, sizeof(PtCache) / sizeof(PtCache[0])}};
+sigscan::Entry* const g_ptUses[] = {PT_OWN, &g_smOwner, &d2r::sig::UnitModeOf, &d2r::sig::UnitStat, &d2r::sig::UnitMaxLife, &d2r::sig::RecordOffsets};
+const own_sigs::Register g_ptRegister {"ai106pet", g_ptUses, g_ptOwn, PtCaches};
 // ---- end Pet trace ----
 
-sigscan::Entry* const g_ownEntries[] = {SM_OWN, PT_OWN};
-constexpr sigscan::Cache Caches[] = {{0x6ab3782c, SmCache, sizeof(SmCache) / sizeof(SmCache[0])},
-                                     {0x6ab3782c, PtCache, sizeof(PtCache) / sizeof(PtCache[0])}};
-sigscan::Entry* const g_uses[] = {SM_USES, PT_OWN, &d2r::sig::UnitStat};
+sigscan::Entry* const g_ownEntries[] = {SM_OWN};
+constexpr sigscan::Cache Caches[] = {{0x6ab3782c, SmCache, sizeof(SmCache) / sizeof(SmCache[0])}};
+sigscan::Entry* const g_uses[] = {SM_USES};
 const own_sigs::Register g_register {"ai106hard", g_uses, g_ownEntries, Caches};
 
 }  // namespace
@@ -851,7 +853,6 @@ void InstallAi106Hard(const D2RL::PluginContext* context, char* report, size_t s
 	char on[320] = "";
 	char bad[320] = "";
 	SmInstall(context, on, sizeof(on), bad, sizeof(bad));
-	PtInstall(context, on, sizeof(on), bad, sizeof(bad));
 	std::snprintf(report, size, "%s: %s%s%s; data: patches/270-pet-skills.json", bad[0] ? (on[0] ? "partly on" : "off") : "on", on,
 	              bad[0] ? "bytes differ, left as D2R: " : "", bad);
 }
@@ -861,4 +862,16 @@ void InstallAi106Sw(const D2RL::PluginContext* context, char* report, size_t siz
 	char bad[80] = "";
 	SwInstall(context, on, sizeof(on), bad, sizeof(bad));
 	std::snprintf(report, size, "%s: %s%s%s", bad[0] ? "off" : "on", on, bad[0] ? "bytes differ, left as D2R: " : "", bad);
+}
+
+// Trace only: idle unless the word ai106pettrace is in the off-file.
+void InstallAi106Pet(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
+	if (!off_switch::Off("ai106pettrace")) {
+		std::snprintf(report, size, "idle: the word ai106pettrace in the off-file turns the pet AI trace on");
+		return;
+	}
+	char on[160] = "";
+	char bad[160] = "";
+	PtInstall(context, on, sizeof(on), bad, sizeof(bad));
+	std::snprintf(report, size, "%s: pet trace %s%s%s", bad[0] ? (on[0] ? "partly on" : "off") : "on", on, bad[0] ? "; bytes differ, not hooked: " : "", bad);
 }
