@@ -6,6 +6,7 @@ does not merge again), or the test merges into a temporary folder itself.
 """
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -280,8 +281,6 @@ class HireClassSkillBonus(unittest.TestCase):
             self.merged([["Desert", "0", "2", "338", "ama"], ["Eastern", "0", "4", "359", ""]])
 
 
-@unittest.skipUnless(M.installs_present(),
-                     "needs the 1.09d and 1.13c installs and D2R's data")
 class PlaceholdersFile(unittest.TestCase):
     """#335: the writer and the committed file both use LF, so running the merge leaves git clean."""
 
@@ -294,9 +293,13 @@ class PlaceholdersFile(unittest.TestCase):
         self.assertNotIn(b"\r", data)
         self.assertEqual(data.count(b"\n"), 3)
         self.assertLess(data.index(b"\na\t"), data.index(b"\nb\t"))
-        self.assertNotIn(b"\r", MG.PLACEHOLDERS.read_bytes())
+        for f in ("placeholders-109d.tsv", "109d-to-113c-column-map.json", "109d-to-113c-column-map.tsv"):
+            attr = subprocess.run(["git", "check-attr", "eol", "--", f], cwd=HERE, capture_output=True, text=True).stdout
+            self.assertTrue(attr.strip().endswith("eol: lf"), attr)
 
 
+@unittest.skipUnless(M.installs_present(),
+                     "needs the 1.09d and 1.13c installs and D2R's data")
 class RealMerge(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

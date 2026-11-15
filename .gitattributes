@@ -1,1 +1,3 @@
 merge/placeholders-109d.tsv text eol=lf
+merge/109d-to-113c-column-map.json text eol=lf
+merge/109d-to-113c-column-map.tsv text eol=lf
