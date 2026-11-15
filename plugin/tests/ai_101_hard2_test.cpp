@@ -74,9 +74,9 @@ int main() {
 	SummonerColdSkill(t, 9);
 	Check(SummonerFireSkill(t) == 51, "cold and fire share the one toggle");
 
-	// The part registered its signature entries: five of its own, four shared ones (UnitSeed, AiUseSkill, UnitStat, RecordOffsets)
+	// The part registered its signature entries: four of its own, four shared ones (UnitSeed, AiUseSkill, UnitStat, RecordOffsets)
 	const auto uses = own_sigs::UsesOf("ai101hard2");
-	Check(uses.size() == 9, "ai101hard2 registered nine entries in its uses");
+	Check(uses.size() == 8, "ai101hard2 registered eight entries in its uses");
 	bool parsed = !uses.empty();
 	for (const sigscan::Entry* e : uses) {
 		uint8_t bytes[sigscan::MaxPattern];

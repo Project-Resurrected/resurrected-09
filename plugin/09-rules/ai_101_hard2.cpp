@@ -96,7 +96,8 @@ constexpr sigscan::CacheRow Cache93847[] = {{&g_summonerThink, 0x5b4d50}, {&g_ab
                                             {&g_wander, 0x4a8320}, {&g_init, 0x5a0b80}};
 constexpr sigscan::Cache Caches[] = {{0x6ab3782c, Cache93847, 5}};
 // Everything the part reads: its own entries, the shared ones, and the record offsets (UnitType, UnitPath, ...)
-sigscan::Entry* const g_uses[] = {&g_summonerThink,   &g_abyssThink,       &g_flee,       &g_wander, &g_init,
+// Not g_abyssThink: only the trace hook reads it, and a miss there must not switch Summoner off
+sigscan::Entry* const g_uses[] = {&g_summonerThink,    &g_flee,           &g_wander,         &g_init,
                                   &d2r::sig::UnitSeed, &d2r::sig::AiUseSkill, &d2r::sig::UnitStat, &d2r::sig::RecordOffsets};
 const own_sigs::Register g_register {"ai101hard2", g_uses, g_ownEntries, Caches};
 
@@ -123,7 +124,7 @@ struct Ctx {
 ThinkFn g_summonerOrig = nullptr;
 ThinkFn g_abyssOrig = nullptr;
 bool g_trace = false;
-bool g_toggle = false;  // 1.09d's _DAT_6fd2c6e8: one flag for cold and fire, every Summoner, starts clear
+std::atomic<bool> g_toggle {false};  // 1.09d's _DAT_6fd2c6e8: one flag for cold and fire, every Summoner, starts clear
 std::atomic<uint32_t> g_hits[8];
 
 void Hit(int slot, const char* what) noexcept {
@@ -167,11 +168,21 @@ void Summoner(Game* g, Unit* u, uint8_t* raw) noexcept {
 	switch (ai101hard2::SummonerPick(fire, x.P(1), x.P(2), x.P(3), [](void* unit) noexcept { return Roll(static_cast<Unit*>(unit)); }, u)) {
 	case ai101hard2::Pick::Cold:
 		Hit(1, "Summoner casts cold (Frost Nova near, else Glacial Spike)");
-		Cast(g, u, ai101hard2::SummonerColdSkill(g_toggle, dist), t, tx, ty);
+		{
+			bool on = g_toggle.load();
+			const int32_t skill = ai101hard2::SummonerColdSkill(on, dist);
+			g_toggle.store(on);
+			Cast(g, u, skill, t, tx, ty);
+		}
 		break;
 	case ai101hard2::Pick::Fire:
 		Hit(2, "Summoner casts fire (Fire Ball, else Fire Wall)");
-		Cast(g, u, ai101hard2::SummonerFireSkill(g_toggle), t, tx, ty);
+		{
+			bool on = g_toggle.load();
+			const int32_t skill = ai101hard2::SummonerFireSkill(on);
+			g_toggle.store(on);
+			Cast(g, u, skill, t, tx, ty);
+		}
 		break;
 	case ai101hard2::Pick::Weaken:
 		Hit(3, "Summoner casts Weaken");
@@ -207,7 +218,7 @@ void InstallAi101Hard2(const D2RL::PluginContext* context, char* report, size_t 
 		return;
 	}
 	bool abyss = false;
-	if (g_trace) {
+	if (g_trace && g_abyssThink.rva != 0) {
 		abyss = context->InstallInlineHook(g_abyssThink.rva, AbyssEntry, sizeof(AbyssEntry), reinterpret_cast<void*>(Abyss),
 		                                   reinterpret_cast<void**>(&g_abyssOrig));
 	}
