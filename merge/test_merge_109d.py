@@ -6,6 +6,7 @@ does not merge again), or the test merges into a temporary folder itself.
 """
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -278,6 +279,23 @@ class HireClassSkillBonus(unittest.TestCase):
             self.merged([["Desert", "0", "2", "338", ""]])  # no 359 row
         with self.assertRaises(SystemExit):
             self.merged([["Desert", "0", "2", "338", "ama"], ["Eastern", "0", "4", "359", ""]])
+
+
+class PlaceholdersFile(unittest.TestCase):
+    """#335: the writer and the committed file both use LF, so running the merge leaves git clean."""
+
+    def test_writer_uses_lf_and_committed_file_matches_form(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "p.tsv"
+            MG.write_placeholders(SimpleNamespace(placeholders=[("b", "2", "k", "s", "w"), ("a", "1", "k", "s", "w")]), out)
+            data = out.read_bytes()
+        self.assertNotIn(b"\r", data)
+        self.assertEqual(data.count(b"\n"), 3)
+        self.assertLess(data.index(b"\na\t"), data.index(b"\nb\t"))
+        for f in ("placeholders-109d.tsv", "109d-to-113c-column-map.json", "109d-to-113c-column-map.tsv"):
+            attr = subprocess.run(["git", "check-attr", "eol", "--", f], cwd=HERE, capture_output=True, text=True).stdout
+            self.assertTrue(attr.strip().endswith("eol: lf"), attr)
 
 
 @unittest.skipUnless(M.installs_present(),
