@@ -1,5 +1,5 @@
-// ai_102_hard: monster AI part ai102hard (#267): Mephisto and Izual play as 1.09d (a whole think each). Diablo stays D2R until the
-// owner decides (docs/differences.md: what differs is edge cases, not a different machine).
+// ai_102_hard: monster AI part ai102hard (#267): Mephisto and Izual play as 1.09d (a whole think each). Diablo stays D2R
+// (close to 1.09d: docs/differences.md says what differs, edge cases only).
 //
 // D2R thinks (game, unit, ctx). ctx: +0x00 AI control (counter +0x44, toggle +0x48, state +0x4c), +0x10 target, +0x20 int dist,
 // +0x24 int melee contact, +0x28 monstats record, +0x38 byte difficulty. The record's aipN is 1.09d's PN (aip1 0x90, six bytes per
@@ -368,10 +368,9 @@ void IzualThink(Game* g, Unit* u, uint8_t* raw) noexcept {
 	if (ai102hard::IzualCasts(Roll(seed, 100), P(raw, 3), dist)) {
 		int32_t x = 0, y = 0;
 		d2r::UnitXY(t, &x, &y);
-		if (Cast(g, u, ai102hard::IzualCastMode, ai102hard::SkillFrostNova, t, x, y)) {
-			Hit(8, "Izual casts Frost Nova 44 in mode 7, next think in 48 frames (1.09d)");
-			SetDelay(g, u, ai102hard::IzualDelay);
-		}
+		Hit(8, "Izual casts Frost Nova 44 in mode 7, next think in 48 frames (1.09d)");
+		Cast(g, u, ai102hard::IzualCastMode, ai102hard::SkillFrostNova, t, x, y);
+		SetDelay(g, u, ai102hard::IzualDelay);  // whatever the cast returned, as 1.09d (0x9cd43)
 		return;
 	}
 	if (ai102hard::IzualFollows(dist)) {
@@ -408,6 +407,6 @@ void InstallAi102Hard(const D2RL::PluginContext* context, char* report, size_t s
 		g_izualOrig = nullptr;
 		add(bad, sizeof(bad), "Izual");
 	}
-	std::snprintf(report, size, "%s: %s as 1.09d%s%s; Diablo stays D2R (owner decision pending)%s", bad[0] ? "partly on" : "on",
+	std::snprintf(report, size, "%s: %s as 1.09d%s%s; Diablo stays D2R (close to 1.09d)%s", bad[0] ? "partly on" : "on",
 	              on[0] ? on : "none", bad[0] ? "; bytes differ, left as D2R: " : "", bad, g_trace ? ", tracing" : "");
 }
