@@ -1,6 +1,6 @@
 # Resurrected 09
 
-A Lord of Destruction 1.09d recreation in Diablo II: Resurrected, built as a 3.3 mod on D2RLoader. It also supports every game version on the version dropdown (Classic, Expansion, Reign of the Warlock); the Warlock class stays hidden on the HD character create screen in all of them (legacy graphics still show it).
+A Lord of Destruction 1.09d recreation in Diablo II: Resurrected, built as a mod on D2RLoader 1.3.1, with D2R 3.4 data (the game code is the loader's 3.3 image). It also supports every game version on the version dropdown (Classic, Expansion, Reign of the Warlock); the Warlock class stays hidden on the HD character create screen in all of them (legacy graphics still show it).
 
 Status: skeleton. Plan and open decisions: [map issue #12](https://github.com/synpoox/resurrected-09/issues/12).
 Differences from 1.09d: [docs/differences.md](docs/differences.md).
