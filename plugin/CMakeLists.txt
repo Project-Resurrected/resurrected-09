@@ -1,5 +1,5 @@
 # Resurrected 09's D2RLoader plugin, 09-rules, on d2rAI-toolkit's shared plugin library (shared/plugin-common).
-# Target: D2R 3.3 build 93847 + D2RLoader 1.3.1, PluginSDK 0.4.0 (the toolkit's third_party/PluginSDK).
+# Target: D2RLoader 1.3.1's game image (stamp 0x6ab3782c, D2R 3.3 build 93847 code) with D2R 3.4 data; PluginSDK 0.4.0 (the toolkit's third_party/PluginSDK).
 #
 # Build:  powershell -ExecutionPolicy Bypass -File plugin\build.ps1
 # Output: plugin/build/Release/09-rules.dll (mod.json "plugins": modkit install copies it into the mod).

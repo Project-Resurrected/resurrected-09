@@ -1,0 +1,299 @@
+file	name	kind	rva93847	pattern	result34	rva34	line	bytes93	bytes34	note
+ai_100_med1.cpp	RvaSeed	Rip	0x34a1e0	Rip/1/5: e8 ?? ?? ?? ?? 48 8b c8 e8 ?? ?? ?? ?? 83 fe 04	-		65	-	-	
+ai_100_med1.cpp	RvaFinder	Code	0x595f80	Code/0/0: 4c 8b dc 53 41 54 41 55 41 56 41 57 48 81 ec 50 01 00 00	-		65	-	-	
+ai_100_med1.cpp	RvaSearch	Code	0x596340	Code/0/0: 40 55 53 56 57 41 54 41 56 41 57 48 8d 6c 24 e1 48 81 ec 90 00 00 00 49 8b d9	-		65	-	-	
+ai_100_med1.cpp	RvaSearchCorpse	Code	0x5ac920	Code/0/0: 48 89 6c 24 18 48 89 74 24 20 57 48 83 ec 40 48 8b f1	-		65	-	-	
+ai_100_med1.cpp	RvaIdle	Code	0x4a6d10	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 70 45 85 c0	-		66	-	-	
+ai_100_med1.cpp	RvaMode	Code	0x4a78e0	Code/0/0: 48 89 5c 24 08 57 48 83 ec 50 41 8b c0 4c 8b d2 48 8b f9 4c 8d 44 24 20 8b d0 49 8b ca 49 8b d9	-		66	-	-	
+ai_100_med1.cpp	RvaApproach	Code	0x4a8740	Code/0/0: 48 83 ec 48 66 44 89 4c 24 38 33 c0 c6 44 24 30 01 89 44 24 28 89 44 24 20 44 8d 48 02	-		66	-	-	
+ai_100_med1.cpp	RvaRunApproach	Code	0x4a8770	Code/0/0: 48 89 5c 24 08 48 89 6c 24 18 48 89 74 24 20 57 48 83 ec 40 41 0f b7 f9	-		66	-	-	
+ai_100_med1.cpp	RvaCast	Code	0x4a7bc0	Code/0/0: 48 89 6c 24 10 48 89 74 24 20 57 48 83 ec 50 41 8b e9	-		67	-	-	
+ai_100_med1.cpp	RvaVelocity	Code	0x4a7270	Code/0/0: 48 89 5c 24 08 48 89 6c 24 18 48 89 74 24 20 57 48 83 ec 20 83 fa 01	-		67	-	-	
+ai_100_med1.cpp	RvaStrike	Code	0x4a7f70	Code/0/0: 48 89 5c 24 08 48 89 6c 24 18 56 57 41 56 48 83 ec 40 4c 8b f1	-		67	-	-	
+ai_100_med1.cpp	RvaUnitType	Rip	0x34b9d0	Rip/1/5: e8 ?? ?? ?? ?? 85 c0 75 43 8b 4f 04	-		68	-	-	
+ai_100_med1.cpp	RvaClassId	Rip	0x1a2d90	Rip/1/5: e8 ?? ?? ?? ?? 3b d8 0f 85 ?? ?? ?? ?? 48 8b cf	-		68	-	-	
+ai_100_med1.cpp	RvaDead	Code	0x3af150	Code/0/0: 40 53 48 83 ec 20 48 8b d9 e8 ?? ?? ?? ?? 83 f8 01 74 08 33 c0	-		68	-	-	
+ai_100_med1.cpp	RvaSkip	Rip	0x2f4190	Rip/1/5: e8 ?? ?? ?? ?? 83 f8 02 74 28	-		68	-	-	
+ai_100_med1.cpp	RvaDist	Code	0x596720	Code/0/0: 48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 ec 20 48 8b da	-		68	-	-	
+ai_100_med1.cpp	RvaLifePct	Code	0x34a220	Code/0/0: 48 89 5c 24 08 57 48 83 ec 20 45 33 c0 48 8b d9	-		69	-	-	
+ai_100_med1.cpp	RvaSetState	Code	0x3354c0	Code/0/0: 48 89 5c 24 08 48 89 6c 24 18 48 89 74 24 20 57 48 83 ec 20 41 8b e8 8b da	-		69	-	-	
+ai_100_med1.cpp	RvaOverlay	Code	0x349020	Code/0/0: 48 89 5c 24 18 55 57 41 56 48 83 ec 30 45 8b f0	-		69	-	-	
+ai_100_med1.cpp	RvaCorpseMode	Rip	0x34c260	Rip/1/5: e8 ?? ?? ?? ?? 4c 8d 0d ?? ?? ?? ?? 48 8b d3	-		70	-	-	
+ai_100_med1.cpp	RvaHasFlag	Rip	0x38e870	Rip/1/5: e8 ?? ?? ?? ?? 84 c0 74 28 48 8b cf	-		70	-	-	
+ai_100_med1.cpp	RvaCorpseCb	Code	0x5bace0	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 57 48 83 ec 20 49 8b f9 49 8b d8 48 8b f2 48 8b e9 49 3b d0 0f 84 ?? ?? ?? ?? 48 8b cb e8 ?? ?? ?? ?? 83 f8 01 0f 85 ?? ?? ?? ?? 48 8b cb e8 ?? ?? ?? ?? 0f b6 8d 06 01 00 00 8b d0 e8 ?? ?? ?? ?? 0f bf c8	-		70	-	-	
+ai_100_med1.cpp	RvaPrep	Code	0x4a48a0	Code/0/0: 40 53 41 56 41 57 48 83 ec 20 4c 8b f9	-		71	-	-	
+ai_100_med1.cpp	RvaCanUse	Code	0x5a7510	Code/0/0: 48 89 5c 24 10 48 89 6c 24 20 56 57 41 54 41 56 41 57 48 83 ec 50 4c 8b f9	-		71	-	-	
+ai_100_med1.cpp	RvaCastAt	Code	0x4a7cf0	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 56 57 41 56 48 83 ec 50 4d 8b f1	-		71	-	-	
+ai_100_med1.cpp	SandRaider	Code	0x5b3530	Code/0/0: 48 89 5c 24 20 55 56 57 41 54 41 55 41 56 41 57 48 81 ec d0 00 00 00 48 8b 05 ?? ?? ?? ?? 48 33 c4 48 89 84 24 c0 00 00 00 41 8b 40 20 4c 8b f1	-		331	ok	-	
+ai_100_med1.cpp	FallenShaman	Code	0x5b3fd0	Code/0/0: 40 53 55 56 57 41 54 41 56 41 57 48 81 ec f0 00 00 00 48 8b 05 ?? ?? ?? ?? 48 33 c4 48 89 84 24 e0 00 00 00 41 8b 40 20	-		332	ok	-	
+ai_100_med1.cpp	PantherWoman	Code	0x5b2900	Code/0/0: 40 53 55 56 57 41 54 41 56 41 57 48 81 ec b0 00 00 00 48 8b 05 ?? ?? ?? ?? 48 33 c4 48 89 84 24 a0 00 00 00	-		333	ok	-	
+ai_100_med2.cpp	line47	Code	0x5b0a33	Code/0/0: 7d 12 41 b1 03 44 89 6c 24 20 4d 8b c4 e8 ?? ?? ?? ?? eb 0b 41 b8 06 00 00 00	-		47	ok	-	
+ai_100_med2.cpp	line48	Code	0x5b599b	Code/0/0: 0f 8f ?? ?? ?? ?? 41 8b c1 48 69 c8 c5 90 c6 6a	-		48	ok	-	
+ai_100_med2.cpp	line51	Code	0x5b59d8	Code/0/0: 45 0f bf 8f c4 01 00 00 33 c9 c6 44 24 38 00 41 b0 05 89 4c 24 30 49 8b d6 89 4c 24 28 48 8b cd 4c 89 64 24 20 e8 ?? ?? ?? ?? 45 33 c9 49 8b d6 48 8b cd 45 8d 41 01 e8 ?? ?? ?? ?? 8b 8d 70 01 00 00	-		51	ok	-	
+ai_100_med2.cpp	line55	Code	0x5b2b5e	Code/0/0: 74 4a 8b 08 8b 40 04	-		55	ok	-	
+ai_100_med2.cpp	ClawThink	Code	0x5acdb0	Code/0/0: 48 89 5c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 ec 50 41 8b 40 20 4c 8b f9	-		94	-	-	
+ai_100_med2.cpp	MummyThink	Code	0x5b05a0	Code/0/0: 48 89 5c 24 20 55 56 57 41 54 41 55 41 56 41 57 48 81 ec e0 00 00 00 48 8b 05 ?? ?? ?? ?? 48 33 c4 48 89 84 24 d0 00 00 00 41 8b 40 20	-		95	-	-	
+ai_100_med2.cpp	ThornThink	Code	0x5b5880	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 48 89 7c 24 20 41 54 41 56 41 57 48 83 ec 40 41 8b 58 24	-		96	-	-	
+ai_100_med2.cpp	PinThink	Code	0x5b2b10	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 48 89 7c 24 20 41 56 48 83 ec 40 41 8b 58 24 48 8b e9 4d 8b 70 10 48 8b ca 49 8b f8 48 8b f2 e8 ?? ?? ?? ?? 4c 8b 57 28 4c 8b d8 4c 8b 0f	-		97	-	-	
+ai_100_med2.cpp	SetState	Code	0x3354c0	Code/0/0: 48 89 5c 24 08 48 89 6c 24 18 48 89 74 24 20 57 48 83 ec 20 41 8b e8 8b da	-		98	-	-	
+ai_100_med2.cpp	Castable	Code	0x5a7510	Code/0/0: 48 89 5c 24 10 48 89 6c 24 20 56 57 41 54 41 56 41 57 48 83 ec 50 4c 8b f9	-		99	-	-	
+ai_100_small.cpp	line36	Code	0x5b1b9b	Code/0/0: 75 5c 8b 08 4c 69 c1 c5 90 c6 6a	-		36	ok	-	
+ai_100_small.cpp	line37	Code	0x5acd22	Code/0/0: 7d 16 33 c9 41 b1 04 89 4c 24 20 4d 8b c6	-		37	ok	-	
+ai_100_small.cpp	line38	Code	0x5b4c66	Code/0/0: 8b 4e 4c 33 db 8d 41 01	-		38	ok	-	
+ai_100_small.cpp	VultureThink	Code	0x5b8620	Code/0/0: 48 89 5c 24 20 55 56 57 41 54 41 55 41 56 41 57 48 81 ec f0 00 00 00 48 8b 05 ?? ?? ?? ?? 48 33 c4 48 89 84 24 e0 00 00 00 41 8b 40 24 48 8b e9	-		60	-	-	
+ai_100_small.cpp	SetThinkDelay	Code	0x4a6e50	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 40 45 33 c9	-		61	-	-	
+ai_101_med.cpp	RvaSeed	Rip	0x34a1e0	Rip/1/5: e8 ?? ?? ?? ?? 48 8b c8 e8 ?? ?? ?? ?? 83 fe 04	-		90	-	-	
+ai_101_med.cpp	RvaFinder	Code	0x595f80	Code/0/0: 4c 8b dc 53 41 54 41 55 41 56 41 57 48 81 ec 50 01 00 00	-		90	-	-	
+ai_101_med.cpp	RvaSearch	Code	0x596340	Code/0/0: 40 55 53 56 57 41 54 41 56 41 57 48 8d 6c 24 e1 48 81 ec 90 00 00 00 49 8b d9	-		90	-	-	
+ai_101_med.cpp	RvaSearchCb	Code	0x5baad0	Code/0/0: 48 89 5c 24 08 48 89 6c 24 20 56 57 41 54 41 56 41 57 48 83 ec 40 4d 8b f1	-		90	-	-	
+ai_101_med.cpp	RvaIdle	Code	0x4a6d10	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 70 45 85 c0	-		91	-	-	
+ai_101_med.cpp	RvaIdleAfter	Code	0x4a6e50	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 40 45 33 c9	-		91	-	-	
+ai_101_med.cpp	RvaMode	Code	0x4a78e0	Code/0/0: 48 89 5c 24 08 57 48 83 ec 50 41 8b c0 4c 8b d2 48 8b f9 4c 8d 44 24 20 8b d0 49 8b ca 49 8b d9	-		91	-	-	
+ai_101_med.cpp	RvaApproach	Code	0x4a8740	Code/0/0: 48 83 ec 48 66 44 89 4c 24 38 33 c0 c6 44 24 30 01 89 44 24 28 89 44 24 20 44 8d 48 02	-		91	-	-	
+ai_101_med.cpp	RvaCast	Code	0x4a7bc0	Code/0/0: 48 89 6c 24 10 48 89 74 24 20 57 48 83 ec 50 41 8b e9	-		92	-	-	
+ai_101_med.cpp	RvaVelocity	Code	0x4a7270	Code/0/0: 48 89 5c 24 08 48 89 6c 24 18 48 89 74 24 20 57 48 83 ec 20 83 fa 01	-		92	-	-	
+ai_101_med.cpp	RvaFlee	Code	0x4a7df0	Code/0/0: 48 89 5c 24 20 57 41 56 41 57 48 83 ec 40 45 0f b6 f1	-		92	-	-	
+ai_101_med.cpp	RvaBack	Code	0x4a8700	Code/0/0: 48 83 ec 48 45 33 db 41 0f b6 c1 66 44 89 5c 24 38 45 84 c9 41 ba 01 00 00 00 44 0f 45 d0 44 88 54 24 30 45 8d 4b 02	-		92	-	-	
+ai_101_med.cpp	RvaStrike	Code	0x4a7f70	Code/0/0: 48 89 5c 24 08 48 89 6c 24 18 56 57 41 56 48 83 ec 40 4c 8b f1	-		92	-	-	
+ai_101_med.cpp	RvaRunApproach	Code	0x4a74d0	Code/0/0: 48 83 ec 48 45 33 db 41 0f b6 c1 66 44 89 5c 24 38 45 84 c9 41 ba 01 00 00 00 44 0f 45 d0 44 88 54 24 30 45 8d 4b 0f	-		93	-	-	
+ai_101_med.cpp	RvaRanged	Code	0x4a7320	Code/0/0: 40 53 57 41 54 41 57 48 83 ec 48 45 0f b6 f9	-		93	-	-	
+ai_101_med.cpp	RvaWander	Code	0x4a8320	Code/0/0: 48 89 5c 24 08 48 89 6c 24 18 48 89 74 24 20 57 41 56 41 57 48 83 ec 40 41 0f b6 e8	-		93	-	-	
+ai_101_med.cpp	RvaMonsterState	Code	0x597450	Code/0/0: 48 83 ec 28 e8 ?? ?? ?? ?? 83 c0 fd	-		94	-	-	
+ai_101_med.cpp	RvaHasState	Code	0x3351b0	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 20 8b da 48 8b f1 e8 ?? ?? ?? ?? 85 c0	-		94	-	-	
+ai_101_med.cpp	RvaRemoveState	Code	0x3354c0	Code/0/0: 48 89 5c 24 08 48 89 6c 24 18 48 89 74 24 20 57 48 83 ec 20 41 8b e8 8b da	-		94	-	-	
+ai_101_med.cpp	RvaRunObj	Rip	0x34ae80	Rip/1/5: e8 ?? ?? ?? ?? 48 8b e8 48 85 db 75 13	-		95	-	-	
+ai_101_med.cpp	RvaRunSet	Rip	0x342890	Rip/1/5: e8 ?? ?? ?? ?? 48 8b cf e8 ?? ?? ?? ?? 0f b7 d6	-		95	-	-	
+ai_101_med.cpp	RvaEmergeOk	Code	0x5bafb0	Code/0/0: 48 89 5c 24 10 56 57 41 56 48 83 ec 40 48 8b da	-		95	-	-	
+ai_101_med.cpp	RvaUnitMode	Rip	0x34ab60	Rip/6/10: 74 11 48 8b cf e8 ?? ?? ?? ?? 83 f8 05	-		96	-	-	
+ai_101_med.cpp	RvaUnitId	Rip	0x34a330	Rip/1/5: e8 ?? ?? ?? ?? 44 8b c3 8b d0 b1 47	-		96	-	-	
+ai_101_med.cpp	RvaFindById	Rip	0x48fe80	Rip/1/5: e8 ?? ?? ?? ?? 48 8b f0 48 85 c0 74 5a 48 8b c8	-		96	-	-	
+ai_101_med.cpp	RvaUnitDist	Code	0x5ab610	Code/0/0: 48 89 5c 24 10 48 89 6c 24 18 56 57 41 56 48 83 ec 20 48 8b fa 48 8b f1 48 85 d2	-		96	-	-	
+ai_101_med.cpp	CorruptArcher	Code	0x5ad600	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 ec 40 41 8b 40 20 48 8b e9 45 8b 60 24	-		462	ok	-	
+ai_101_med.cpp	CorruptLancer	Code	0x5ad9e0	Code/0/0: 48 89 5c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 ec 40 41 8b 40 24 48 8b e9 41 8b 58 20	-		463	ok	-	
+ai_101_med.cpp	Megademon	Code	0x5c04f0	Code/0/0: 48 89 5c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 ec 40 41 8b 40 20 48 8b f1 45 8b 60 24 48 8b ca 4d 8b 78 10 49 8b d8 48 8b fa	-		464	ok	-	
+ai_101_med.cpp	FrogDemon	Code	0x5afb80	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 ec 40 45 8b 60 20 48 8b f1 45 8b 68 24 48 8b ca 4d 8b 78 10	-		465	ok	-	
+ai_101_med.cpp	Regurgitator	Code	0x5b3040	Code/0/0: 48 89 5c 24 20 55 56 57 41 54 41 55 41 56 41 57 48 81 ec d0 00 00 00 48 8b 05 ?? ?? ?? ?? 48 33 c4 48 89 84 24 c0 00 00 00 45 8b 70 24	-		466	ok	-	
+ai_101_small.cpp	RvaSeed	Rip	0x34a1e0	Rip/1/5: e8 ?? ?? ?? ?? 48 8b c8 e8 ?? ?? ?? ?? 83 fe 04	-		73	-	-	
+ai_101_small.cpp	RvaFinder	Code	0x595f80	Code/0/0: 4c 8b dc 53 41 54 41 55 41 56 41 57 48 81 ec 50 01 00 00	-		73	-	-	
+ai_101_small.cpp	RvaSearch	Code	0x596340	Code/0/0: 40 55 53 56 57 41 54 41 56 41 57 48 8d 6c 24 e1 48 81 ec 90 00 00 00 49 8b d9	-		73	-	-	
+ai_101_small.cpp	RvaSearchCb	Code	0x4a31a0	Code/0/0: 40 56 57 41 54 48 83 ec 30 49 8b c8	-		73	-	-	
+ai_101_small.cpp	RvaIdle	Code	0x4a6d10	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 70 45 85 c0	-		74	-	-	
+ai_101_small.cpp	RvaIdleAfter	Code	0x4a6e50	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 40 45 33 c9	-		74	-	-	
+ai_101_small.cpp	RvaMode	Code	0x4a78e0	Code/0/0: 48 89 5c 24 08 57 48 83 ec 50 41 8b c0 4c 8b d2 48 8b f9 4c 8d 44 24 20 8b d0 49 8b ca 49 8b d9	-		74	-	-	
+ai_101_small.cpp	RvaApproach	Code	0x4a8740	Code/0/0: 48 83 ec 48 66 44 89 4c 24 38 33 c0 c6 44 24 30 01 89 44 24 28 89 44 24 20 44 8d 48 02	-		74	-	-	
+ai_101_small.cpp	RvaCast	Code	0x4a7bc0	Code/0/0: 48 89 6c 24 10 48 89 74 24 20 57 48 83 ec 50 41 8b e9	-		75	-	-	
+ai_101_small.cpp	RvaVelocity	Code	0x4a7270	Code/0/0: 48 89 5c 24 08 48 89 6c 24 18 48 89 74 24 20 57 48 83 ec 20 83 fa 01	-		75	-	-	
+ai_101_small.cpp	RvaFlee	Code	0x4a7df0	Code/0/0: 48 89 5c 24 20 57 41 56 41 57 48 83 ec 40 45 0f b6 f1	-		75	-	-	
+ai_101_small.cpp	RvaChase	Code	0x4a8090	Code/0/0: 48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 41 56 48 83 ec 40 45 0f b6 f1	-		75	-	-	
+ai_101_small.cpp	RvaBack	Code	0x4a8700	Code/0/0: 48 83 ec 48 45 33 db 41 0f b6 c1 66 44 89 5c 24 38 45 84 c9 41 ba 01 00 00 00 44 0f 45 d0 44 88 54 24 30 45 8d 4b 02	-		75	-	-	
+ai_101_small.cpp	RvaStrike	Code	0x4a7f70	Code/0/0: 48 89 5c 24 08 48 89 6c 24 18 56 57 41 56 48 83 ec 40 4c 8b f1	-		76	-	-	
+ai_101_small.cpp	RvaOwner	Code	0x4a53c0	Code/0/0: 40 53 48 83 ec 20 48 8b d9 e8 ?? ?? ?? ?? 83 f8 01 0f 85 ?? ?? ?? ?? 48 85 db	-		76	-	-	
+ai_101_small.cpp	RvaOwnerMode	Rip	0x34ab60	Rip/6/10: 74 11 48 8b cf e8 ?? ?? ?? ?? 83 f8 05	-		76	-	-	
+ai_101_small.cpp	RvaOwnerGo	Code	0x44db20	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 57 41 56 41 57 48 83 ec 50 48 8b e9	-		76	-	-	
+ai_101_small.cpp	RvaOwnerPos	Code	0x48fe20	Code/0/0: 40 53 48 83 ec 20 48 8b da e8 ?? ?? ?? ?? 48 8b cb e8 ?? ?? ?? ?? 48 8b c8	-		76	-	-	
+ai_101_small.cpp	RvaLife	Code	0x34a220	Code/0/0: 48 89 5c 24 08 57 48 83 ec 20 45 33 c0 48 8b d9	-		77	-	-	
+ai_101_small.cpp	RvaMonsterState	Code	0x597450	Code/0/0: 48 83 ec 28 e8 ?? ?? ?? ?? 83 c0 fd	-		77	-	-	
+ai_101_small.cpp	RvaHasState	Code	0x3351b0	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 20 8b da 48 8b f1 e8 ?? ?? ?? ?? 85 c0	-		77	-	-	
+ai_101_small.cpp	PantherJavelin	Code	0x5c2800	Code/0/0: 48 89 5c 24 20 55 56 57 41 56 41 57 48 81 ec c0 00 00 00 48 8b 05 ?? ?? ?? ?? 48 33 c4 48 89 84 24 b0 00 00 00 41 8b 40 20	-		406	ok	-	
+ai_101_small.cpp	FetishBlowgun	Code	0x5bd510	Code/0/0: 48 89 5c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 ec 40 41 8b 40 24 48 8b f1	-		407	ok	-	
+ai_101_small.cpp	Tentacle	Code	0x5b51c0	Code/0/0: 48 89 5c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 ec 40 41 8b 40 20 48 8b f9	-		408	ok	-	
+ai_101_small.cpp	TentacleHead	Code	0x5b55b0	Code/0/0: 48 89 5c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 ec 40 41 8b 40 20 48 8b f1 45 8b 60 24 48 8b ca 4d 8b 78 10 49 8b d8 48 8b ea	-		409	ok	-	
+ai_101_small.cpp	SkeletonMage	Code	0x5b46b0	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 ec 30 41 8b 40 20	-		410	ok	-	
+ai_101_small.cpp	FingerMage	Code	0x5af7e0	Code/0/0: 48 89 5c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 ec 50 41 8b 40 24 48 8b e9	-		411	ok	-	
+ai_101_small.cpp	line422	Code	0x5ba391	Code/0/0: 0f 85 ?? ?? ?? ?? 48 8b cd 4c 8b e5	-		422	ok	-	
+ai_101_small.cpp	line423	Code	0x5ba40a	Code/0/0: 75 68 49 8b cc e8 ?? ?? ?? ??	-		423	ok	-	
+ai_102_med.cpp	AncientGate	Code	0x5c64a1	Code/0/0: 75 7c 41 8b 45 00	-		27	-	-	
+ai_102_med.cpp	AncientThink	Code	0x5c5f60	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 20 48 8b da 49 8b f8 48 8b f1 48 8d 15 ?? ?? ?? ?? 48 8b cb 41 b8 c3 17 00 00	-		32	-	-	
+ai_104.cpp	ThinkEvilHole	Code	0x5ae410	Code/0/0: 48 89 5c 24 10 55 56 41 54 41 56 41 57 48 83 ec 50	-		43	-	-	
+ai_104.cpp	ThinkInviso	Code	0x5c00d0	Code/0/0: 40 53 55 56 57 41 56 48 83 ec 40 49 8b 18	-		43	-	-	
+ai_104.cpp	ThinkNest	Code	0x5c0ba0	Code/0/0: 40 55 57 41 55 41 56 41 57 48 83 ec 40 49 8b 40 10	-		43	-	-	
+ai_104.cpp	ThinkBoneWall	Code	0x5bbdb0	Code/0/0: 48 83 ec 38 4d 8b 00 8b 81 70 01 00 00	-		43	-	-	
+ai_104.cpp	InitBoneWall	Code	0x5bbdf0	Code/0/0: 48 89 5c 24 08 57 48 83 ec 20 49 8b 40 28	-		43	-	-	
+ai_104.cpp	InitMinion	Rip	0x5b28e0	Rip/1/5: e8 ?? ?? ?? ?? 48 8b 03 c7 80 80 00 00 00 ff ff ff ff	-		43	-	-	
+ai_104.cpp	ThinkMinion	Code	0x5c0a70	Code/0/0: 48 89 5c 24 20 55 56 57 41 56 41 57 48 81 ec c0 00 00 00 48 8b 05 ?? ?? ?? ?? 48 33 c4 48 89 84 24 b0 00 00 00 49 8b 58 28	-		43	-	-	
+ai_104.cpp	UnitModeRva	Rip	0x34ab60	Rip/6/10: 74 11 48 8b cf e8 ?? ?? ?? ?? 83 f8 05	-		44	-	-	
+ai_104.cpp	SetModeRva	Code	0x4a7930	Code/0/0: 48 89 5c 24 08 57 48 83 ec 50 41 8b c0 4c 8b d2 48 8b f9 4c 8d 44 24 20 8b d0 49 8b ca 41 8b d9	-		44	-	-	
+ai_104.cpp	IdleRva	Code	0x4a6d10	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 70 45 85 c0	-		44	-	-	
+ai_104.cpp	DelayRva	Code	0x4a6e50	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 40 45 33 c9	-		44	-	-	
+ai_104.cpp	SkillRecRva	Rip	0x97790	Rip/1/5: e8 ?? ?? ?? ?? 48 85 c0 74 43 44 0f b6 40 35	-		44	-	-	
+ai_105.cpp	RightThinkStore	Rip	0x5b6057	Rip/2/317: 0f 84 ?? ?? ?? ?? 45 0f b6 40 38	-		67	-	-	chance match: next 317 > 16, do not trust the pattern
+ai_105.cpp	LeftThinkStore	Rip	0x5b5c37	Rip/2/316: 0f 84 ?? ?? ?? ?? 83 7e 44 00	-		68	-	-	chance match: next 316 > 16, do not trust the pattern
+ai_105.cpp	RightThink	Rip	0x5b5f60	Rip/2/70: 0f 84 ?? ?? ?? ?? 45 0f b6 40 38	-		69	-	-	chance match: next 70 > 16, do not trust the pattern
+ai_105.cpp	LeftThink	Rip	0x5b5b40	Rip/2/69: 0f 84 ?? ?? ?? ?? 83 7e 44 00	-		70	-	-	chance match: next 69 > 16, do not trust the pattern
+ai_105.cpp	PoisonThink	Code	0x5b5e50	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 40 4d 8b 50 28	-		71	-	-	
+ai_105.cpp	TowerThink	Code	0x5bb240	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 57 48 83 ec 40 49 8b 18 48 8b f1	-		72	-	-	
+ai_105.cpp	TurretThink	Code	0x5bc550	Code/0/0: 40 53 55 56 57 41 55 41 56 48 83 ec 58 4d 8b 68 28	-		73	-	-	
+ai_106_med.cpp	CreeperThink	Code	0x5c7900	Code/0/0: 40 53 55 57 41 55 41 56 41 57 48 83 ec 48	-		35	-	-	
+ai_107_med.cpp	line46	Code	0x5c3055	Code/3/0: 41 83 fd 05 7e 72	-		46	-	-	
+ai_107_med.cpp	line46	Code	0x5c3348	Code/0/0: 46 0f bf 84 6e a2 00 00 00 e8 ?? ?? ?? ?? e9 ?? ?? ?? ??	-		46	-	-	
+ai_107_med.cpp	line46	Code	0x5c351b	Code/4/0: c7 44 24 50 90 01 00 00	-		46	-	-	
+ai_107_med.cpp	HordeThink	Code	0x5c2f50	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 83 ec 40 45 8b 68 20	-		77	-	-	
+ai_107_med.cpp	BeastThink	Code	0x5c31a0	Code/0/0: 48 89 5c 24 20 55 56 57 41 54 41 55 41 56 41 57 48 81 ec d0 00 00 00 48 8b 05 ?? ?? ?? ?? 48 33 c4 48 89 84 24 c0 00 00 00 41 8b 40 20 48 8b e9 4d 8b 78 10 48 8b ca 89 44 24 44	-		78	-	-	
+ai_107_small.cpp	MinionThink	Code	0x5c0820	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 ec 20 45 8b 68 24	-		68	-	-	
+ai_107_small.cpp	SuicideThink	Code	0x5c4000	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 48 89 7c 24 20 41 56 48 83 ec 20 45 8b 70 24 48 8b f9	-		69	-	-	
+ai_107_small.cpp	HorrorThink	Code	0x5bd9d0	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 ec 40 41 8b 40 24 48 8b e9 45 8b 60 20	-		70	-	-	
+ai_107_small.cpp	MinionJump	Code	0x5c09bd	Code/0/0: 7d 0d 41 b8 05 00 00 00	-		77	-	-	
+ai_cast.cpp	CastHelper	Code	0x4a7bc0	Code/0/0: 48 89 6c 24 10 48 89 74 24 20 57 48 83 ec 50 41 8b e9	-		52	ok	-	
+ai_cast.cpp	SandMaggotThink	Code	0x5b12f0	Code/0/0: 48 89 5c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 ec 40 41 8b 40 24 48 8b f9	-		55	ok	-	
+ai_cast.cpp	SandMaggotCallback	Code	0x5b1850	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 48 89 7c 24 20 41 56 48 83 ec 40 45 33 c9	-		59	ok	-	
+ai_cast.cpp	RemoveEvent	Code	0x48b890	Code/0/0: 40 53 56 41 54 41 56 41 57 48 83 ec 20 45 8b f1	-		63	-	-	
+ancients_xp.cpp	Rva	Code	0x550cd9	Code/0/0: 2b d8 3b f3 0f 4e de	-		21	-	-	
+block_lock.cpp	ReadyRva	Code	0x44ae4c	Code/0/0: 0f 84 ?? ?? ?? ?? 84 c0 0f 85 ?? ?? ?? ?? b9 00 40 00 00	-		52	-	-	
+block_lock.cpp	KeyframeRva	Code	0x44ae54	Code/0/0: 0f 85 ?? ?? ?? ?? b9 00 40 00 00	-		53	-	-	
+block_lock.cpp	CooldownRva	Code	0x44ae9f	Code/0/0: 0f 8e ?? ?? ?? ?? 33 f6 45 33 c0	-		54	-	-	
+block_lock.cpp	HookRva	Code	0x44ae49	Code/0/0: 40 84 f6 0f 84 ?? ?? ?? ?? 84 c0 0f 85 ?? ?? ?? ??	-		55	-	-	
+block_lock.cpp	ResumeRva	Code	0x44ae5a	Code/0/0: b9 00 40 00 00 66 85 4b 04	-		56	-	-	
+block_lock.cpp	RefuseRva	Code	0x44b27d	Code/5/0: e8 ?? ?? ?? ?? 4c 8b a4 24 b8 00 00 00 4c 8b bc 24 80 00 00 00	-		57	-	-	
+block_lock.cpp	HitReaction	Code	0x44a9b0	Code/0/0: 40 53 55 57 41 56 48 81 ec 88 00 00 00	-		190	-	-	
+cold_mastery_pct.cpp	Pierce	Code	0x44f8b0	Code/0/0: 40 53 55 56 41 57 48 81 ec c8 00 00 00	-		50	ok	-	
+corpse_exp.cpp	Rva	Code	0x42c713	Code/0/0: 48 b8 0b d7 a3 70 3d 0a d7 a3 4c 6b c9 4b	-		16	-	-	
+cow_portal.cpp	line78	Code	0x58f680	Code/0/0: 48 89 4c 24 08 55 53 56 57 41 56 41 57	-		78	-	-	
+cow_portal.cpp	line78	Code	0x491960	Code/0/0: 48 89 5c 24 08 48 89 74 24 18 57 48 83 ec 20 49 8b f8 0f b7 f2	-		78	-	-	
+cow_portal.cpp	line78	Code	0x490070	Code/0/0: 48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 57 41 56 41 57 48 83 ec 30 48 8b fa	-		78	-	-	
+crushing_blow.cpp	SinkRva	cache-only	0x3cec90		-		93	differs	-	recorded bytes differ from the dump (D2RCore.dll's address?); D2RCore.dll address, not D2R.exe: do not use the pattern
+crushing_blow.cpp	BossDoubleRva	Code	0x3ced0e	Code/3/0: 41 0f b6 cf e8 ?? ?? ?? ?? 8b e8 eb 46	-		98	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+crushing_blow.cpp	PlayerTermRva	Code	0x3ced39	Code/0/0: 8b d8 b8 01 00 00 00 f7 db	-		100	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+crushing_blow.cpp	ResistBranchRva	Code	0x3cedec	Code/2/0: 44 8b 84 24 88 00 00 00 48 8b d7	-		105	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+crushing_blow.cpp	ResistExactRva	Code	0x3cee08	Code/2/0: 66 d3 e6 0f b7 88 d4 14 00 00 66 23 cd 66 03 f1 41 0f b6 cf	-		108	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+crushing_blow.cpp	MonsterFlag	Code	0x3aeff0	Code/0/0: 48 89 5c 24 08 57 48 83 ec 20 48 8b fa 48 8b d9 48 85 d2 75 20	-		111	-	-	
+crushing_blow.cpp	MonsterType	Rip	0x38e870	Rip/1/5: e8 ?? ?? ?? ?? 84 c0 74 28 48 8b cf	-		112	-	-	
+crushing_blow.cpp	UnitClassId	Rip	0x349860	Rip/1/5: e8 ?? ?? ?? ?? 8b d0 44 8d 47 03	-		113	-	-	
+crushing_blow.cpp	IsPet	Code	0x3af240	Code/0/0: 40 56 48 83 ec 20 48 8b f1 e8 ?? ?? ?? ?? 83 f8 01	-		114	-	-	
+curse_immune.cpp	StatValue	Code	0x55bfb0	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 20 41 8b d9 41 8b f0	-		80	ok	-	
+curse_immune.cpp	CurseCallback	Code	0x55a7e0	Code/0/0: 48 89 5c 24 08 48 89 6c 24 18 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 81 ec 90 00 00 00 48 8b f2	-		83	-	-	
+curse_immune.cpp	AuraCallback	Code	0x5616f0	Code/0/0: 40 55 56 41 54 41 55 41 56 41 57 48 8d 6c 24 d1 48 81 ec 88 00 00 00	-		86	-	-	
+curse_immune.cpp	FirstStatJump	Code	0x55a874	Code/0/0: 74 53 4c 8b 76 08	-		89	-	-	
+cursed_amplify.cpp	FunctionRva	Code	0x8208a0	Code/2/0: 48 0b c2 48 89 43 01 48 89 4e 28 40 0f b6 c7 48 83 c4 28	-		53	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+cursed_amplify.cpp	FunctionSize	Rip	0x820a33	Rip/3/378: 74 05 e8 ?? ?? ?? ?? 48 c7 43 08 00 00 00 00	-		54	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern; size expression (a - b), not an address; chance match: next 378 > 16, do not trust the pattern
+cursed_amplify.cpp	CompareRva	Rip	0x82096a	Rip/3/177: 74 05 e8 ?? ?? ?? ?? 48 c7 43 08 00 00 00 00	-		55	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern; chance match: next 177 > 16, do not trust the pattern
+cursed_amplify.cpp	LevelRva	Rip	0x820985	Rip/3/204: 74 05 e8 ?? ?? ?? ?? 48 c7 43 08 00 00 00 00	-		57	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern; chance match: next 204 > 16, do not trust the pattern
+cursed_amplify.cpp	LevelSize	Rip	0x8209ab	Rip/3/242: 74 05 e8 ?? ?? ?? ?? 48 c7 43 08 00 00 00 00	-		58	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern; size expression (a - b), not an address; chance match: next 242 > 16, do not trust the pattern
+cursed_amplify.cpp	ApplySlotRva	Rip	0x708148	Rip/3/511: 48 8d 05 ?? ?? ?? ?? 66 0f 7f 05 53 68 d2 02	-		124	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern; chance match: next 511 > 16, do not trust the pattern
+cursed_amplify.cpp	ApplyRva	Code	0x4346f0	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 48 89 7c 24 18 55 41 54 41 55 41 56 41 57 48 8d 6c 24 d9 48 81 ec c0 00 00 00	-		125	-	-	
+cursed_amplify.cpp	StatThunkRva	Rip	0x2f5020	Rip/1/5: e8 ?? ?? ?? ?? 6b c0 64 99 f7 ff	-		126	-	-	
+dr_cap.cpp	Rva	Code	0x4524d0	Code/0/0: 41 83 7e 08 24 b8 32 00 00 00	-		12	-	-	
+dual_wield.cpp	SiteRva	Code	0x3513ff	Code/0/0: 8b 45 d0 03 45 d4	-		58	-	-	
+dual_wield.cpp	BackRva	Code	0x35140d	Code/0/0: 48 8b ce e8 ?? ?? ?? ?? 4c 8d 2d ?? ?? ?? ?? ba d5 00 00 00	-		59	-	-	
+dual_wield.cpp	SwingRva	Code	0x34b000	Code/0/0: 40 53 55 56 57 41 56 41 57 48 83 ec 38	-		60	ok	-	
+dual_wield.cpp	GetStatRva	Rip	0x2f5020	Rip/1/5: e8 ?? ?? ?? ?? 6b c0 64 99 f7 ff	-		61	-	-	
+dual_wield.cpp	GateRva	Code	0x35129c	Code/0/0: 80 bb 08 02 00 00 01	-		62	-	-	
+dual_wield.cpp	GateJaRva	Code	0x3512a3	Code/0/0: 77 1f e9 ?? ?? ?? ?? 83 7d 30 01	-		63	-	-	
+dual_wield.cpp	RateBodyRva	Code	0x350b49	Code/0/0: 55 56 48 8b ec 48 83 ec 68 8b 01	-		65	-	-	
+dual_wield.cpp	line112	Code	0x3512d5	Code/0/0: b2 05 48 8b c8 48 8b d8	-		112	ok	-	
+dual_wield.cpp	line113	Code	0x351373	Code/0/0: 33 d2 89 45 d4 48 8b ce	-		113	ok	-	
+dual_wield.cpp	line114	Code	0x351380	Code/0/0: 01 45 d4 44 38 75 18	-		114	ok	-	
+dual_wield.cpp	line115	Code	0x3513bb	Code/0/0: 33 d2 89 45 d0 48 8b ce	-		115	ok	-	
+dual_wield.cpp	line116	Code	0x3513c8	Code/0/0: 01 45 d0 83 3e 01	-		116	ok	-	
+dual_wield.cpp	line117	Code	0x3513e2	Code/0/0: 45 84 ed 75 09 48 85 ff	-		117	ok	-	
+dual_wield.cpp	Step	cache-only	0x10000		-		235	-	-	no unique pattern
+dual_wield.cpp	InventoryRva	Code	0x34a360	Code/0/0: 48 89 5c 24 18 56 48 83 ec 20 48 8b f1 48 85 c9	-		331	ok	-	
+dual_wield.cpp	SlotItemRva	Code	0x3885e0	Code/0/0: 48 89 5c 24 10 48 89 6c 24 18 56 57 41 56 48 83 ec 20 0f b6 f2	-		332	ok	-	
+dual_wield.cpp	ItemUsableRva	Code	0x36ad20	Code/0/0: 40 53 48 83 ec 20 48 8b d9 48 85 c9 0f 84 ?? ?? ?? ?? e8 ?? ?? ?? ?? 83 f8 04	-		333	ok	-	
+dual_wield.cpp	ItemTypeRva	Code	0x373890	Code/0/0: 48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 57 41 56 41 57 48 83 ec 20 48 63 f2	-		334	ok	-	
+dual_wield.cpp	DualClassRva	Code	0x3484e0	Code/0/0: 40 53 48 83 ec 20 48 8b d9 e8 ?? ?? ?? ?? 85 c0 74 14	-		335	ok	-	
+dual_wield.cpp	StateTestRva	Code	0x336250	Code/0/0: 40 53 48 83 ec 20 48 8b d9 e8 ?? ?? ?? ?? 0f b6 c8 e8 ?? ?? ?? ?? 48 8b cb 48 8b 90 58 03 00 00	-		336	ok	-	
+evade.cpp	line35	Code	0x44b13d	Code/0/0: ba 44 00 00 00 40 32 f6	-		35	-	-	
+evade.cpp	line37	Code	0x42c061	Code/0/0: 48 85 ff 74 04 84 d2	-		37	-	-	
+hire_gear.cpp	CallRva	Code	0x36c247	Code/0/0: e8 ?? ?? ?? ?? 3b d8 40 0f 94 c6	-		47	-	-	
+hire_gear.cpp	ClassFunction	Code	0x3473d0	Code/0/0: 48 83 ec 28 48 8b c1 48 85 c9 75 1d	-		48	-	-	
+hire_gear.cpp	line84	Code	0x36bc50	Code/0/0: 4c 89 4c 24 20 44 89 44 24 18 55 56 57 48 83 ec 60	-		84	ok	-	
+hire_gear.cpp	line85	Code	0x36c244	Code/0/0: 48 8b cd e8 ?? ?? ?? ?? 3b d8 40 0f 94 c6	-		85	ok	-	
+hire_gear.cpp	ArmTypesRva	Code	0x3aeb70	Code/0/0: 48 89 74 24 10 48 89 7c 24 18 41 56 48 83 ec 20 49 8b f0	-		179	ok	-	
+hire_gear.cpp	TypeTestRva	Code	0x373890	Code/0/0: 48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 57 41 56 41 57 48 83 ec 20 48 63 f2	-		180	ok	-	
+hire_gear.cpp	InventoryRva	Code	0x34a360	Code/0/0: 48 89 5c 24 18 56 48 83 ec 20 48 8b f1 48 85 c9	-		181	-	-	
+hire_gear.cpp	FirstItemRva	Code	0x388c10	Code/0/0: 40 53 48 83 ec 20 48 8b d9 48 85 c9 74 2e 81 39 04 03 02 01	-		182	-	-	
+hire_gear.cpp	NextItemRva	Rip	0x38aba0	Rip/1/5: e8 ?? ?? ?? ?? 48 8b f0 48 85 c0 75 d4	-		183	-	-	
+hire_gear.cpp	SlotRva	Rip	0x8b2d0	Rip/1/5: e8 ?? ?? ?? ?? 41 39 44 24 0c	-		184	-	-	
+hire_gear.cpp	PlayerRva	Code	0x9a480	Code/0/0: 48 89 5c 24 08 57 48 83 ec 20 83 f9 08	-		185	-	-	
+hire_level.cpp	DrawRva	Code	0x3c18f3	Code/0/0: 44 8b 4b 7c 44 8b d0	-		38	-	-	
+hire_level.cpp	LevelRva	Code	0x3c195e	Code/0/0: 46 8d 0c 12 b8 02 00 00 00	-		39	-	-	
+hire_level.cpp	EntryRva	Code	0x3c17b0	Code/0/0: 40 53 55 56 57 41 54 41 55 41 56 41 57 48 81 ec e8 00 00 00 48 8b 05 ?? ?? ?? ?? 48 33 c4 48 89 84 24 d0 00 00 00 48 8b 84 24 58 01 00 00 44 8b f9	-		40	-	-	
+hire_level.cpp	line95	Code	0x9a480	Code/0/0: 48 89 5c 24 08 57 48 83 ec 20 83 f9 08	-		95	-	-	
+hire_level.cpp	line95	Rip	0x8b2d0	Rip/1/5: e8 ?? ?? ?? ?? 41 39 44 24 0c	-		95	-	-	
+hire_level.cpp	line139	Rip	0x2f5020	Rip/1/5: e8 ?? ?? ?? ?? 6b c0 64 99 f7 ff	-		139	-	-	
+hit_click_trace.cpp	StartWrapper	Code	0x42bfb0	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 48 89 7c 24 20 41 56 48 83 ec 30 8b 74 24 60 49 8b f9	-		30	ok	-	
+hit_click_trace.cpp	RegenEvent	Code	0x42e600	Code/0/0: 48 89 5c 24 20 55 48 83 ec 40 41 8b c1	-		33	ok	-	
+hit_recovery.cpp	Gate	Code	0x42d700	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 20 57 48 83 ec 20 48 8b da 49 63 e8	-		65	ok	-	
+interrupt_gate.cpp	Takeover	Code	0x42d840	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 83 ec 30 48 8b f2	-		67	ok	-	
+interrupt_gate.cpp	StartWrapper	Code	0x42bfb0	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 48 89 7c 24 20 41 56 48 83 ec 30 8b 74 24 60 49 8b f9	-		118	ok	-	
+interrupt_gate.cpp	MoveWrapper	Code	0x42ced0	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 48 89 7c 24 20 41 56 48 83 ec 40 48 63 42 0c	-		171	-	-	
+item_req_cap.cpp	BranchRva	Code	0x3d4582	Code/3/0: c7 44 24 38 ab 00 00 00	-		38	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+item_req_cap.cpp	PatchRva	Code	0x3d45a6	Code/1/0: 89 74 24 20 e8 ?? ?? ?? ?? ff c6	-		39	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+item_req_cap.cpp	BranchSize	Code	0x3d45b1	Code/1/0: 48 83 c3 10 83 fe 07	-		40	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern; size expression (a - b), not an address
+item_req_trace.cpp	EntryRva	Code	0x3d4170	Code/5/0: c7 44 24 54 0f 00 00 00 c7 44 24 5c 10 00 00 00	-		35	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+item_req_trace.cpp	TablesSlotRva	Code	0x701e70	Code/3/0: 0f 85 ?? ?? ?? ?? 48 8d 05 ?? ?? ?? ?? c7 05 ?? ?? ?? ?? 00 00 00 00 48 89 05 ?? ?? ?? ?? 48 8d 0d ?? ?? ?? ?? 48 8d 05 ?? ?? ?? ?? 48 89 1d ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? 0f 57 c0 48 8d 05 ?? ?? ?? ?? 66 0f 7f 05 97 c3 d1 02	-		126	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+item_req_trace.cpp	line139	Code	0x9a480	Code/0/0: 48 89 5c 24 08 57 48 83 ec 20 83 f9 08	-		139	-	-	
+item_req_trace.cpp	line139	Rip	0x8b2d0	Rip/1/5: e8 ?? ?? ?? ?? 41 39 44 24 0c	-		139	-	-	
+item_req_trace.cpp	line144	Code	0x34a360	Code/0/0: 48 89 5c 24 18 56 48 83 ec 20 48 8b f1 48 85 c9	-		144	-	-	
+item_req_trace.cpp	line149	Code	0x388c10	Code/0/0: 40 53 48 83 ec 20 48 8b d9 48 85 c9 74 2e 81 39 04 03 02 01	-		149	-	-	
+item_req_trace.cpp	line150	Rip	0x38aba0	Rip/1/5: e8 ?? ?? ?? ?? 48 8b f0 48 85 c0 75 d4	-		150	-	-	
+knockback_gate.cpp	ReactionCall	Code	0x44adf6	Code/0/0: e8 ?? ?? ?? ?? 84 c0 75 11 42 8d 04 26	-		36	-	-	
+knockback_gate.cpp	ReactionReturn	Code	0x44adfb	Code/0/0: 84 c0 75 11 42 8d 04 26	-		37	-	-	
+knockback_gate.cpp	line52	Code	0x42c108	Code/11/0: c0 42 00 4c c0 42 00 6e c0 42 00 85	-		52	ok	-	
+knockback_gate.cpp	line53	Code	0x42d010	Code/10/0: 42 00 18 cf 42 00 38 cf 42 00 4d cf	-		53	ok	-	
+knockback_gate.cpp	StateCheck	Code	0x34ce40	Code/0/0: 40 53 48 83 ec 20 48 8b d9 48 85 c9 74 05	-		60	ok	-	
+leech.cpp	Leech	Code	0x450c90	Code/0/0: 40 55 56 57 41 56 48 83 ec 58	-		52	ok	-	
+leech.cpp	IsPet	Code	0x3af240	Code/0/0: 40 56 48 83 ec 20 48 8b f1 e8 ?? ?? ?? ?? 83 f8 01	-		56	-	-	
+leech.cpp	Disguise	Code	0x33a1f0	Code/0/0: 4c 89 4c 24 20 55 41 55	-		57	-	-	
+leech.cpp	UnitClassId	Rip	0x349860	Rip/1/5: e8 ?? ?? ?? ?? 8b d0 44 8d 47 03	-		58	-	-	
+leech.cpp	UnitMode	Rip	0x34ab60	Rip/6/10: 74 11 48 8b cf e8 ?? ?? ?? ?? 83 f8 05	-		59	-	-	
+leech.cpp	DifficultyRecord	Code	0x300830	Code/0/0: 40 53 56 57 48 83 ec 30 0f b6 c1	-		60	-	-	
+loot_filter.cpp	HandlerRva	Code	0x11c470	Code/0/0: 48 83 ec 28 e8 ?? ?? ?? ?? 84 c0 74 1c	-		43	-	-	
+loot_filter.cpp	line64	Rip	0x1196f0	Rip/1/309: e8 ?? ?? ?? ?? 03 c7 48 98 48 6b d8 1c 49 03 dc	-		64	-	-	chance match: next 309 > 16, do not trust the pattern
+loot_filter.cpp	line65	Rip	0x119700	Rip/1/325: e8 ?? ?? ?? ?? 03 c7 48 98 48 6b d8 1c 49 03 dc	-		65	-	-	chance match: next 325 > 16, do not trust the pattern
+loot_filter.cpp	line66	cache-only	0x11c450		-		66	-	-	no unique pattern
+loot_filter.cpp	line67	cache-only	0x11c460		-		67	-	-	no unique pattern
+monster_hp.cpp	line107	Code	0x543ddc	Code/0/0: 48 8d 53 24 0f 57 c0	-		107	ok	-	
+monster_hp.cpp	line108	Code	0x543e19	Code/0/0: e8 ?? ?? ?? ?? 4c 8b 64 24 70 48 8b c3	-		108	ok	-	
+monster_hp.cpp	line109	Code	0x543fca	Code/0/0: 41 8b 7e 34 85 c0	-		109	ok	-	
+monster_hp.cpp	line110	Code	0x5441cb	Code/0/0: 49 63 4e 24 41 03 ff	-		110	ok	-	
+monster_hp.cpp	line111	Code	0x5442d2	Code/0/0: 4d 63 46 28 41 81 fa 00 00 10 00	-		111	ok	-	
+monster_hp.cpp	CountRva	Code	0x4251e0	Code/0/0: 40 53 48 83 ec 20 4c 8d 44 24 30	-		133	-	-	
+monster_hp.cpp	SetPlayersRva	Rip	0x425a60	Rip/1/5: e8 ?? ?? ?? ?? e8 ?? ?? ?? ?? 84 c0 74 3f 3b fb	-		144	-	-	
+monster_hp.cpp	Builder	Code	0x543b50	Code/0/0: 4c 89 44 24 18 53 55 56 57 41 55 41 56 48 83 ec 78	-		162	ok	-	
+monster_hp.cpp	Consumer	Code	0x543e90	Code/0/0: 40 55 53 57 41 54 41 56 48 8d 6c 24 c9 48 81 ec f0 00 00 00	-		165	ok	-	
+monster_level.cpp	line101	Code	0x3a3018	Code/0/0: 45 89 41 24 42 0f bf 84 53 72 01 00 00	-		101	ok	-	
+monster_level.cpp	line102	Code	0x3a3025	Code/9/0: 42 0f bf 84 53 72 01 00 00 41 89 41 28	-		102	ok	-	
+monster_level.cpp	line103	Code	0x3a313c	Code/0/0: 45 89 41 24 42 0f bf 84 53 78 01 00 00	-		103	ok	-	
+monster_level.cpp	line104	Code	0x3a3149	Code/9/0: 42 0f bf 84 53 78 01 00 00 41 89 41 28	-		104	ok	-	
+monster_level.cpp	line105	Code	0x3a3261	Code/0/0: 45 89 41 24 42 0f bf 84 53 7e 01 00 00	-		105	ok	-	
+monster_level.cpp	line106	Code	0x3a326e	Code/0/0: 41 89 41 28 e9 ?? ?? ?? ?? 45 85 e4 4d 0f 45 de	-		106	ok	-	
+monster_level.cpp	MonsterInit	Code	0x543120	Code/0/0: 4c 8b dc 55 53 41 54 41 55 41 56 41 57	-		117	ok	-	
+monster_level.cpp	MonsterRecord	Code	0x976e0	Code/0/0: 48 89 5c 24 08 48 89 74 24 20 57 48 83 ec 30 48 63 f2 e8 ?? ?? ?? ?? 48 8b f8 48 8b de 85 f6 78 09 48 3b 98 60 0f 00 00	-		121	-	-	
+monster_level.cpp	DataTables	Rip	0x300a90	Rip/1/5: e8 ?? ?? ?? ?? 80 3d ?? ?? ?? ?? 00 48 8b f0	-		122	-	-	
+monster_level.cpp	DifficultyOf	Code	0x48ff40	Code/0/0: 48 89 5c 24 08 57 48 83 ec 60 48 8b 05 ?? ?? ?? ?? 48 33 c4 48 89 44 24 58 0f b6 82 04 01 00 00	-		125	-	-	
+monster_level.cpp	IsPet	Code	0x3af240	Code/0/0: 40 56 48 83 ec 20 48 8b f1 e8 ?? ?? ?? ?? 83 f8 01	-		126	-	-	
+monster_level.cpp	SetStat	Rip	0x2f7d10	Rip/1/5: e8 ?? ?? ?? ?? 45 33 c9 48 8b ce 41 8d 51 43	-		127	-	-	
+monster_level.cpp	MonsterStats	Code	0x3a26c0	Code/0/0: 48 89 5c 24 18 55 56 57 41 54 41 56 48 83 ec 40 4c 63 b4 24 a8 00 00 00	-		147	-	-	
+near_alloc.h	Step	cache-only	0x10000		-		25	-	-	no unique pattern
+open_wounds.cpp	BodyRva	Code	0x3ce6c0	Code/4/0: ba 2d 00 00 00 0f b6 87 10 01 00 00	-		71	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+open_wounds.cpp	CurveRva	Code	0x3ce753	Code/0/0: 85 c0 74 64 0f b6 83 10 01 00 00	-		72	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+open_wounds.cpp	NegRva	Rip	0x3ce7ea	Rip/2/53: 0f 85 ?? ?? ?? ?? 49 8b cf e8 ?? ?? ?? ?? 8b d0	-		73	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern; chance match: next 53 > 16, do not trust the pattern
+open_wounds.cpp	ResumeRva	Code	0x3ce802	Code/1/0: 41 0f b6 cc 45 8d 41 16	-		74	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+open_wounds.cpp	BlockRva	Code	0x630160	Code/1/0: e8 ?? ?? ?? ?? eb 02 33 c0 ff c8	-		75	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+open_wounds.cpp	SlotRva	Code	0x3ce878	Code/6/0: 49 8b ce e8 ?? ?? ?? ?? 48 8b f8 48 85 c0 75 13	-		76	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern
+open_wounds.cpp	line129	Code	0x3ce880	Code/14/0: 49 8b ce e8 ?? ?? ?? ?? 48 8b f8 48 85 c0 75 13	-		129	-	-	D2RCore.dll address, not D2R.exe: do not use the pattern; size expression (a - b), not an address
+open_wounds.cpp	MonsterFlag	Code	0x3aeff0	Code/0/0: 48 89 5c 24 08 57 48 83 ec 20 48 8b fa 48 8b d9 48 85 d2 75 20	-		165	-	-	
+open_wounds.cpp	MonsterType	Rip	0x38e870	Rip/1/5: e8 ?? ?? ?? ?? 84 c0 74 28 48 8b cf	-		166	-	-	
+reduce_defense.cpp	Entry	Code	0x4503c0	Code/0/0: 48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 57 41 56 41 57 48 83 ec 20 49 8b f0 48 8b da 45 33 c0	-		63	-	-	
+reduce_defense.cpp	MonsterFlag	Code	0x3aeff0	Code/0/0: 48 89 5c 24 08 57 48 83 ec 20 48 8b fa 48 8b d9 48 85 d2 75 20	-		69	-	-	
+reduce_defense.cpp	MonsterType	Rip	0x38e870	Rip/1/5: e8 ?? ?? ?? ?? 84 c0 74 28 48 8b cf	-		70	-	-	
+reduce_defense.cpp	UnitClassId	Rip	0x349860	Rip/1/5: e8 ?? ?? ?? ?? 8b d0 44 8d 47 03	-		71	-	-	
+tc_drop.cpp	TcStep	Code	0x441300	Code/0/0: 40 53 55 56 57 41 54 41 55 41 56 41 57 48 81 ec 98 00 00 00 48 8b 05 ?? ?? ?? ?? 48 33 c4 48 89 84 24 88 00 00 00 4c 8b bc 24 18 01 00 00	-		43	ok	-	
+tc_drop.cpp	TcLookup	Code	0x397290	Code/0/0: 48 89 5c 24 08 55 56 57 48 83 ec 30 41 8b d8	-		48	ok	-	
+tc_drop.cpp	LookupReturn	Code	0x44143d	Code/0/0: 48 85 c0 74 4f 44 8b 8c 24 28 01 00 00	-		51	-	-	
+tc_drop.cpp	MonsterRecord	Code	0x976e0	Code/0/0: 48 89 5c 24 08 48 89 74 24 20 57 48 83 ec 30 48 63 f2 e8 ?? ?? ?? ?? 48 8b f8 48 8b de 85 f6 78 09 48 3b 98 60 0f 00 00	-		52	-	-	
+umod_timer.cpp	JumpRva	Code	0x49d29c	Code/0/0: 0f 85 ?? ?? ?? ?? 8b bc 24 80 00 00 00 8d 47 ff	-		48	-	-	
+umod_timer.cpp	line80	Code	0x49d294	Code/0/0: 48 89 5c 24 60 83 ff 02	-		80	ok	-	
+umod_timer.cpp	line81	Code	0x49d299	Code/0/0: 83 ff 02 0f 85 ?? ?? ?? ?? 8b bc 24 80 00 00 00	-		81	ok	-	
+umod_timer.cpp	line82	Code	0x49d2a2	Code/0/0: 8b bc 24 80 00 00 00 8d 47 ff 83 f8 2b 76 23	-		82	ok	-	
+umod_timer.cpp	line83	Code	0x49d3a4	Code/0/0: 33 db 83 ff 05 74 44	-		83	ok	-	
+umod_timer.cpp	line84	Code	0x49d3c0	Code/0/0: 44 0f b6 04 33 4b 8d 0c 40 49 8d 04 4e	-		84	ok	-	
+umod_timer.cpp	line85	Code	0x49d42a	Code/2/0: 7c d6 48 8b 5c 24 60	-		85	ok	-	
+umod_timer.cpp	line95	Code	0x49f650	Code/0/0: 40 55 53 57 41 54 41 55 41 56 41 57 48 8d ac 24 b0 fe ff ff	-		95	-	-	
+umod_timer.cpp	line95	Code	0x49d450	Code/0/0: 48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 40 48 8b f9 41 8b f0 48 8b ca 48 8b da e8 ?? ?? ?? ?? 85 c0 75 36	-		95	-	-	
+umod_timer.cpp	Step	cache-only	0x10000		-		206	-	-	no unique pattern
+umod_timer.cpp	DispatchRva	Code	0x49d240	Code/0/0: 48 89 6c 24 18 48 89 74 24 20 48 89 54 24 10 57 41 56 41 57 48 83 ec 40	-		327	ok	-	
+umod_timer.cpp	AddModRva	Code	0x4995e0	Code/0/0: 48 89 5c 24 18 55 56 41 56 48 83 ec 20 49 63 e8	-		330	ok	-	
+umod_timer.cpp	CreateRva	Code	0x499880	Code/0/0: 48 89 54 24 10 55 41 54 41 55 41 57	-		333	ok	-	
+umod_timer.cpp	line339	Rip	0x38e310	Rip/1/5: e8 ?? ?? ?? ?? 41 0f b6 0f 48 8b d0 88 08	-		339	-	-	

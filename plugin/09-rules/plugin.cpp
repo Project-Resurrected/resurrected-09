@@ -8,7 +8,9 @@
 //
 // Adding a rule: write Install<Part>(context, report, size) in its own file and add a row to g_parts with a one-word
 // name (the word 09-rules-off.txt uses) and whether it needs the expected image. CMake globs 09-rules/*.cpp, so a new
-// file needs no CMake edit.
+// file needs no CMake edit. A part whose engine addresses are signature entries registers them in its own file
+// (own_sigs.h, which also tells how to convert a file): it then installs on any image where they all resolved, and
+// this file needs no edit for it.
 //
 // Reserved parts (convention for tickets that run in parallel): the declaration and the g_parts row are added here
 // ahead of time, with a stub file that reports "off: not built yet", so the ticket edits nothing in this file. The ticket
@@ -36,11 +38,14 @@
 #include "env_guard.h"
 #include "log.h"
 #include "off_switch.h"
+#include "own_sigs.h"
+#include "parts.h"
 
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 
+void InstallOffsetCalibration(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // offset_calibration.cpp (#323)
 void InstallDrCap(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // dr_cap.cpp
 void InstallWarlock(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // warlock.cpp
 void WarlockStatus(char* report, size_t size) noexcept;  // warlock.cpp
@@ -129,6 +134,7 @@ void InstallEnvironment(const D2RL::PluginContext* context, char* report, size_t
 
 Part g_parts[] = {
 	{"envguard", false, InstallEnvironment, ""},
+	{"offsets", false, InstallOffsetCalibration, ""},  // #323: record offsets found at table load, any build
 	{"drcap", true, InstallDrCap, ""},
 	{"warlock", true, InstallWarlock, ""},
 	{"leech", true, InstallLeech, ""},
@@ -182,10 +188,10 @@ Part g_parts[] = {
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {
 	for (Part& p : g_parts) {
-		if (off_switch::Off(p.word)) {
-			std::snprintf(p.report, sizeof(p.report), "off: left out by %s-off.txt", PluginName);
-		} else if (p.engine && !imageOk) {
-			std::snprintf(p.report, sizeof(p.report), "off: game image differs from the one this plugin was built for");
+		// A part that registered its signature entries (own_sigs.h) installs on any image where they all resolved
+		const parts::Part gate {p.word, p.engine, nullptr, nullptr, own_sigs::UsesOf(p.word)};
+		if (parts::SkipReason(gate, imageOk, PluginName, p.report, sizeof(p.report))) {
+			// the reason is in p.report
 		} else {
 			p.install(context, p.report, sizeof(p.report));
 		}
@@ -254,7 +260,20 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 	}
 	const bool imageOk = d2r::Bind(context->exeBase);  // binds nothing on any other image
 	if (!imageOk) {
-		plog::Warn("not the expected game image: every engine part stays off");
+		plog::Warn("not the expected game image: every engine part stays off, except a part that registered its signature entries (own_sigs.h) and finds them all");
+	}
+	own_sigs::ResolveAll(g_stamp != 0 ? context->exeBase : 0);  // the parts' own signature entries
+	if (own_sigs::g_dropped != 0) {
+		plog::Warn("own_sigs: %zu registrations past the cap of %zu were dropped; those parts run without their gate", own_sigs::g_dropped, own_sigs::MaxGroups);
+	}
+	for (size_t i = 0; i < own_sigs::g_count; ++i) {
+		bool known = false;
+		for (const Part& p : g_parts) {
+			known = known || std::strcmp(p.word, own_sigs::g_groups[i].word) == 0;
+		}
+		if (!known) {
+			plog::Warn("own_sigs: '%s' registered entries but no g_parts row has that word; they gate nothing", own_sigs::g_groups[i].word);
+		}
 	}
 	InstallParts(context, imageOk);
 	return context->RegisterConsoleCommand(PluginName, StatusCommand, "Status of Resurrected 09's engine plugin and its guards.");
