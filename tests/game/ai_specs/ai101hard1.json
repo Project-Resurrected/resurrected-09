@@ -1,0 +1,10 @@
+{
+  "part": "ai101hard1",
+  "trace_word": "ai101trace",
+  "monsters": [
+    {"name": "ZakarumPriest", "spawn": "cantor1", "difficulty": "hell", "count": 4, "wait": 90,
+     "patterns": ["ai101hard1: ZakarumPriest (melee|heals|blizzard|missile|teleports)"]},
+    {"name": "HighPriest", "spawn": "councilmember1", "difficulty": "hell", "count": 3, "wait": 90,
+     "patterns": ["ai101hard1: HighPriest "]}
+  ]
+}
