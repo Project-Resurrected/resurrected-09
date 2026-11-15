@@ -1,0 +1,10 @@
+{
+  "part": "ai106hard",
+  "trace_word": "ai106smtrace",
+  "monsters": [
+    {"name": "ShadowMaster with no owner idles 20", "spawn": "shadowmaster", "difficulty": "hell", "count": 2, "wait": 30,
+     "patterns": ["ai106hard: ShadowMaster no owner: idle 20"]},
+    {"name": "Summoned ShadowMaster: first think, buffs, traps, charge-ups, finishers", "spawn": "shadowmaster",
+     "skip": "needs an owner casting Shadow Master; the harness right click did not cast it on the slot's Barbarian with cheat skadd (#270)"}
+  ]
+}
