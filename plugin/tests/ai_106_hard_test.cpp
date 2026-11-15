@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 
 namespace ai106sm {
 extern const int32_t SmList[15];
@@ -117,7 +118,7 @@ int main() {
 	Check(SmSetCrowd(32) == 266 && SmSetCrowd(65) == 273 && SmSetCrowd(66) == 264, "charged crowd: 33 / 66");
 	Check(SmSetFar(true) == 270 && SmSetFar(false) == 275, "charged, roll 80+: Dragon Tail in melee, Dragon Flight out");
 	const auto uses = own_sigs::UsesOf("ai106hard");
-	Check(uses.size() == 44, "ai106hard registered 44 entries in its uses");
+	Check(uses.size() == 34, "ai106hard registered 34 entries in its uses");
 	bool parsed = !uses.empty();
 	for (const sigscan::Entry* e : uses) {
 		uint8_t bytes[sigscan::MaxPattern];
@@ -125,5 +126,12 @@ int main() {
 		parsed = parsed && (e->pattern[0] == 0 || sigscan::Parse(e->pattern, bytes, fixedByte) > 0);
 	}
 	Check(parsed, "every pattern parses");
+	int pets = 0;
+	for (const sigscan::Entry* e : uses) {
+		pets += std::strncmp(e->name, "Ai106Pt", 7) == 0 ? 1 : 0;
+	}
+	Check(pets == 4, "the 4 pet trace entries are in ai106hard's uses");
+	const auto swUses = own_sigs::UsesOf("ai106sw");
+	Check(swUses.size() == 22, "ai106sw registered 22 entries in its uses");
 	return g_failures == 0 ? 0 : 1;
 }

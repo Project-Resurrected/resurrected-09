@@ -1,10 +1,11 @@
 {
- "about": "#270: the merged cycleoflife, vinecreature and necromage rows have blank Sk1mode, and the two vine rows a blank Skill1 (the merge took 1.09d's cells, whose think casts skill 307 / 202 hard-coded). D2R's CycleOfLife think (0x5d0880/0x5c83c0) casts Skill1 on a corpse and does nothing without it; its NecroPet think casts Skill1 in Sk1mode (blank = mode 0). Restored to D2R's own stock cells: CorpseCycler (307, the skill 1.09d's think casts) on cycleoflife, VineCycler on vinecreature (1.09d casts 307 there too but needs mana, which VineCycler restores), Sk1mode S1 for both; spiritwolf and fenris get their stock Sk1mode (S1 / A1) and fenris Sk2mode S1 (blank after the merge, so the Teleport 2 casts ran in mode 0); necromage keeps 1.09d's Skill1 HireableMissile (202) with Sk1mode A1.",
+ "about": "#270: the merged cycleoflife, vinecreature and necromage rows have blank Sk1mode, and the two vine rows a blank Skill1 (the merge took 1.09d's cells, whose think casts skill 307 / 202 hard-coded). D2R's CycleOfLife think (0x5d0880/0x5c83c0) casts Skill1 on a corpse and does nothing without it; its NecroPet think casts Skill1 in Sk1mode (blank = mode 0). Restored to D2R's own stock cells: CorpseCycler (307, the skill 1.09d's think casts) on cycleoflife, VineCycler on vinecreature (1.09d casts 307 there too but needs mana, which VineCycler restores), Sk1mode S1 for both; spiritwolf and fenris get their stock Sk1mode (S1 / A1) and fenris Sk2mode S1 (blank after the merge, so the Teleport 2 casts ran in mode 0); necromage keeps 1.09d's Skill1 HireableMissile (202) with Sk1mode A1. skills CorpseCycler Param1 4 / Param2 1 are D2R's stock cells the merge blanked (1.09d's row has none): its calc1 ln12 is the life the vine heals and the think's life-need test, 0 without them, so the Carrion Vine never cast (game check, #270).",
  "ops": [
   {"op": "set", "table": "monstats", "key": "cycleoflife", "set": {"Skill1": "CorpseCycler", "Sk1mode": "S1", "Sk1lvl": "1"}},
   {"op": "set", "table": "monstats", "key": "vinecreature", "set": {"Skill1": "VineCycler", "Sk1mode": "S1", "Sk1lvl": "1"}},
   {"op": "set", "table": "monstats", "key": "spiritwolf", "set": {"Sk1mode": "S1"}},
   {"op": "set", "table": "monstats", "key": "fenris", "set": {"Sk1mode": "A1", "Sk2mode": "S1"}},
-  {"op": "set", "table": "monstats", "key": "necromage", "set": {"Sk1mode": "A1"}}
+  {"op": "set", "table": "monstats", "key": "necromage", "set": {"Sk1mode": "A1"}},
+  {"op": "set", "table": "skills", "key": "CorpseCycler", "set": {"Param1": "4", "Param2": "1"}}
  ]
 }
