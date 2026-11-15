@@ -1,0 +1,6 @@
+{
+ "about": "#264: the AbyssKnight rows (doomknight2) have blank Sk1mode and Sk2mode (the merge left them empty). 1.09d's AbyssKnight think (0x8e460) casts its missile (skill 183) and Bone Armor (skill 210) in mode 8 (S1); D2R's think (0x5b6df0) casts Skill1/Skill2 in the mode SkNmode names, and a blank one is mode 0.",
+ "ops": [
+  {"op": "set", "table": "monstats", "key": "doomknight2", "set": {"Sk1mode": "S1", "Sk2mode": "S1"}}
+ ]
+}
