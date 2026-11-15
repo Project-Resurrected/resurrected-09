@@ -134,3 +134,11 @@ VileMother	aip4	80	#262: 1.09d melee roll 80 in contact (D2R data 0)
 VileMother	aip5	70	#262: 1.09d approach roll 70 (D2R data 0)
 VileMother	aip6	100	#262: strike on the other 30% as 1.09d (D2R idled 15 on a miss; data 30)
 VileMother	aip7	10	#262: 1.09d idle 10 in contact (D2R data 10/8/7)
+AbyssKnight	aip1	40	#264: 1.09d casts Bone Armor under 40% life (D2R data 0)
+AbyssKnight	aip2	80	#264: 1.09d casts Bone Armor when rand(100) < 80
+AbyssKnight	aip3	90	#264: 1.09d attacks in melee contact on rand(100) < 90 (mode 4)
+AbyssKnight	aip4	10	#264: 1.09d idles 10 in contact otherwise
+AbyssKnight	aip5	6	#264: 1.09d sets its cast state when dist < 6
+AbyssKnight	aip6	1	#264: one think of cooldown, the cast-then-move alternation (all difficulties)
+AbyssKnight	aip7	70	#264: 1.09d approaches on rand(100) < 70, else strikes (all difficulties)
+AbyssKnight	aip8	32767	#264: no distance gate: D2R idles 15 at dist >= aip8, 1.09d never does

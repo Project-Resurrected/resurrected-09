@@ -21362,6 +21362,16 @@
    }
   },
   "monstats.AIParam": {
+   "AbyssKnight": {
+    "aip1": "40",
+    "aip2": "80",
+    "aip3": "90",
+    "aip4": "10",
+    "aip5": "6",
+    "aip6": "1",
+    "aip7": "70",
+    "aip8": "32767"
+   },
    "Andariel": {
     "aip1": "30",
     "aip2": "10",
