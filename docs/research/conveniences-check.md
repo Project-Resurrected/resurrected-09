@@ -1,6 +1,6 @@
 # D2R conveniences on every game version, and conversion to RotW
 
-Answers [#58](https://github.com/synpoox/resurrected-09/issues/58) (parent [#19](https://github.com/synpoox/resurrected-09/issues/19)). Game check: [`tests/game/conveniences_checks.py`](../../tests/game/conveniences_checks.py). Run on Slot10 against the skeleton build, D2R 3.3, one Barbarian per version, level 1, empty stash.
+Answers [#58](https://github.com/Project-Resurrected/resurrected-09/issues/58) (parent [#19](https://github.com/Project-Resurrected/resurrected-09/issues/19)). Game check: [`tests/game/conveniences_checks.py`](../../tests/game/conveniences_checks.py). Run on Slot10 against the skeleton build, D2R 3.3, one Barbarian per version, level 1, empty stash.
 
 ## Results
 
@@ -41,7 +41,7 @@ Chronicle searches, same result for the RotW baseline and both converted charact
 
 Warlock content: a Warlock class tab shows in the Chronicle's Sets list on RotW and on converted characters. Whether any Warlock item, skill or class is reachable was not checked; the Chronicle is D2R's own list and says nothing about the 1.09d tables.
 
-1.09d tables: this check cannot say. The tables load from the mod for every character, not from the save, and nothing in the stash, equipment or options differed between the RotW baseline and the converted characters; but the screens used do not show a table value. A conversion changes only the version byte (below), and no table is read from it. The table-diff gate ([#57](https://github.com/synpoox/resurrected-09/issues/57)) remains the check on the tables.
+1.09d tables: this check cannot say. The tables load from the mod for every character, not from the save, and nothing in the stash, equipment or options differed between the RotW baseline and the converted characters; but the screens used do not show a table value. A conversion changes only the version byte (below), and no table is read from it. The table-diff gate ([#57](https://github.com/Project-Resurrected/resurrected-09/issues/57)) remains the check on the tables.
 
 ## How conversion to RotW works in D2R 3.3
 
@@ -53,7 +53,7 @@ Caveats: this edits the file, so it is not something a player does in game; goin
 
 ## Open question for the owner
 
-[#58](https://github.com/synpoox/resurrected-09/issues/58) asked about "no Warlock". On RotW and on converted characters the Chronicle's Sets list shows a Warlock class tab, so the Chronicle is not Warlock-free. That fits the Chronicle row in differences.md ("D2R's default behaviour in every mode"), but whether a Warlock class tab in the Chronicle is acceptable, or the Chronicle needs trimming, is the owner's call. `differences.md` is not edited here.
+[#58](https://github.com/Project-Resurrected/resurrected-09/issues/58) asked about "no Warlock". On RotW and on converted characters the Chronicle's Sets list shows a Warlock class tab, so the Chronicle is not Warlock-free. That fits the Chronicle row in differences.md ("D2R's default behaviour in every mode"), but whether a Warlock class tab in the Chronicle is acceptable, or the Chronicle needs trimming, is the owner's call. `differences.md` is not edited here.
 
 ## Follow-up work
 

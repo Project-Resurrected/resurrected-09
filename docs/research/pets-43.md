@@ -1,6 +1,6 @@
 # Pets and summons (issue #43)
 
-Answers the research half of [#43](https://github.com/synpoox/resurrected-09/issues/43). Static read in Ghidra only; nothing was run in game. Where a link was not read to the bottom it says **not settled**. The Valkyrie's level, attack rating and defense are [#151](https://github.com/synpoox/resurrected-09/issues/151) and the per-skill summon rows in [differences.md](../differences.md) (Druid 226-246, Necromancer 70-94, Assassin sentries); they are not repeated here.
+Answers the research half of [#43](https://github.com/Project-Resurrected/resurrected-09/issues/43). Static read in Ghidra only; nothing was run in game. Where a link was not read to the bottom it says **not settled**. The Valkyrie's level, attack rating and defense are [#151](https://github.com/Project-Resurrected/resurrected-09/issues/151) and the per-skill summon rows in [differences.md](../differences.md) (Druid 226-246, Necromancer 70-94, Assassin sentries); they are not repeated here.
 
 ## Verdict
 

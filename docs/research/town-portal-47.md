@@ -1,6 +1,6 @@
 # Town portal past unfinished quests
 
-Answers the research half of [#47](https://github.com/synpoox/resurrected-09/issues/47). Static read in Ghidra only; nothing was run in game. Where a link was not read to the bottom it says **not settled**.
+Answers the research half of [#47](https://github.com/Project-Resurrected/resurrected-09/issues/47). Static read in Ghidra only; nothing was run in game. Where a link was not read to the bottom it says **not settled**.
 
 ## Result
 

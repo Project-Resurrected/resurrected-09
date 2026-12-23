@@ -1,6 +1,6 @@
 # Personal stash gold cap: 1.09d by level, D2R flat 2.5M
 
-Research for [#52](https://github.com/synpoox/resurrected-09/issues/52) (parent [#19](https://github.com/synpoox/resurrected-09/issues/19)). Nothing is built. The shared stash holding gold is a keep ([#18](https://github.com/synpoox/resurrected-09/issues/18)) and is left alone.
+Research for [#52](https://github.com/Project-Resurrected/resurrected-09/issues/52) (parent [#19](https://github.com/Project-Resurrected/resurrected-09/issues/19)). Nothing is built. The shared stash holding gold is a keep ([#18](https://github.com/Project-Resurrected/resurrected-09/issues/18)) and is left alone.
 
 ## Verdict
 

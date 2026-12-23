@@ -1,6 +1,6 @@
 # Monster AI functions: 1.09d against D2R 3.3
 
-Answers [#54](https://github.com/synpoox/resurrected-09/issues/54) (parent [#19](https://github.com/synpoox/resurrected-09/issues/19)). Ghidra only; nothing was run in game. It builds on the partial pass in `docs/research/monster-ai.md` on branch `research/monster-ai` (AI table pairing, five think functions), which stays where it is.
+Answers [#54](https://github.com/Project-Resurrected/resurrected-09/issues/54) (parent [#19](https://github.com/Project-Resurrected/resurrected-09/issues/19)). Ghidra only; nothing was run in game. It builds on the partial pass in `docs/research/monster-ai.md` on branch `research/monster-ai` (AI table pairing, five think functions), which stays where it is.
 
 Every AI is in [`monster-ai-functions.tsv`](monster-ai-functions.tsv) (verdict, build ticket group, parameter note, both builds' function addresses, the 1.09d monsters, one-line note). The table at the end repeats it.
 
@@ -31,7 +31,7 @@ All addresses below are RVAs (add the image base for a virtual address). The AI 
 
 ## What this does not settle
 
-- **Parameter slots.** 1.10 moved which `AIParam`/`aip` slot carries a decision (finding 3 in the research: the Skeleton's attack chance is `AIParam2` in 1.09d and `aip3` in D2R). The `params` column of the TSV records slot moves and 1.09d constants that became D2R parameters where the reader saw them, but it is **not** a complete slot map. It is [#93](https://github.com/synpoox/resurrected-09/issues/93)'s work and is on hold by owner decision; this pass changed no code in `merge/`. A `same` verdict means the logic is the same, not that D2R's data reproduces 1.09d's numbers.
+- **Parameter slots.** 1.10 moved which `AIParam`/`aip` slot carries a decision (finding 3 in the research: the Skeleton's attack chance is `AIParam2` in 1.09d and `aip3` in D2R). The `params` column of the TSV records slot moves and 1.09d constants that became D2R parameters where the reader saw them, but it is **not** a complete slot map. It is [#93](https://github.com/Project-Resurrected/resurrected-09/issues/93)'s work and is on hold by owner decision; this pass changed no code in `merge/`. A `same` verdict means the logic is the same, not that D2R's data reproduces 1.09d's numbers.
 - **Helpers.** The shared helpers (target search, leash, combat-state, the weighted action chooser `0x8b560` / `0x5a95e0`) were matched by shape for most rows and read line by line only where a verdict turned on them. Rows whose verdict rests on one such helper are listed under "weaker calls".
 - **Dispatch.** The `kind` numbers differ between builds (SandMaggot 4 in 1.09d, 5 in D2R) and the kind switch (1.09d `0xa3b40`, D2R `0x4a2a00`) was not mapped. Not compared.
 - **Data-driven skills.** Many D2R AIs cast through the monster's `monstats` skill slots (`Skill1`-`Skill5`) where 1.09d hard-codes a skill id. Whether a given monster's D2R skill row equals the 1.09d one is table work (#55 and the table gate), not AI code; a `different` here may shrink once the tables match.
@@ -43,12 +43,12 @@ These verdicts rest on one inference and deserve a second look when their build 
 - Kept `same` after a Ghidra re-read in fix cycle 1: `Buffy`, `Hydra`, `Trap-Melee` and `Griswold` (the 1.09d RNG range of 100 is confirmed in the disassembly). `Andariel` and `GenericSpawner` were read by the cycle 1 reviewer only, not by the builder. Moved by that re-read: `Ancient` to `different` (Madawc: D2R `0x5c6220` checks Shout's target aura on his target, 1.09d `0xa2b20` checks only himself), and the NPC AIs `Npc`, `NpcOutOfTown` and `Towner` to `unresolved`, as `JarJar` already was: their top-level trees match, but the hostility and target helpers behind them differ in shape (1.09d `0x2a950`, `0x3fbd0` against D2R `0x5448b0`, `0x545ac0`) and equivalence was not shown.
 - Shared cast helper (cycle 2 review): 1.09d `0x8d170` starts the skill and has no failure path; D2R `0x4a7bc0` idles 10 frames when the skill fails to start. In 1.09d the callers add their own idle (`SandMaggot`: `0x8d360` with 30, 25 or 20 frames, so it thinks again after that; D2R thinks again after 10). `SandMaggot` is therefore `different`. `Scarab` and `BloodRaven` also cast through it, with no idle after it in 1.09d; they are kept `same` at the decision-tree level, but a failed cast schedules nothing in 1.09d (what 1.09d does with no event pending was not established) and a re-think after 10 frames in D2R. The helper is also called from Diablo's case 10 (DiabRun) in 1.09d (`0x9bb78`). The helper has its own `not yet` row and sits in ticket #100. The target finders `0xa5880` / `0x595f80` are assumed equivalent (D2R has a close-range re-target path not analysed).
 - `BaalTentacle` is `same` with one judgement: D2R adds an IsDead check (`0x34c2c0`: unit flag `0x10000`, or monster mode 0 or 0xc) on the tentacle itself, and when it fires sets mode 2, sends a packet and removes the unit through `0x48faa0`. Treated as bookkeeping, since a dead unit should not think.
-- `consts` in the TSV `params` column marks a 1.09d hard-coded number that became D2R data. Target values (what 1.09d does) are written there only for the rows whose D2R data differs from them: `Trap-Melee` (aip2 15, 1.09d idles 20), `CorruptRogue` (run chance 0/15/30, D2R aip5 20/50/75), `Goatman` (aip1 75, `goatman8` has 80) and `Trap-Missile` (mapping left open). `Swarm`, `VileDog` and `DoomKnight` were checked and D2R's data equals the 1.09d constants; the other `consts` rows were not checked against the data. Changing that data is [#93](https://github.com/synpoox/resurrected-09/issues/93)'s (on hold), not a build ticket's.
+- `consts` in the TSV `params` column marks a 1.09d hard-coded number that became D2R data. Target values (what 1.09d does) are written there only for the rows whose D2R data differs from them: `Trap-Melee` (aip2 15, 1.09d idles 20), `CorruptRogue` (run chance 0/15/30, D2R aip5 20/50/75), `Goatman` (aip1 75, `goatman8` has 80) and `Trap-Missile` (mapping left open). `Swarm`, `VileDog` and `DoomKnight` were checked and D2R's data equals the 1.09d constants; the other `consts` rows were not checked against the data. Changing that data is [#93](https://github.com/Project-Resurrected/resurrected-09/issues/93)'s (on hold), not a build ticket's.
 - `different` resting on one point: `ZakarumZealot`, `PantherWoman` (the search metric `max + min/2` against squared distance, and the branch order: wander before search in 1.09d, after it in D2R), `Mummy` (an extra D2R gate that is neutral if its value is 100), `ShadowMaster`, `DruidWolf`, `ShadowWarrior`, `AssassinSentry` and `DeathSentry` (D2R's shared owner-gone removal `0x5d1110`), `PantherJavelin`, `FetishBlowgun`, `Trap-RightArrow`/`Trap-LeftArrow`, `BaalCrab`/`BaalCrabClone` (the chooser), `Brute` (judgement: parameter data or code), `SiegeTower`, `Baal throne`, `BaalToStairs`.
 
 ## Shared cast helper
 
-One extra `not yet` row (in ticket A, [#100](https://github.com/synpoox/resurrected-09/issues/100)), outside the per-AI table: 1.09d `0x8d170` against D2R `0x4a7bc0`. The 1.09d helper sets mode 0xe and starts the skill with no failure path; the D2R helper idles 10 frames (`0x4a6d10(10)`) when the skill fails to start. AIs that cast through it: `SandMaggot` (different, row 15), `Scarab` and `BloodRaven` (same at the tree level), and 1.09d's Diablo case 10 (`0x9bb78`).
+One extra `not yet` row (in ticket A, [#100](https://github.com/Project-Resurrected/resurrected-09/issues/100)), outside the per-AI table: 1.09d `0x8d170` against D2R `0x4a7bc0`. The 1.09d helper sets mode 0xe and starts the skill with no failure path; the D2R helper idles 10 frames (`0x4a6d10(10)`) when the skill fails to start. AIs that cast through it: `SandMaggot` (different, row 15), `Scarab` and `BloodRaven` (same at the tree level), and 1.09d's Diablo case 10 (`0x9bb78`).
 
 ## Build tickets
 
@@ -56,13 +56,13 @@ One `ready-for-agent` ticket per family below, each a sub-issue of #19 and block
 
 | Group | Family | Differing or unresolved AIs (plus helper) | Ticket |
 |---|---|---|---|
-| A | Act I-II melee and basic monsters | 24 | [#100](https://github.com/synpoox/resurrected-09/issues/100) |
-| B | Casters, archers and summoners | 24 | [#101](https://github.com/synpoox/resurrected-09/issues/101) |
-| C | Bosses and Baal's army | 11 | [#102](https://github.com/synpoox/resurrected-09/issues/102) |
-| D | Spawners and nests | 7 | [#104](https://github.com/synpoox/resurrected-09/issues/104) |
-| E | Traps and towers | 6 | [#105](https://github.com/synpoox/resurrected-09/issues/105) |
-| F | Pets, summons and hirelings | 12 | [#106](https://github.com/synpoox/resurrected-09/issues/106) |
-| G | Act V minions and siege | 11 | [#107](https://github.com/synpoox/resurrected-09/issues/107) |
+| A | Act I-II melee and basic monsters | 24 | [#100](https://github.com/Project-Resurrected/resurrected-09/issues/100) |
+| B | Casters, archers and summoners | 24 | [#101](https://github.com/Project-Resurrected/resurrected-09/issues/101) |
+| C | Bosses and Baal's army | 11 | [#102](https://github.com/Project-Resurrected/resurrected-09/issues/102) |
+| D | Spawners and nests | 7 | [#104](https://github.com/Project-Resurrected/resurrected-09/issues/104) |
+| E | Traps and towers | 6 | [#105](https://github.com/Project-Resurrected/resurrected-09/issues/105) |
+| F | Pets, summons and hirelings | 12 | [#106](https://github.com/Project-Resurrected/resurrected-09/issues/106) |
+| G | Act V minions and siege | 11 | [#107](https://github.com/Project-Resurrected/resurrected-09/issues/107) |
 
 ## Every AI
 

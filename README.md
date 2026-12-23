@@ -2,7 +2,7 @@
 
 A Lord of Destruction 1.09d recreation in Diablo II: Resurrected, built as a mod on D2RLoader 1.3.1, with D2R 3.4 data (the game code is the loader's 3.3 image). It also supports every game version on the version dropdown (Classic, Expansion, Reign of the Warlock); the Warlock class stays hidden on the HD character create screen in all of them (legacy graphics still show it).
 
-Status: skeleton. Plan and open decisions: [map issue #12](https://github.com/synpoox/resurrected-09/issues/12).
+Status: skeleton. Plan and open decisions: [map issue #12](https://github.com/Project-Resurrected/resurrected-09/issues/12).
 Differences from 1.09d: [docs/differences.md](docs/differences.md).
 
 ## Layout
@@ -11,7 +11,7 @@ Differences from 1.09d: [docs/differences.md](docs/differences.md).
 |---|---|
 | `mod.json` | The modkit project: mod `Resurrected09`, extended saves, the 09-rules plugin |
 | `plugin/` | `09-rules`, the engine-rules plugin, on the toolkit's shared plugin library |
-| `patches/` | modkit change lists applied at build ([#24](https://github.com/synpoox/resurrected-09/issues/24): Terror Zones, Heralds and the Colossal Summit portal off; [#75](https://github.com/synpoox/resurrected-09/issues/75): Warlock hidden on the character create screen) |
+| `patches/` | modkit change lists applied at build ([#24](https://github.com/Project-Resurrected/resurrected-09/issues/24): Terror Zones, Heralds and the Colossal Summit portal off; [#75](https://github.com/Project-Resurrected/resurrected-09/issues/75): Warlock hidden on the character create screen) |
 | `merge/` | The 1.09d-to-1.13c column map and the converter that applies it ([merge/README.md](merge/README.md)) |
 | `tests/game/` | Game checks (the shared helpers, `stats.py` and the menu positions among them, are the toolkit's `testing/`) |
 | `docs/` | Differences from 1.09d |

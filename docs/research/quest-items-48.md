@@ -1,6 +1,6 @@
 # Quest item rules
 
-Answers the research half of [#48](https://github.com/synpoox/resurrected-09/issues/48). Static read in Ghidra and of the shipped and merged tables only; nothing was run in game. Where a link was not read to the bottom it says **not settled**.
+Answers the research half of [#48](https://github.com/Project-Resurrected/resurrected-09/issues/48). Static read in Ghidra and of the shipped and merged tables only; nothing was run in game. Where a link was not read to the bottom it says **not settled**.
 
 Fix cycle 1 (review of f16e7f4) reworked the verdict. The first draft said one data column (`questdiffcheck`) fixes both rules. It does not: the column also decides the save format of quest items, and one reader indexes the quest records by the stamp. Both are covered below, with the save choice left to the owner.
 
