@@ -1,6 +1,6 @@
 # Unique monster mods triggering each other
 
-Answers the research half of [#40](https://github.com/synpoox/resurrected-09/issues/40). Static read only; nothing was run in game. The binaries were read in private copies (1.09d `D2Game.dll`, the D2R memory dump with stamp `0x6ab3782c`, `D2RCore.dll` with stamp `0x6ab37824`) with pefile and capstone, and the handler tables and every function named below were disassembled and compared by hand. Where a link was not read to the bottom it says **not settled**.
+Answers the research half of [#40](https://github.com/Project-Resurrected/resurrected-09/issues/40). Static read only; nothing was run in game. The binaries were read in private copies (1.09d `D2Game.dll`, the D2R memory dump with stamp `0x6ab3782c`, `D2RCore.dll` with stamp `0x6ab37824`) with pefile and capstone, and the handler tables and every function named below were disassembled and compared by hand. Where a link was not read to the bottom it says **not settled**.
 
 ## Result
 

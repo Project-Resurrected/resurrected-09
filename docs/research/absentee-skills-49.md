@@ -1,6 +1,6 @@
 # Absentee skills persist in town: 1.09d against D2R 3.3
 
-Research pass for [#49](https://github.com/synpoox/resurrected-09/issues/49). Nothing is built. Verdict: **data plus code** for the missile skills (Meteor, Fire Wall, Blaze, Volcano, Blessed Hammer, Immolation fire): D2R has two owner-in-town rules and 1.09d has neither, one in the missile tick (a data flag) and one in the damage gate (code). **Not settled** for Hydra, the sentries and traps, and for the area-change and owner-leaves-game cases.
+Research pass for [#49](https://github.com/Project-Resurrected/resurrected-09/issues/49). Nothing is built. Verdict: **data plus code** for the missile skills (Meteor, Fire Wall, Blaze, Volcano, Blessed Hammer, Immolation fire): D2R has two owner-in-town rules and 1.09d has neither, one in the missile tick (a data flag) and one in the damage gate (code). **Not settled** for Hydra, the sentries and traps, and for the area-change and owner-leaves-game cases.
 
 ## Builds and addresses
 

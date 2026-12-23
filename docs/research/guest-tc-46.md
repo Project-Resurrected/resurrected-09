@@ -46,7 +46,7 @@ The gate is duplicated in `FUN_14043df20` (0x43df20). Other users of the TC look
 | Source of the base TC | monstats column by type and difficulty | same columns (0x447070, no level input), reached through a D2RCore Herald override that calls 0x447070 when no override applies, plus a quest-TC override and a flag-0x200 column | yes for the quest override and the 0x200 column; otherwise same, except the open point on minions below |
 | Level input to the TC lookup | none | monster level | yes |
 | Upgrade within a `group` | none (no columns) | forward walk to the last row at or below the level | yes |
-| Minion TC | regular column (flag +0x14 is not read) | regular column (no minion branch) | same; review evidence ([PR #173 review](https://github.com/synpoox/resurrected-09/pull/173#issuecomment-6825883202)): D2R never sets flag 8 on a minion, so a minion cannot reach the unique column |
+| Minion TC | regular column (flag +0x14 is not read) | regular column (no minion branch) | same; review evidence ([PR #173 review](https://github.com/Project-Resurrected/resurrected-09/pull/173#issuecomment-6825883202)): D2R never sets flag 8 on a minion, so a minion cannot reach the unique column |
 | Upgrade for nested TCs | none | none (level 0) | same |
 | Monster level of a guest | monstats Level by difficulty | area level in Nightmare and Hell, unless `noRatio` or `boss` | yes; owned by #59 |
 | Item level | monster stat 0xc | monster stat 0xc | same |
@@ -79,7 +79,7 @@ The mechanism is code, but every input to it is data, and the repo already contr
 - What monster type flags 0x200|0x400 and the `FUN_140542ea0` bonus are (a level bonus added when the flag is set).
 - Whether 1.09d adjusts a guest's level anywhere else. None was found.
 - Whether the `monlevel` part is on in every shipped configuration, and whether its report line reads "on" in every run (see game check step 0).
-- Minions: settled. 1.09d sends only the unique flag (+0x10) to the unique TC; minions keep the regular column, and 0x447070 has no minion branch either. The review evidence ([PR #173 review](https://github.com/synpoox/resurrected-09/pull/173#issuecomment-6825883202)): D2R never sets flag 8 on a minion.
+- Minions: settled. 1.09d sends only the unique flag (+0x10) to the unique TC; minions keep the regular column, and 0x447070 has no minion branch either. The review evidence ([PR #173 review](https://github.com/Project-Resurrected/resurrected-09/pull/173#issuecomment-6825883202)): D2R never sets flag 8 on a minion.
 
 ## Runtime test (needs a game slot; not run)
 

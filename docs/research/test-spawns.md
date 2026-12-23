@@ -1,6 +1,6 @@
 # Test spawns: champion and unique on demand in D2R 3.3
 
-Answers the research half of [#123](https://github.com/synpoox/resurrected-09/issues/123) (blocks [#117](https://github.com/synpoox/resurrected-09/issues/117) and draft PR #118). Found in Ghidra, then **tried in game** (see "Tried in game" below). Phase 2 (a plugin spawn command) is not needed: the console sequence works.
+Answers the research half of [#123](https://github.com/Project-Resurrected/resurrected-09/issues/123) (blocks [#117](https://github.com/Project-Resurrected/resurrected-09/issues/117) and draft PR #118). Found in Ghidra, then **tried in game** (see "Tried in game" below). Phase 2 (a plugin spawn command) is not needed: the console sequence works.
 
 ## Tried in game
 
