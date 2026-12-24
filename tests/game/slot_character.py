@@ -3,11 +3,12 @@
 A check that needs a class uses these instead of making a character; only the skeleton check, which proves creating and saving, makes one.
 """
 import shutil
+import struct
 import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from modkit import saves
+from modkit import save_items, saves
 from modkit.tsv import Table
 
 from curse_immune_checks import _skill_row
@@ -47,10 +48,18 @@ def put_back(path: Path, copy: Path) -> None:
     shutil.rmtree(done)
 
 
+def hire(data: bytearray, kind: int, experience: int) -> None:
+    """A living mercenary of that hireling.txt Id with no items, in a save that has none (the toolkit's knowledge/saves.md)."""
+    at = data.rfind(b"jfkf")
+    assert at > 0, "no empty mercenary section (jf) in the save"
+    data[at + 2:at + 2] = b"JM\0\0"  # its item list
+    struct.pack_into("<HIHHI", data, 0xa1, 0, 1, 0, kind, experience)  # dead, id, name, type, experience
+
+
 @contextmanager
-def borrowed(ctx, class_name: str, skills: dict[str, int]):
+def borrowed(ctx, class_name: str, skills: dict[str, int], mercenary: int | None = None):
     """The class's character with only these skills (the rest at 0, so no passive or mastery changes a reading), the first eight on F1-F8,
-    Hell open. Yields its class byte. The game is stopped before and after."""
+    Hell open, and a level 98 mercenary of that hireling.txt Id if asked. Yields its class byte. The game is stopped before and after."""
     name, class_id = CHARACTERS[class_name]
     path = Path(ctx.cfg.save_dir(ctx.slot)) / f"{name}.d2s"
     assert path.is_file(), f"no {name}.d2s in the slot's saves: copy the level 99 test characters from another slot"
@@ -71,6 +80,8 @@ def borrowed(ctx, class_name: str, skills: dict[str, int]):
             s.set_class_skill(slot, level)
             if i < 8:
                 s.data[HOTKEYS + 4 * i:HOTKEYS + 4 * i + 4] = skill_id.to_bytes(4, "little")
+        if mercenary is not None:
+            hire(s.data, mercenary, save_items.merc_exp(save_items.merc_rows(save_items.Tables(excel), mercenary), 98))
         s.data[LAST_PLAYED] = int(time.time()).to_bytes(4, "little")
         s.save()
         save_edit.unlock_difficulties(path)
