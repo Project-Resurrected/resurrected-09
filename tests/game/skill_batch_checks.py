@@ -225,9 +225,9 @@ def _calibrate(s: Session) -> None:
     assert got == (321, 99), f"strength and level read {got}, set to (321, 99): server_units.py's layout does not fit this build"
 
 
-def _run(ctx, class_name: str, skills: dict[str, int], rows) -> str:
+def _run(ctx, class_name: str, skills: dict[str, int], rows, mercenary: int | None = None) -> str:
     done: list[tuple[str, str, str]] = []
-    with slot_character.borrowed(ctx, class_name, skills) as class_id:
+    with slot_character.borrowed(ctx, class_name, skills, mercenary) as class_id:
         ctx.ensure_running()
         ctx.require_harness()
         time.sleep(12)
