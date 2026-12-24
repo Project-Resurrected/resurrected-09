@@ -86,9 +86,9 @@ int main() {
 	std::memcpy(ev + 0x18, &id, 4);
 	Check(AlarmUnit(ev).type == 1 && AlarmUnit(ev).id == 0x1234, "the alarm lookup takes both the unit type (+0x14) and the id (+0x18)");
 
-	// The part registered its signature entries: 14 of its own, 8 shared ones and the record offsets; every pattern parses
+	// The part registered its signature entries: 14 of its own, 9 shared ones (this repo's SetSkillLevel among them, UnitStat) and the record offsets; every pattern parses
 	const auto uses = own_sigs::UsesOf("ai100hard");
-	Check(uses.size() == 22, "ai100hard registered 22 entries in its uses");
+	Check(uses.size() == 24, "ai100hard registered 24 entries in its uses");
 	bool parsed = !uses.empty();
 	for (const sigscan::Entry* e : uses) {
 		uint8_t bytes[sigscan::MaxPattern];

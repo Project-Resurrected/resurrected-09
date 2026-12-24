@@ -90,6 +90,7 @@ void InstallAi101Unres(const D2RL::PluginContext* context, char* report, size_t 
 void InstallAi101Small(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_101_small.cpp (#261)
 void InstallAi101Med(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_101_med.cpp (#262)
 void InstallAi101Hard1(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_101_hard1.cpp (#263)
+void InstallMissileLog(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // missile_log.cpp (#337)
 void InstallAi101Hard2(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_101_hard2.cpp (#264)
 void InstallAi102Med(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_102_med.cpp (#266)
 void InstallAi102Hard(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_102_hard.cpp (#267)
@@ -101,6 +102,7 @@ void InstallAi106Sw(const D2RL::PluginContext* context, char* report, size_t siz
 void InstallAi106Pet(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_106_hard.cpp (#270, trace only)
 void InstallAi107Small(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_107_small.cpp (#271)
 void InstallAi107Med(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_107_med.cpp (#272)
+void InstallAi107Ov(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_107_med.cpp (#300, Overseer)
 
 namespace {
 
@@ -190,6 +192,8 @@ Part g_parts[] = {
 	{"ai106pet", true, InstallAi106Pet, ""},  // #270: a trace, idle unless the word ai106pettrace is in the off-file
 	{"ai107small", true, InstallAi107Small, ""},  // #271
 	{"ai107med", true, InstallAi107Med, ""},  // #272
+	{"missilelog", true, InstallMissileLog, ""},  // #337: a trace, idle unless the word missilelogtrace is in the off-file
+	{"ai107ov", true, InstallAi107Ov, ""},  // #300: Overseer, in ai_107_med.cpp
 };
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {
@@ -273,7 +277,7 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 		plog::Warn("own_sigs: %zu registrations past the cap of %zu were dropped; those parts run without their gate", own_sigs::g_dropped, own_sigs::MaxGroups);
 	}
 	for (size_t i = 0; i < own_sigs::g_count; ++i) {
-		bool known = false;
+		bool known = own_sigs::g_groups[i].uses.empty();  // the shared entries: gated in each part's own uses
 		for (const Part& p : g_parts) {
 			known = known || std::strcmp(p.word, own_sigs::g_groups[i].word) == 0;
 		}

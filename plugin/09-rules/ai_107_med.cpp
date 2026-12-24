@@ -1,6 +1,6 @@
 // ai107med: ReanimatedHorde, SiegeBeast and SiegeTower think as 1.09d (#272, parent #107). Research:
 // docs/research/monster-ai-functions.md rows 113-115, re-read in Ghidra for this part (1.09d D2Game 0xa0b90, 0xa1490 and 0xa0900,
-// D2R 0x5c34c0, 0x5c2f50 and 0x5c31a0). Overseer (#300), Succubus and SuccubusWitch (#301) are not ported.
+// D2R 0x5c34c0, 0x5c2f50 and 0x5c31a0). Overseer (#300) has its own block below; Succubus and SuccubusWitch (#301) are not ported.
 //
 // The thinks take (game, unit, tick) and read their numbers from the tick block (+0x10 target, +0x20 distance, +0x24 target in
 // melee range, +0x28 the monster's AI record) and from the record's aip shorts (aip1 +0x90 ... each + 2 * difficulty). Most of
@@ -26,6 +26,7 @@
 #include "d2r.h"
 #include "log.h"
 #include "off_switch.h"
+#include "own_sigs.h"
 
 #include <atomic>
 #include <cstdint>
@@ -145,6 +146,201 @@ void HookedBeast(Game* game, Unit* unit, uint8_t* tick) noexcept {
 
 }  // namespace
 
+// ---- Overseer (#300) ----
+// Overseer (BloodBoss, HellWhip, Lasher, OverLord, OverSeer): D2R's think 0x5c2290 is replaced whole by 1.09d's 0xa17c0 with
+// its scan callbacks 0xa1a80 (heal) and 0xa1af0 (whip), run by 0xa4c50. PN is aipN (plain copy of the slot map). Order: Cry
+// Help, melee, the P5 move, the P2 heal, the whip, a step to the target. D2R casts first and moves on every think.
+// 1.09d's unit alignment (D2Common 10562) is 2 for a common monster and 0 for a player's side; D2R's is 0 and 2. So 1.09d's
+// "not 0" in front of the whip is D2R's "not 2". No skill level is set before a cast.
+namespace ai107med {
+
+// Skills and the modes 1.09d casts them in (S1, S2, A2; patches/300-overseer-modes.json has the same for D2R's own think)
+constexpr int32_t OvCryHelp = 0x122, OvHeal = 0x123, OvWhip = 0x127;
+constexpr uint8_t OvCryHelpMode = 8, OvHealMode = 9, OvWhipMode = 5;
+constexpr int32_t OvHealRange = 0x18;
+
+enum class OvStep { Flee, Approach, Strike };
+// The P5 move keeps the Overseer about P4 from its target
+auto OvMove(int32_t dist, int32_t p4) noexcept -> OvStep {
+	return dist < p4 - 10 ? OvStep::Flee : dist > p4 + 10 ? OvStep::Approach : OvStep::Strike;
+}
+auto OvMeleeMode(int32_t roll) noexcept -> int { return roll < 0x32 ? 4 : 5; }
+auto OvWhipRoll(int32_t roll, int32_t p3) noexcept -> bool { return roll > p3; }
+auto OvStepRoll(int32_t roll) noexcept -> bool { return roll > 0x14; }
+// Base class minion1 (0x1c5): minion1-8, and D2R's own minion9-11
+auto OvIsMinion(int32_t cls) noexcept -> bool { return (cls >= 453 && cls <= 460) || (cls >= 682 && cls <= 684); }
+// 0xa1a80: a minion within 24 with any damage
+auto OvHeals(int32_t cls, int32_t mode, int32_t dist, bool full) noexcept -> bool {
+	return OvIsMinion(cls) && mode != 0 && mode != 12 && dist <= OvHealRange && !full;
+}
+// 0xa1af0: an allied minion at any distance, not under Bloodlust (state 0x8d) and not a unique
+auto OvWhips(int32_t cls, int32_t mode, bool ally, bool bloodlust, bool unique) noexcept -> bool {
+	return OvIsMinion(cls) && mode != 0 && mode != 12 && ally && !bloodlust && !unique;
+}
+
+}  // namespace ai107med
+
+namespace {
+
+template <typename R, typename... A>
+using OvFn = R (*)(A...) noexcept;
+
+sigscan::Entry g_ovThink {"Ai107Overseer", "ai107ov", sigscan::Kind::Code, 0, 0,
+                          "48 89 5c 24 20 55 56 57 41 54 41 55 41 56 41 57 48 81 ec d0 00 00 00 48 8b 05 ?? ?? ?? ?? 48 33 c4 48 89 "
+                          "84 24 c0 00 00 00 41 8b 40 20 48 8b e9 4d 8b 78 10 48 8b ca 89 44 24 48"};
+// (game, unit) -> the live unit it is set on, or null (1.09d 0x8e0f0)
+sigscan::Entry g_ovVictim {"Ai107Victim", "ai107ov", sigscan::Kind::Code, 0, 0,
+                           "48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 20 48 8b fa 48 8b f1 e8 ?? ?? ?? ?? 48 8b d8 48 85 c0 74 58"};
+// (game, unit): Shenk's quest talk (1.09d 0x72d80)
+sigscan::Entry g_ovShenk {"Ai107Shenk", "ai107ov", sigscan::Kind::Code, 0, 0,
+                          "48 89 5c 24 08 57 48 83 ec 30 48 8b fa ba 1f 00 00 00 e8 ?? ?? ?? ?? 48 8b d8 48 85 c0 74 39 80 78 11 00"};
+// (unit) -> AI state 3 or 0x13 (1.09d 0xa59b0)
+sigscan::Entry g_ovState {"Ai107State", "ai107ov", sigscan::Kind::Code, 0, 0, "48 83 ec 28 e8 ?? ?? ?? ?? 83 c0 fd"};
+// (game, unit, target, squares, 0): 1.09d 0x8d750
+sigscan::Entry g_ovFlee {"Ai107Flee", "ai107ov", sigscan::Kind::Code, 0, 0, "48 89 5c 24 20 57 41 56 41 57 48 83 ec 40 45 0f b6 f1"};
+// (game, unit, target, 5, 0): 1.09d 0x8dbb0
+sigscan::Entry g_ovStrike {"Ai107Strike", "ai107ov", sigscan::Kind::Code, 0, 0, "48 89 5c 24 08 48 89 6c 24 18 56 57 41 56 48 83 ec 40 4c 8b f1"};
+// (game, unit, out, callback, 1) -> the first unit near for which the callback (game, self, candidate, out) is not null
+sigscan::Entry g_ovSearch {"Ai107Search", "ai107ov", sigscan::Kind::Code, 0, 0, "40 55 53 56 57 41 54 41 56 41 57 48 8d 6c 24 e1 48 81 ec 90 00 00 00 49 8b d9"};
+// (self, candidate): 1.09d 0xa4150 and D2Common 10563
+sigscan::Entry g_ovDist {"Ai107Dist", "ai107ov", sigscan::Kind::Code, 0, 0, "48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 ec 20 48 8b da"};
+sigscan::Entry g_ovAlly {"Ai107Ally", "ai107ov", sigscan::Kind::Code, 0, 0, "48 89 5c 24 08 57 48 83 ec 20 48 8b fa 48 85 c9"};
+sigscan::Entry* const g_ovOwn[] = {&g_ovThink, &g_ovVictim, &g_ovShenk, &g_ovState, &g_ovFlee, &g_ovStrike, &g_ovSearch, &g_ovDist, &g_ovAlly};
+constexpr sigscan::CacheRow OvCache[] = {{&g_ovThink, 0x5c2290}, {&g_ovVictim, 0x4a6dc0}, {&g_ovShenk, 0x549760},
+                                         {&g_ovState, 0x597450}, {&g_ovFlee, 0x4a7df0},   {&g_ovStrike, 0x4a7f70},
+                                         {&g_ovSearch, 0x596340}, {&g_ovDist, 0x596720},  {&g_ovAlly, 0x2f32d0}};
+constexpr sigscan::Cache OvCaches[] = {{0x6ab3782c, OvCache, sizeof(OvCache) / sizeof(OvCache[0])}};
+// Its own word ai107ov: a missing Overseer entry leaves the file's other AIs on.
+sigscan::Entry* const g_ovUses[] = {&g_ovThink, &g_ovVictim, &g_ovShenk, &g_ovState, &g_ovFlee, &g_ovStrike, &g_ovSearch, &g_ovDist, &g_ovAlly,
+                                    &d2r::sig::AiIdle, &d2r::sig::AiAttack, &d2r::sig::AiApproach, &d2r::sig::AiUseSkill, &d2r::sig::UnitSeed,
+                                    &d2r::sig::UnitStat, &d2r::sig::UnitMaxLife, &d2r::sig::UnitHasState, &d2r::sig::UnitAlignment,
+                                    &d2r::sig::RecordOffsets};
+const own_sigs::Register g_ovRegister {"ai107ov", g_ovUses, g_ovOwn, OvCaches};
+
+std::atomic<uint32_t> g_ovHits[8];
+void OvHit(int slot, const char* what, int32_t dist) noexcept {
+	if (plog::Sample(g_ovHits[slot]) || g_trace) {
+		plog::Info("ai107ov: Overseer %s, dist %d (%u so far)", what, dist, g_ovHits[slot].load());
+	}
+}
+
+auto OvRoll(Unit* u) noexcept -> int32_t {
+	return static_cast<int32_t>(d2r::RandomBelow(d2r::Engine<OvFn<uint32_t*, Unit*>>(d2r::sig::UnitSeed)(u), 100));
+}
+// 1.09d 0xa59d0: the monster's record lists the skill (D2R's record has eight, Sk1 at +0x1c4)
+auto OvHas(const uint8_t* rec, int32_t skill) noexcept -> bool {
+	for (int i = 0; i < 8; ++i) {
+		if (At<int16_t>(rec, 0x1c4 + i * 2) == skill) {
+			return true;
+		}
+	}
+	return false;
+}
+// Casts, then logs what the unit is really doing: REFUSED when the engine did not put it in the cast's mode
+void OvCast(Game* g, Unit* u, uint8_t mode, int32_t skill, Unit* t, int slot, const char* what, int32_t dist) noexcept {
+	d2r::Engine<OvFn<void, Game*, Unit*, uint8_t, int, Unit*, int, int, int>>(d2r::sig::AiUseSkill)(g, u, mode, skill, t, 0, 0, 0);
+	OvHit(At<int32_t>(u, d2r::rva::UnitMode) == mode ? slot : 7, At<int32_t>(u, d2r::rva::UnitMode) == mode ? what : "cast REFUSED", dist);
+}
+void OvApproach(Game* g, Unit* u, Unit* t) noexcept {
+	d2r::Engine<OvFn<void, Game*, Unit*, Unit*, int>>(d2r::sig::AiApproach)(g, u, t, 0);
+}
+using OvPick = Unit* (*)(Game*, Unit*, Unit*, uint8_t*) noexcept;
+auto OvSearch(Game* g, Unit* u, OvPick pick) noexcept -> Unit* {
+	uint8_t out[0x40] = {};  // the search passes it to the callback; ours do not use it
+	return d2r::Engine<OvFn<Unit*, Game*, Unit*, void*, OvPick, int>>(g_ovSearch)(g, u, out, pick, 1);
+}
+auto OvHealPick(Game*, Unit* self, Unit* cand, uint8_t*) noexcept -> Unit* {
+	if (At<int32_t>(cand, d2r::rva::UnitType) != 1) {
+		return nullptr;
+	}
+	const bool full = d2r::Engine<OvFn<int32_t, Unit*, int, int>>(d2r::sig::UnitStat)(cand, 6, 0) ==
+	                  d2r::Engine<OvFn<int32_t, Unit*>>(d2r::sig::UnitMaxLife)(cand);
+	const int32_t dist = d2r::Engine<OvFn<int32_t, Unit*, Unit*>>(g_ovDist)(self, cand);
+	return ai107med::OvHeals(At<int32_t>(cand, d2r::rva::UnitClassId), At<int32_t>(cand, d2r::rva::UnitMode), dist, full) ? cand : nullptr;
+}
+auto OvWhipPick(Game*, Unit* self, Unit* cand, uint8_t*) noexcept -> Unit* {
+	if (cand == self || At<int32_t>(cand, d2r::rva::UnitType) != 1) {
+		return nullptr;
+	}
+	const uint8_t* const data = At<const uint8_t*>(cand, 0x10);  // monster data: type flags +0x1a, 8 is a unique
+	const bool ally = d2r::Engine<OvFn<int32_t, Unit*, Unit*>>(g_ovAlly)(self, cand) != 0;
+	const bool bloodlust = d2r::Engine<OvFn<int32_t, Unit*, int>>(d2r::sig::UnitHasState)(cand, 0x8d) != 0;
+	const bool unique = data != nullptr && (At<uint16_t>(data, 0x1a) & 8) != 0;
+	return ai107med::OvWhips(At<int32_t>(cand, d2r::rva::UnitClassId), At<int32_t>(cand, d2r::rva::UnitMode), ally, bloodlust, unique) ? cand : nullptr;
+}
+
+void OvThink(Game* g, Unit* u, uint8_t* tick) noexcept {
+	using namespace ai107med;
+	const uint8_t* const rec = At<const uint8_t*>(tick, 0x28);
+	const int32_t diff = At<uint8_t>(tick, 0x38);
+	const auto p = [rec, diff](int n) noexcept -> int32_t { return At<int16_t>(rec, 0x90 + (n - 1) * 6 + diff * 2); };
+	auto& nextCry = *reinterpret_cast<int32_t*>(At<uint8_t*>(tick, 0) + 0x44);  // 1.09d's state +0x14
+	const int32_t frame = At<int32_t>(g, d2r::rva::GameFrame);
+	const int32_t dist = At<int32_t>(tick, d2r::rva::AiTickDistance);
+	Unit* const t = At<Unit*>(tick, 0x10);
+
+	Unit* const victim = d2r::Engine<OvFn<Unit*, Game*, Unit*>>(g_ovVictim)(g, u);
+	if (d2r::Engine<OvFn<int32_t, Unit*>>(g_ovState)(u) != 0 && frame > nextCry && victim != nullptr && OvHas(rec, OvCryHelp)) {
+		OvCast(g, u, OvCryHelpMode, OvCryHelp, victim, 0, "casts Cry Help, mode 8", dist);
+		nextCry = frame + p(1);
+		return;
+	}
+	if (At<int32_t>(tick, d2r::rva::AiTickInMelee) != 0) {
+		const int mode = OvMeleeMode(OvRoll(u));
+		OvHit(mode == 4 ? 1 : 2, mode == 4 ? "melee, mode 4 (half)" : "melee, mode 5 (half)", dist);
+		d2r::Engine<OvFn<void, Game*, Unit*, int, Unit*>>(d2r::sig::AiAttack)(g, u, mode, t);
+		return;
+	}
+	d2r::Engine<OvFn<void, Game*, Unit*>>(g_ovShenk)(g, u);
+	// 1.09d takes the move with no target too and walks nowhere; here it goes on to the casts
+	if (OvRoll(u) < p(5) && t != nullptr) {
+		OvHit(3, "moves before any cast (P5)", dist);
+		switch (OvMove(dist, p(4))) {
+			case OvStep::Flee:
+				d2r::Engine<OvFn<int32_t, Game*, Unit*, Unit*, int, int>>(g_ovFlee)(g, u, t, static_cast<uint8_t>(p(4) - dist), 0);
+				return;
+			case OvStep::Approach:
+				OvApproach(g, u, t);
+				return;
+			case OvStep::Strike:
+				d2r::Engine<OvFn<void, Game*, Unit*, Unit*, int, int>>(g_ovStrike)(g, u, t, 5, 0);
+				return;
+		}
+	}
+	if (OvRoll(u) < p(2) && OvHas(rec, OvHeal)) {
+		if (Unit* const hurt = OvSearch(g, u, OvHealPick); hurt != nullptr) {
+			const int32_t life = d2r::Engine<OvFn<int32_t, Unit*, int, int>>(d2r::sig::UnitStat)(hurt, 6, 0) >> 8;
+			const int32_t max = d2r::Engine<OvFn<int32_t, Unit*>>(d2r::sig::UnitMaxLife)(hurt) >> 8;
+			OvCast(g, u, OvHealMode, OvHeal, hurt, 4,
+			       max > 0 && life * 100 / max >= 50 ? "heals a minion at 50% life or more, mode 9" : "heals a minion under 50% life, mode 9", dist);
+			return;
+		}
+	}
+	if (OvWhipRoll(OvRoll(u), p(3)) && d2r::Engine<OvFn<int32_t, Unit*>>(d2r::sig::UnitAlignment)(u) != 2 && OvHas(rec, OvWhip)) {
+		if (Unit* const minion = OvSearch(g, u, OvWhipPick); minion != nullptr) {
+			OvCast(g, u, OvWhipMode, OvWhip, minion, 5, "whips a minion, mode 5", dist);
+			return;
+		}
+		if (t != nullptr && OvStepRoll(OvRoll(u))) {
+			OvHit(6, "has no minion to whip: walks to the target", dist);
+			OvApproach(g, u, t);
+			return;
+		}
+	}
+	d2r::Engine<OvFn<void, Game*, Unit*, int>>(d2r::sig::AiIdle)(g, u, 10);
+}
+
+// mov [rsp+0x20],rbx / push rbp,rsi,rdi,r12,r13,r14,r15 / sub rsp,0xd0
+constexpr uint8_t OvEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x20, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55,
+                               0x41, 0x56, 0x41, 0x57, 0x48, 0x81, 0xec, 0xd0, 0x00, 0x00, 0x00};
+auto OvInstall(const D2RL::PluginContext* context) noexcept -> bool {
+	void* original = nullptr;  // replaced whole: the original is not called
+	return context->InstallInlineHook(g_ovThink.rva, OvEntry, sizeof(OvEntry), reinterpret_cast<void*>(OvThink), &original);
+}
+
+}  // namespace
+// ---- end Overseer ----
+
 void InstallAi107Med(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
 	g_trace = off_switch::Off("ai107trace");
 	bool patched[ai107med::PatchCount];
@@ -162,8 +358,13 @@ void InstallAi107Med(const D2RL::PluginContext* context, char* report, size_t si
 	}
 	std::snprintf(report, size,
 	              "%s: ReanimatedHorde charge window %s, SiegeBeast missed melee roll %s, SiegeTower partner radius %s, trace hooks "
-	              "%s/%s; Overseer, Succubus, SuccubusWitch not ported%s",
+	              "%s/%s; Succubus, SuccubusWitch not ported%s",
 	              patched[0] && patched[1] && patched[2] ? "on" : "PARTLY", patched[0] ? "2 < dist" : "FAILED (D2R's 5)",
 	              patched[1] ? "takes the out-of-melee stomp roll" : "FAILED (D2R idles)", patched[2] ? "25" : "FAILED (D2R's 20)",
 	              horde ? "on" : "FAILED", beast ? "on" : "FAILED", g_trace ? ", tracing" : "");
+}
+
+void InstallAi107Ov(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
+	g_trace = off_switch::Off("ai107trace");
+	std::snprintf(report, size, "%s", OvInstall(context) ? "on: Overseer plays 1.09d's think" : "FAILED: Overseer keeps D2R's think");
 }

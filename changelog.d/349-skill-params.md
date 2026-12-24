@@ -7,3 +7,4 @@ Many skills that had lost a value in the 1.09d conversion work again:
 - Psychic Hammer and Dragon Talon always knock back, Golem Mastery grows golem life every level, revived monsters and the Oak Sage and Wolverine spirits get their bonuses, and Grim Ward no longer makes monsters take far more damage.
 - Maul no longer adds attack speed.
 - Several monster skills (Diablo, Baal, fetish shamans, traps, imps) have their normal timing and missile counts.
+- The Druid spirits gain life with your character level, and the Inferno Sentry's flame has its normal reach.
