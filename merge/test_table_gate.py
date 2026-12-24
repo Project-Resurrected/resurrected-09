@@ -353,6 +353,37 @@ class PatchedTables(unittest.TestCase):
                    {"op": "layout", "file": "bankexpansionlayouthd.json", "replace": [["a", "b"]]})
         self.assertEqual(self.second_pass().open, [])
 
+    ZONES = {"zones": [{"on": True, "tiers": 5}]}
+    OFF = {"op": "json", "file": "data/hd/global/excel/zones.json", "path": ["zones", 0, "on"], "value": False}
+
+    def zones(self, root, doc):
+        (root / "hd" / "global" / "excel").mkdir(parents=True)
+        (root / "hd" / "global" / "excel" / "zones.json").write_text(json.dumps(doc), "utf-8")
+
+    def test_a_json_change_passes_only_when_a_pattern_names_it(self):
+        self.zones(self.out, self.ZONES)
+        self.patch(self.OFF)
+        self.assertEqual(self.second_pass().open, [("zones.zones.0.on", "true", "false")])
+        self.dev("| zones off | 1.09d | `zones.zones.*.on` | x |\n")
+        res = self.second_pass()
+        self.assertEqual((res.open, res.covered), ([], 1))
+
+    def test_a_removed_key_and_another_list_length_are_not_covered_by_a_value_pattern(self):
+        self.zones(self.out, self.ZONES)
+        self.dev("| zones off | 1.09d | `zones.zones.*.on` | x |\n")
+        self.patch({**self.OFF, "path": ["zones"], "value": []})
+        self.assertEqual([k for k, *_ in self.second_pass().open], ["zones.zones.+len"])
+        self.patch({**self.OFF, "path": ["zones", 0], "value": {"tiers": 5}})
+        self.assertEqual([k for k, *_ in self.second_pass().open], ["zones.zones.0.on.-key"])
+
+    def test_the_build_outputs_json_is_compared_with_the_source(self):
+        self.zones(self.out, self.ZONES)
+        built = self.root / "built" / "global" / "excel"
+        shutil.copytree(self.excel, built)
+        self.zones(self.root / "built", {"zones": [{"on": True, "tiers": 0}]})
+        self.patch(self.OFF)
+        self.assertEqual(self.second_pass(built).open, [("zones.zones.0.tiers", "5", "0")])
+
     def test_the_skill_op_is_gated_through_the_build_output(self):
         built = self.root / "built"
         shutil.copytree(self.excel, built)
