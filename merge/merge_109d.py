@@ -695,6 +695,26 @@ def schema(res: Result, d2r_files: dict[str, Table]) -> None:
                     r[j] = same[0][j] if same and j < len(same[0]) else ""
 
 
+# 1.09d's thinks pass the cast mode from code (Skill1Seq 0), so the merged SkNmode is blank, and D2R's thinks and
+# 09-rules' read it (#362). D2R stock's mode is 1.09d's in every think read but for the slots below: Diablo's fire wall is
+# mode 8 (S1, 0x9bb0a), and the Succubus casts of 0xa1d20 are mode 9 (S2), two skills D2R's rows lack.
+SKILL_MODE_1_09D = {("succubus", 1): "S2", ("succubus", 2): "S2", ("diablo", 4): "S1"}  # (AI, slot)
+# rows whose Nest no think casts: D2R's own rows drop the skill, so there is no mode to take
+NO_SKILL_MODE = ("trap-firebolt", "trap-lightning", "seventombs")
+
+
+def skill_modes(res: Result, d2r_files: dict[str, Table]) -> None:
+    """Give every monster skill slot that has a skill and no mode D2R stock's mode (rows pair by position)."""
+    ms, d2r = res.tables["monstats"], d2r_files["monstats"]
+    ai = col(ms, "AI")
+    for mine, theirs in zip(records(ms), records(d2r)):
+        r = ms.rows[mine]
+        for i in range(1, 9):
+            js, jm = col(ms, f"Skill{i}"), col(ms, f"Sk{i}mode")
+            if r[js] and not r[jm]:
+                r[jm] = SKILL_MODE_1_09D.get((r[ai].lower(), i)) or d2r.rows[theirs][col(d2r, f"Sk{i}mode")]
+
+
 def keep_essence_drops(res: Result, d2r_files: dict[str, Table]) -> None:
     """1.09d's treasure classes replace D2R's, and with them the slots that drop the four essences: put each back in
     its boss's treasure class, in the first free Item slot, with D2R's chance."""
@@ -814,6 +834,7 @@ def build(d2r_root: Path, src_root: Path, t9, merge_dir: Path = HERE) -> Result:
     hire_class_skill_bonus(res)
     absentee_missiles(res)
     schema(res, d2r_files)
+    skill_modes(res, d2r_files)
     keep_essence_drops(res, d2r_files)
     cut_placeholder_drops(res)
     list_blanked(res, d2r_files)
