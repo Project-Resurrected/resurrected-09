@@ -1,0 +1,10 @@
+{
+ "about": "#354: the mercenaries' plain attack. 1.09d's think (0x90490, attack 0x90f70) picks it by class in code; of the AI params it reads only aip1, as a flag (0x90ea3: not 0 walks up, 0 keeps back). The merge copied its cells. D2R (0x5beac0, 0x5bf6e0, 0x5bf070) gives them other meanings: aip1 1 = attacks at any range, 2 = walks up to its target, anything else = keeps back; the plain attack casts monstats skill aip2, or with aip2 0 asks for mode aip3 in reach. With 1.09d's cells that was mode 0, death, and the Act 2 and Act 5 mercenaries (aip1 1) never walked up. Set so D2R does what 1.09d does: the Rogue shoots rogue1 (1.09d: skill 202 at 'level' 0x78 = missile 120; in D2R HireableMissile fires nothing, RogueMissile fires it), the others attack in mode 4. D2R's own act5hire2 has mode 5; 1.09d uses 4 for both Barbarians.",
+ "ops": [
+  {"op": "set", "table": "monstats", "key": "roguehire", "set": {"aip1": "1", "aip1(N)": "1", "aip1(H)": "1", "aip2": "1", "aip2(N)": "1", "aip2(H)": "1", "Skill1": "RogueMissile"}},
+  {"op": "set", "table": "monstats", "key": "act2hire", "set": {"aip1": "2", "aip1(N)": "2", "aip1(H)": "2", "aip3": "4", "aip3(N)": "4", "aip3(H)": "4"}},
+  {"op": "set", "table": "monstats", "key": "act3hire", "set": {"aip3": "4", "aip3(N)": "4", "aip3(H)": "4"}},
+  {"op": "set", "table": "monstats", "key": "act5hire1", "set": {"aip1": "2", "aip1(N)": "2", "aip1(H)": "2", "aip3": "4", "aip3(N)": "4", "aip3(H)": "4"}},
+  {"op": "set", "table": "monstats", "key": "act5hire2", "set": {"aip1": "2", "aip1(N)": "2", "aip1(H)": "2", "aip3": "4", "aip3(N)": "4", "aip3(H)": "4"}}
+ ]
+}
