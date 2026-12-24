@@ -593,6 +593,26 @@ def sword_mastery_item_type(res: Result) -> None:
     row[col(t, "passiveitype")] = "swor"
 
 
+# D2R ends these missiles when their owner is in town (`SrcTown`, and the client's `CltSrcTown`); 1.09d has neither column:
+# its missile tick never looks at the owner, so a fire wall burns on after its caster went to town (#49).
+ABSENTEE_SRC_TOWN = ("blaze", "firewall", "blessedhammer", "firesmall", "firemedium", "immolationfire", "meteorfire",
+                     "volcano", "blessedhammerex")
+ABSENTEE_CLT_TOWN = ABSENTEE_SRC_TOWN + ("erruption center", "erruption crack 1", "erruption smoke 1", "volcano overlay fire")
+
+
+def absentee_missiles(res: Result) -> None:
+    """Blank D2R's owner-in-town columns on the rows of the skills 1.09d lets run on (the plugin's `absentee` part lifts
+    the matching damage test)."""
+    t = res.tables["missiles"]
+    for column, names in (("SrcTown", ABSENTEE_SRC_TOWN), ("CltSrcTown", ABSENTEE_CLT_TOWN)):
+        jc = col(t, column)
+        for name in names:
+            rows = [r for r in t.rows if r[0].lower() == name]
+            if len(rows) != 1:
+                raise SystemExit(f"missiles has {len(rows)} rows named {name}, wanted 1")
+            rows[0][jc] = ""
+
+
 def recode(t: Table, name: str, fix) -> int:
     """Apply fix(value) to every cell of column `name` (case aside); the count of cells changed."""
     j, n = col(t, name), 0
@@ -760,6 +780,7 @@ def build(d2r_root: Path, src_root: Path, t9, merge_dir: Path = HERE) -> Result:
     keep_d2r_item_type_parents(res)
     sword_mastery_item_type(res)
     hire_class_skill_bonus(res)
+    absentee_missiles(res)
     schema(res, d2r_files)
     keep_essence_drops(res, d2r_files)
     cut_placeholder_drops(res)
