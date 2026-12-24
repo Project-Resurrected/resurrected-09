@@ -58,10 +58,19 @@ class JudgeTest(unittest.TestCase):
                 sb.pulse(bad)
 
     def test_released(self):
-        self.assertIn("all three", sb.released([0, 1, 2, 3, 0]))
+        self.assertIn("all three", sb.released([0, 1, 2, 3, 0], 2))
         for bad in ([0, 1, 2, 3, 2], [0, 1, 2, 3], [0, 1, 2, 0]):  # one spent; no attack landed; two charges only
             with self.assertRaises(AssertionError):
-                sb.released(bad)
+                sb.released(bad, 2)
+        with self.assertRaisesRegex(AssertionError, "run out"):
+            sb.released([0, 1, 2, 3, 0], 9)  # it ended by itself
+
+    def test_every_resist_counts(self):
+        self.assertIn("bear", sb.resists("bear-resist", [0, 0, 0, 0]))
+        sb.resists("shadow-resist", [0, 30, 0, 0], gear=True)
+        for row, bad, gear in (("bear-resist", [0, 85, 85, 85], False), ("shadow-resist", [0, 75, 75, 75], True), ("bear-resist", [], False)):
+            with self.assertRaises(AssertionError):
+                sb.resists(row, bad, gear)
 
     def test_life_ranges_do_not_meet_the_old_ones(self):
         low, high = 1974, 2467  # minion1 in Hell
@@ -72,6 +81,8 @@ class JudgeTest(unittest.TestCase):
                 sb.life(kind, [int(old * low), int(old * high)], low, high)
             with self.assertRaises(AssertionError):
                 sb.life(kind, [new * low], low, high)
+        with self.assertRaises(AssertionError):
+            sb.life("unique", [8 * low, 8 * high, 12 * high], low, high)  # only a champion has variants
         sb.life("champion", [4 * low, 4 * high, 12 * low], low, high)  # a variant with more life
 
     def test_kind(self):

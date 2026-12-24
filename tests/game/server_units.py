@@ -89,14 +89,15 @@ def stats(read, unit: Unit) -> dict[int, int]:
         return {}
 
 
-def in_state(read, unit: Unit, state: int) -> bool:
+def in_state(read, unit: Unit, state: int) -> bool | None:
+    """None when it cannot be read: neither "in the state" nor "out of it"."""
     try:
         if struct.unpack("<4I", read(unit.ptr, 16))[2] != unit.uid:
-            return False
+            return None
         lst = _u64(read, unit.ptr + UNIT_STATS)
-        return bool(lst) and has_state(list(struct.unpack(f"<{STATE_DWORDS}I", read(lst + STATE_BITS, 4 * STATE_DWORDS))), state)
+        return has_state(list(struct.unpack(f"<{STATE_DWORDS}I", read(lst + STATE_BITS, 4 * STATE_DWORDS))), state) if lst else None
     except OSError:
-        return False
+        return None
 
 
 def position(read, unit: Unit) -> tuple[int, int] | None:

@@ -52,6 +52,14 @@ def expect(row: str, got) -> str:
     return f"{row} {got} (before the fix {old})"
 
 
+def resists(row: str, got: list[int], gear: bool = False) -> str:
+    """Every one of the four resists is 1.09d's. A pet that wears gear may get some from it, but the old skill gave each at least `old`."""
+    want, old = EXPECT[row]
+    bad = [v for v in got if (v >= old if gear else v != want)]
+    assert got and not bad, f"{row}: {got}, 1.09d gives {want} each{' and gear a little' if gear else ''} (before the fix {old} each)"
+    return f"{row} {got} (before the fix {old} each)"
+
+
 def drops(samples: list[tuple[float, int]]) -> list[float]:
     """The times at which a monster's life fell, from (time, life) samples. Life that grows back does not count."""
     return [t for (_s, a), (t, b) in zip(samples, samples[1:]) if b < a]
@@ -69,14 +77,16 @@ def pulse(times: list[float]) -> str:
     return f"{len(times)} pulses, {median(gaps):.2f} s apart (before the fix 2)"
 
 
-def released(values: list[int]) -> str:
+def released(values: list[int], seconds: float) -> str:
     """A charge stat's values, one per change, through three charging hits and then one normal attack; 0 is no charge. 1.09d spends all
-    three charges at once; the build took one (prgchargesconsumed 1) and left a lower charge standing."""
+    three charges at once; the build took one (prgchargesconsumed 1) and left a lower charge standing.
+    `seconds` runs from the last charge to the release: a charge ends by itself after 9 s."""
     peak = values.index(max(values))
     assert len(set(values[:peak + 1]) - {0}) >= 3, f"three charges were not built: {values}"
     after = values[peak + 1:]
     assert after, f"the attack released nothing: {values}"
     assert after[0] == 0, f"the attack left a charge standing: {values}; 1.09d spends all three, before the fix one"
+    assert seconds < 7, f"the charges went {seconds:.1f} s after the last hit: they may have run out (9 s), not been spent"
     return f"charges {values}: all three spent by one attack (before the fix one)"
 
 
@@ -94,6 +104,7 @@ def life(kind_: str, lives: list[int], low: int, high: int) -> str:
     good = [v for v in lives if n * low <= v <= n * high]
     assert len(good) >= 2, f"{kind_}: {lives}, want at least 2 in {n * low}..{n * high} (x{n}; before the fix x{old}: {int(old * low)}..{int(old * high)})"
     assert min(lives) >= n * low, f"{kind_}: {min(lives)} is under x{n} of the lowest roll {low}: {lives}"
+    assert kind_ == "champion" or len(good) == len(lives), f"{kind_}: {lives}, want all in {n * low}..{n * high}"
     return f"{kind_} x{n}: {len(good)} of {len(lives)} in {n * low}..{n * high} (before the fix x{old})"
 
 

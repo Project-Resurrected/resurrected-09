@@ -77,7 +77,7 @@ class ServerUnitsTest(unittest.TestCase):
     def test_a_unit_that_went_reads_as_nothing(self):
         u = self.unit(0x100000, 1, 5, 133, 1, stats=self.stat_list(0x400000, [(0, 6, 256)], states=(19,)))
         other = u._replace(uid=134)  # its memory now holds another unit
-        self.assertEqual((su.stats(self.m.read, other), su.in_state(self.m.read, other, 19)), ({}, False))
+        self.assertEqual((su.stats(self.m.read, other), su.in_state(self.m.read, other, 19)), ({}, None))
         gone = u._replace(ptr=0x999000)
         self.assertEqual((su.stats(self.m.read, gone), su.position(self.m.read, gone), su.types(self.m.read, gone)), ({}, None, 0))
 
