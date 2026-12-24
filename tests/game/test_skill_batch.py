@@ -64,6 +64,10 @@ class ExpectTest(unittest.TestCase):
             self.assertEqual({col: c[skill].get(col) for col in values}, values, skill)
         self.assertEqual(missiles["blaze"]["Range"], "90 + (lvl * 25)")
 
+    def test_hydra_heads_cast_a_skill_that_fires(self):
+        heads = {op["key"]: op["set"] for op in json.loads((PATCHES / "354-hydra-missile.json").read_text("utf-8"))["ops"]}
+        self.assertEqual(heads, {f"hydra{n}": {"Skill1": "HydraMissile"} for n in (1, 2, 3)})
+
     def test_formulas(self):
         self.assertEqual([sb.dm(n, 10, 100) for n in (1, 20)], [23, 85])  # Cold Mastery's, checked in game (#172)
         self.assertEqual(sb.ln(30, 3, 1), 32)

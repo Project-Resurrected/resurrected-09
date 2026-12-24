@@ -41,7 +41,7 @@ MAXHP_PCT, TOHIT_PCT, ALL_SKILLS, THORNS_PCT, SLOW_MISSILES, CHARGE_COBRA, CHARG
 FREEZE, COLD, INNER_SIGHT, WEAKEN, STUNNED, HOLY_WIND, TERROR, SLOWED, COBRA = 1, 11, 17, 19, 21, 43, 56, 87, 123
 ROYAL = 124
 # missiles.txt rows
-MAGE_SHOTS, CREEPER_BLADE, ARCTIC, SENTRY_BOLT = range(208, 212), 392, 459, 495
+MAGE_SHOTS, HYDRA_BOLT, CREEPER_BLADE, ARCTIC, SENTRY_BOLT = range(208, 212), 247, 392, 459, 495
 
 LOOK = {  # shot name -> what a person should see on it
     "skeletons": "10 skeletons, and party frames for them at the top left",
@@ -336,6 +336,16 @@ def _chill(s):
     return sb.expect("chill", s.state_change("f5", "zombie2", COLD, VELOCITY)[0])
 
 
+def _hydra(s):
+    mons = s.spawn("zombie2", 4)
+    s.do("cheat setmana 500")
+    before = s.lives(mons)
+    bolts = s.missiles(HYDRA_BOLT, 8, lambda: s.cast("f6", mons[0]))
+    assert len(bolts) >= 4, f"{len(bolts)} bolts in 8 s (before the fix the heads never fired; 13 seen after it)"
+    assert any(s.hurt(m, before[m.uid]) for m in mons), "the bolts hurt no monster"
+    return f"{len(bolts)} bolts in 8 s, and they hurt (before the fix 0)"
+
+
 def _thunder_storm(s):
     """Last: the storm goes on striking for minutes."""
     mons = s.spawn("zombie4", 5)
@@ -347,9 +357,10 @@ def _thunder_storm(s):
 
 @check("skills-sorceress", tags=["skill-batch", "game"])
 def skills_sorceress(ctx):
-    """Freeze, chain, splash, chill, the storm."""
-    return _run(ctx, "sorceress", {"Ice Blast": 20, "Chain Lightning": 1, "Fire Ball": 1, "Thunder Storm": 20, "Ice Bolt": 1},
-                (_ice_blast, _chain_lightning, _fire_ball, _chill, _thunder_storm))
+    """Freeze, chain, splash, chill, the hydra, the storm."""
+    return _run(ctx, "sorceress", {"Ice Blast": 20, "Chain Lightning": 1, "Fire Ball": 1, "Thunder Storm": 20, "Ice Bolt": 1,
+                               "Hydra": 20},
+                (_ice_blast, _chain_lightning, _fire_ball, _chill, _hydra, _thunder_storm))
 
 
 # ---------------------------------------------------------------- Necromancer
