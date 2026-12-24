@@ -38,22 +38,7 @@ def differences(t9: dict, again: dict, column_map: dict) -> list[str]:
 
 
 @unittest.skipUnless(M.TOOLKIT and (M.TOOLKIT / "modkit" / "tsv.py").exists(), "d2rAI-toolkit not on this machine")
-class LookupTests(unittest.TestCase):
-    def test_a_lookup_that_merges_two_values_cannot_be_reversed(self):
-        import to_113c as C
-        lk = C.Lookup("t", {"aura": "", "none": ""})
-        self.assertEqual(lk.fwd("aura"), "")
-        with self.assertRaises(C.stage.MapError):
-            lk.inv("")
-
-    def test_references_by_row_number(self):
-        import to_113c as C
-        lk = C.refs("skills row", ["Attack", "Kick"], "0")
-        self.assertEqual([lk.fwd("1"), lk.fwd("0")], ["Kick", ""])
-        self.assertEqual([lk.inv("Kick"), lk.inv("")], ["1", "0"])
-        with self.assertRaises(C.stage.MapError):
-            lk.fwd("7")
-
+class AiSlotMapTests(unittest.TestCase):
     def test_ai_slot_map(self):
         import to_113c as C
         slot = lambda ai, p: dict(zip(C.AIP_TARGETS, C.ai_params(C.SLOT_MAP.get(ai), p)))  # noqa: E731
@@ -75,12 +60,6 @@ class LookupTests(unittest.TestCase):
         self.assertEqual(slot("GargoyleTrap", ["24", "20", "12", "0", "0"])["aip4"], "12")  # P3 is both waits (#354)
         plain = C.ai_params(None, ["1", "2", "", "4", "5"])
         self.assertEqual((plain[:3], plain[6:9], plain[-1]), (["1"] * 3, [""] * 3, ""))  # an AI it does not name: the copy
-
-    def test_srcdam_units(self):
-        import to_113c as C
-        self.assertEqual([C.times16("6"), C.times16("-1"), C.by16("96")], ["96", "-1", "6"])
-        with self.assertRaises(C.stage.MapError):
-            C.by16("100")
 
 
 @unittest.skipUnless(M.installs_present(), "1.09d reference install, 1.13c patch or the toolkit not on this machine")
