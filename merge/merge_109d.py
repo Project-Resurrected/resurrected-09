@@ -256,6 +256,13 @@ def hire_rows_in_1_09d_order(t: Table, d2r_only: set[int]) -> None:
     t.rows[:] = out
 
 
+# An item row only 1.09d has is blank in D2R's own columns. Hellspawn Skull is `nec` in 1.09d and `neg` in D2R, so D2R's
+# disabled `neg` row is the same item and gives these cells (#124).
+COUNTERPART = {("armor", "nec"): "neg"}
+COUNTERPART_COLUMNS = ("reqdex", "ShowLevel", "Transmogrify", "TMogType", "dropsfxframe", "HratliMagicLvl",
+                       "PermStoreItem")
+
+
 def merge_named(res: Result, src_data: Path, d2r_files: dict[str, Table], lists_for_ren) -> None:
     for p in sorted(ids.excel(src_data).glob("*.txt")):
         name = p.stem
@@ -287,6 +294,13 @@ def merge_named(res: Result, src_data: Path, d2r_files: dict[str, Table], lists_
             for k, r in zip(TB.row_keys(merged, rows), merged.rows):
                 if k.lower() not in dset and not r[jn]:
                     r[jn] = k
+        theirs = dict(zip((k.lower() for k in dk), d2r.rows))
+        for (table, code), same in COUNTERPART.items():
+            if table == name:
+                for k, r in zip(TB.row_keys(merged, rows), merged.rows):
+                    if k.lower() == code:
+                        for c in COUNTERPART_COLUMNS:
+                            r[col(merged, c)] = theirs[same][col(d2r, c)]
         res.tables[name] = merged
         res.stats[name] = (f"by {rows}: {len(src.rows)} source rows, "
                            f"{sum(1 for k in sk if k not in {x.lower() for x in dk})} appended, {len(only)} D2R-only")
@@ -384,6 +398,17 @@ CURSE_CELLS = {
     **{("Conviction", f"aurastatcalc{n}"): "-ln34" for n in (2, 3, 4)},
     ("Lower Resist", "aurastat5"): "magicresist", ("Lower Resist", "aurastatcalc5"): "-dm56",
 }
+# Counts and missiles 1.09d hard-codes and D2R reads from a column (#226); D2Game/D2Client, D2R reads `calc1` (+0x190).
+# 38 Charged Bolt (0x6fcf06d0 / 0x6fac4a10): Param1 + (lvl-1) * Param2, no cap (D2R: min(24, ln12)).
+# 306 BoltSentry (0x6fce1a10 / 0x6fac0090): Param3 + (lvl-1) * Param4 of skill 261, not of its own row (all 0 there).
+# 197 DiabWall (0x6fce7cb0 / 0x6fac1fb0): the skill level.
+# 96 Sacrifice client (0x6fac3f80): missile 0x12 (ids-missiles: blood1) plus rand(3); D2R reads cltmissilea and cltcalc1.
+HARDCODED_CELLS = {
+    ("Charged Bolt", "calc1"): "ln12",
+    ("BoltSentry", "calc1"): "skill('Charged Bolt Sentry'.par3) + (lvl - 1) * skill('Charged Bolt Sentry'.par4)",
+    ("DiabWall", "calc1"): "lvl",
+    ("Sacrifice", "cltmissilea"): "blood1", ("Sacrifice", "cltcalc1"): "3",
+}
 ES_DESC = "clc1"  # the skill tab's absorbed percent: skills.txt calc1 (D2R's skilldesc had min(edmn,95), EMin is 0 here)
 # Cold Mastery's percent in 1.09d (D2Common Ordinal 11034, which D2Game's resist loop 0x6fcae350 calls with the skill's
 # level): the same curve over Param1 and Param2 (10 and 100). The merge keeps D2R's passivecalc1 `ln12`, which reads the
@@ -396,8 +421,8 @@ COLD_DESC = "clc1"  # the skill tab's percent: skills.txt calc1 (D2R's ln12 woul
 def skill_formulas(t: Table) -> None:
     """The skills D2R computes differently from 1.09d's code: Energy Shield's absorption and mana cost, Cold Mastery's
     percent, the Valkyrie's per-level strength, dexterity, attack rating and resists (VALKYRIE_CELLS) and the trap
-    sentries' copied passives (SENTRY_CELLS), the shapeshift switch (SHAPESHIFT_CELLS) and Conviction's and Lower
-    Resist's resist cells (CURSE_CELLS)."""
+    sentries' copied passives (SENTRY_CELLS), the shapeshift switch (SHAPESHIFT_CELLS), Conviction's and Lower
+    Resist's resist cells (CURSE_CELLS) and the hard-coded counts and missiles (HARDCODED_CELLS)."""
     for r in t.rows:
         if r[0] == "Energy Shield":
             r[col(t, "calc1")] = ES_ABSORB
@@ -410,9 +435,26 @@ def skill_formulas(t: Table) -> None:
         elif r[0] == "Cold Mastery":
             r[col(t, "calc1")] = COLD_MASTERY_PCT
             r[col(t, "passivecalc1")] = COLD_MASTERY_PCT
-        for (name, c), v in {**SENTRY_CELLS, **SHAPESHIFT_CELLS, **CURSE_CELLS}.items():
+        for (name, c), v in {**SENTRY_CELLS, **SHAPESHIFT_CELLS, **CURSE_CELLS, **HARDCODED_CELLS}.items():
             if r[0] == name:
                 r[col(t, c)] = v
+
+
+LEFT_CLASSLESS = ("Attack", "Throw", "Left Hand Throw")  # the classless skills D2R lets a player put on the left
+
+
+def invert_left_skill(t: Table) -> None:
+    """1.09d's `leftskl` set means NOT on the left button (D2Client 0x6fb1ce76); D2R's `leftskill` set means allowed
+    (0x438f90). Class skills get the inverse; classless rows (utility and monster skills) keep D2R's own values (#360)."""
+    j, cls = col(t, "leftskill"), col(t, "charclass")
+    if j is None or cls is None:  # a cut-down table (the synthetic tests)
+        return
+    for i in t.records()[:ID_TABLES["skills"]]:
+        r = t.rows[i]
+        if r[cls]:
+            r[j] = "0" if r[j] not in ("", "0") else "1"
+        else:
+            r[j] = "1" if r[0] in LEFT_CLASSLESS else "0"
 
 
 def share_casting_delay(t: Table) -> None:
@@ -448,6 +490,8 @@ def drop_description_synergies(skills: Table, desc: Table) -> None:
                                      else "0", v)
         if r[jd].lower() == "energy shield":
             r[col(desc, "desccalca2")] = ES_DESC
+        elif r[jd].lower() == "charged bolt":
+            r[col(desc, "desccalca3")] = "ln12"  # the tab's bolt count, without D2R's cap of 24 (#226)
         elif r[jd].lower() == "cold mastery":
             r[col(desc, "desccalca1")] = COLD_DESC
 
@@ -471,6 +515,7 @@ def hardcoded(res: Result, t9) -> None:
                                          else "0", v)
     skill_formulas(T_["skills"])
     share_casting_delay(T_["skills"])
+    invert_left_skill(T_["skills"])
     drop_description_synergies(T_["skills"], T_["skilldesc"])
     # 3 damage brackets in 1.09d: bracket 3 fills 4 and 5, skills and missiles
     for name in ("skills", "missiles"):

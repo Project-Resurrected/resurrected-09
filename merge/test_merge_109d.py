@@ -143,6 +143,19 @@ class SkillFormulas(unittest.TestCase):
         self.assertEqual(val[4:], ["damagepercent", "par2 * (lvl - 1)", "item_tohit_percent", "par4 * (lvl - 1)"]
                          + [""] * 8 + ["skill_armor_percent", "", ""])
 
+    def test_hard_coded_counts_and_missiles(self):
+        """#226: 1.09d's counts in calc1 and Sacrifice's client missile; other rows stay."""
+        t = Table.of(["skill", "calc1", "cltmissilea", "cltcalc1"],
+                     [[n, "min(24,ln12)", "x", "y"] for n in ("Charged Bolt", "BoltSentry", "DiabWall", "Sacrifice", "Fire Bolt")],
+                     "\r\n")
+        MG.skill_formulas(t)
+        bolt, sentry, wall, sac, other = [r[1:] for r in t.rows]
+        self.assertEqual(bolt, ["ln12", "x", "y"])
+        self.assertEqual(sentry[0], "skill('Charged Bolt Sentry'.par3) + (lvl - 1) * skill('Charged Bolt Sentry'.par4)")
+        self.assertEqual(wall, ["lvl", "x", "y"])
+        self.assertEqual(sac, ["min(24,ln12)", "blood1", "3"])
+        self.assertEqual(other, ["min(24,ln12)", "x", "y"])
+
     def test_trap_sentries_carry_no_owner_passives(self):
         """#44: D2R copies passivestat/passivecalc onto the sentry; named cells blank, passivestate and other rows stay."""
         head = ["skill", "passivestate"] + [f"{k}{n}" for n in range(1, 15) for k in ("passivestat", "passivecalc")]
@@ -498,6 +511,15 @@ class RealMerge(unittest.TestCase):
         out = cm.header.index("output")
         token = [r for r in cm.rows if r[out] == "toa"]
         self.assertEqual([r[cm.header.index("enabled")] for r in token], ["1"])
+
+    def test_left_skill_is_the_inverse_of_1_09d(self):
+        sk = self.t("skills")
+        j = sk.header.index("leftskill")
+        got = {r[0]: r[j] for r in sk.rows}
+        for name in ("Attack", "Throw", "Jab", "Fire Bolt", "Teeth", "Zeal", "Bash"):
+            self.assertEqual(got[name], "1", name)
+        for name in ("Kick", "Teleport", "Might", "Amplify Damage", "Raise Skeleton", "Scroll of Townportal"):
+            self.assertEqual(got[name], "0", name)
 
     def test_hard_coded_columns(self):
         sk = self.t("skills")

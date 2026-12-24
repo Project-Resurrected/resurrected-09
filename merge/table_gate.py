@@ -274,6 +274,11 @@ ES_MANA_UNIT = 4  # Energy Shield's Param5: 1.09d counts mana per damage in four
 SKILL_CELLS = {
     ("energy shield", "calc1"): "min(par3+((110*lvl)/(lvl+6)*(par4-par3)/100),par4)",
     ("energy shield", "calc2"): "par5",
+    # #226: counts and the Sacrifice client missile (1.09d id 0x12) that 1.09d hard-codes
+    ("charged bolt", "calc1"): "ln12",
+    ("boltsentry", "calc1"): "skill('Charged Bolt Sentry'.par3) + (lvl - 1) * skill('Charged Bolt Sentry'.par4)",
+    ("diabwall", "calc1"): "lvl",
+    ("sacrifice", "cltmissilea"): "blood1", ("sacrifice", "cltcalc1"): "3",
     # Cold Mastery's percent (#172): Ordinal 11034 over Param1 and Param2, applied by 09-rules' coldmastery part
     ("cold mastery", "calc1"): "min(par1+((110*lvl)/(lvl+6)*(par2-par1)/100),par2)",
     ("cold mastery", "passivecalc1"): "min(par1+((110*lvl)/(lvl+6)*(par2-par1)/100),par2)",
@@ -297,13 +302,17 @@ SKILL_CELLS = {
     ("lower resist", "aurastat5"): "magicresist", ("lower resist", "aurastatcalc5"): "-dm56",
 }
 # The skill tab's Energy Shield absorbed percent reads the skill's calc1 (D2R's min(edmn,95) reads EMin, 0 here)
-DESC_CELLS = {("energy shield", "desccalca2"): "clc1", ("cold mastery", "desccalca1"): "clc1"}  # and Cold Mastery's percent (D2R's ln12 is the flat value)
+DESC_CELLS = {("charged bolt", "desccalca3"): "ln12",  # #226: no cap of 24
+              ("energy shield", "desccalca2"): "clc1", ("cold mastery", "desccalca1"): "clc1"}  # and Cold Mastery's percent (D2R's ln12 is the flat value)
 # D2R rows that keep every cell as D2R has them: 1.09d's split item-event stats collapsed onto them
 D2R_KEPT = [
     ("itemstatcost", "Stat", {"item_skillonattack", "item_skillonhit", "item_skillongethit", "item_charged_skill"}),
 ]
 D2R_KEPT_SKIP = {"damagerelated"}  # the merge sets it from 1.09d (0), not D2R
 ITEM_TABLES = ("weapons", "armor", "misc")  # a 1.09d-only row here is a droppable item: it needs a name string key
+# #124: the appended armor `nec` (Hellspawn Skull, D2R's `neg`) holds these in D2R's own columns
+APPENDED_CELLS = {("armor", "nec"): {"reqdex": "0", "showlevel": "0", "transmogrify": "0", "tmogtype": "xxx",
+                                     "dropsfxframe": "12", "hratlimagiclvl": "255", "permstoreitem": "0"}}
 ID_PAIRED = ("cubemain",)  # appended, not merged by key: D2R's recipes first, 1.09d's after them
 
 
@@ -413,6 +422,8 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
                 want = ""  # #329: a row 1.09d has plays and drops as in 1.09d: no D2R-only property slot or ladder season
             elif name in ITEM_TABLES and h == "namestr" and theirs is None:
                 want = row[mlow["code"]]  # D2R's name string key is the item's code, on every D2R row
+            elif name in ITEM_TABLES and theirs is None:
+                want = APPENDED_CELLS.get((name, row[mlow["code"]]), {}).get(h, want)
             if name == "skills" and h == "globaldelay" and n is not None and n < min(SKILL_ROWS, len(delay)):
                 want = str(delay[n])
             if name == "skills" and (label(mt, row), h) in SKILL_CELLS:
@@ -432,7 +443,7 @@ def check_d2r_kept(src_excel: Path, mod_excel: Path, d2r_excel: Path, listed: li
                    steal: "list[str] | None" = None, select=lambda table: True) -> list[tuple[str, str, str]]:
     """Open differences in what the toolkit's gate cannot see, because 1.09d has no cell to compare:
       - every column of a merged table that 1.09d has no column for holds D2R's cell on a row D2R has, the value
-        stated above where the merge writes one on purpose, and a blank on a row only 1.09d has (but `namestr` on an item row only 1.09d has is the row's code);
+        stated above where the merge writes one on purpose, and a blank on a row only 1.09d has (but `namestr` on an item row only 1.09d has is the row's code, and APPENDED_CELLS);
       - a table the merge leaves as D2R's holds D2R's cells (properties' `set`/`val` among them);
       - the D2R rows 1.09d's split item events collapsed onto hold D2R's cells;
       - every placeholder row's disable flag holds the stated value."""
@@ -524,6 +535,11 @@ def expected_values(props: dict[str, str]):
                 want[j] = str(int(pr[src[h.lower()]]) * ES_MANA_UNIT)
             if name == "skills" and h.lower() in ("state1", "state2", "state3"):  # form codes, not states rows (#188)
                 want[j] = FORM_STATES.get(pr[0].lower(), ("", "", ""))[int(h[-1]) - 1]
+            if name == "skills" and h.lower() == "leftskill" and "charclass" in src:  # 1.09d's flag means NOT (#360)
+                if pr[src["charclass"]]:
+                    want[j] = "0" if pr[src[h.lower()]] not in ("", "0") else "1"
+                else:
+                    want[j] = "1" if pr[0] in ("Attack", "Throw", "Left Hand Throw") else "0"
             if name == "skills" and h.lower() == "localdelay":  # 1.09d has one shared timer, no per-skill delay (#39)
                 want[j] = "0"
     return fix
