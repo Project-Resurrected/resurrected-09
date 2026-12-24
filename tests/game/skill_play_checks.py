@@ -166,23 +166,45 @@ def _fire_golem(s):
     return f"{low}-{high} damage, {want[0]}-{want[1]} of it the skill's (before the fix nothing)"
 
 
+def _seen(s, units: list[su.Unit], judge):
+    """Up to 40 s of (time, life) samples of the units, until judge(*their last samples) finds something; returns that."""
+    samples = [[] for _ in units]
+
+    def step():
+        now = time.monotonic()
+        for unit, out in zip(units, samples):
+            if life := s.life(unit):
+                out.append((now, life))
+                del out[:-12]
+    found = []
+    s.until(lambda: found.append(judge(*samples)) or found[-1], 40, step)
+    return found[-1]
+
+
+def _fire_absorb(s):
+    """Shamans' fire bolts heal the golem, which zombies wound. Before the fix D2R's 40% cap left each bolt a net loss."""
+    golem = _golem(s, "f1", "firegolem")
+    s.spawn("zombie1", 4)
+    s.spawn("fallenshaman5", 6)
+    got = _seen(s, [golem], lambda life: sb.healed(life, 5))
+    assert got, "no fire bolt healed the golem by 5 life or more in 40 s (its bolts do 8-14; before the fix fire hurt it)"
+    return f"a fire bolt healed the golem by {got} life (before the fix fire hurt it)"
+
+
 def _blood_golem(s):
-    """Monsters cannot hit the Necromancer (nogethit), so the life they lose is their share of the golem's."""
+    """`nogethit` stops only the flinch: with `god` off monsters hurt the Necromancer too, so only a loss that is the golem's ninth counts."""
     golem = _golem(s, "f2", "bloodgolem")
-    me = s.me()
-    s.do("cheat god 0", "cheat invincible 0")
+    s.do("cheat stat maxhp,100000", "cheat stat hitpoints,100000", "cheat god 0", "cheat invincible 0")
     try:
         s.spawn("zombie1", 8)
-        seen = s.watch([me, golem], 20)
+        got = _seen(s, [golem, s.me()], sb.shared)
     finally:
         s.do("cheat god 1")
-    mine, its = (len(sb.drops(seen[u.uid])) for u in (me, golem))
-    assert its, "nothing hurt the golem: the row proved nothing"
-    assert mine, f"the golem lost life {its} times, the Necromancer never (before the fix nothing was shared)"
-    return f"the golem lost life {its} times and the Necromancer {mine} times (before the fix never)"
+    assert got, "no life loss of the golem came with a ninth of it for the Necromancer in 40 s (before the fix nothing was shared)"
+    return f"the golem lost {got[0] / 256:.1f} life and the Necromancer {got[1] / 256:.1f} with it (before the fix nothing)"
 
 
 @check("play-necromancer", tags=["skill-play", "game"])
 def play_necromancer(ctx):
-    """The Fire Golem's damage, the Blood Golem's sharing."""
-    return _run(ctx, "necromancer", {"FireGolem": 20, "BloodGolem": 20}, (_fire_golem, _blood_golem))
+    """The Fire Golem's damage and fire absorb, the Blood Golem's sharing."""
+    return _run(ctx, "necromancer", {"FireGolem": 20, "BloodGolem": 20}, (_fire_golem, _fire_absorb, _blood_golem))

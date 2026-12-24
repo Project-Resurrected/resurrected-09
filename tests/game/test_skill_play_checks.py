@@ -98,15 +98,33 @@ class PlayTest(unittest.TestCase):
         self.trail([])
         self.fails(p._plague_javelin, "no cloud")
 
+    def losing(self, *steps):
+        """Each read of a unit's life takes its next step off, in 1/256; the steps repeat."""
+        n = [0]
+        life = {90: 1 << 20, base.ME: 1 << 20}
+
+        def read(unit):
+            golem, owner = steps[n[0] // 2 % len(steps)]
+            n[0] += 1
+            life[unit.uid] -= golem if unit.uid == 90 else owner
+            return life[unit.uid]
+        self.s.life = read
+
     def test_blood_golem(self):
         self.summon("bloodgolem", {base.c.LIFE: 100 << 8})
-        falls, flat = [(0, 100), (1, 90)], [(0, 100), (1, 100)]
-        for mine, its, why in ((falls, falls, None), (flat, falls, "nothing was shared"), (falls, flat, "proved nothing")):
-            self.s.watch = lambda units, seconds: {base.ME: mine, 90: its}
-            if why:
-                self.fails(p._blood_golem, why)
-            else:
-                self.assertIn("Necromancer 1 times", p._blood_golem(self.s))
+        self.losing((0, 0), (0, 12544), (13645, 1510), (0, 0))  # a direct hit, then the sharing seen in the game
+        self.assertIn("lost 53.3 life and the Necromancer 5.9", p._blood_golem(self.s))
+        for steps in ([(0, 0), (13645, 0)], [(0, 0), (0, 1510)], [(0, 0), (13645, 12544)]):  # not shared; only the owner; a monster's own hit
+            self.losing(*steps)
+            self.fails(p._blood_golem, "nothing was shared")
+
+    def test_fire_absorb(self):
+        base.ROWS["fallenshaman5"] = 62
+        self.summon("firegolem", {base.c.LIFE: 100 << 8})
+        self.losing((2560, 0), (-1800, 0))
+        self.assertIn("healed the golem by 7", p._fire_absorb(self.s))
+        self.losing((2560, 0), (-200, 0))  # wounds and regeneration
+        self.fails(p._fire_absorb, "no fire bolt healed")
 
 
 if __name__ == "__main__":

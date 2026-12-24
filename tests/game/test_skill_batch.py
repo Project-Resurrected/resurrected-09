@@ -62,6 +62,8 @@ class ExpectTest(unittest.TestCase):
             "Shadow Warrior": {"Param5": "9", "aurastat3": "", "aurastat4": "", **{f"passivestat{n}": "" for n in range(6, 10)}},
             "Blade Fury": {"startmana": "3"},
             "Sacrifice": {"SrcDam": "128", "calc2": "par3"},
+            "Impale": {"SrcDam": "128", "Param9": "0"},
+            "FireGolem": {"aurastatcalc2": "100", "aurastat5": "item_absorbfire", "aurastatcalc5": "10000"},
             "Strafe": {"calc3": "1"},
             "Fade": {"aurastatcalc5": "100-dm34", "aurastat6": "", "aurastatcalc6": ""},
             "Power Strike": {"ToHit": "", "LevToHit": ""},

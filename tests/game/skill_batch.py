@@ -53,6 +53,20 @@ def mana_per_life(samples: list[tuple[int, int]]) -> tuple[float, int]:
     return sum(max(mana, 0) for _life, mana in hits) / sum(life for life, _mana in hits), len(hits)
 
 
+def shared(golem: list[tuple[float, int]], owner: list[tuple[float, int]]) -> tuple[int, int] | None:
+    """The first life loss of a Blood Golem and its owner's share of it, in 1/256: within 0.1 s, and 1/9 of it (10% of the hit against
+    the golem's 90%) to within 10%. None without one: a monster's own hit on the owner is no match."""
+    def losses(samples):
+        return [(t, a - b) for (_s, a), (t, b) in zip(samples, samples[1:]) if b < a]
+    mine = losses(owner)
+    return next(((g, o) for t, g in losses(golem) for u, o in mine if abs(t - u) <= 0.1 and abs(9 * o - g) <= g / 10), None)
+
+
+def healed(samples: list[tuple[float, int]], least: int) -> int:
+    """The first rise of `least` life or more between two samples 0.1 s apart at most, in life; 0 when there is none. Regeneration is slower."""
+    return next(((b - a) >> 8 for (s, a), (t, b) in zip(samples, samples[1:]) if t - s <= 0.1 and b - a >= least << 8), 0)
+
+
 def released(values: list[int], seconds: float) -> str:
     """A charge stat's values, one per change, through three charging hits and then one normal attack; 0 is no charge. 1.09d spends all
     three charges at once; the build took one (prgchargesconsumed 1) and left a lower charge standing.
