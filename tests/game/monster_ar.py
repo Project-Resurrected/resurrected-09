@@ -32,6 +32,15 @@ def pick_defense(r: dict) -> int:
     return max(ar, ar * (3 * r["level"] - r["tlevel"]) // (r["level"] + r["tlevel"])) - r["tdex"] // 4
 
 
+def kept_summon(rs: list[dict], cls: int, want: int) -> str:
+    """Asserts at least `want` rolls of the summon class, each left as D2R's: a base rating, and the bonus unchanged."""
+    rs = [r for r in rs if r["cls"] == cls]
+    assert len(rs) >= want, f"{len(rs)} rolls of class {cls}, want {want}"
+    for r in rs:
+        assert r["base"] > 0 and r["kept"] and r["used"] == r["bonus"], f"a summon D2R rates from monlvl was changed: {r}"
+    return f"{len(rs)} rolls of class {cls} left as D2R's (base rating {rs[0]['base']})"
+
+
 def verdict(rs: list[dict], ratings: tuple[int, ...], want: int) -> str:
     """Asserts at least `want` melee rolls, each at one of the table's `ratings` and with 1.09d's bonus, whose hit rate is
     1.09d's within 3 standard deviations, and that stock D2R's rate is outside them."""

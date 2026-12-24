@@ -48,6 +48,13 @@ class MonsterArTest(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "cannot tell"):
             ar.verdict(swings(ar.classic, ac=0), (542,), 200)
 
+    def test_kept_summon(self):
+        good = ar.rolls(roll(used=0, kept=1).replace("base 0", "base 529") * 5)
+        self.assertIn("5 rolls", ar.kept_summon(good, 453, 5))
+        for bad in (good[:4], ar.rolls(roll().replace("base 0", "base 529") * 5), ar.rolls(roll(used=0, kept=1) * 5)):
+            with self.assertRaises(AssertionError):
+                ar.kept_summon(bad, 453, 5)
+
 
 if __name__ == "__main__":
     unittest.main()
