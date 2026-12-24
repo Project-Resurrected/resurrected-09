@@ -1,6 +1,6 @@
 // missile_log: part missilelog (#337): a trace, idle unless the word missilelogtrace is in 09-rules-off.txt. It logs each
 // time the server or the client really makes one of the missiles of the skill casts #337 repaired, from D2R's two
-// create functions (both take a parameter struct with the missile id at +0x20 and return the missile, or null).
+// create functions (both take a parameter struct with the missile id at +0x20 and its level at +0x40, and return the missile, or null).
 #include <D2RLPlugin/api.h>
 
 #include "d2r.h"
@@ -38,7 +38,7 @@ void Log(const char* side, const uint8_t* params, const void* made) noexcept {
 	const int32_t id = params != nullptr ? d2r::At<int32_t>(params, 0x20) : 0;
 	// monsterlight, firehead, undeadmissile1-4
 	if (id == 170 || id == 277 || (id >= 323 && id <= 326)) {
-		plog::Info("missilelog: %s missile %d %s", side, id, made != nullptr ? "created" : "NOT created");
+		plog::Info("missilelog: %s missile %d %s level %d", side, id, made != nullptr ? "created" : "NOT created", d2r::At<int32_t>(params, 0x40));
 	}
 }
 
@@ -65,6 +65,6 @@ void InstallMissileLog(const D2RL::PluginContext* context, char* report, size_t 
 	                                               reinterpret_cast<void**>(&g_serverOrig));
 	const bool client = context->InstallInlineHook(g_client.rva, ClientEntry, sizeof(ClientEntry), reinterpret_cast<void*>(Client),
 	                                               reinterpret_cast<void**>(&g_clientOrig));
-	std::snprintf(report, size, "%s: server %s, client %s", server && client ? "tracing" : "FAILED",
+	std::snprintf(report, size, "%s: server %s, client %s", server && client ? "on: tracing" : "FAILED",
 	              server ? "hooked" : "bytes differ", client ? "hooked" : "bytes differ");
 }

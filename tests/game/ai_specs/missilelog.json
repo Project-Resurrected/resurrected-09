@@ -3,12 +3,12 @@
   "trace_word": "missilelogtrace",
   "monsters": [
     {"name": "AbyssKnight skull", "spawn": "doomknight2", "difficulty": "hell", "count": 3, "wait": 90,
-     "patterns": ["missilelog: server missile 32[3-6] created", "missilelog: client missile 32[3-6] created"]},
+     "patterns": ["missilelog: server missile 32[3-6] created level [5-9]\\d\\b", "missilelog: client missile 32[3-6] created"]},
     {"name": "OblivionKnight skull", "spawn": "doomknight3", "difficulty": "hell", "count": 3, "wait": 90,
-     "patterns": ["missilelog: server missile 32[3-6] created", "missilelog: client missile 32[3-6] created"]},
+     "patterns": ["missilelog: server missile 32[3-6] created level [5-9]\\d\\b", "missilelog: client missile 32[3-6] created"]},
     {"name": "Vampire firehead", "spawn": "vampire1", "difficulty": "hell", "count": 3, "wait": 120,
-     "patterns": ["missilelog: server missile 277 created", "missilelog: client missile 277 created"]},
+     "patterns": ["missilelog: server missile 277 created level [5-9]\\d\\b", "missilelog: client missile 277 created"]},
     {"name": "ZakarumPriest monsterlight", "spawn": "cantor1", "difficulty": "hell", "count": 3, "wait": 120,
-     "patterns": ["missilelog: server missile 170 created", "missilelog: client missile 170 created"]}
+     "patterns": ["missilelog: server missile 170 created level [5-9]\\d\\b", "missilelog: client missile 170 created"]}
   ]
 }
