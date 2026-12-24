@@ -1,7 +1,8 @@
-# The release for players and the Resurrected launcher (keys: the toolkit's release/release.example.toml). After the whole
-# build (README.md, Build), from the toolkit at toolkit.version:
+# The release for players and the Resurrected launcher (keys: the toolkit's release/release.example.toml). Run it after the
+# whole build (README.md, Build), from the toolkit at toolkit.version. That toolkit must know catalog.gate_game_build:
+# an older one ignores the key and writes a manifest without the build check.
 #   python release/stage.py --root <this repo> --game <D2R folder> --config <this repo>/release.toml --out <this repo>/dist
-# It writes dist/ and uploads nothing.
+# It uploads nothing. A finished run folds changelog.d/ into CHANGELOG.md, so commit that with the release.
 
 [mod]
 name = "Resurrected 09"
