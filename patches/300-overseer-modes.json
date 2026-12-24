@@ -1,0 +1,10 @@
+{
+ "about": "#300: the five Overseer rows (overseer1-5) have blank Sk1mode, Sk2mode and Sk3mode (the merge left them empty). 1.09d's Overseer think (0xa17c0) casts Cry Help in mode 8 (S1), Healing Vortex in mode 9 (S2) and Overseer Whip in mode 5 (A2), as D2R's own overseer6 row. 09-rules' think passes these modes itself; the cells keep D2R's think (0x5c2290), which runs when the hook is off, from casting in mode 0 (death).",
+ "ops": [
+  {"op": "set", "table": "monstats", "key": "overseer1", "set": {"Sk1mode": "S1", "Sk2mode": "S2", "Sk3mode": "A2"}},
+  {"op": "set", "table": "monstats", "key": "overseer2", "set": {"Sk1mode": "S1", "Sk2mode": "S2", "Sk3mode": "A2"}},
+  {"op": "set", "table": "monstats", "key": "overseer3", "set": {"Sk1mode": "S1", "Sk2mode": "S2", "Sk3mode": "A2"}},
+  {"op": "set", "table": "monstats", "key": "overseer4", "set": {"Sk1mode": "S1", "Sk2mode": "S2", "Sk3mode": "A2"}},
+  {"op": "set", "table": "monstats", "key": "overseer5", "set": {"Sk1mode": "S1", "Sk2mode": "S2", "Sk3mode": "A2"}}
+ ]
+}
