@@ -1,0 +1,19 @@
+{
+ "about": "#354: missiles whose damage D2R's functions take from the missile row (element, conversion, who is hit), where 1.09d has it in code. Reasons per cell: the Gate rows in docs/differences.md.",
+ "ops": [
+  {"op": "set", "table": "missiles", "key": "fireball", "set": {"EType": "fire"}},
+  {"op": "set", "table": "missiles", "key": "immolationarrow", "set": {"EType": "fire"}},
+  {"op": "set", "table": "missiles", "key": "glacialspike", "set": {"EType": "frze"}},
+  {"op": "set", "table": "missiles", "key": "firearrow", "set": {"EType": "fire", "dParam1": "50", "dParam2": "0"}},
+  {"op": "set", "table": "skilldesc", "key": "fire arrow", "set": {"desccalca4": "50"}},
+  {"op": "set", "table": "missiles", "key": "blessedhammer", "set": {"EType": "mag", "dParam2": "0"}},
+  {"op": "set", "table": "missiles", "key": "lightningjavelin", "set": {"pSrvDmgFunc": ""}},
+  {"op": "set", "table": "skilldesc", "key": "lightning bolt", "set": {"dsc2line1": "", "dsc2calca2": "100"}},
+  {"op": "set", "table": "missiles", "key": "explodingarrow", "set": {"Skill": "", "SrcDamage": "128"}},
+  {"op": "set", "table": "missiles", "key": "explodingarrowexp2", "set": {"sHitPar1": "3"}},
+  {"op": "set", "table": "missiles", "key": "holybolt", "set": {"sHitPar2": "1", "sHitPar3": "3", "cHitPar2": "1", "cHitPar3": "3"}},
+  {"op": "set", "table": "missiles", "key": "fistoftheheavensbolt", "set": {"sHitPar2": "1", "sHitPar3": "3", "cHitPar2": "1", "cHitPar3": "3"}},
+  {"op": "set", "table": "skilldesc", "key": "magic arrow", "set": {"descline4": ""}},
+  {"op": "set", "table": "skilldesc", "key": "cold arrow", "set": {"descline5": ""}}
+ ]
+}
