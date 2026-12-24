@@ -1,4 +1,6 @@
-// ai_107_med: the decisions of the ReanimatedHorde, SiegeBeast and SiegeTower thinks (1.09d against D2R) and the byte patches.
+// ai_107_med: the decisions of the ReanimatedHorde, SiegeBeast, SiegeTower and Overseer thinks (1.09d against D2R) and the byte patches.
+#include "own_sigs.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -13,6 +15,14 @@ auto PatchSize(int which) noexcept -> size_t;
 auto PatchOriginalBytes(int which) noexcept -> const uint8_t*;
 auto PatchNewBytes(int which) noexcept -> const uint8_t*;
 auto IsActionMode(int32_t mode) noexcept -> bool;
+enum class OvStep { Flee, Approach, Strike };
+auto OvMove(int32_t dist, int32_t p4) noexcept -> OvStep;
+auto OvMeleeMode(int32_t roll) noexcept -> int;
+auto OvWhipRoll(int32_t roll, int32_t p3) noexcept -> bool;
+auto OvStepRoll(int32_t roll) noexcept -> bool;
+auto OvIsMinion(int32_t cls) noexcept -> bool;
+auto OvHeals(int32_t cls, int32_t mode, int32_t dist, bool full) noexcept -> bool;
+auto OvWhips(int32_t cls, int32_t mode, bool ally, bool bloodlust, bool unique) noexcept -> bool;
 }  // namespace ai107med
 
 namespace {
@@ -72,5 +82,31 @@ int main() {
 	Check(IsActionMode(4) && IsActionMode(5) && IsActionMode(8) && IsActionMode(14), "action modes: A1, A2, S1, SQ");
 	Check(!IsActionMode(1) && !IsActionMode(2) && !IsActionMode(3) && !IsActionMode(12) && !IsActionMode(15),
 	      "not action modes: NU, WL, GH, DD, RN");
+
+	// Overseer (#300): P4 is 17 on every row
+	Check(OvMove(6, 17) == OvStep::Flee && OvMove(7, 17) == OvStep::Strike, "Overseer: backs off closer than P4 - 10");
+	Check(OvMove(27, 17) == OvStep::Strike && OvMove(28, 17) == OvStep::Approach, "Overseer: walks up farther than P4 + 10");
+	Check(OvMeleeMode(0) == 4 && OvMeleeMode(49) == 4 && OvMeleeMode(50) == 5 && OvMeleeMode(99) == 5, "Overseer: melee is half mode 4, half mode 5");
+	Check(!OvWhipRoll(50, 50) && OvWhipRoll(51, 50), "Overseer: the whip needs a roll above P3");
+	Check(!OvStepRoll(20) && OvStepRoll(21), "Overseer: the last step needs a roll above 20");
+	Check(!OvIsMinion(452) && OvIsMinion(453) && OvIsMinion(460) && !OvIsMinion(461), "minion1-8, not the suicide minions");
+	Check(!OvIsMinion(681) && OvIsMinion(682) && OvIsMinion(684) && !OvIsMinion(685), "D2R's minion9-11");
+	Check(OvHeals(453, 1, 24, false) && !OvHeals(453, 1, 25, false), "Overseer: heals within 24");
+	Check(!OvHeals(453, 1, 5, true) && !OvHeals(453, 0, 5, false) && !OvHeals(453, 12, 5, false) && !OvHeals(461, 1, 5, false),
+	      "Overseer: no heal for a full, dying, dead or other monster");
+	Check(OvWhips(453, 1, true, false, false), "Overseer: whips an allied minion");
+	Check(!OvWhips(453, 1, false, false, false) && !OvWhips(453, 1, true, true, false) && !OvWhips(453, 1, true, false, true) &&
+	          !OvWhips(453, 12, true, false, false) && !OvWhips(461, 1, true, false, false),
+	      "Overseer: no whip for a hostile, Bloodlust, unique, dead or other monster");
+
+	const auto uses = own_sigs::UsesOf("ai107ov");
+	Check(uses.size() == 19, "ai107ov registered 19 entries in its uses");
+	bool parsed = !uses.empty();
+	for (const sigscan::Entry* e : uses) {
+		uint8_t bytes[sigscan::MaxPattern];
+		bool fixedByte[sigscan::MaxPattern];
+		parsed = parsed && (e->pattern[0] == 0 || sigscan::Parse(e->pattern, bytes, fixedByte) > 0);
+	}
+	Check(parsed, "every pattern parses");
 	return g_failures == 0 ? 0 : 1;
 }
