@@ -174,6 +174,14 @@ Game check `reduce-defense` (run pr35f, slot 10, 09-rules.dll sha256 649f63fe...
 
 Game check `cow-portal` (run pr163a, slot 8, 09-rules.dll sha256 ead74239..., log kept in the run dir): on a fresh Hell character in the Rogue Encampment, two operates of a class 60 portal to level 39 with the quest not done were logged `d2r allow ours refuse` (the refusal is 09-rules' alone; a build without the part logs nothing and the check fails on its first assertion); after `cheat quests` (which includes the cow level quest) two operates of the same kind logged `quest 1 d2r allow ours allow`. Not covered in game: the own-portal twin (needs a town portal cast inside the cow level) and a second player; both rest on the code reading above. The unit test checks the rule for both.
 
+### Skills already cast, caster in town ([#49](https://github.com/Project-Resurrected/resurrected-09/issues/49))
+
+| Deviation | Status | Why |
+|---|---|---|
+| A skill already cast keeps working when its caster goes to town: D2R ends Fire Wall, Blaze, Blessed Hammer, Volcano, Immolation Arrow's and Meteor's fire when the owner is in town, and every missile of a player in town (Blizzard, in-flight Fire Balls, hydra and sentry bolts too) deals no damage; now they stay and hurt, as 1.09d | 1.09d | The merge blanks `SrcTown` / `CltSrcTown` on those rows (both table sets, gate statement), and 09-rules `absentee` answers D2R's "attacker in town" test (0x48e1c3) with "no" for the player whose missile (or whose hydra's or sentry's missile) is hitting. Melee and direct skills from town stay refused, and a player in town still cannot be hurt. 1.09d has no such test (D2Game 0x6fcad8e0). Game proof pending the #354 batch run (`tests/game/absentee_checks.py`) |
+| A pet's damage that is not a missile (Death Sentry's corpse explosion, a minion's melee) while its master is in town deals nothing; 1.09d deals it | D2R | Only the missile path is lifted: pets that move follow their master into town, so a player hardly sees it. Whether D2R keeps a Hydra or sentry standing while its owner is in town was not read |
+| What an area or act change, or the owner leaving the game, does to skills and pets already out was not compared | D2R | Not read in either build; D2R as it is |
+
 ### Interrupt rules ([#37](https://github.com/Project-Resurrected/resurrected-09/issues/37))
 
 | Deviation | Status | Why |
