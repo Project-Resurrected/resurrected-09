@@ -24,7 +24,8 @@ class ClassicStash10x10(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.mkdtemp(prefix="classic-stash-")
         shutil.copy(REPO / "mod.json", cls.tmp)
-        shutil.copytree(REPO / "patches", Path(cls.tmp) / "patches", ignore=shutil.ignore_patterns("00-require-merge.json"))  # no generated/ here
+        shutil.copytree(REPO / "patches", Path(cls.tmp) / "patches",
+                        ignore=shutil.ignore_patterns("00-require-merge.json", "365-*"))  # no generated/ here; 365 names merged rows
         try:
             cls.build = Build(cls.tmp)
             cls.build.run()
