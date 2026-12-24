@@ -24,8 +24,8 @@ without the merge plays D2R's monster stats as 1.09d's (`patches/00-require-merg
 
 The supported setup is D2RLoader 1.3.1 with D2R 3.4 data (build 95032). The loader does not run `D2R.exe`: it runs
 its own embedded game image (stamp `0x6ab3782c`, the D2R 3.3 build 93847 code plus plugin hooks), and the 3.4 data and
-`.build.info` load on top, so it logs "3.4.0". The game code gets 3.4's engine fixes only when a loader ships a 3.4
-image (tracked in #308). 3.3 players may try the mod, but nothing is checked or fixed for 3.3.
+`.build.info` load on top, so it logs "3.4.0". This is the owner's chosen target. Loader 1.4 runs the real 95032 code, but 09
+does not move to it (#308, closed as not planned). 3.3 players may try the mod, but nothing is checked or fixed for 3.3.
 Code addresses target the loader image. The PluginSDK pin (`third_party/PluginSDK`) stays at plugin ABI 4: loader 1.3.1
 refuses ABI 5, which the toolkit's own SDK is.
 
@@ -40,9 +40,8 @@ New or changed code in `plugin/09-rules` adds no fixed RVA into the game image (
 Make a pattern from a dump: wildcard rip-relative displacements and branch targets, and check it matches exactly once.
 Give the part a `uses` list of every entry it reads, so on a build where one is missing only that part stays off.
 Keep the expected-bytes check on every hook. Format and rules: the toolkit's `shared/plugin-common/README.md`,
-"Engine addresses by signature" (worked example `plugin-template/src/hook_example.cpp`). Until #309 merges and has a
-converted part to copy, follow the template example. Work already open as a PR when this rule landed may merge with
-fixed RVAs; the #308 slices convert it.
+"Engine addresses by signature" (worked example `plugin-template/src/hook_example.cpp`). Older parts
+still use fixed RVAs, which are right for the loader image; converting them is not planned.
 
 ### Domain docs
 
