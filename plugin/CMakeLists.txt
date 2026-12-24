@@ -34,17 +34,9 @@ add_subdirectory(${D2R_TOOLKIT_DIR}/shared/plugin-common plugin-common)
 set(R09_RULES_VERSION "0.0.1" CACHE STRING "09-rules PluginInfo::version")
 # Every 09-rules/*.cpp is a source: a rule ticket adds its file and edits no CMake.
 file(GLOB R09_RULES_SOURCES CONFIGURE_DEPENDS 09-rules/*.cpp)
-add_library(rules09 SHARED
-	${R09_RULES_SOURCES}
-	09-rules/plugin.rc  # ABI manifest resource: D2RLoader rejects a plugin DLL without it
-)
-target_link_libraries(rules09 PRIVATE plugin_common)
-target_compile_definitions(rules09 PRIVATE R09_PLUGIN_NAME="09-rules" R09_PLUGIN_VERSION="${R09_RULES_VERSION}" R09_MOD_NAME="Resurrected09")
-set_target_properties(rules09 PROPERTIES OUTPUT_NAME "09-rules")
-if(MSVC)
-	target_compile_options(rules09 PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4 /permissive- /EHsc /utf-8>)
-	set_property(TARGET rules09 PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")  # static CRT, as plugin_common
-endif()
+include(ModkitPlugin)  # the toolkit's modkit_add_plugin()
+modkit_add_plugin(09-rules VERSION "${R09_RULES_VERSION}" MOD Resurrected09
+	SOURCES ${R09_RULES_SOURCES} 09-rules/plugin.rc)  # plugin.rc: ABI manifest, D2RLoader rejects a DLL without it
 
 # Unit tests: ctest --test-dir plugin/build -C Release
 # Convention: one .cpp per part. tests/<part>_test.cpp builds against 09-rules/<part>.cpp plus plugin_common and runs as

@@ -18,7 +18,8 @@
 //   - 09-rules/<part>.cpp, one .cpp per part, named after the file (crushing_blow.cpp), not the off-switch word
 //   - plugin/tests/<part>_test.cpp, which CMake pairs with 09-rules/<part>.cpp (configure fails on a mismatch)
 //   - its own block in docs/differences.md
-// A live status line rewrites the `report` buffer the part was given in Install<Part>; it does not edit StatusCommand.
+// A live status line rewrites the `report` buffer the part was given in Install<Part>, or gives its g_parts row a state
+// function (toolkit parts.h).
 // A part that turns out not to be needed reports "off: not needed (#n)" and keeps its row; once every reserved part has
 // landed, such rows and their stubs are removed in one follow-up.
 // Reserved parts: crushblow (crushing_blow.cpp, #28), corpseexp (corpse_exp.cpp, #41) and atma (atma.cpp, #50), all built;
@@ -44,6 +45,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <iterator>
 
 static_assert(D2RL_PLUGIN_ABI_VERSION <= 4, "D2RLoader 1.3.1 refuses plugins above ABI 4: use third_party/PluginSDK");
 
@@ -114,8 +116,8 @@ void InstallAi107Su(const D2RL::PluginContext* context, char* report, size_t siz
 
 namespace {
 
-constexpr const char* PluginName = R09_PLUGIN_NAME;
-constexpr const char* PluginVersion = R09_PLUGIN_VERSION;
+constexpr const char* PluginName = MODKIT_PLUGIN_NAME;
+constexpr const char* PluginVersion = MODKIT_PLUGIN_VERSION;
 
 const D2RL::PluginContext* g_context = nullptr;
 uint32_t g_stamp = 0;
@@ -124,106 +126,88 @@ char g_selfPath[520] = "?";
 constexpr D2RL::PluginInfo Info {
 	.infoSize    = D2RL::PluginInfoSize,
 	.abiVersion  = D2RL_PLUGIN_ABI_VERSION,
-	.id          = R09_PLUGIN_NAME,
-	.name        = R09_PLUGIN_NAME,
-	.version     = R09_PLUGIN_VERSION,
+	.id          = MODKIT_PLUGIN_NAME,
+	.name        = MODKIT_PLUGIN_NAME,
+	.version     = MODKIT_PLUGIN_VERSION,
 	.author      = "Resurrected 09",
 	.description = "Lord of Destruction 1.09d engine rules for Resurrected 09.",
 	.flags       = D2RL::PluginFlags::Shared | D2RL::PluginFlags::ModScopedOnly | D2RL::PluginFlags::NativeHooks,
 };
 
-using InstallFn = void (*)(const D2RL::PluginContext* context, char* report, size_t size) noexcept;
-
-struct Part {
-	const char* word;  // off-file word and status label
-	bool engine;       // uses game addresses: installed only on the expected image
-	InstallFn install;
-	char report[512];
-};
-
 void InstallEnvironment(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
-	StartEnvironmentGuard(context, R09_MOD_NAME);
+	StartEnvironmentGuard(context, MODKIT_MOD_NAME);
 	EnvironmentStatus(report, size);
 }
 
-Part g_parts[] = {
-	{"envguard", false, InstallEnvironment, ""},
-	{"offsets", false, InstallOffsetCalibration, ""},  // #323: record offsets found at table load, any build
-	{"drcap", true, InstallDrCap, ""},
-	{"warlock", true, InstallWarlock, ""},
-	{"leech", true, InstallLeech, ""},
-	{"crushblow", true, InstallCrushingBlow, ""},  // #28
-	{"corpseexp", true, InstallCorpseExp, ""},  // #41
-	{"atma", true, InstallAtma, ""},  // #50
-	{"openwounds", true, InstallOpenWounds, ""},  // #27
-	{"monlevel", true, InstallMonsterLevel, ""},  // #59
-	{"tcdrop", true, InstallTcDrop, ""},  // #46: a trace, idle unless the word tctrace is in the off-file
-	{"monhp", true, InstallMonsterHp, ""},  // #60
-	{"charmroll", true, InstallCharmRoll, ""},  // #61
-	{"ancientsxp", true, InstallAncientsXp, ""},  // #51
-	{"lootfilter", true, InstallLootFilter, ""},  // #134
-	{"umodtimer", true, InstallUmodTimer, ""},  // #40
-	{"coldmastery", true, InstallColdMasteryPct, ""},  // #172
-	{"evade", true, InstallEvade, ""},  // #37
-	{"intgate", true, InstallInterruptGate, ""},  // #37
-	{"intwrap", true, InstallInterruptWrapperTrace, ""},  // #37: a trace, idle unless the word wraptrace is in the off-file
-	{"knockback", true, InstallKnockbackGate, ""},  // #37
-	{"dualwield", true, InstallDualWield, ""},  // #30
-	{"itemreq", true, InstallItemReqCap, ""},  // #45
-	{"itemreqlog", true, InstallItemReqLog, ""},  // #45: a trace, idle unless the word itemreqtrace is in the off-file
-	{"blocklock", true, InstallBlockLock, ""},  // #36
-	{"hitrec", true, InstallHitRecovery, ""},  // #38
-	{"hitclick", true, InstallHitClickTrace, ""},  // #225: a trace, idle unless the word hitclicktrace is in the off-file
-	{"curseimmune", true, InstallCurseImmune, ""},  // #33
-	{"reducedef", true, InstallReduceDefense, ""},  // #35
-	{"monsterar", true, InstallMonsterAr, ""},  // #367
-	{"cowportal", true, InstallCowPortal, ""},  // #163
-	{"hiregear", true, InstallHireGear, ""},  // #42
-	{"hirelevel", true, InstallHireLevel, ""},  // #42
-	{"cursed", true, InstallCursed, ""},  // #179
-	{"manaburn", true, InstallManaBurn, ""},  // #354
-	{"minionbonus", true, InstallMinionBonus, ""},  // #354: in unique_packs.cpp
-	{"followers", true, InstallFollowers, ""},  // #354: in unique_packs.cpp
-	{"royalstrike", true, InstallRoyalStrike, ""},  // #354
-	{"terrorlen", true, InstallTerrorLength, ""},  // #354
-	{"absentee", true, InstallAbsenteeSkills, ""},  // #49
-	{"aicast", true, InstallAiCast, ""},  // #254
-	{"ai100small", true, InstallAi100Small, ""},  // #255
-	{"ai100med1", true, InstallAi100Med1, ""},  // #256
-	{"ai100med2", true, InstallAi100Med2, ""},  // #257
-	{"ai100hard", true, InstallAi100Hard, ""},  // #258
-	{"ai101unres", true, InstallAi101Unres, ""},  // #260
-	{"ai101small", true, InstallAi101Small, ""},  // #261
-	{"ai101med", true, InstallAi101Med, ""},  // #262
-	{"ai101hard1", true, InstallAi101Hard1, ""},  // #263
-	{"ai101hard2", true, InstallAi101Hard2, ""},  // #264
-	{"ai102med", true, InstallAi102Med, ""},  // #266
-	{"ai102hard", true, InstallAi102Hard, ""},  // #267
-	{"ai104", true, InstallAi104, ""},  // #104
-	{"ai105", true, InstallAi105, ""},  // #105
-	{"ai106med", true, InstallAi106Med, ""},  // #269
-	{"ai106hard", true, InstallAi106Hard, ""},  // #270
-	{"ai106sw", true, InstallAi106Sw, ""},  // #270: ShadowWarrior, in ai_106_hard.cpp
-	{"ai106pet", true, InstallAi106Pet, ""},  // #270: a trace, idle unless the word ai106pettrace is in the off-file
-	{"ai107small", true, InstallAi107Small, ""},  // #271
-	{"ai107med", true, InstallAi107Med, ""},  // #272
-	{"missilelog", true, InstallMissileLog, ""},  // #337: a trace, idle unless the word missilelogtrace is in the off-file
-	{"ai107ov", true, InstallAi107Ov, ""},  // #300: Overseer, in ai_107_med.cpp
-	{"ai107su", true, InstallAi107Su, ""},  // #301: Succubus and SuccubusWitch, in ai_107_med.cpp
-};
+// Live status lines: the environment guard checks again after load, the Warlock write lands once the front end is up.
+void EnvironmentState(const parts::Part&, char* out, size_t size) noexcept { EnvironmentStatus(out, size); }
+void WarlockState(const parts::Part&, char* out, size_t size) noexcept { WarlockStatus(out, size); }
 
-void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {
-	for (Part& p : g_parts) {
-		// A part that registered its signature entries (own_sigs.h) installs on any image where they all resolved
-		const parts::Part gate {p.word, p.engine, nullptr, nullptr, own_sigs::UsesOf(p.word)};
-		if (parts::SkipReason(gate, imageOk, PluginName, p.report, sizeof(p.report))) {
-			// the reason is in p.report
-		} else {
-			p.install(context, p.report, sizeof(p.report));
-		}
-		plog::Info("%s %s", p.word, p.report);
-	}
-}
+parts::Part g_parts[] = {
+	{"envguard", false, InstallEnvironment, EnvironmentState},
+	{"offsets", false, InstallOffsetCalibration},  // #323: record offsets found at table load, any build
+	{"drcap", true, InstallDrCap},
+	{"warlock", true, InstallWarlock, WarlockState},
+	{"leech", true, InstallLeech},
+	{"crushblow", true, InstallCrushingBlow},  // #28
+	{"corpseexp", true, InstallCorpseExp},  // #41
+	{"atma", true, InstallAtma},  // #50
+	{"openwounds", true, InstallOpenWounds},  // #27
+	{"monlevel", true, InstallMonsterLevel},  // #59
+	{"tcdrop", true, InstallTcDrop},  // #46: a trace, idle unless the word tctrace is in the off-file
+	{"monhp", true, InstallMonsterHp},  // #60
+	{"charmroll", true, InstallCharmRoll},  // #61
+	{"ancientsxp", true, InstallAncientsXp},  // #51
+	{"lootfilter", true, InstallLootFilter},  // #134
+	{"umodtimer", true, InstallUmodTimer},  // #40
+	{"coldmastery", true, InstallColdMasteryPct},  // #172
+	{"evade", true, InstallEvade},  // #37
+	{"intgate", true, InstallInterruptGate},  // #37
+	{"intwrap", true, InstallInterruptWrapperTrace},  // #37: a trace, idle unless the word wraptrace is in the off-file
+	{"knockback", true, InstallKnockbackGate},  // #37
+	{"dualwield", true, InstallDualWield},  // #30
+	{"itemreq", true, InstallItemReqCap},  // #45
+	{"itemreqlog", true, InstallItemReqLog},  // #45: a trace, idle unless the word itemreqtrace is in the off-file
+	{"blocklock", true, InstallBlockLock},  // #36
+	{"hitrec", true, InstallHitRecovery},  // #38
+	{"hitclick", true, InstallHitClickTrace},  // #225: a trace, idle unless the word hitclicktrace is in the off-file
+	{"curseimmune", true, InstallCurseImmune},  // #33
+	{"reducedef", true, InstallReduceDefense},  // #35
+	{"monsterar", true, InstallMonsterAr},  // #367
+	{"cowportal", true, InstallCowPortal},  // #163
+	{"hiregear", true, InstallHireGear},  // #42
+	{"hirelevel", true, InstallHireLevel},  // #42
+	{"cursed", true, InstallCursed},  // #179
+	{"manaburn", true, InstallManaBurn},  // #354
+	{"minionbonus", true, InstallMinionBonus},  // #354: in unique_packs.cpp
+	{"followers", true, InstallFollowers},  // #354: in unique_packs.cpp
+	{"royalstrike", true, InstallRoyalStrike},  // #354
+	{"terrorlen", true, InstallTerrorLength},  // #354
+	{"absentee", true, InstallAbsenteeSkills},  // #49
+	{"aicast", true, InstallAiCast},  // #254
+	{"ai100small", true, InstallAi100Small},  // #255
+	{"ai100med1", true, InstallAi100Med1},  // #256
+	{"ai100med2", true, InstallAi100Med2},  // #257
+	{"ai100hard", true, InstallAi100Hard},  // #258
+	{"ai101unres", true, InstallAi101Unres},  // #260
+	{"ai101small", true, InstallAi101Small},  // #261
+	{"ai101med", true, InstallAi101Med},  // #262
+	{"ai101hard1", true, InstallAi101Hard1},  // #263
+	{"ai101hard2", true, InstallAi101Hard2},  // #264
+	{"ai102med", true, InstallAi102Med},  // #266
+	{"ai102hard", true, InstallAi102Hard},  // #267
+	{"ai104", true, InstallAi104},  // #104
+	{"ai105", true, InstallAi105},  // #105
+	{"ai106med", true, InstallAi106Med},  // #269
+	{"ai106hard", true, InstallAi106Hard},  // #270
+	{"ai106sw", true, InstallAi106Sw},  // #270: ShadowWarrior, in ai_106_hard.cpp
+	{"ai106pet", true, InstallAi106Pet},  // #270: a trace, idle unless the word ai106pettrace is in the off-file
+	{"ai107small", true, InstallAi107Small},  // #271
+	{"ai107med", true, InstallAi107Med},  // #272
+	{"missilelog", true, InstallMissileLog},  // #337: a trace, idle unless the word missilelogtrace is in the off-file
+	{"ai107ov", true, InstallAi107Ov},  // #300: Overseer, in ai_107_med.cpp
+	{"ai107su", true, InstallAi107Su},  // #301: Succubus and SuccubusWitch, in ai_107_med.cpp
+};
 
 auto StatusCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContext* command, void* userData) noexcept
 	-> D2RL::ConsoleCommandResult {
@@ -242,18 +226,7 @@ auto StatusCommand(D2R::Game::Client* client, const D2RL::ConsoleCommandContext*
 		std::snprintf(line, sizeof(line), "off-file: %s", off_switch::Words());
 		command->plugin->WriteConsoleMessage(line);
 	}
-	for (const Part& p : g_parts) {
-		char state[sizeof(p.report)];
-		if (std::strcmp(p.word, "envguard") == 0 && !off_switch::Off(p.word)) {
-			EnvironmentStatus(state, sizeof(state));  // live: the guard checks again after load
-		} else if (std::strcmp(p.word, "warlock") == 0 && !off_switch::Off(p.word) && std::strncmp(p.report, "off:", 4) != 0) {
-			WarlockStatus(state, sizeof(state));  // live: the write lands once the front end is up
-		} else {
-			std::snprintf(state, sizeof(state), "%s", p.report);
-		}
-		std::snprintf(line, sizeof(line), "%s %s", p.word, state);
-		command->plugin->WriteConsoleMessage(line);
-	}
+	parts::WriteStatus(g_parts, std::size(g_parts), command);
 	OtherPlugins(line, sizeof(line));
 	command->plugin->WriteConsoleMessage(line);
 	plog::Info("%s", line);
@@ -294,14 +267,17 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 	}
 	for (size_t i = 0; i < own_sigs::g_count; ++i) {
 		bool known = own_sigs::g_groups[i].uses.empty();  // the shared entries: gated in each part's own uses
-		for (const Part& p : g_parts) {
+		for (const parts::Part& p : g_parts) {
 			known = known || std::strcmp(p.word, own_sigs::g_groups[i].word) == 0;
 		}
 		if (!known) {
 			plog::Warn("own_sigs: '%s' registered entries but no g_parts row has that word; they gate nothing", own_sigs::g_groups[i].word);
 		}
 	}
-	InstallParts(context, imageOk);
+	for (parts::Part& p : g_parts) {
+		p.uses = own_sigs::UsesOf(p.word);  // a part that registered its entries installs on any image where they all resolved
+	}
+	parts::InstallAll(g_parts, std::size(g_parts), context, PluginName, imageOk);
 	return context->RegisterConsoleCommand(PluginName, StatusCommand, "Status of Resurrected 09's engine plugin and its guards.");
 }
 
