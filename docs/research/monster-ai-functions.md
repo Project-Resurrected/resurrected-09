@@ -18,7 +18,7 @@ Every AI is in [`monster-ai-functions.tsv`](monster-ai-functions.tsv) (verdict, 
 
 | Build | Files | Check |
 |---|---|---|
-| 1.09d | `D2Game.dll`, image base `0x6fc30000` | SHA-256 equal to `09-baseline.json` |
+| 1.09d | `D2Game.dll`, image base `0x6fc30000` | SHA-256 equal to the toolkit's `shared/classic_import/baselines/109d.json` |
 | D2R 3.3 build 93847 | `D2RLoader_6ab3782c_dump.exe` (memory dump), image base `0x140000000` | PE stamp `0x6ab3782c` = 93847 |
 
 All addresses below are RVAs (add the image base for a virtual address). The AI tables, their records and the 1.09d `BaseId` pairing are in `docs/research/monster-ai.md`: 1.09d table at `0xebac8` (266 records, `{kind, init, think, next}`), indexed by monstats `BaseId`; D2R table at `0x2396e90` (155 records of 32 bytes), indexed by the `AI` column (the `monai.txt` row). A D2R AI row is paired with the 1.09d records of the monsters whose `BaseId` points at it; the monsters line up by row number (1.09d `monstats` and D2R `monstats` rows 0-575 are the same monsters). Several 1.09d records can map to one D2R AI, and several D2R rows to one function (D2R folds identical functions).
