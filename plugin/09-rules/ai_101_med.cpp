@@ -12,6 +12,7 @@
 
 #include "d2r.h"
 #include "log.h"
+#include "off_switch.h"
 
 #include <atomic>
 #include <cstddef>
@@ -147,16 +148,18 @@ void PrepareRun(const Ctx& x, Unit* u, uint8_t* arg) noexcept {
 	d2r::Engine<Fn<void, void*, uint8_t>>(RvaRunSet)(obj, *arg);
 }
 
+// The test word ai101trace in 09-rules-off.txt logs every hit.
+bool g_trace = false;
 std::atomic<uint32_t> g_hits[16];
 void Hit(int slot, const char* what) noexcept {
-	if (plog::Sample(g_hits[slot])) {
+	if (plog::Sample(g_hits[slot]) || g_trace) {
 		plog::Info("ai101med: %s (%u so far)", what, g_hits[slot].load());
 	}
 }
 
 // Entry trace, before the class gate: proves the hook is reached and for which class.
 void ThinkTrace(int slot, const char* ai, Unit* u) noexcept {
-	if (plog::Sample(g_hits[slot])) {
+	if (plog::Sample(g_hits[slot]) || g_trace) {
 		plog::Info("ai101med: %s think class=%d (%u so far)", ai, d2r::At<int32_t>(u, d2r::rva::UnitClassId), g_hits[slot].load());
 	}
 }
@@ -471,6 +474,7 @@ const Entry Hooks[] = {
 void InstallAi101Med(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
 	char on[160] = "";
 	char bad[160] = "";
+	g_trace = off_switch::Off("ai101trace");
 	auto add = [](char* list, size_t cap, const char* name) noexcept {
 		const size_t n = std::strlen(list);
 		std::snprintf(list + n, cap - n, "%s%s", n ? ", " : "", name);
