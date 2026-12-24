@@ -11,6 +11,14 @@ class ManaBurnTest(unittest.TestCase):
         self.assertEqual([mb.drain_109d(10, False, p) for p in (90, 75, 66)], [36, 30, 26])
         self.assertEqual(mb.drain_109d(10, True, 90), 64)
 
+    def test_hell_penalty_doubles_the_roll(self):
+        self.assertEqual([mb.on_player(1000, p) for p in (90, 75, 66)], [1000, 1400, 2000])
+        mode = "09-rules: manaburntrace: mode class=5 damage=58..91 strong=0 percent=66 drain=153..240\n"
+        hit = "09-rules: manaburntrace: hit target=0 physical=31090 drain={} mana=2048000->{} life=12800000->12682362\n"
+        self.assertEqual(mb.verify(mode + hit.format(104482, 1943518), 66)["full"], 1)  # a recorded Hell hit
+        with self.assertRaisesRegex(AssertionError, "outside"):
+            mb.verify(mode + hit.format(52241, 1995759), 66)  # the bare roll
+
     def test_mana_stops_at_zero(self):
         self.assertEqual([mb.mana_after(m, 1000) for m in (5000, 1256, 1255, 10)], [4000, 256, 0, 0])
 

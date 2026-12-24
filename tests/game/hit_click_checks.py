@@ -214,7 +214,7 @@ def _enter(ctx, rule_on: bool) -> int:
     assert any(f" hitrec {want}" in l for l in lines), f"09-rules' hitrec part is not '{want}': {lines[:4]}"
     assert any(" hitclick on:" in l and "hitalive" in l for l in lines), f"09-rules' hitclick trace is not on with hitalive: {lines[:4]}"
     for cmd in ("debug_mode", "cheat goto 2", f"cheat stat maxhp,{MAX_LIFE}", f"cheat stat hitpoints,{LIFE}", "cheat nokillbydamage 1",
-                "cheat invincible 0", "cheat god 0", f"cheat stat toblock,{BLOCK_CHANCE}"):
+                "cheat invincible 0", "cheat god 0", "cheat nogethit 0", f"cheat stat toblock,{BLOCK_CHANCE}"):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(0.5)
     time.sleep(3)

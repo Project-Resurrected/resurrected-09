@@ -1,60 +1,49 @@
-"""Game checks for the player skills fixed under #354 (#355, #359, #363, #374, #375, #378 Raven, #382): one check per class, each with one
-new character and one game in Hell. A row passes only on 1.09d's value; skill_batch.py holds that value beside the one before the fix.
+"""Game checks for the player skills #354 fixed that were plainly broken: one check per class, on the slot's own level 99 character of that
+class (slot_character.py) in one game in Hell. A row passes only on 1.09d's value; skill_batch.py holds that value beside the one before the
+fix. Changes that are only a table value have no row: the merge tests and the table gate prove those.
 
-Run in a slot you locked, on a fresh build with the merge (README.md "Game checks"); a check takes about 6 minutes:
+Run in a slot you locked, on a fresh build with the merge (README.md "Game checks"); a check takes about 3 minutes:
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module skill_batch_checks run skill-batch --slot N
 or one class: `run skills-necromancer`. Start with that one: it uses every kind of read (monsters, corpses, pets, missiles, states) and aiming,
 so a wrong layout shows there first. The rows do not stop each other: the result lists them all, and the check fails if one failed.
 
-Each check makes the character, sets it to level 99, writes the skill levels and F1-F8 into the save, and enters Hell. Nothing is traced: stats, states,
-life, pets and missiles are read from the server's own units (server_units.py, read-only). Each session first sets a stat and reads it
-back; when that fails the layout is wrong and the whole check fails. Every row moves to another Act 1 area, so earlier monsters are away.
+Nothing is traced: stats, states, life, pets and missiles are read from the server's own units (server_units.py, read-only). Each session
+first sets a stat and reads it back; when that fails the layout is wrong and the whole check fails. Every row moves to another Act 1 area, so
+earlier monsters are away.
 
-The Duriel (Amazon) and Blade Sentinel (Assassin)
-rows are #294's: Duriel's aura and the blade's damage. Shots a person has to look at are listed in LOOK.
+The Duriel (Amazon) and Blade Sentinel (Assassin) rows are #294's: Duriel's aura and the blade's damage. Shots a person has to look at are
+listed in LOOK.
 """
 import os
-import subprocess
 import sys
 import time
-from pathlib import Path
 
 import game_checks
 from game_checks import check
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
-from modkit import saves  # noqa: E402
-from modkit.tsv import Table  # noqa: E402
 
-import lod_checks  # noqa: E402
 import server_units as su  # noqa: E402
 import skill_batch as sb  # noqa: E402
-from ai_harness import DIFF_BUTTON, ROOT, STATS  # noqa: E402
-from block_modes_checks import SORC_PORTRAIT  # noqa: E402
-from curse_immune_checks import NECRO, PALADIN, _skill_row  # noqa: E402
-from dual_wield_checks import FIRST_CELL  # noqa: E402
-from interrupt_checks import JAB, KICK  # noqa: E402
-from menu_layout import CLASSES, PLAY  # noqa: E402
-from pets_checks import DRUID, DRUID_PORTRAIT, HOTKEYS, _monstats_rows  # noqa: E402
-from skeleton_checks import save_edit  # noqa: E402
+import slot_character  # noqa: E402
+from ai_harness import DIFF_BUTTON  # noqa: E402
+from menu_layout import PLAY  # noqa: E402
+from pets_checks import _monstats_rows  # noqa: E402
 from unit_probe import DEFAULT_LAYOUT, UnitProbe, aim, burst_sizes  # noqa: E402
 
 AREAS = (2, 3, 4, 5, 6, 7)  # Blood Moor to Tamoe Highland
 SAMPLE = 0.02  # seconds between two reads
 
 # itemstatcost ids
-STRENGTH, LIFE, MAX_LIFE, MANA, LEVEL, TOHIT, DAMAGE_PCT, ARMOR, DAMAGE_RES = 0, 6, 7, 8, 12, 19, 25, 31, 36
-FIRE_RES, MAX_FIRE_RES, LIGHT_RES, COLD_RES, POISON_RES, LIGHT_MAX, VELOCITY, ATTACK_RATE = 39, 40, 41, 43, 45, 51, 67, 68
-ARMOR_PCT, MAXHP_PCT, TOHIT_PCT, ALL_SKILLS, THORNS_PCT, SLOW_MISSILES, SKILL_ARMOR_PCT = 16, 76, 119, 127, 131, 161, 171
-CHARGE_COBRA, CHARGE_TOHIT, MASTERY_TH, MASTERY_DMG = 319, 325, 342, 343
+STRENGTH, LIFE, MANA, LEVEL, DAMAGE_PCT, ARMOR, DAMAGE_RES, LIGHT_MAX, VELOCITY = 0, 6, 8, 12, 25, 31, 36, 51, 67
+MAXHP_PCT, TOHIT_PCT, ALL_SKILLS, THORNS_PCT, SLOW_MISSILES, CHARGE_COBRA, CHARGE_TOHIT = 76, 119, 127, 131, 161, 319, 325
 # states.txt rows
-FREEZE, COLD, INNER_SIGHT, WEAKEN, STUNNED, TAUNT, HOLY_WIND, TERROR, DECREPIFY, SLOWED = 1, 11, 17, 19, 21, 27, 43, 56, 60, 87
-MEDITATION, COBRA, ROYAL, CLOAKED = 48, 123, 124, 156
+FREEZE, COLD, INNER_SIGHT, WEAKEN, STUNNED, HOLY_WIND, TERROR, SLOWED, COBRA = 1, 11, 17, 19, 21, 43, 56, 87, 123
+ROYAL = 124
 # missiles.txt rows
-CHARGED_BOLT, BLAZE, MAGE_SHOTS, MULTI_ARROW, CREEPER_BLADE, ARCTIC, SENTRY_BOLT, FRAGMENT = 56, 67, range(208, 212), 213, 392, 459, 495, 506
+MAGE_SHOTS, HYDRA_BOLT, CREEPER_BLADE, ARCTIC, SENTRY_BOLT = range(208, 212), 247, 392, 459, 495
 
 LOOK = {  # shot name -> what a person should see on it
-    "multiple-shot": "a wide fan of 31 arrows from one shot",
     "skeletons": "10 skeletons, and party frames for them at the top left",
     "mages": "mages throwing bolts of more than one element",
     "grim-ward": "the ward stands and the monsters face away from it",
@@ -80,7 +69,8 @@ class Session:
         return su.units(self.probe.read, game, kind)
 
     def me(self) -> su.Unit:
-        mine = [u for u in self.units(su.PLAYER).values() if u.cls == self.class_id]
+        # the game also holds player units of the same class that stand nowhere, at (0, 0)
+        mine = [u for u in self.units(su.PLAYER).values() if u.cls == self.class_id and su.position(self.probe.read, u) not in (None, (0, 0))]
         assert len(mine) == 1, f"want one player of class {self.class_id} on the server: {mine}"
         return mine[0]
 
@@ -133,7 +123,7 @@ class Session:
         time.sleep(4)
 
     def spawn(self, monster: str, count: int, command: str | None = None, dead: bool = False) -> list[su.Unit]:
-        """The new units of that class; `command` (run `count` times) in place of mspawn."""
+        """The new units of that class nearest the character, `count` at most; `command` (run `count` times) in place of mspawn."""
         cls, before = self.rows[monster.lower()], set(self.units(su.MONSTER))
         for cmd in [command] * count if command else [f"cheat mspawn {monster},{count}"]:
             self.do(cmd)
@@ -143,7 +133,12 @@ class Session:
         self.until(lambda: len(new()) >= count, 4)
         found = new()
         assert found, f"no {monster} appeared"
-        return found
+        x, y = su.position(self.probe.read, self.me())
+
+        def distance(u: su.Unit) -> int:  # the area's own monsters of the class count as new when they come into view
+            at = su.position(self.probe.read, u)
+            return max(abs(at[0] - x), abs(at[1] - y)) if at else 1 << 16
+        return sorted(found, key=distance)[:count]
 
     def until(self, done, seconds: float, step=None) -> bool:
         end = time.monotonic() + seconds
@@ -230,42 +225,21 @@ def _calibrate(s: Session) -> None:
     assert got == (321, 99), f"strength and level read {got}, set to (321, 99): server_units.py's layout does not fit this build"
 
 
-def _edit_save(ctx, char: str, class_id: int, skills: dict[str, int]) -> None:
-    """With the game closed: level 99, the skill levels, the first eight on F1-F8, Hell open."""
-    path = Path(ctx.cfg.save_dir(ctx.slot)) / f"{char}.d2s"
-    toolkit = Path(game_checks.__file__).resolve().parents[1]
-    subprocess.run([sys.executable, "-m", "modkit", "save-set", "--extended", "--project", str(ROOT), str(path), *STATS], cwd=toolkit, check=True)
-    excel = Path(ctx.cfg.mod_dir(ctx.slot)) / "Resurrected09.mpq" / "data" / "global" / "excel"
-    isc = Table.parse("itemstatcost", (excel / "itemstatcost.txt").read_text("latin-1"))
-    s = saves.Save(path, saves.stat_bits(isc), 16)
-    assert s.data[0x18] == class_id, f"{char} is class {s.data[0x18]}, want {class_id}"
-    for i, (name, level) in enumerate(skills.items()):
-        skill_id, slot = _skill_row(ctx, name)
-        s.set_class_skill(slot, level)
-        if i < 8:
-            s.data[HOTKEYS + 4 * i:HOTKEYS + 4 * i + 4] = skill_id.to_bytes(4, "little")
-    s.save()
-    save_edit.unlock_difficulties(path)
-
-
-def _run(ctx, char: str, class_name: str, portrait, class_id: int, skills: dict[str, int], rows) -> str:
-    ctx.ensure_running()
-    ctx.log(lod_checks.create_save_reload(ctx, char, class_name, class_pos=portrait, class_id=class_id))
-    ctx.game.stop()
-    _edit_save(ctx, char, class_id, skills)
-    ctx.ensure_running()
-    ctx.require_harness()
-    time.sleep(12)
-    ctx.game.click(*PLAY)
-    time.sleep(4)
-    ctx.game.click(*DIFF_BUTTON["hell"])
-    time.sleep(16)
-    ctx.shot(f"entered-{class_name}")
+def _run(ctx, class_name: str, skills: dict[str, int], rows) -> str:
     done: list[tuple[str, str, str]] = []
-    try:
+    with slot_character.borrowed(ctx, class_name, skills) as class_id:
+        ctx.ensure_running()
+        ctx.require_harness()
+        time.sleep(12)
+        ctx.game.click(*PLAY)
+        time.sleep(4)
+        ctx.game.click(*DIFF_BUTTON["hell"])
+        time.sleep(16)
+        ctx.shot(f"entered-{class_name}")
         with UnitProbe.for_slot(ctx.cfg, ctx.slot, layout=DEFAULT_LAYOUT) as probe:
             s = Session(ctx, probe, class_id)
-            s.do("debug_mode", "cheat god 1", "cheat setmaxmana 500", "cheat stat tohit,100000")
+            # easykill: the loader's saved settings may have it on, and then no monster outlives a hit
+            s.do("debug_mode", "cheat god 1", "cheat nogethit 1", "cheat easykill 0", "cheat setmaxmana 500", "cheat stat tohit,100000")
             _calibrate(s)
             for row in rows:
                 name = row.__name__.strip("_").replace("_", "-")
@@ -280,12 +254,10 @@ def _run(ctx, char: str, class_name: str, portrait, class_id: int, skills: dict[
                         ctx.shot(f"failed-{name}")
                     done.append((name, "failed", f"{type(e).__name__}: {e}"))
                 ctx.log(": ".join(done[-1]))
-    finally:
-        ctx.game.stop()
     return sb.summary(done)
 
 
-# ---------------------------------------------------------------- Amazon: F1 Inner Sight, F2 Slow Missiles, F3 Multiple Shot
+# ---------------------------------------------------------------- Amazon
 
 def _inner_sight(s):
     return sb.expect("inner-sight", s.state_change("f1", "zombie1", INNER_SIGHT, ARMOR)[0])
@@ -299,27 +271,6 @@ def _slow_missiles(s):
         s.fresh()
     assert got == [33, 33], f"missile speed percent at level 1 and 20: {got}, 1.09d has 33 at both (before the fix 71 and 94)"
     return "missile speed 33% at level 1 and 20 (before the fix 71 and 94)"
-
-
-def _multiple_shot(s):
-    s.do("cheat clearinventory", "cheat stat dexterity,500", "cheat itemspawnlevel 1")
-    for code in ("sbw", "aqv"):  # each lands in the empty grid's first column; shift-click wears it
-        s.do(f"cheat spawn {code},inv 0", "cheat idall")
-        s.game.key("i")
-        time.sleep(1)
-        s.game.click(*FIRST_CELL, mods=("shift",))
-        time.sleep(0.8)
-        s.ctx.shot(f"wearing-{code}")
-        s.game.key("i")
-        time.sleep(0.8)
-    s.do("cheat quantity 500", "cheat stat item_allskills,10")
-    try:
-        seen = s.missiles(MULTI_ARROW, 1.0, lambda: s.cast("f3"))
-        s.cast("f3")
-        s.shot("multiple-shot")
-    finally:
-        s.do("cheat stat item_allskills,0")
-    return sb.expect("multiple-shot", max(burst_sizes({u: t[0] for u, t in seen.items()}), default=0))
 
 
 def _duriel(s):
@@ -340,96 +291,65 @@ def _duriel(s):
 
 @check("skills-amazon", tags=["skill-batch", "game"])
 def skills_amazon(ctx):
-    """Inner Sight, Slow Missiles, Multiple Shot; Duriel's aura."""
-    return _run(ctx, "batchama", "amazon", JAB["pos"], 0, {"Inner Sight": 20, "Slow Missiles": 1, "Multiple Shot": 20},
-                (_inner_sight, _slow_missiles, _multiple_shot, _duriel))
+    """Inner Sight, Slow Missiles; Duriel's aura."""
+    return _run(ctx, "amazon", {"Inner Sight": 20, "Slow Missiles": 1}, (_inner_sight, _slow_missiles, _duriel))
 
 
 # ---------------------------------------------------------------- Sorceress
 
-def _charged_bolt(s):
-    s.do("cheat stat item_allskills,10")
-    try:
-        seen = s.missiles(CHARGED_BOLT, 1.0, lambda: s.cast("f1"))
-    finally:
-        s.do("cheat stat item_allskills,0")
-    return sb.expect("charged-bolt", max(burst_sizes({u: t[0] for u, t in seen.items()}), default=0))
-
-
 def _ice_blast(s):
-    s.cast_until("f2", s.spawn("zombie4", 4), lambda m: s.has(m, FREEZE))
+    s.cast_until("f1", s.spawn("zombie4", 4), lambda m: s.has(m, FREEZE))
     return "the target is frozen (before the fix ELen 0: never)"
 
 
 def _hurt_by_one_cast(s, key: str, monster: str, want: int) -> int:
     """The most monsters of a pack that one cast hurt, over a few casts."""
     best = 0
-    for _ in range(4):
+    for n in range(4):
+        if n:
+            s.fresh()  # an earlier pack would stand in the way
         pack = s.spawn(monster, 6)
         s.do("cheat setmana 500")
         before = s.lives(pack)
+        hurt: set[int] = set()  # a small loss grows back within the wait
         s.cast(key, pack[0])
-        s.until(lambda: sum(s.hurt(m, before[m.uid]) for m in pack) >= want, 2)
-        best = max(best, sum(s.hurt(m, before[m.uid]) for m in pack))
+        s.until(lambda: len(hurt) >= want, 2, lambda: hurt.update(m.uid for m in pack if s.hurt(m, before[m.uid])))
+        best = max(best, len(hurt))
         if best >= want:
             break
     return best
 
 
 def _chain_lightning(s):
-    got = _hurt_by_one_cast(s, "f3", "zombie4", 3)
+    got = _hurt_by_one_cast(s, "f2", "zombie4", 3)
     assert got >= 3, f"one bolt hurt {got} of 6, want 3 or more (before the fix no jump: 1)"
     return f"one bolt hurt {got} (before the fix 1)"
 
 
 def _fire_ball(s):
-    got = _hurt_by_one_cast(s, "f4", "zombie1", 2)
+    got = _hurt_by_one_cast(s, "f3", "zombie1", 2)
     assert got >= 2, f"one ball hurt {got} of 6, want 2 or more (before the fix radius 0: 1)"
     return f"one ball hurt {got} (before the fix 1)"
 
 
-def _static_field(s):
-    immune, control = s.spawn("zombie2", 2), s.spawn("zombie4", 2)
-    before = s.lives(immune + control)
-    s.cast_until("f6", control, lambda m: s.hurt(m, before[m.uid]))
-    time.sleep(0.5)
-    after = {m.uid: s.stat(m, LIFE) for m in immune}
-    hurt = [uid for uid, value in after.items() if value < before[uid]]
-    assert not hurt, f"Static Field hurt {len(hurt)} of {len(immune)} lightning immunes, 1.09d none (before the fix, without EType, all)"
-    return f"{len(immune)} lightning immunes unhurt, the control hurt (before the fix both)"
-
-
-def _blaze(s):
-    s.cast("f7")
-    time.sleep(0.8)
-    s.game.click(0.3, 0.45)
-    seen = s.missiles(BLAZE, 12, lambda: s.game.click(0.3, 0.45))
-    longest = max((b - a for a, b in seen.values()), default=0)
-    assert longest >= 8, f"{len(seen)} flames, the longest seen for {longest:.1f} s; 1.09d's last 23.6 s at level 20 (before the fix 3.6)"
-    return f"a flame lasts over {longest:.1f} s at level 20 (before the fix 3.6)"
-
-
 def _chill(s):
-    return sb.expect("chill", s.state_change("f8", "fallen1", COLD, VELOCITY)[0])
+    return sb.expect("chill", s.state_change("f5", "zombie2", COLD, VELOCITY)[0])
 
 
-def _unique_life(s):
-    """#382. minion1's rolls are close together, so x2 for a minion never overlaps the old x1.5."""
-    low, high = 1974, 2467  # monstats MinHP(H), MaxHP(H) of minion1
-    lives: dict[str, list[int]] = {}
-    row = s.rows["minion1"]
-    for _ in range(2):  # the second round with the champion toggle flipped; the flags say what came
-        for u in s.spawn("minion1", 4, f"cheat monster player unique:{row}"):
-            lives.setdefault(sb.kind(su.types(s.probe.read, u)), []).append(s.stat(u, MAX_LIFE) >> 8)
-        s.do("cheat champions")
-        s.fresh()
-    return "; ".join(sb.life(k, lives.get(k, []), low, high) for k in sb.LIFE)
+def _hydra(s):
+    mons = s.spawn("zombie2", 4)
+    s.do("cheat setmana 500")
+    before = s.lives(mons)
+    bolts = s.missiles(HYDRA_BOLT, 8, lambda: s.cast("f6", mons[0]))
+    assert len(bolts) >= 4, f"{len(bolts)} bolts in 8 s (before the fix the heads never fired; 13 seen after it)"
+    assert any(s.hurt(m, before[m.uid]) for m in mons), "the bolts hurt no monster"
+    return f"{len(bolts)} bolts in 8 s, and they hurt (before the fix 0)"
 
 
 def _thunder_storm(s):
     """Last: the storm goes on striking for minutes."""
     mons = s.spawn("zombie4", 5)
-    s.cast("f5")
+    s.cast("f4")
     strikes = sum(len(sb.drops(v)) for v in s.watch(mons, 15).values())
     assert strikes >= 3, f"{strikes} strikes in 15 s after one cast, want 3 or more (before the fix, periodic 0, they stop)"
     return f"{strikes} strikes in 15 s (before the fix they stop)"
@@ -437,31 +357,35 @@ def _thunder_storm(s):
 
 @check("skills-sorceress", tags=["skill-batch", "game"])
 def skills_sorceress(ctx):
-    """Bolt count, freeze, chain, splash, immunes, flame time, chill, the storm; unique, champion and minion life."""
-    return _run(ctx, "batchsor", "sorceress", SORC_PORTRAIT, 1,
-                {"Charged Bolt": 20, "Ice Blast": 20, "Chain Lightning": 1, "Fire Ball": 1, "Thunder Storm": 20, "Static Field": 20,
-                 "Blaze": 20, "Ice Bolt": 1},
-                (_charged_bolt, _ice_blast, _chain_lightning, _fire_ball, _static_field, _blaze, _chill, _unique_life, _thunder_storm))
+    """Freeze, chain, splash, chill, the hydra, the storm."""
+    return _run(ctx, "sorceress", {"Ice Blast": 20, "Chain Lightning": 1, "Fire Ball": 1, "Thunder Storm": 20, "Ice Bolt": 1,
+                               "Hydra": 20},
+                (_ice_blast, _chain_lightning, _fire_ball, _chill, _hydra, _thunder_storm))
 
 
-# ---------------------------------------------------------------- Necromancer: F1 skeletons, F2 mages, F3 Weaken, F4 Decrepify, F5 Clay Golem
+# ---------------------------------------------------------------- Necromancer
 
 def _raise(s, key: str, pet: str) -> tuple[int, int]:
-    """Raises from corpses until two more than the cap were made; (most alive at once, made in all)."""
+    """Raises from corpses until three new pets in a row left the number alive the same; (most alive at once, made in all).
+    A pet that dies in between starts the three again, so a lost pet never passes for the cap."""
     made: set[int] = set()
-    most = 0
-    want = sb.EXPECT["skeletons"][0]
+    most = full = 0
     corpse = f"cheat monster player dead {s.rows['zombie1']}"
-    for _ in range(24):
+    for _ in range(36):
         s.do("cheat setmana 500")
-        s.cast(key, s.spawn("zombie1", 1, corpse, dead=True)[0])
+        try:
+            body = s.spawn("zombie1", 1, corpse, dead=True)[0]
+        except AssertionError:  # now and then the console makes no corpse
+            continue
+        s.cast(key, body)
         time.sleep(1.2)
-        now = s.alive(pet)
-        made |= {u.uid for u in now}
+        now = {u.uid for u in s.alive(pet)}
+        full = full + 1 if now - made and len(now) == most else 0
+        made |= now
         most = max(most, len(now))
-        if len(made) >= want + 2:
+        if full == 3:
             break
-    assert len(made) > most, f"{len(made)} {pet} made, never one over the cap: the corpses were not used"
+    assert full == 3, f"{len(made)} {pet} made, {most} alive at most: the cap was not reached"
     return most, len(made)
 
 
@@ -487,35 +411,13 @@ def _weaken(s):
     return sb.expect("weaken", s.state_change("f3", "zombie1", WEAKEN, DAMAGE_PCT)[0])
 
 
-def _decrepify(s):
-    speed, rate = s.state_change("f4", "zombie1", DECREPIFY, VELOCITY, ATTACK_RATE)
-    assert speed == -50, f"Decrepify changed the speed by {speed}, both builds have -50"
-    return sb.expect("decrepify-attack-rate", rate)
-
-
-def _golem_mastery(s):
-    lives = []
-    for level in (1, 20):
-        s.do(f"cheat sklvl Golem Mastery,{level}", "cheat setmana 500")
-        old = {u.uid for u in s.alive("claygolem")}
-        s.cast("f5")
-        assert s.until(lambda: any(u.uid not in old for u in s.alive("claygolem")), 4), "no Clay Golem was made"
-        time.sleep(0.5)
-        lives.append(s.stat(next(u for u in s.alive("claygolem") if u.uid not in old), MAX_LIFE) >> 8)
-    ratio = lives[1] / lives[0]
-    assert 3.8 <= ratio <= 4.5, f"golem life {lives[0]} at mastery 1, {lives[1]} at 20 (x{ratio:.2f}); 1.09d x4.17, before the fix x1"
-    return f"golem life {lives[0]} at mastery 1, {lives[1]} at 20 (x{ratio:.2f}, before the fix x1)"
-
-
 @check("skills-necromancer", tags=["skill-batch", "game"])
 def skills_necromancer(ctx):
-    """Skeleton and mage caps, mage shots, skeleton speed, Weaken, Decrepify, Golem Mastery."""
-    return _run(ctx, "batchnec", "necromancer", NECRO[2], NECRO[3],
-                {"Raise Skeleton": 10, "Raise Skeletal Mage": 10, "Weaken": 20, "Decrepify": 20, "Clay Golem": 1, "Golem Mastery": 1},
-                (_weaken, _decrepify, _golem_mastery, _skeletons, _mages))
+    """Skeleton and mage caps, mage shots, skeleton speed, Weaken."""
+    return _run(ctx, "necromancer", {"Raise Skeleton": 10, "Raise Skeletal Mage": 10, "Weaken": 20}, (_weaken, _skeletons, _mages))
 
 
-# ---------------------------------------------------------------- Paladin: F1 Holy Shock, F2 Prayer, F3 Resist Fire, F4 Holy Fire, F5 Meditation
+# ---------------------------------------------------------------- Paladin
 
 def _holy_shock(s):
     base = s.stat(s.me(), LIGHT_MAX)
@@ -528,65 +430,13 @@ def _holy_shock(s):
     return sb.expect("holy-shock", s.stat(s.me(), LIGHT_MAX) - base)
 
 
-def _meditation(s) -> None:
-    """Meditation is the running aura: nothing else pulses after this."""
-    s.game.key("f5")
-    assert s.until(lambda: s.has(s.me(), MEDITATION), 4), "Meditation did not start"
-    time.sleep(3.2)  # the last aura's pulse is over
-    assert s.has(s.me(), MEDITATION), "Meditation did not stay on"
-
-
-def _prayer(s):
-    s.do("cheat stat maxhp,5000", "cheat stat hitpoints,500")
-    gains = {}
-    for name in ("Meditation", "Prayer"):
-        if name == "Meditation":
-            _meditation(s)
-        else:
-            s.game.key("f2")
-        me = s.me()
-        samples = s.watch([me], 11)[me.uid]
-        assert samples and samples[-1][0] - samples[0][0] > 10, f"{name}: {len(samples)} life samples do not cover the 11 s"
-        gains[name] = [g >> 8 for g in sb.rises(samples) if g >= 256]
-        assert name != "Meditation" or s.has(s.me(), MEDITATION), "Meditation did not stay on"
-    assert not gains["Meditation"], f"Meditation healed {gains['Meditation']}, 1.09d heals nothing (before the fix Prayer's amount)"
-    assert len(gains["Prayer"]) >= 3, f"{len(gains['Prayer'])} heals in 11 s of Prayer: {gains['Prayer']}, want 3 (before the fix 0)"
-    return sb.expect("prayer-pulse", sorted(gains["Prayer"])[len(gains["Prayer"]) // 2]) + "; Meditation heals nothing"
-
-
-def _resist_fire(s):
-    _meditation(s)
-    before = s.read(s.me())
-    fire, top = before.get(FIRE_RES, 0), before.get(MAX_FIRE_RES, 0)
-    s.game.key("f3")
-    assert s.until(lambda: s.stat(s.me(), FIRE_RES) > fire, 6), "Resist Fire did not raise the fire resist"
-    after = s.read(s.me())  # one read: the aura is on in it, and the maximum is from the same moment
-    assert after.get(FIRE_RES, 0) > fire, "Resist Fire ended before it was read"
-    return sb.expect("resist-fire-max", after.get(MAX_FIRE_RES, 0) - top) + f", fire resist +{after.get(FIRE_RES, 0) - fire}"
-
-
-def _holy_fire(s):
-    _meditation(s)
-    mons = s.spawn("zombie1", 3)
-    s.game.key("f4")
-    times = [sb.drops(v) for v in s.watch(mons, 20).values()]
-    return sb.pulse(max(times, key=len))
-
-
 @check("skills-paladin", tags=["skill-batch", "game"])
 def skills_paladin(ctx):
-    """Holy Shock's damage, Prayer and Meditation, Resist Fire's maximum, the aura pulse."""
-    return _run(ctx, "batchpal", "paladin", PALADIN[2], PALADIN[3],
-                {"Holy Shock": 20, "Prayer": 20, "Resist Fire": 20, "Holy Fire": 1, "Meditation": 20},
-                (_holy_shock, _prayer, _resist_fire, _holy_fire))
+    """Holy Shock's damage."""
+    return _run(ctx, "paladin", {"Holy Shock": 20}, (_holy_shock,))
 
 
-# ---------------------------------------------------------------- Barbarian: F1 Stun, F2 Berserk, F3 Taunt, F4 Grim Ward, F5 Battle Command
-
-def _axe_mastery(s):
-    """The starting axe is in the hand."""
-    return sb.expect("axe-mastery", s.stat(s.me(), MASTERY_TH)) + "; " + sb.expect("axe-mastery", s.stat(s.me(), MASTERY_DMG))
-
+# ---------------------------------------------------------------- Barbarian
 
 def _stun(s):
     s.cast_until("f1", s.spawn("zombie1", 3), lambda m: s.has(m, STUNNED), tries=8, wait=2)
@@ -600,48 +450,56 @@ def _berserk(s):
     return "a physical immune lost life (before the fix no EType: 0 damage)"
 
 
-def _taunt(s):
-    flat, percent = s.state_change("f3", "zombie1", TAUNT, TOHIT, TOHIT_PCT)
-    assert flat < 0, f"Taunt changed the attack rating by {flat}, want less"
-    return sb.expect("taunt-tohit-percent", percent) + f", attack rating {flat}"
+def _slowest(s, mons: list[su.Unit], seconds: float, state: int | None = None) -> int:
+    """The lowest speed stat seen on them, only while in the state if one is given. The monster's own running raises the stat (a zombie has
+    75, 175 running, 195 fleeing), so one reading says nothing; an aura's change moves the lowest too."""
+    seen: list[int] = []
+
+    def step():
+        for m in mons:
+            if (got := su.stats(s.probe.read, m)) and (state is None or s.has(m, state)):
+                seen.append(got.get(VELOCITY, 0))
+    s.until(lambda: False, seconds, step)
+    assert seen, "no speed was read"
+    return min(seen)
 
 
 def _grim_ward(s):
     corpse = s.spawn("zombie1", 1, f"cheat monster player dead {s.rows['zombie1']}", dead=True)[0]
     mons = s.spawn("zombie1", 4)
-    before = {m.uid: s.read(m) for m in mons}
+    before, speed = {m.uid: s.read(m) for m in mons}, _slowest(s, mons, 3)
     hit = None
     for _ in range(4):
         s.do("cheat setmana 500")
-        s.cast("f4", corpse)
+        s.cast("f3", corpse)
         if s.until(lambda: any(s.has(m, TERROR) for m in mons), 3):
             hit = next((m for m in mons if s.has(m, TERROR)), None)
             break
     assert hit, "no monster beside the ward is in terror"
+    time.sleep(0.2)
     after = s.read(hit)
     assert s.has(hit, TERROR), "the terror ended before its stats were read"
+    speed = _slowest(s, mons, 3, TERROR) - speed
     s.shot("grim-ward")
-    return "terror; " + "; ".join(sb.expect(row, after.get(i, 0) - before[hit.uid].get(i, 0))
-                                  for row, i in (("grim-ward-resist", DAMAGE_RES), ("grim-ward-speed", VELOCITY)))
+    resist = after.get(DAMAGE_RES, 0) - before[hit.uid].get(DAMAGE_RES, 0)
+    return f"terror; {sb.expect('grim-ward-resist', resist)}; {sb.expect('grim-ward-speed', speed)}"
 
 
 def _battle_command(s):
     """Last: it raises every skill."""
-    s.cast("f5")
+    s.cast("f4")
     s.until(lambda: s.stat(s.me(), ALL_SKILLS) > 0, 3)
     return sb.expect("battle-command", s.stat(s.me(), ALL_SKILLS))
 
 
 @check("skills-barbarian", tags=["skill-batch", "game"])
 def skills_barbarian(ctx):
-    """Axe Mastery, Stun, Berserk on an immune, Taunt, Grim Ward, Battle Command."""
-    class_id, portrait = CLASSES["barbarian"]
-    return _run(ctx, "batchbar", "barbarian", portrait, class_id,
-                {"Stun": 20, "Berserk": 20, "Taunt": 20, "Grim Ward": 20, "Battle Command": 1, "Axe Mastery": 1},
-                (_axe_mastery, _stun, _berserk, _taunt, _grim_ward, _battle_command))
+    """Stun, Berserk on an immune, Grim Ward, Battle Command."""
+    return _run(ctx, "barbarian", {"Stun": 20, "Berserk": 20, "Grim Ward": 20, "Battle Command": 1},
+                (_stun, _berserk, _grim_ward, _battle_command))
 
 
-# ---------------------------------------------------------------- Druid: F1 Raven, F2-F4 spirits, F5 Grizzly, F6 Spirit Wolf, F7 Arctic Blast
+# ---------------------------------------------------------------- Druid
 
 def _raven(s):
     """One raven's hits that took life, until it leaves. It casts its attack without an attack animation, so life is what shows it."""
@@ -686,15 +544,6 @@ def _pet(s, key: str, pet: str) -> su.Unit:
     return s.alive(pet)[0]
 
 
-def _grizzly(s):
-    bear = _pet(s, "f5", "druidbear")
-    return sb.resists("bear-resist", [s.stat(bear, i) for i in (FIRE_RES, LIGHT_RES, COLD_RES, POISON_RES)])
-
-
-def _spirit_wolf(s):
-    return sb.expect("wolf-damage", s.stat(_pet(s, "f6", "spiritwolf"), DAMAGE_PCT))
-
-
 def _starts_at(s, key: str, mana: int, missile: int, before: int) -> str:
     """The skill starts with exactly that much mana; `god` would make it free, and a small pool hardly refills."""
     s.do("cheat god 0", "cheat invincible 1", "cheat stat maxmana,10")
@@ -713,16 +562,14 @@ def _starts_at(s, key: str, mana: int, missile: int, before: int) -> str:
 
 
 def _arctic_blast(s):
-    return _starts_at(s, "f7", 4, ARCTIC, 6)
+    return _starts_at(s, "f5", 4, ARCTIC, 6)
 
 
 @check("skills-druid", tags=["skill-batch", "game"])
 def skills_druid(ctx):
-    """Raven's attacks, the three spirits, the bear's resists, the wolf's damage, Arctic Blast's mana."""
-    return _run(ctx, "batchdru", "druid", DRUID_PORTRAIT, DRUID,
-                {"Raven": 1, "Oak Sage": 1, "Heart of Wolverine": 1, "Spirit of Barbs": 1, "Summon Grizzly": 20, "Summon Spirit Wolf": 1,
-                 "Arctic Blast": 1},
-                (_raven, _oak_sage, _wolverine, _barbs, _grizzly, _spirit_wolf, _arctic_blast))
+    """Raven's attacks, the three spirits, Arctic Blast's mana."""
+    return _run(ctx, "druid", {"Raven": 1, "Oak Sage": 1, "Heart of Wolverine": 1, "Spirit of Barbs": 1, "Arctic Blast": 1},
+                (_raven, _oak_sage, _wolverine, _barbs, _arctic_blast))
 
 
 # ---------------------------------------------------------------- Assassin
@@ -775,40 +622,23 @@ def _charges_released(s):
     return sb.released(values, times[-1] - times[built - 1])
 
 
-def _shadow_warrior(s):
-    warrior = _pet(s, "f3", "shadowwarrior")
-    return sb.resists("shadow-resist", [s.stat(warrior, i) for i in (FIRE_RES, LIGHT_RES, COLD_RES, POISON_RES)], gear=True)
-
-
-def _cloak_of_shadows(s):
-    own = s.stat(s.me(), ARMOR_PCT)
-    got = s.state_change("f4", "zombie1", CLOAKED, SKILL_ARMOR_PCT)[0]
-    change = s.stat(s.me(), ARMOR_PCT) - own
-    assert s.has(s.changed, CLOAKED), "the cloak ended before the own defense was read"
-    return sb.expect("cloak", got) + "; " + sb.expect("cloak-own-defense", change)
-
-
 def _bolt_sentry(s):
     mons = s.spawn("zombie1", 4)
-    seen = s.missiles(SENTRY_BOLT, 8, lambda: s.cast("f5", mons[0]))
+    seen = s.missiles(SENTRY_BOLT, 8, lambda: s.cast("f3", mons[0]))
     sizes = burst_sizes({u: t[0] for u, t in seen.items()})
     return sb.expect("sentry-bolts", max(set(sizes), key=sizes.count, default=0)) + f" a shot, {len(sizes)} shots"
 
 
 def _mind_blast(s):
-    s.cast_until("f6", s.spawn("zombie1", 6), lambda m: s.has(m, STUNNED))
+    s.cast_until("f4", s.spawn("zombie1", 6), lambda m: s.has(m, STUNNED))
     return "a target is stunned (before the fix no EType: never)"
-
-
-def _blade_fury(s):
-    return _starts_at(s, "f7", 3, FRAGMENT, 6)
 
 
 def _blade_sentinel(s):
     """#294: a real cast. Only the blade can hurt the monsters: the character does nothing else."""
     mons = s.spawn("zombie1", 4)
     before = s.lives(mons)
-    seen = s.missiles(CREEPER_BLADE, 1.0, lambda: s.cast("f8", mons[0]))
+    seen = s.missiles(CREEPER_BLADE, 1.0, lambda: s.cast("f5", mons[0]))
     s.shot("blade-sentinel")
     assert seen, "no blade missile (without Skill1 on bladecreeper the cast vanished)"
     assert s.until(lambda: any(s.hurt(m, before[m.uid]) for m in mons), 4), "the blade hurt no monster"
@@ -817,9 +647,6 @@ def _blade_sentinel(s):
 
 @check("skills-assassin", tags=["skill-batch", "game"])
 def skills_assassin(ctx):
-    """Charge time and release, the Shadow Warrior, Cloak of Shadows, the bolt sentry, Mind Blast, Blade Fury; Blade Sentinel (#294)."""
-    return _run(ctx, "batchasn", "assassin", KICK["pos"], 6,
-                {"Cobra Strike": 1, "Royal Strike": 1, "Shadow Warrior": 20, "Cloak of Shadows": 20, "Charged Bolt Sentry": 1, "Mind Blast": 20,
-                 "Blade Fury": 1, "Blade Sentinel": 20},
-                (_cobra_strike, _royal_strike, _charges_released, _cloak_of_shadows, _mind_blast, _blade_fury, _blade_sentinel, _bolt_sentry,
-                 _shadow_warrior))
+    """Charge time and release, the bolt sentry, Mind Blast; Blade Sentinel (#294)."""
+    return _run(ctx, "assassin", {"Cobra Strike": 1, "Royal Strike": 1, "Charged Bolt Sentry": 1, "Mind Blast": 20, "Blade Sentinel": 20},
+                (_cobra_strike, _royal_strike, _charges_released, _mind_blast, _blade_sentinel, _bolt_sentry))

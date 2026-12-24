@@ -125,7 +125,7 @@ def monster_ar_summon(ctx):
         ctx.game.click(*PLAY)  # the last played character; a Normal-only one enters without a difficulty dialog
         time.sleep(14)
         _assert_on(ctx)
-        for cmd in ("debug_mode", "cheat god 1", "cheat setmaxmana 500", "cheat goto 2"):
+        for cmd in ("debug_mode", "cheat god 1", "cheat nogethit 1", "cheat setmaxmana 500", "cheat goto 2"):
             assert ctx.game.console(cmd), f"console refused {cmd!r}"
             time.sleep(1)
         with UnitProbe.for_slot(ctx.cfg, ctx.slot) as probe:

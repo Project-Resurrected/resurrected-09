@@ -227,7 +227,7 @@ def _session(tk, cfg, slot, game, diff, specs, results, ctx):
                     time.sleep(4)
                     game.click(*DIFF_BUTTON[diff])
                     time.sleep(16)
-                    for cmd in ("debug_mode", "cheat god 1"):
+                    for cmd in ("debug_mode", "cheat god 1", "cheat nogethit 1"):
                         _console(game, cmd)
                     up = True
                 r = _monster(ch, game, ctx, plugin, m)

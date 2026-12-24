@@ -149,7 +149,7 @@ def _fight(ctx, pass_through: bool) -> str:
     assert any("tracing calls" in l for l in lines), "09-rules did not read hitrectrace from its off-file"
     assert _gate_bytes(ctx) != ENTRY_GATE, "0x42d700 still holds D2R's entry bytes (not hooked)"
     for cmd in ("debug_mode", "cheat goto 2", f"cheat stat maxhp,{MAX_LIFE}", f"cheat stat hitpoints,{LIFE}", "cheat nokillbydamage 1",
-                "cheat invincible 0", "cheat god 0", "cheat clearinventory"):
+                "cheat invincible 0", "cheat god 0", "cheat nogethit 0", "cheat clearinventory"):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(0.5)
     time.sleep(3)

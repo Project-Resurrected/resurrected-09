@@ -1,7 +1,8 @@
 """The model of the Mana Burn unique mod (#354) and the parser of 09-rules' manaburntrace lines, without the game.
 
 1.09d (D2Game 0x6fc62000): mana drain = 4 * the attack's physical damage * 90/75/66 %, min and max apart; Extra Strong
-before Mana Burn makes the damage 2 * damage * percent first. The `manaburn` part (mana_burn.cpp) logs under `manaburntrace`:
+before Mana Burn makes the damage 2 * damage * percent first. The hit's roll then takes the difficulty's ResistPenalty on a
+player (0x6fcae350, 0/-40/-100): x1, x1.4, x2. The `manaburn` part (mana_burn.cpp) logs under `manaburntrace`:
   manaburntrace: mode class=<n> damage=<min>..<max> strong=<0|1> percent=<n> drain=<min>..<max>
   manaburntrace: hit target=<unit type> physical=<n> drain=<n> mana=<before>-><after> life=<before>-><after>
 The damage and drain of a `mode` line are whole points, those of a `hit` line and life and mana 1/256 points.
@@ -19,6 +20,14 @@ def drain_109d(damage: int, strong: bool, percent: int) -> int:
     return 4 * damage * percent // 100
 
 
+PENALTY = {90: 0, 75: 40, 66: 100}  # 1.09d difficultylevels ResistPenalty, by the difficulty's percent above
+
+
+def on_player(drain: int, percent: int) -> int:
+    """What a drain (1/256 points) takes off a player: no resist stat, but the difficulty's resist penalty."""
+    return drain * (100 + PENALTY[percent]) // 100
+
+
 def mana_after(mana: int, drain: int) -> int:
     """Both games: less than one whole point left is 0."""
     left = mana - drain
@@ -34,7 +43,7 @@ def verify(log: str, percent: int) -> dict:
             assert pct == percent, f"percent {pct}, this difficulty has {percent}: {line}"
             want = drain_109d(lo, bool(strong), pct), drain_109d(hi, bool(strong), pct)
             assert (dlo, dhi) == want, f"drain {dlo}..{dhi}, 1.09d gives {want[0]}..{want[1]}: {line}"
-            ranges.append((dlo * 256, dhi * 256))
+            ranges.append((on_player(dlo * 256, pct), on_player(dhi * 256, pct)))
         elif m := HIT.search(line):
             target, physical, drain, mana, after, life, life_after = map(int, m.groups())
             if target != 0 or drain == 0:
