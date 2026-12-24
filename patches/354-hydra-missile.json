@@ -1,0 +1,8 @@
+{
+ "about": "#354: Hydra heads never fired. 1.09d's think casts HireableMissile (202) from monstats Skill1; D2R's function for it (0x57b120) fires nothing for a hydra, as for the skeleton mages (patches/368-skill-cells.json). D2R's own cell, HydraMissile (337), fires the hydra bolt. In the game (2026-12-24): 0 bolts in 8 s before, 13 with this cell. The Sorceress's Hydra and the Council Members' use these rows.",
+ "ops": [
+  {"op": "set", "table": "monstats", "key": "hydra1", "set": {"Skill1": "HydraMissile"}},
+  {"op": "set", "table": "monstats", "key": "hydra2", "set": {"Skill1": "HydraMissile"}},
+  {"op": "set", "table": "monstats", "key": "hydra3", "set": {"Skill1": "HydraMissile"}}
+ ]
+}
