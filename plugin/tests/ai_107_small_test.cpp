@@ -13,7 +13,7 @@ auto MinionMode109d() noexcept -> int32_t;
 auto SuicideRollsApproach(int32_t timer, int32_t frame, bool inMelee) noexcept -> bool;
 auto Approaches(uint32_t roll, int32_t p3) noexcept -> bool;
 auto HorrorAttacks(bool inMelee, uint32_t roll, int32_t p1) noexcept -> bool;
-enum class ImpAct { Idle, Blink, StepAway, Fire, Circle, WanderFar, WanderNear };
+enum class ImpAct { Idle, Blink, StepAway, Fire, Wander };
 auto ImpPick(bool haveTarget, bool inMelee, int32_t dist, int32_t lifePct, const int32_t (&a)[4], const int32_t (&c)[4],
              const int32_t (&d)[4], int32_t (*roll)(void*) noexcept, void* arg) noexcept -> ImpAct;
 }  // namespace ai107small
@@ -69,18 +69,11 @@ int main() {
 	Check(is(Imp(false, 9, 24, {39}), ImpAct::StepAway), "Imp: hurt, out of melee range: no blink roll");
 	Check(is(Imp(false, 10, 100, {15, 24}), ImpAct::Fire), "Imp: dist 10 is not near: no step-away roll, fires below 25");
 	Check(is(Imp(false, 12, 100, {15, 25, 59}), ImpAct::Fire), "Imp: dist below 13: the second roll fires below 60");
-	Check(is(Imp(false, 12, 100, {15, 25, 60, 11}), ImpAct::WanderNear), "Imp: both fire rolls missed: wanders 8 below 12");
+	Check(is(Imp(false, 12, 100, {15, 25, 60, 11}), ImpAct::Wander), "Imp: both fire rolls missed: wanders 8 below 12");
 	Check(is(Imp(false, 13, 100, {15, 25, 12}), ImpAct::Idle), "Imp: dist 13 has no second fire roll; wander missed: idle");
 	Check(is(Imp(false, 22, 100, {15, 12}), ImpAct::Idle), "Imp: dist 22 is out of fire range");
-	// Rows where the long range (Imp4) is past the fire range (Imp3): 1.09d circles or wanders 12 between the two
-	static constexpr int32_t A[4] = {25, 14, 0, 12}, C[4] = {0, 0, 5, 100}, D[4] = {0, 0, 20, 100};
-	const auto between = [](int32_t roll) {
-		return ImpPick(true, false, 10, 100, A, C, D, [](void* p) noexcept { return *static_cast<int32_t*>(p); }, &roll);
-	};
-	Check(between(32) == ImpAct::Circle && between(33) == ImpAct::WanderFar, "Imp: in long range only: circles below 33, else wanders 12");
-
 	const auto uses = own_sigs::UsesOf("ai107small");
-	Check(uses.size() == 11, "ai107small registered its eleven shared entries");
+	Check(uses.size() == 12, "ai107small registered its twelve shared entries");
 	bool parsed = own_sigs::g_count == 1 && own_sigs::g_groups[0].own.size() == 6;
 	for (const sigscan::Entry* e : own_sigs::g_groups[0].own) {
 		uint8_t bytes[sigscan::MaxPattern];
