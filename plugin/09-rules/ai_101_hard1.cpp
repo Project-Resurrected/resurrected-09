@@ -91,17 +91,14 @@ sigscan::Entry g_castable {"Ai101Castable", "ai101hard1", sigscan::Kind::Code, 0
 sigscan::Entry g_ally {"Ai101Ally", "ai101hard1", sigscan::Kind::Code, 0, 0, "48 89 5c 24 08 57 48 83 ec 20 48 8b fa 48 85 c9"};
 // (self, candidate) -> 1.09d's distance metric: max + min/2 less the size of self (1.09d 0xa4150)
 sigscan::Entry g_dist {"Ai101Dist", "ai101hard1", sigscan::Kind::Code, 0, 0, "48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 ec 20 48 8b da"};
-// (unit, skill, level, flag, file, line): D2R's set-skill-base-level (1.09d D2Common 10953); 1.09d sets MissileSkill1 to 170
-sigscan::Entry g_setSkillLevel {"Ai101SetSkillLevel", "ai101hard1", sigscan::Kind::Code, 0, 0,
-                                "48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 20 57 48 83 ec 30 41 8b e8"};
-sigscan::Entry* const g_ownEntries[] = {&g_setSkillLevel, &g_zakThink, &g_highThink, &g_strike, &g_approachRun, &g_wander, &g_search,
+sigscan::Entry* const g_ownEntries[] = {&g_zakThink, &g_highThink, &g_strike, &g_approachRun, &g_wander, &g_search,
                                         &g_busy,     &g_clear,     &g_castable, &g_ally,       &g_dist};
-constexpr sigscan::CacheRow Cache93847[] = {{&g_setSkillLevel, 0x33efb0}, {&g_zakThink, 0x5b9cc0}, {&g_highThink, 0x5be300}, {&g_strike, 0x4a7f70},
+constexpr sigscan::CacheRow Cache93847[] = {{&g_zakThink, 0x5b9cc0}, {&g_highThink, 0x5be300}, {&g_strike, 0x4a7f70},
                                             {&g_approachRun, 0x4a7df0}, {&g_wander, 0x4a8320}, {&g_search, 0x596340},
                                             {&g_busy, 0x597450},     {&g_clear, 0x597470},     {&g_castable, 0x5a7510},
                                             {&g_ally, 0x2f32d0},     {&g_dist, 0x596720}};
-constexpr sigscan::Cache Caches[] = {{0x6ab3782c, Cache93847, 12}};
-sigscan::Entry* const g_uses[] = {&g_setSkillLevel, &g_zakThink,  &g_highThink,        &g_strike,          &g_approachRun,       &g_wander,
+constexpr sigscan::Cache Caches[] = {{0x6ab3782c, Cache93847, 11}};
+sigscan::Entry* const g_uses[] = {&own_sigs::SetSkillLevel, &g_zakThink,  &g_highThink,        &g_strike,          &g_approachRun,       &g_wander,
                                   &g_search,    &g_busy,             &g_clear,           &g_castable,          &g_ally,
                                   &g_dist,      &d2r::sig::AiIdle,   &d2r::sig::AiSetDelay, &d2r::sig::AiAttack, &d2r::sig::AiApproach,
                                   &d2r::sig::AiUseSkill, &d2r::sig::UnitSeed, &d2r::sig::UnitStat, &d2r::sig::UnitMaxLife,
@@ -268,8 +265,11 @@ void Zak(Game* g, Unit* u, uint8_t* raw) noexcept {
 			}
 			flag = 0;
 			if (Roll(u, 100) < x.P(3)) {
-				Hit(4, "ZakarumPriest missile on P3, skill raised to level 170 first");
-				d2r::Engine<Fn<void, Unit*, int, int, int, const char*, int>>(g_setSkillLevel)(u, x.Skill(2), 170, 0, __FILE__, __LINE__);
+				Hit(4, "ZakarumPriest missile on P3");
+				if (x.Skill(2) == 332) {  // ZakarumLightning (patches/337): its missile takes the skill's level, 1.09d's the monster's
+					const int level = d2r::Engine<Fn<int32_t, Unit*, int32_t, int32_t>>(d2r::sig::UnitStat)(u, 12, 0);
+					d2r::Engine<Fn<void, Unit*, int, int, int, const char*, int>>(own_sigs::SetSkillLevel)(u, 332, level, 0, __FILE__, __LINE__);
+				}
 				Cast(g, u, x.Skill(2), t, 0, 0);
 				return;
 			}

@@ -76,4 +76,13 @@ inline auto UsesOf(const char* word) noexcept -> std::span<sigscan::Entry* const
 	return {};
 }
 
+// Entries two or more parts read: resolved here, listed in each such part's `uses`.
+// (unit, skill, level, flag, file, line): D2R's set-skill-base-level (1.09d D2Common 10953)
+inline sigscan::Entry SetSkillLevel {"SetSkillLevel", "shared", sigscan::Kind::Code, 0, 0,
+                                     "48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 20 57 48 83 ec 30 41 8b e8"};
+inline sigscan::Entry* const g_sharedOwn[] = {&SetSkillLevel};
+inline constexpr sigscan::CacheRow SharedCache93847[] = {{&SetSkillLevel, 0x33efb0}};
+inline constexpr sigscan::Cache SharedCaches[] = {{0x6ab3782c, SharedCache93847, 1}};
+inline const Register g_sharedRegister {"shared", {}, g_sharedOwn, SharedCaches};
+
 }  // namespace own_sigs

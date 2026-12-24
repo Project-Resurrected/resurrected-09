@@ -102,6 +102,7 @@ auto FetishStrikes(int32_t roll) noexcept -> bool { return roll < 0x14; }
 namespace {
 
 using Unit = void;
+constexpr int SkillVampireMissile = 333, StatLevel = 12;
 using Game = void;
 using AiFn = void (*)(Game*, Unit*, uint8_t*) noexcept;
 template <typename R, typename... A>
@@ -138,7 +139,7 @@ constexpr sigscan::Cache Caches[] = {{0x6ab3782c, Cache93847, 14}};
 // Everything the part reads: its own entries, the shared AI helpers, the unit's seed, room and level, the record offsets
 sigscan::Entry* const g_uses[] = {&g_vampire, &g_bat,       &g_fetish,   &g_flee,     &g_velocity,           &g_strike,
                                   &g_idleEvent, &g_wander,  &g_finder,   &g_melee,    &g_lifePct,            &g_eventPeek,
-                                  &g_eventPop, &g_unitById, &d2r::sig::AiIdle,        &d2r::sig::AiAttack,   &d2r::sig::AiApproach,
+                                  &g_eventPop, &g_unitById, &own_sigs::SetSkillLevel, &d2r::sig::UnitStat, &d2r::sig::AiIdle,        &d2r::sig::AiAttack,   &d2r::sig::AiApproach,
                                   &d2r::sig::AiUseSkill,    &d2r::sig::UnitSeed,      &d2r::sig::UnitRoom,   &d2r::sig::RoomLevelId,
                                   &d2r::sig::RecordOffsets};
 const own_sigs::Register g_register {"ai100hard", g_uses, g_ownEntries, Caches};
@@ -195,8 +196,14 @@ auto Finder(Game* g, Unit* u, int32_t* dist) noexcept -> Unit* {
 	return d2r::Engine<Fn<Unit*, Game*, Unit*, int32_t*, int32_t*>>(g_finder)(g, u, dist, nullptr);
 }
 // Skill n (1..4) of the record at the target, with the animation byte D2R's own data carries for it. 1.09d casts all
-// with mode 7 and sets the skill level of Sk4 first (docs/differences.md).
+// with mode 7 (docs/differences.md). VampireMissile (Sk4, patches/337) is set to the monster's level first: its missile
+// takes the skill's level, and 1.09d's has the monster's.
 void Cast(Game* g, Unit* u, const Ctx& x, int n, Unit* t) noexcept {
+	if (x.Skill(n) == SkillVampireMissile) {
+		const int level = d2r::Engine<Fn<int32_t, Unit*, int32_t, int32_t>>(d2r::sig::UnitStat)(u, StatLevel, 0);
+		d2r::Engine<Fn<void, Unit*, int, int, int, const char*, int>>(own_sigs::SetSkillLevel)(u, SkillVampireMissile, level, 0,
+		                                                                                      __FILE__, __LINE__);
+	}
 	d2r::Engine<Fn<void, Game*, Unit*, uint8_t, int, Unit*, int, int, int>>(d2r::sig::AiUseSkill)(g, u, x.Anim(n), x.Skill(n), t, 0, 0, 0);
 }
 
