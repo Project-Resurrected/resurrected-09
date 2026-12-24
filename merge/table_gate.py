@@ -15,6 +15,7 @@ Beyond the toolkit gate it also checks that:
   - both table sets (excel/ and excel/base/) hold the same bytes for every table they share;
   - every merged row the 1.09d set has no row for is a placeholder row listed in placeholders-109d.tsv, and every
     listed placeholder is there (a row the merge added or lost without listing it is an open difference);
+  - the Act 5 areas and superuniques hold the monsters stated by name (EXPANSION_AREAS, EXPANSION_SUPERUNIQUES);
   - the cube recipes are compared on the appended 1.09d recipes (the D2R recipes ahead of them are placeholders).
 
 `--out` is the folder `merge_109d.py --out` wrote (MERGE_109D_OUT also names it, so a merge is not repeated). Without
@@ -25,8 +26,12 @@ what the patches change. `--built <excel folder>` names the modkit build output 
 its `base/`, e.g. `<slot mod folder>/Resurrected09.mpq/data/global/excel`), which is reused as it stands. Without it
 the patches' table ops (set, add_row, clone_row, delete_row) are run by modkit's own code on a copy of the merge
 output, so the gate needs no build; the `skill` op and any op the gate does not know need `--built`. Every cell the built tables hold differently from the merge output
-must match a Gate pattern on docs/differences.md, else it is an open difference (`table.row.column`). BLIND SPOT: ops
-on JSON and HD files are not compared (BLIND_SPOT below names it; the report repeats it); a `layout` or `copy` op is skipped unless it writes an excel .txt (apply_table_ops).
+must match a Gate pattern on docs/differences.md, else it is an open difference (`table.row.column`). A `layout` or
+`copy` op is skipped unless it writes an excel .txt (apply_table_ops) or an excel .json (check_json).
+
+The same pass compares each data/hd/global/excel/*.json file a patch touches, value by value, with the merge output's
+(else D2R's): a changed value is `file.key.key...`, a removed or added key `….-key` / `….+key`, another list length
+`….+len`. `item_hd` and `missile_hd` write only HD art files (data/hd/items, data/hd/missiles), no gameplay: not compared.
 
 The differences list's Gate column holds the patterns (`table.row.column`, fnmatch, lower case; see the toolkit's diff.py).
 """
@@ -44,6 +49,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -237,9 +243,122 @@ def check_item_type_parents(mod_excel: Path, select=lambda table: True) -> list[
             if code not in rows or rows[code][head.index(column)] != want]
 
 
+# #362: D2R's thinks and 09-rules' read monstats SkNmode as the cast mode, and a blank one casts nothing. These rows'
+# Nest is cast by no think, and D2R's own rows drop the skill. Stated here, not imported from the merge.
+NO_SKILL_MODE = ("trap-firebolt", "trap-lightning", "seventombs")
+# 1.09d's mode where it is not D2R's: Diablo's fire wall is cast in mode 8 (0x9bb0a), the Succubus curses in 9 (0xa1d20).
+SKILL_MODE_1_09D = {("diablo", 4): "S1", ("succubus", 1): "S2", ("succubus", 2): "S2"}  # (AI, slot)
+
+
+def filled_skill_modes(mod_excel: Path, d2r_excel: Path) -> dict[str, str]:
+    """`monstats.<row number, as the gate names it>.skNmode` -> the mode the merge must write where 1.09d's cell is
+    blank: 1.09d's, else D2R's."""
+    mod, d2r = Table(mod_excel / "monstats.txt", None), Table(d2r_excel / "monstats.txt", None)
+    mh, dh = ([h.lower() for h in t.header] for t in (mod, d2r))
+    slots = [n for n in range(1, 9) if f"sk{n}mode" in mh]
+    return {f"monstats.{i}.sk{n}mode":
+            SKILL_MODE_1_09D.get((m[mh.index("ai")].lower(), n)) or d[dh.index(f"sk{n}mode")]
+            for i, (m, d) in enumerate(zip(mod.rows, d2r.rows)) for n in slots if m[mh.index(f"skill{n}")]}  # rows pair by position
+
+
+def check_skill_modes(mod_excel: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences: an enabled monster with a SkillN and a blank SkNmode. No line of differences.md covers one."""
+    path = mod_excel / "monstats.txt"
+    if not (select("monstats") and path.is_file()):
+        return []
+    t = Table(path, None)
+    head = [h.lower() for h in t.header]
+    slots = [(n, head.index(f"skill{n}"), head.index(f"sk{n}mode")) for n in range(1, 9) if f"skill{n}" in head]
+    on = head.index("enabled")
+    return [(f"monstats.{r[0].lower()}.sk{n}mode", "a cast mode", "")
+            for r in t.rows if r[on] == "1" and r[0].lower() not in NO_SKILL_MODE
+            for n, js, jm in slots if r[js] and not r[jm]]
+
+
 # #42: 1.09d gives the Act 2 Desert Mercenary (monster class 338) Paladin skills and the Act 3 Eastern Sorceror (359) Sorceress
 # skills from items (D2Game 0xb4a60). D2R reads `hireling.equivalentcharclass` for it and takes a blank as no class.
 # Stated here, not imported from the merge: monster class -> the class code on every hireling row of that class.
+# #376: the monsters of 1.09d's Act 5 areas (mon and nmon, umon, cmon) and superuniques, stated by name: the source tables
+# number them from the expansion base, so comparing with the merge's own reading of the numbers proves nothing. The names
+# were checked against 1.09d's record names (number + 436) and D2R's own lists, which differ only in Siege 1 (more types).
+EXPANSION_AREAS = {
+    "Act 5 - Town": ("", "", ""),
+    "Act 5 - Siege 1": ("minion1 deathmauler1", "minion1 imp1", "bunny"),
+    "Act 5 - Barricade 1": ("imp1 siegebeast2", "imp2", "bunny"),
+    "Act 5 - Barricade 2": ("overseer2 minion2", "overseer2", "bunny"),
+    "Act 5 - Ice Cave 1": ("frozenhorror1 succubus3 bloodlord1", "snowyeti1 bloodlord1", ""),
+    "Act 5 - Ice Cave 1A": ("snowyeti2 succubus5 reanimatedhorde1", "frozenhorror2 deathmauler3 bloodlord1", ""),
+    "Act 5 - Ice Cave 2": ("deathmauler3 reanimatedhorde2 frozenhorror2", "snowyeti2 deathmauler3", ""),
+    "Act 5 - Ice Cave 2A": ("snowyeti1 succubus2", "succubus3 frozenhorror3", ""),
+    "Act 5 - Barricade Snow": ("siegebeast2 imp4", "imp4", "bunny"),
+    "Act 5 - Ice Cave 3": ("frozenhorror3 deathmauler3 bloodlord1", "frozenhorror3 succubus1", ""),
+    "Act 5 - Ice Cave 3A": ("snowyeti4 succubus3 reanimatedhorde3", "succubus5 deathmauler5 snowyeti4", ""),
+    "Act 5 - Mountain Top": ("ancientbarb1 ancientbarb2 ancientbarb3", "ancientbarb1 ancientbarb2 ancientbarb3", ""),
+    "Act 5 - Temple Entrance": ("", "", ""),
+    "Act 5 - Temple 1": ("reanimatedhorde3 bloodlord2", "reanimatedhorde2 bloodlord2", ""),
+    "Act 5 - Temple 2": ("reanimatedhorde4 deathmauler2 putriddefiler1", "reanimatedhorde3 deathmauler2 baaltaunt", ""),
+    "Act 5 - Temple Boss": ("minion6 succubus4 putriddefiler2", "minion6 succubus4 putriddefiler1", ""),
+    "Act 5 - Hell 1": ("bloodlord3 imp2", "overseer2 bloodlord4", ""),
+    "Act 5 - Hell 2": ("bloodlord2 overseer3", "overseer3 bloodlord4", ""),
+    "Act 5 - Hell 3": ("imp4 overseer4", "overseer4 bloodlord5", ""),
+    "Act 5 - Baal Temple 1": ("reanimatedhorde5 succubuswitch2 putriddefiler3", "bloodlord3 succubuswitch2 putriddefiler2", ""),
+    "Act 5 - Baal Temple 2": ("suicideminion6 minion7", "bloodlord4 minion7", ""),
+    "Act 5 - Baal Temple 3": ("bloodlord5 imp5 putriddefiler4", "bloodlord5 succubuswitch3 putriddefiler3", ""),
+    "Act 5 - Throne Room": ("bloodlord5 succubuswitch3", "bloodlord5 succubuswitch3", ""),
+    "Act 5 - World Stone": ("", "", ""),
+}
+EXPANSION_SUPERUNIQUES = {
+    "Siege Boss": "overseer1",
+    "Ancient Barbarian 1": "ancientbarb1",
+    "Ancient Barbarian 2": "ancientbarb2",
+    "Ancient Barbarian 3": "ancientbarb3",
+    "Axe Dweller": "bloodlord3",
+    "Bonesaw Breaker": "reanimatedhorde2",
+    "Dac Farren": "imp3",
+    "Megaflow Rectifier": "minion1",
+    "Eyeback Unleashed": "deathmauler1",
+    "Threash Socket": "siegebeast3",
+    "Pindleskin": "reanimatedhorde5",
+    "Snapchip Shatter": "frozenhorror1",
+    "Anodized Elite": "succubus4",
+    "Vinvear Molech": "succubuswitch2",
+    "Sharp Tooth Sayer": "overseer3",
+    "Magma Torquer": "imp5",
+    "Blaze Ripper": "deathmauler5",
+    "Frozenstein": "snowyeti4",
+    "Nihlathak Boss": "nihlathakboss",
+    "Baal Subject 1": "fallenshaman5",
+    "Baal Subject 2": "unraveler5",
+    "Baal Subject 3": "baalhighpriest",
+    "Baal Subject 4": "venomlord",
+    "Baal Subject 5": "baalminion1",
+}
+
+
+def check_expansion_monsters(mod_excel: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences between the stated Act 5 monsters and every monster cell of those rows."""
+    opened = []
+    for name, stated in (("levels", EXPANSION_AREAS), ("superuniques", EXPANSION_SUPERUNIQUES)):
+        path = mod_excel / f"{name}.txt"
+        if not (path.is_file() and select(name)):
+            continue
+        t = Table(path, None)
+        for row in t.rows:
+            if row[0] not in stated:
+                continue
+            mon, umon, cmon = ("", "", "") if name == "superuniques" else stated[row[0]]
+            lists = {"mon": mon.split(), "nmon": mon.split(), "umon": umon.split(), "cmon": cmon.split()}
+            for h, cell in zip(t.header, row):
+                if name == "superuniques":
+                    want = stated[row[0]] if h == "Class" else cell
+                else:
+                    m = re.fullmatch(r"([nuc]?mon)(\d+)", h)
+                    want = (dict(enumerate(lists[m[1]], 1)).get(int(m[2]), "") if m else cell)
+                if cell != want:
+                    opened.append((f"{name}.{row[0]}.{h}", want, cell))
+    return opened
+
+
 HIRE_BONUS_CLASS = {"338": "pal", "359": "sor"}
 
 # #49: D2R ends a missile while its owner is in town (`SrcTown`, `CltSrcTown`); 1.09d has neither column and lets it run.
@@ -561,6 +680,11 @@ def expected_values(props: dict[str, str]):
                 want[j] = str(int(pr[src[h.lower()]]) * ES_MANA_UNIT)
             if name == "skills" and h.lower() in ("state1", "state2", "state3"):  # form codes, not states rows (#188)
                 want[j] = FORM_STATES.get(pr[0].lower(), ("", "", ""))[int(h[-1]) - 1]
+            if name == "skills" and h.lower() == "leftskill" and "charclass" in src:  # 1.09d's flag means NOT (#360)
+                if pr[src["charclass"]]:
+                    want[j] = "0" if pr[src[h.lower()]] not in ("", "0") else "1"
+                else:
+                    want[j] = "1" if pr[0] in ("Attack", "Throw", "Left Hand Throw") else "0"
             if name == "skills" and h.lower() == "localdelay":  # 1.09d has one shared timer, no per-skill delay (#39)
                 want[j] = "0"
     return fix
@@ -603,9 +727,17 @@ def gate(src_excel: Path, mod_excel: Path, d2r_excel: Path, deviation_list: Path
                             + check_d2r_kept(src_excel, mod_excel, d2r_excel, listed, steal, select)
                             + check_collapsed(lists, d2r_excel, select)
                             + check_charms(mod_excel, select)
-                            + check_item_type_parents(mod_excel, select),
+                            + check_item_type_parents(mod_excel, select)
+                            + check_expansion_monsters(mod_excel, select),
                             source="merged")
     rep.results.append(diff.triage(extra_res, patterns))
+    if select("monstats") and (mod_excel / "monstats.txt").is_file() and (d2r_excel / "monstats.txt").is_file():
+        modes = filled_skill_modes(mod_excel, d2r_excel)
+        for r in rep.results:
+            kept = [(k, want, got) for k, want, got in r.open if want or not got or modes.get(k.lower()) != got]
+            r.covered += len(r.open) - len(kept)
+            r.open = kept
+    rep.results.append(diff.Result("(monster cast modes)", check_skill_modes(mod_excel, select), source="merged"))
     return rep
 
 
@@ -624,11 +756,6 @@ def patch_ops(patches: Path) -> list[tuple[str, dict]]:
 # adds must fail the gate until someone has looked at it.
 NON_TABLE_OPS = ("string", "layout", "sprite", "panel", "copy", "json", "missile_hd", "item_hd", "hd_sequence")
 MODELLED_OPS = ("set", "add_row", "clone_row", "delete_row")  # modkit's own op_* run on the copy of the merge output
-
-# Not compared at all (the known blind spot): the JSON files under data/hd/global/excel/ that `json` ops edit, e.g.
-# patch 24's desecratedzones.json (Terror Zones and Heralds), and `item_hd`/`missile_hd`. See merge/README.md.
-BLIND_SPOT = ("Not compared: ops on JSON and HD files (`json`, `item_hd`, `missile_hd`), e.g. patch 24's edits of "
-              "data/hd/global/excel/desecratedzones.json (Terror Zones and Heralds). Only the tables are gated.")
 
 
 class _Build:
@@ -655,11 +782,13 @@ class _Build:
 
 
 def op_target(op: dict) -> str | None:
-    """The path under data/ a `copy` or `layout` op writes, as modkit (toolkit.version) resolves it: `copy` writes `to`;
+    """The path under data/ a `copy`, `json` or `layout` op writes, as modkit (toolkit.version) resolves it: `copy` writes `to`;
     `layout` uses `file` when it starts with `data/`, else data/global/ui/layouts/<file>. Lower case, forward slashes,
     `.`/`..` resolved, as a path the build writes (None for another op or a missing field)."""
     if op.get("op") == "copy":
         rel = op.get("to")
+    elif op.get("op") == "json":
+        rel = op.get("file")
     elif op.get("op") == "layout":
         f = op.get("file")
         rel = f if isinstance(f, str) and f.startswith("data/") else f"data/global/ui/layouts/{f}"
@@ -727,10 +856,69 @@ def check_built(merged: Path, built: Path, select=lambda table: True) -> list[tu
     return opened
 
 
+def json_diff(at: str, a, b):
+    """(key, before, after) for every difference between two JSON values; `at` is the key so far."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        for k in {**a, **b}:
+            if k not in b:
+                yield f"{at}.{k}.-key", json.dumps(a[k]), "removed"
+            elif k not in a:
+                yield f"{at}.{k}.+key", "", json.dumps(b[k])
+            else:
+                yield from json_diff(f"{at}.{k}", a[k], b[k])
+    elif isinstance(a, list) and isinstance(b, list):
+        if len(a) != len(b):
+            yield f"{at}.+len", f"{len(a)} items", f"{len(b)} items"
+        else:
+            for i, (x, y) in enumerate(zip(a, b)):
+                yield from json_diff(f"{at}.{i}", x, y)
+    elif type(a) is not type(b) or a != b:  # false is not 0 here
+        yield at, json.dumps(a), json.dumps(b)
+
+
+def check_json(out: Path, d2r: Path | None, patches: Path, built: Path | None,
+               select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences in the data/hd/global/excel/*.json files the patches touch: the merge output's file (else D2R's)
+    against the build's (`built` is its global/excel folder), else against a copy the `json` ops ran on (modkit's op)."""
+    touched: dict[str, list[tuple[str, dict]]] = {}
+    for name, op in patch_ops(patches):
+        rel = op_target(op)
+        if rel and rel.startswith("data/hd/global/excel/") and rel.endswith(".json"):
+            touched.setdefault(rel, []).append((name, op))
+    opened = []
+    for rel, ops in sorted(touched.items()):
+        stem = Path(rel).stem
+        if not select(stem):
+            continue
+        src = next((root / rel[5:] for root in (out, d2r) if root and (root / rel[5:]).is_file()), None)
+        if src is None:
+            raise diff.GateError(f"{ops[0][0]}: no source {rel} in the merge output or D2R's data "
+                                 f"(run `modkit fetch --prefix {rel}` with MODKIT_GAME on the 3.4 install)")
+        before = json.loads(src.read_text("utf-8-sig"))
+        if built is not None:
+            path = built.resolve().parents[1] / rel[5:]  # a relative --built too
+            if not path.is_file():
+                opened.append((f"{stem}.+file", "merged or D2R", "missing from the build"))
+                continue
+            after = json.loads(path.read_text("utf-8-sig"))
+        else:
+            after = json.loads(src.read_text("utf-8-sig"))
+            for name, op in ops:
+                if op["op"] != "json":
+                    raise diff.GateError(f"{name}: the {op['op']} op on {rel} is not modelled; pass --built <excel folder>")
+                try:
+                    P.OPS["json"](SimpleNamespace(json=lambda _: after), op)
+                except (KeyError, IndexError, TypeError, ValueError) as e:
+                    raise diff.GateError(f"{name}: json on {rel}: {e!r}") from e
+        opened += json_diff(stem, before, after)
+    return opened
+
+
 def check_patches(out: Path, patches: Path, built: Path | None, select=lambda table: True,
-                  deviation_list: Path = DEVIATIONS) -> diff.Result:
+                  deviation_list: Path = DEVIATIONS, d2r: Path | None = None) -> diff.Result:
     """The second pass: the tables the patches leave (the build output `built`, else the merge output `out` with the
-    patches' set ops applied) against the merge output, triaged by the differences list."""
+    patches' set ops applied) against the merge output, and the excel JSON files the patches touch (check_json),
+    triaged by the differences list."""
     patterns, _ = diff.deviations(deviation_list, STATUSES)
     if built is not None:
         res = check_built(ids.excel(out), built, select)
@@ -740,6 +928,7 @@ def check_patches(out: Path, patches: Path, built: Path | None, select=lambda ta
             shutil.copytree(ids.excel(out), copy)
             apply_table_ops(copy, patches)
             res = check_built(ids.excel(out), copy, select)
+    res += check_json(out, d2r, patches, built, select)
     return diff.triage(diff.Result("(tables after patches/)", res, source="built"), patterns)
 
 
@@ -766,7 +955,7 @@ def run(out: Path, d2r: Path, placeholders: Path, tables: set[str] | None, prepa
     sets = diff.Result("(table sets)", check_sets(out), source="merged")
     patterns, _ = diff.deviations(DEVIATIONS, STATUSES)
     rep.results.append(diff.triage(sets, patterns))
-    rep.results.append(check_patches(out, patches, built, lambda t: tables is None or t in tables))
+    rep.results.append(check_patches(out, patches, built, lambda t: tables is None or t in tables, d2r=d2r))
     return rep
 
 
@@ -806,7 +995,8 @@ def main() -> int:
         return EXIT_FAIL
     text = diff.report(rep, "all" if not a.tables else a.tables, diff.commit_of(ROOT), source="1.09d")
     text += ("\n\nIn the `(tables after patches/)` rows the two values are the merge output's and the build's, "
-             "not 1.09d's and the mod's; an excel/ and an excel/base/ cell carry the same name.\n" + BLIND_SPOT)
+             "not 1.09d's and the mod's; an excel/ and an excel/base/ cell carry the same name. For a JSON value the first is "
+             "the merge output's, else D2R's.")
     if a.report:
         a.report.write_text(text + "\n", "utf-8")
     print(text)

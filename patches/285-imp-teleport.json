@@ -1,0 +1,10 @@
+{
+ "about": "#285: the merged imp1-imp5 rows have 1.09d's Skill1, Teleport 2 (292). 1.09d's function for it (0xb23d0) boards or leaves a siege tower when the caster is an Imp; D2R moved that to Imp Teleport (330, srvdofunc 129) and its Teleport 2 (98) only teleports. D2R's own value for the rows.",
+ "ops": [
+  {"op": "set", "table": "monstats", "key": "imp1", "set": {"Skill1": "Imp Teleport"}},
+  {"op": "set", "table": "monstats", "key": "imp2", "set": {"Skill1": "Imp Teleport"}},
+  {"op": "set", "table": "monstats", "key": "imp3", "set": {"Skill1": "Imp Teleport"}},
+  {"op": "set", "table": "monstats", "key": "imp4", "set": {"Skill1": "Imp Teleport"}},
+  {"op": "set", "table": "monstats", "key": "imp5", "set": {"Skill1": "Imp Teleport"}}
+ ]
+}

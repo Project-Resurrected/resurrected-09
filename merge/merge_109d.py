@@ -129,17 +129,32 @@ def find_d2r() -> Path:
 
 # --------------------------------------------------------------------------------------------- source tables
 
-def expansion_missiles(t9: dict[str, Table]) -> None:
-    """The Miss cells of 1.09d's expansion monsters count from the missiles table's Expansion divider (Witch 103 is
-    ImpMiss1, Imp 207 ImpMiss21): make them record numbers, as the classic rows' are (#301)."""
-    mon, miss = t9["monstats"], t9["missiles"]
-    base = [r[0] for r in miss.rows].index("Expansion")
-    first = [r[0] for r in mon.rows].index("Expansion")
-    cols = cols_like(mon, r"Miss(A1|A2|S[1-4]|C|SQ)")
-    for r in mon.rows[first + 1:]:
-        for c in cols:
-            if r[c] and r[c] != "65535":  # 65535: no missile
+MONSTER_BASE, MISSILE_BASE = 436, 385  # 1.09d record numbers: ReanimatedHorde1 and Bomb in Air, both counted from 0
+
+
+def expansion_ids(t9: dict[str, Table]) -> None:
+    """1.09d's Act 5 rows number monsters and missiles from an expansion base its D2Common adds (#301, #376): make them
+    record numbers, as the classic rows' are.
+      monstats Miss*: +385 for classes 436 up (0x5871b), 65535 is none; rows 410-435 hold none
+      levels M, U:    +436 on levels 109-132 (0x176f5), only the first Mtot / Utot are used
+      levels C:       the same, 0 is none (0x1772a)
+      superuniques:   Class +436 when EClass is set (0x1f7b2); Baal Subject 1 and 2 have it 0"""
+    def add(t: Table, r: list[str], cols: list[str], base: int, none: str = "") -> None:
+        for c in map(t.col, cols):
+            if r[c] not in ("", none):
                 r[c] = str(base + int(r[c]))
+
+    mon, lev, sup = t9["monstats"], t9["levels"], t9["superuniques"]
+    for r in mon.rows[[r[0] for r in mon.rows].index("Expansion") + 1:]:
+        add(mon, r, [f"Miss{m}" for m in "A1 A2 S1 S2 S3 S4 C SQ".split()], MISSILE_BASE, "65535")
+    for r in lev.records():
+        if 109 <= int(r[lev.col("Id")]) <= 132:
+            for k in "MU":
+                add(lev, r, [f"{k}{i}" for i in range(1, int(r[lev.col(f"{k}tot")] or 0) + 1)], MONSTER_BASE)
+            add(lev, r, [f"C{i}" for i in range(1, 6)], MONSTER_BASE, "0")
+    for r in sup.records():
+        if r[sup.col("EClass")] not in ("", "0"):
+            add(sup, r, ["Class"], MONSTER_BASE)
 
 
 def source_tables(tmp: Path) -> tuple[Path, dict]:
@@ -147,7 +162,7 @@ def source_tables(tmp: Path) -> tuple[Path, dict]:
     'Immortal King's Soul Cage ' has one) and return (that data root, the raw 1.09d tables)."""
     ex = M.extract()
     t9 = T.tables(ex["y109"])
-    expansion_missiles(t9)
+    expansion_ids(t9)
     t13 = T.forward(t9, T.tables(ex["y113"]))
     dest = tmp / "global" / "excel"
     dest.mkdir(parents=True)
@@ -456,6 +471,23 @@ def skill_formulas(t: Table) -> None:
                 r[col(t, c)] = v
 
 
+LEFT_CLASSLESS = ("Attack", "Throw", "Left Hand Throw")  # the classless skills D2R lets a player put on the left
+
+
+def invert_left_skill(t: Table) -> None:
+    """1.09d's `leftskl` set means NOT on the left button (D2Client 0x6fb1ce76); D2R's `leftskill` set means allowed
+    (0x438f90). Class skills get the inverse; classless rows (utility and monster skills) keep D2R's own values (#360)."""
+    j, cls = col(t, "leftskill"), col(t, "charclass")
+    if j is None or cls is None:  # a cut-down table (the synthetic tests)
+        return
+    for i in t.records()[:ID_TABLES["skills"]]:
+        r = t.rows[i]
+        if r[cls]:
+            r[j] = "0" if r[j] not in ("", "0") else "1"
+        else:
+            r[j] = "1" if r[0] in LEFT_CLASSLESS else "0"
+
+
 def share_casting_delay(t: Table) -> None:
     """Casting delay as 1.09d has it (#39): one timer per player, shared by every skill with a Delay. D2R keeps that
     timer in `globaldelay`; its `localdelay` is a per-skill timer 1.09d does not have, and the toolkit's rename fills
@@ -514,6 +546,7 @@ def hardcoded(res: Result, t9) -> None:
                                          else "0", v)
     skill_formulas(T_["skills"])
     share_casting_delay(T_["skills"])
+    invert_left_skill(T_["skills"])
     drop_description_synergies(T_["skills"], T_["skilldesc"])
     # 3 damage brackets in 1.09d: bracket 3 fills 4 and 5, skills and missiles
     for name in ("skills", "missiles"):
@@ -703,6 +736,26 @@ def schema(res: Result, d2r_files: dict[str, Table]) -> None:
                     r[j] = same[0][j] if same and j < len(same[0]) else ""
 
 
+# 1.09d's thinks pass the cast mode from code (Skill1Seq 0), so the merged SkNmode is blank, and D2R's thinks and
+# 09-rules' read it (#362). D2R stock's mode is 1.09d's in every think read but for the slots below: Diablo's fire wall is
+# mode 8 (S1, 0x9bb0a), and the Succubus casts of 0xa1d20 are mode 9 (S2), two skills D2R's rows lack.
+SKILL_MODE_1_09D = {("succubus", 1): "S2", ("succubus", 2): "S2", ("diablo", 4): "S1"}  # (AI, slot)
+# rows whose Nest no think casts: D2R's own rows drop the skill, so there is no mode to take
+NO_SKILL_MODE = ("trap-firebolt", "trap-lightning", "seventombs")
+
+
+def skill_modes(res: Result, d2r_files: dict[str, Table]) -> None:
+    """Give every monster skill slot that has a skill and no mode D2R stock's mode (rows pair by position)."""
+    ms, d2r = res.tables["monstats"], d2r_files["monstats"]
+    ai = col(ms, "AI")
+    for mine, theirs in zip(records(ms), records(d2r)):
+        r = ms.rows[mine]
+        for i in range(1, 9):
+            js, jm = col(ms, f"Skill{i}"), col(ms, f"Sk{i}mode")
+            if r[js] and not r[jm]:
+                r[jm] = SKILL_MODE_1_09D.get((r[ai].lower(), i)) or d2r.rows[theirs][col(d2r, f"Sk{i}mode")]
+
+
 def keep_essence_drops(res: Result, d2r_files: dict[str, Table]) -> None:
     """1.09d's treasure classes replace D2R's, and with them the slots that drop the four essences: put each back in
     its boss's treasure class, in the first free Item slot, with D2R's chance."""
@@ -823,6 +876,7 @@ def build(d2r_root: Path, src_root: Path, t9, merge_dir: Path = HERE) -> Result:
     hire_class_skill_bonus(res)
     absentee_missiles(res)
     schema(res, d2r_files)
+    skill_modes(res, d2r_files)
     keep_essence_drops(res, d2r_files)
     cut_placeholder_drops(res)
     list_blanked(res, d2r_files)
