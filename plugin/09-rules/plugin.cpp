@@ -90,6 +90,7 @@ void InstallFollowers(const D2RL::PluginContext* context, char* report, size_t s
 void InstallRoyalStrike(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // royal_strike.cpp (#354)
 void InstallTerrorLength(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // terror_length.cpp (#354)
 void InstallAbsorbOrder(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // absorb_order.cpp (#354)
+void InstallEnchantMissile(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // enchant_missile.cpp (#354)
 void InstallAbsenteeSkills(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // absentee_skills.cpp (#49)
 void InstallAiCast(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_cast.cpp (#254)
 void InstallAi100Small(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_100_small.cpp (#255)
@@ -185,6 +186,7 @@ parts::Part g_parts[] = {
 	{"royalstrike", true, InstallRoyalStrike},  // #354
 	{"terrorlen", true, InstallTerrorLength},  // #354
 	{"absorborder", true, InstallAbsorbOrder},  // #354
+	{"enchantmiss", true, InstallEnchantMissile},  // #354
 	{"absentee", true, InstallAbsenteeSkills},  // #49
 	{"aicast", true, InstallAiCast},  // #254
 	{"ai100small", true, InstallAi100Small},  // #255
