@@ -21461,6 +21461,9 @@
    "FingerMage": {
     "aip6": "5"
    },
+   "GargoyleTrap": {
+    "aip4": "P3"
+   },
    "Goatman": {
     "aip1": "75",
     "aip2": "10",
@@ -21473,6 +21476,9 @@
     "aip1": "4",
     "aip2": "5",
     "aip3": "0"
+   },
+   "Mosquito": {
+    "aip5": "5"
    },
    "Mummy": {
     "aip3": "100",

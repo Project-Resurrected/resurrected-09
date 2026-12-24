@@ -142,3 +142,5 @@ AbyssKnight	aip5	6	#264: 1.09d sets its cast state when dist < 6
 AbyssKnight	aip6	1	#264: one think of cooldown, the cast-then-move alternation (all difficulties)
 AbyssKnight	aip7	70	#264: 1.09d approaches on rand(100) < 70, else strikes (all difficulties)
 AbyssKnight	aip8	32767	#264: no distance gate: D2R idles 15 at dist >= aip8, 1.09d never does
+Mosquito	aip5	5	#354: 1.09d 0x9c3f0 constant: it wanders for 6 thinks after a hit (count > 5); D2R data has 5 too
+GargoyleTrap	aip4	P3	#354: 1.09d 0x972a0 idles P3 between tries too; D2R reads aip4 there and aip3 only after a shot
