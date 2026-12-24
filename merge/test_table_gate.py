@@ -611,7 +611,7 @@ class RealTables(unittest.TestCase):
             "blessedhammer": {"EType": "mag", "dParam1": "50", "dParam2": "0"},  # +50% to undead, not to demons
             "lightningjavelin": {"pSrvDmgFunc": "", "Skill": "Lightning Bolt"},
             "explodingarrow": {"Skill": "", "SrcDamage": "128"},  # the fire comes from its explosion alone
-            "explodingarrowexp2": {"Skill": "Exploding Arrow", "EType": "fire"},
+            "explodingarrowexp2": {"Skill": "Exploding Arrow", "EType": "fire", "sHitPar1": "3"},  # the radius
             "holybolt": {"sHitPar2": "1"},  # undead only
             "fistoftheheavensbolt": {"sHitPar2": "1"},
         }

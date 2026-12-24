@@ -10,6 +10,7 @@
   {"op": "set", "table": "missiles", "key": "lightningjavelin", "set": {"pSrvDmgFunc": ""}},
   {"op": "set", "table": "skilldesc", "key": "lightning bolt", "set": {"dsc2line1": "", "dsc2calca2": "100"}},
   {"op": "set", "table": "missiles", "key": "explodingarrow", "set": {"Skill": "", "SrcDamage": "128"}},
+  {"op": "set", "table": "missiles", "key": "explodingarrowexp2", "set": {"sHitPar1": "3"}},
   {"op": "set", "table": "missiles", "key": "holybolt", "set": {"sHitPar2": "1"}},
   {"op": "set", "table": "missiles", "key": "fistoftheheavensbolt", "set": {"sHitPar2": "1"}},
   {"op": "set", "table": "skilldesc", "key": "magic arrow", "set": {"descline4": ""}},
