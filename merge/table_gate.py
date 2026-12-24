@@ -15,6 +15,7 @@ Beyond the toolkit gate it also checks that:
   - both table sets (excel/ and excel/base/) hold the same bytes for every table they share;
   - every merged row the 1.09d set has no row for is a placeholder row listed in placeholders-109d.tsv, and every
     listed placeholder is there (a row the merge added or lost without listing it is an open difference);
+  - the Act 5 areas and superuniques hold the monsters stated by name (EXPANSION_AREAS, EXPANSION_SUPERUNIQUES);
   - the cube recipes are compared on the appended 1.09d recipes (the D2R recipes ahead of them are placeholders).
 
 `--out` is the folder `merge_109d.py --out` wrote (MERGE_109D_OUT also names it, so a merge is not repeated). Without
@@ -272,6 +273,87 @@ def check_skill_modes(mod_excel: Path, select=lambda table: True) -> list[tuple[
 # #42: 1.09d gives the Act 2 Desert Mercenary (monster class 338) Paladin skills and the Act 3 Eastern Sorceror (359) Sorceress
 # skills from items (D2Game 0xb4a60). D2R reads `hireling.equivalentcharclass` for it and takes a blank as no class.
 # Stated here, not imported from the merge: monster class -> the class code on every hireling row of that class.
+# #376: the monsters of 1.09d's Act 5 areas (mon and nmon, umon, cmon) and superuniques, stated by name: the source tables
+# number them from the expansion base, so comparing with the merge's own reading of the numbers proves nothing. The names
+# were checked against 1.09d's record names (number + 436) and D2R's own lists, which differ only in Siege 1 (more types).
+EXPANSION_AREAS = {
+    "Act 5 - Town": ("", "", ""),
+    "Act 5 - Siege 1": ("minion1 deathmauler1", "minion1 imp1", "bunny"),
+    "Act 5 - Barricade 1": ("imp1 siegebeast2", "imp2", "bunny"),
+    "Act 5 - Barricade 2": ("overseer2 minion2", "overseer2", "bunny"),
+    "Act 5 - Ice Cave 1": ("frozenhorror1 succubus3 bloodlord1", "snowyeti1 bloodlord1", ""),
+    "Act 5 - Ice Cave 1A": ("snowyeti2 succubus5 reanimatedhorde1", "frozenhorror2 deathmauler3 bloodlord1", ""),
+    "Act 5 - Ice Cave 2": ("deathmauler3 reanimatedhorde2 frozenhorror2", "snowyeti2 deathmauler3", ""),
+    "Act 5 - Ice Cave 2A": ("snowyeti1 succubus2", "succubus3 frozenhorror3", ""),
+    "Act 5 - Barricade Snow": ("siegebeast2 imp4", "imp4", "bunny"),
+    "Act 5 - Ice Cave 3": ("frozenhorror3 deathmauler3 bloodlord1", "frozenhorror3 succubus1", ""),
+    "Act 5 - Ice Cave 3A": ("snowyeti4 succubus3 reanimatedhorde3", "succubus5 deathmauler5 snowyeti4", ""),
+    "Act 5 - Mountain Top": ("ancientbarb1 ancientbarb2 ancientbarb3", "ancientbarb1 ancientbarb2 ancientbarb3", ""),
+    "Act 5 - Temple Entrance": ("", "", ""),
+    "Act 5 - Temple 1": ("reanimatedhorde3 bloodlord2", "reanimatedhorde2 bloodlord2", ""),
+    "Act 5 - Temple 2": ("reanimatedhorde4 deathmauler2 putriddefiler1", "reanimatedhorde3 deathmauler2 baaltaunt", ""),
+    "Act 5 - Temple Boss": ("minion6 succubus4 putriddefiler2", "minion6 succubus4 putriddefiler1", ""),
+    "Act 5 - Hell 1": ("bloodlord3 imp2", "overseer2 bloodlord4", ""),
+    "Act 5 - Hell 2": ("bloodlord2 overseer3", "overseer3 bloodlord4", ""),
+    "Act 5 - Hell 3": ("imp4 overseer4", "overseer4 bloodlord5", ""),
+    "Act 5 - Baal Temple 1": ("reanimatedhorde5 succubuswitch2 putriddefiler3", "bloodlord3 succubuswitch2 putriddefiler2", ""),
+    "Act 5 - Baal Temple 2": ("suicideminion6 minion7", "bloodlord4 minion7", ""),
+    "Act 5 - Baal Temple 3": ("bloodlord5 imp5 putriddefiler4", "bloodlord5 succubuswitch3 putriddefiler3", ""),
+    "Act 5 - Throne Room": ("bloodlord5 succubuswitch3", "bloodlord5 succubuswitch3", ""),
+    "Act 5 - World Stone": ("", "", ""),
+}
+EXPANSION_SUPERUNIQUES = {
+    "Siege Boss": "overseer1",
+    "Ancient Barbarian 1": "ancientbarb1",
+    "Ancient Barbarian 2": "ancientbarb2",
+    "Ancient Barbarian 3": "ancientbarb3",
+    "Axe Dweller": "bloodlord3",
+    "Bonesaw Breaker": "reanimatedhorde2",
+    "Dac Farren": "imp3",
+    "Megaflow Rectifier": "minion1",
+    "Eyeback Unleashed": "deathmauler1",
+    "Threash Socket": "siegebeast3",
+    "Pindleskin": "reanimatedhorde5",
+    "Snapchip Shatter": "frozenhorror1",
+    "Anodized Elite": "succubus4",
+    "Vinvear Molech": "succubuswitch2",
+    "Sharp Tooth Sayer": "overseer3",
+    "Magma Torquer": "imp5",
+    "Blaze Ripper": "deathmauler5",
+    "Frozenstein": "snowyeti4",
+    "Nihlathak Boss": "nihlathakboss",
+    "Baal Subject 1": "fallenshaman5",
+    "Baal Subject 2": "unraveler5",
+    "Baal Subject 3": "baalhighpriest",
+    "Baal Subject 4": "venomlord",
+    "Baal Subject 5": "baalminion1",
+}
+
+
+def check_expansion_monsters(mod_excel: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences between the stated Act 5 monsters and every monster cell of those rows."""
+    opened = []
+    for name, stated in (("levels", EXPANSION_AREAS), ("superuniques", EXPANSION_SUPERUNIQUES)):
+        path = mod_excel / f"{name}.txt"
+        if not (path.is_file() and select(name)):
+            continue
+        t = Table(path, None)
+        for row in t.rows:
+            if row[0] not in stated:
+                continue
+            mon, umon, cmon = ("", "", "") if name == "superuniques" else stated[row[0]]
+            lists = {"mon": mon.split(), "nmon": mon.split(), "umon": umon.split(), "cmon": cmon.split()}
+            for h, cell in zip(t.header, row):
+                if name == "superuniques":
+                    want = stated[row[0]] if h == "Class" else cell
+                else:
+                    m = re.fullmatch(r"([nuc]?mon)(\d+)", h)
+                    want = (dict(enumerate(lists[m[1]], 1)).get(int(m[2]), "") if m else cell)
+                if cell != want:
+                    opened.append((f"{name}.{row[0]}.{h}", want, cell))
+    return opened
+
+
 HIRE_BONUS_CLASS = {"338": "pal", "359": "sor"}
 
 # #49: D2R ends a missile while its owner is in town (`SrcTown`, `CltSrcTown`); 1.09d has neither column and lets it run.
@@ -623,7 +705,8 @@ def gate(src_excel: Path, mod_excel: Path, d2r_excel: Path, deviation_list: Path
                             + check_d2r_kept(src_excel, mod_excel, d2r_excel, listed, steal, select)
                             + check_collapsed(lists, d2r_excel, select)
                             + check_charms(mod_excel, select)
-                            + check_item_type_parents(mod_excel, select),
+                            + check_item_type_parents(mod_excel, select)
+                            + check_expansion_monsters(mod_excel, select),
                             source="merged")
     rep.results.append(diff.triage(extra_res, patterns))
     if select("monstats") and (mod_excel / "monstats.txt").is_file() and (d2r_excel / "monstats.txt").is_file():

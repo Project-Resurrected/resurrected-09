@@ -81,6 +81,23 @@ class Synthetic(unittest.TestCase):
         self.dev("| Blood Moor is harder | D2R | `lvlmaze.blood moor.monlvl` | test |\n")
         self.assertTrue(self.gate().ok)
 
+    def test_a_wrong_act_5_monster_fails_even_when_source_and_merge_agree(self):
+        """#376: the source numbers were read as absolute on both sides, so the gate passed; it states the names now."""
+        names = "Name | mon1 | mon2 | nmon1 | nmon2 | umon1 | umon2 | cmon1"
+        right = "Act 5 - Siege 1 | minion1 | deathmauler1 | minion1 | deathmauler1 | minion1 | imp1 | bunny"
+        wrong = "Act 5 - Siege 1 | foulcrow3 | deathmauler1 | minion1 | scarab3 | minion1 | imp1 | willowisp3"
+        for side in ("src", "mod"):
+            self.write(side, "levels", names, right)
+            self.write(side, "superuniques", "Superunique | Class", "Pindleskin | reanimatedhorde5", "The Cow King | hellbovine")
+        self.assertTrue(self.gate().ok, self.gate().open())
+        for side in ("src", "mod"):
+            self.write(side, "levels", names, wrong)
+            self.write(side, "superuniques", "Superunique | Class", "Pindleskin | skeleton5", "The Cow King | hellbovine")
+        self.assertEqual(sorted(self.gate().open()), [
+            ("levels.Act 5 - Siege 1.cmon1", "bunny", "willowisp3"), ("levels.Act 5 - Siege 1.mon1", "minion1", "foulcrow3"),
+            ("levels.Act 5 - Siege 1.nmon2", "deathmauler1", "scarab3"),
+            ("superuniques.Pindleskin.Class", "reanimatedhorde5", "skeleton5")])
+
     def test_a_missing_row_fails(self):
         self.same_tables()
         self.write("mod", "lvlmaze", "Name | MonLvl", "Rogue Encampment | 1")

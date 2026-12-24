@@ -127,17 +127,32 @@ def find_d2r() -> Path:
 
 # --------------------------------------------------------------------------------------------- source tables
 
-def expansion_missiles(t9: dict[str, Table]) -> None:
-    """The Miss cells of 1.09d's expansion monsters count from the missiles table's Expansion divider (Witch 103 is
-    ImpMiss1, Imp 207 ImpMiss21): make them record numbers, as the classic rows' are (#301)."""
-    mon, miss = t9["monstats"], t9["missiles"]
-    base = [r[0] for r in miss.rows].index("Expansion")
-    first = [r[0] for r in mon.rows].index("Expansion")
-    cols = cols_like(mon, r"Miss(A1|A2|S[1-4]|C|SQ)")
-    for r in mon.rows[first + 1:]:
-        for c in cols:
-            if r[c] and r[c] != "65535":  # 65535: no missile
+MONSTER_BASE, MISSILE_BASE = 436, 385  # 1.09d record numbers: ReanimatedHorde1 and Bomb in Air, both counted from 0
+
+
+def expansion_ids(t9: dict[str, Table]) -> None:
+    """1.09d's Act 5 rows number monsters and missiles from an expansion base its D2Common adds (#301, #376): make them
+    record numbers, as the classic rows' are.
+      monstats Miss*: +385 for classes 436 up (0x5871b), 65535 is none; rows 410-435 hold none
+      levels M, U:    +436 on levels 109-132 (0x176f5), only the first Mtot / Utot are used
+      levels C:       the same, 0 is none (0x1772a)
+      superuniques:   Class +436 when EClass is set (0x1f7b2); Baal Subject 1 and 2 have it 0"""
+    def add(t: Table, r: list[str], cols: list[str], base: int, none: str = "") -> None:
+        for c in map(t.col, cols):
+            if r[c] not in ("", none):
                 r[c] = str(base + int(r[c]))
+
+    mon, lev, sup = t9["monstats"], t9["levels"], t9["superuniques"]
+    for r in mon.rows[[r[0] for r in mon.rows].index("Expansion") + 1:]:
+        add(mon, r, [f"Miss{m}" for m in "A1 A2 S1 S2 S3 S4 C SQ".split()], MISSILE_BASE, "65535")
+    for r in lev.records():
+        if 109 <= int(r[lev.col("Id")]) <= 132:
+            for k in "MU":
+                add(lev, r, [f"{k}{i}" for i in range(1, int(r[lev.col(f"{k}tot")] or 0) + 1)], MONSTER_BASE)
+            add(lev, r, [f"C{i}" for i in range(1, 6)], MONSTER_BASE, "0")
+    for r in sup.records():
+        if r[sup.col("EClass")] not in ("", "0"):
+            add(sup, r, ["Class"], MONSTER_BASE)
 
 
 def source_tables(tmp: Path) -> tuple[Path, dict]:
@@ -145,7 +160,7 @@ def source_tables(tmp: Path) -> tuple[Path, dict]:
     'Immortal King's Soul Cage ' has one) and return (that data root, the raw 1.09d tables)."""
     ex = M.extract()
     t9 = T.tables(ex["y109"])
-    expansion_missiles(t9)
+    expansion_ids(t9)
     t13 = T.forward(t9, T.tables(ex["y113"]))
     dest = tmp / "global" / "excel"
     dest.mkdir(parents=True)
