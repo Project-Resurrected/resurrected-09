@@ -26,8 +26,12 @@ what the patches change. `--built <excel folder>` names the modkit build output 
 its `base/`, e.g. `<slot mod folder>/Resurrected09.mpq/data/global/excel`), which is reused as it stands. Without it
 the patches' table ops (set, add_row, clone_row, delete_row) are run by modkit's own code on a copy of the merge
 output, so the gate needs no build; the `skill` op and any op the gate does not know need `--built`. Every cell the built tables hold differently from the merge output
-must match a Gate pattern on docs/differences.md, else it is an open difference (`table.row.column`). BLIND SPOT: ops
-on JSON and HD files are not compared (BLIND_SPOT below names it; the report repeats it); a `layout` or `copy` op is skipped unless it writes an excel .txt (apply_table_ops).
+must match a Gate pattern on docs/differences.md, else it is an open difference (`table.row.column`). A `layout` or
+`copy` op is skipped unless it writes an excel .txt (apply_table_ops) or an excel .json (check_json).
+
+The same pass compares each data/hd/global/excel/*.json file a patch touches, value by value, with the merge output's
+(else D2R's): a changed value is `file.key.key...`, a removed or added key `….-key` / `….+key`, another list length
+`….+len`. `item_hd` and `missile_hd` write only HD art files (data/hd/items, data/hd/missiles), no gameplay: not compared.
 
 The differences list's Gate column holds the patterns (`table.row.column`, fnmatch, lower case; see the toolkit's diff.py).
 """
@@ -45,6 +49,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -744,11 +749,6 @@ def patch_ops(patches: Path) -> list[tuple[str, dict]]:
 NON_TABLE_OPS = ("string", "layout", "sprite", "panel", "copy", "json", "missile_hd", "item_hd", "hd_sequence")
 MODELLED_OPS = ("set", "add_row", "clone_row", "delete_row")  # modkit's own op_* run on the copy of the merge output
 
-# Not compared at all (the known blind spot): the JSON files under data/hd/global/excel/ that `json` ops edit, e.g.
-# patch 24's desecratedzones.json (Terror Zones and Heralds), and `item_hd`/`missile_hd`. See merge/README.md.
-BLIND_SPOT = ("Not compared: ops on JSON and HD files (`json`, `item_hd`, `missile_hd`), e.g. patch 24's edits of "
-              "data/hd/global/excel/desecratedzones.json (Terror Zones and Heralds). Only the tables are gated.")
-
 
 class _Build:
     """The two methods modkit's table ops use (`banks`, `table`), over a copy of the merge output's excel folder."""
@@ -774,11 +774,13 @@ class _Build:
 
 
 def op_target(op: dict) -> str | None:
-    """The path under data/ a `copy` or `layout` op writes, as modkit (toolkit.version) resolves it: `copy` writes `to`;
+    """The path under data/ a `copy`, `json` or `layout` op writes, as modkit (toolkit.version) resolves it: `copy` writes `to`;
     `layout` uses `file` when it starts with `data/`, else data/global/ui/layouts/<file>. Lower case, forward slashes,
     `.`/`..` resolved, as a path the build writes (None for another op or a missing field)."""
     if op.get("op") == "copy":
         rel = op.get("to")
+    elif op.get("op") == "json":
+        rel = op.get("file")
     elif op.get("op") == "layout":
         f = op.get("file")
         rel = f if isinstance(f, str) and f.startswith("data/") else f"data/global/ui/layouts/{f}"
@@ -846,10 +848,69 @@ def check_built(merged: Path, built: Path, select=lambda table: True) -> list[tu
     return opened
 
 
+def json_diff(at: str, a, b):
+    """(key, before, after) for every difference between two JSON values; `at` is the key so far."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        for k in {**a, **b}:
+            if k not in b:
+                yield f"{at}.{k}.-key", json.dumps(a[k]), "removed"
+            elif k not in a:
+                yield f"{at}.{k}.+key", "", json.dumps(b[k])
+            else:
+                yield from json_diff(f"{at}.{k}", a[k], b[k])
+    elif isinstance(a, list) and isinstance(b, list):
+        if len(a) != len(b):
+            yield f"{at}.+len", f"{len(a)} items", f"{len(b)} items"
+        else:
+            for i, (x, y) in enumerate(zip(a, b)):
+                yield from json_diff(f"{at}.{i}", x, y)
+    elif type(a) is not type(b) or a != b:  # false is not 0 here
+        yield at, json.dumps(a), json.dumps(b)
+
+
+def check_json(out: Path, d2r: Path | None, patches: Path, built: Path | None,
+               select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences in the data/hd/global/excel/*.json files the patches touch: the merge output's file (else D2R's)
+    against the build's (`built` is its global/excel folder), else against a copy the `json` ops ran on (modkit's op)."""
+    touched: dict[str, list[tuple[str, dict]]] = {}
+    for name, op in patch_ops(patches):
+        rel = op_target(op)
+        if rel and rel.startswith("data/hd/global/excel/") and rel.endswith(".json"):
+            touched.setdefault(rel, []).append((name, op))
+    opened = []
+    for rel, ops in sorted(touched.items()):
+        stem = Path(rel).stem
+        if not select(stem):
+            continue
+        src = next((root / rel[5:] for root in (out, d2r) if root and (root / rel[5:]).is_file()), None)
+        if src is None:
+            raise diff.GateError(f"{ops[0][0]}: no source {rel} in the merge output or D2R's data "
+                                 f"(run `modkit fetch --prefix {rel}` with MODKIT_GAME on the 3.4 install)")
+        before = json.loads(src.read_text("utf-8-sig"))
+        if built is not None:
+            path = built.resolve().parents[1] / rel[5:]  # a relative --built too
+            if not path.is_file():
+                opened.append((f"{stem}.+file", "merged or D2R", "missing from the build"))
+                continue
+            after = json.loads(path.read_text("utf-8-sig"))
+        else:
+            after = json.loads(src.read_text("utf-8-sig"))
+            for name, op in ops:
+                if op["op"] != "json":
+                    raise diff.GateError(f"{name}: the {op['op']} op on {rel} is not modelled; pass --built <excel folder>")
+                try:
+                    P.OPS["json"](SimpleNamespace(json=lambda _: after), op)
+                except (KeyError, IndexError, TypeError, ValueError) as e:
+                    raise diff.GateError(f"{name}: json on {rel}: {e!r}") from e
+        opened += json_diff(stem, before, after)
+    return opened
+
+
 def check_patches(out: Path, patches: Path, built: Path | None, select=lambda table: True,
-                  deviation_list: Path = DEVIATIONS) -> diff.Result:
+                  deviation_list: Path = DEVIATIONS, d2r: Path | None = None) -> diff.Result:
     """The second pass: the tables the patches leave (the build output `built`, else the merge output `out` with the
-    patches' set ops applied) against the merge output, triaged by the differences list."""
+    patches' set ops applied) against the merge output, and the excel JSON files the patches touch (check_json),
+    triaged by the differences list."""
     patterns, _ = diff.deviations(deviation_list, STATUSES)
     if built is not None:
         res = check_built(ids.excel(out), built, select)
@@ -859,6 +920,7 @@ def check_patches(out: Path, patches: Path, built: Path | None, select=lambda ta
             shutil.copytree(ids.excel(out), copy)
             apply_table_ops(copy, patches)
             res = check_built(ids.excel(out), copy, select)
+    res += check_json(out, d2r, patches, built, select)
     return diff.triage(diff.Result("(tables after patches/)", res, source="built"), patterns)
 
 
@@ -885,7 +947,7 @@ def run(out: Path, d2r: Path, placeholders: Path, tables: set[str] | None, prepa
     sets = diff.Result("(table sets)", check_sets(out), source="merged")
     patterns, _ = diff.deviations(DEVIATIONS, STATUSES)
     rep.results.append(diff.triage(sets, patterns))
-    rep.results.append(check_patches(out, patches, built, lambda t: tables is None or t in tables))
+    rep.results.append(check_patches(out, patches, built, lambda t: tables is None or t in tables, d2r=d2r))
     return rep
 
 
@@ -925,7 +987,8 @@ def main() -> int:
         return EXIT_FAIL
     text = diff.report(rep, "all" if not a.tables else a.tables, diff.commit_of(ROOT), source="1.09d")
     text += ("\n\nIn the `(tables after patches/)` rows the two values are the merge output's and the build's, "
-             "not 1.09d's and the mod's; an excel/ and an excel/base/ cell carry the same name.\n" + BLIND_SPOT)
+             "not 1.09d's and the mod's; an excel/ and an excel/base/ cell carry the same name. For a JSON value the first is "
+             "the merge output's, else D2R's.")
     if a.report:
         a.report.write_text(text + "\n", "utf-8")
     print(text)
