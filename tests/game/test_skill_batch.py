@@ -78,6 +78,16 @@ class JudgeTest(unittest.TestCase):
         samples = [(0, 100), (1, 100), (2, 90), (3, 95), (4, 80)]
         self.assertEqual(sb.drops(samples), [2, 4])
 
+    def test_mana_per_life(self):
+        """400-point hits under a level 20 Energy Shield (63%, 2 mana a point) at 75% resist, with a little regeneration between them."""
+        def samples(mana):
+            return [(5000, 2000), (5000 - 37, 2000 - mana), (5000 - 36, 2001 - mana), (5000 - 73, 2001 - 2 * mana)]
+        self.assertEqual(sb.mana_per_life(samples(126)), (252 / 74, 2))  # 1.09d: 3.4
+        self.assertGreater(sb.mana_per_life(samples(504))[0], 13)  # D2R
+        self.assertEqual(sb.mana_per_life([(100, 50), (63, 50)]), (0, 1))  # no shield
+        with self.assertRaisesRegex(AssertionError, "no hit"):
+            sb.mana_per_life([(100, 50), (100, 40)])
+
     def test_released(self):
         self.assertIn("all three", sb.released([0, 1, 2, 3, 0], 2))
         for bad in ([0, 1, 2, 3, 2], [0, 1, 2, 3], [0, 1, 2, 0]):  # one spent; no attack landed; two charges only
