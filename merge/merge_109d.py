@@ -646,7 +646,7 @@ def schema(res: Result, d2r_files: dict[str, Table]) -> None:
 # 1.09d's thinks pass the cast mode from code (Skill1Seq 0), so the merged SkNmode is blank, and D2R's thinks and
 # 09-rules' read it (#362). D2R stock's mode for the slot is 1.09d's wherever its think was read. The Succubus casts of
 # 1.09d 0xa1d20 are mode 9 (S2), and D2R's rows lack those two skills.
-SKILL_MODE_1_09D = {("succubus", 1): "S2", ("succubus", 2): "S2"}  # (AI, slot)
+SKILL_MODE_1_09D = {("succubus", 1): "S2", ("succubus", 2): "S2", ("diablo", 4): "S1"}  # (AI, slot)
 # rows whose Nest no think casts: D2R's own rows drop the skill, so there is no mode to take
 NO_SKILL_MODE = ("trap-firebolt", "trap-lightning", "seventombs")
 

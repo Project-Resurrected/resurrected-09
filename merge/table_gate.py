@@ -240,10 +240,23 @@ def check_item_type_parents(mod_excel: Path, select=lambda table: True) -> list[
 # #362: D2R's thinks and 09-rules' read monstats SkNmode as the cast mode, and a blank one casts nothing. These rows'
 # Nest is cast by no think, and D2R's own rows drop the skill. Stated here, not imported from the merge.
 NO_SKILL_MODE = ("trap-firebolt", "trap-lightning", "seventombs")
+# 1.09d's mode where it is not D2R's: Diablo's fire wall is cast in mode 8 (0x9bb0a), the Succubus curses in 9 (0xa1d20).
+SKILL_MODE_1_09D = {("diablo", 4): "S1", ("succubus", 1): "S2", ("succubus", 2): "S2"}  # (AI, slot)
+
+
+def filled_skill_modes(mod_excel: Path, d2r_excel: Path) -> dict[str, str]:
+    """`monstats.<row number, as the gate names it>.skNmode` -> the mode the merge must write where 1.09d's cell is
+    blank: 1.09d's, else D2R's."""
+    mod, d2r = Table(mod_excel / "monstats.txt", None), Table(d2r_excel / "monstats.txt", None)
+    mh, dh = ([h.lower() for h in t.header] for t in (mod, d2r))
+    slots = [n for n in range(1, 9) if f"sk{n}mode" in mh]
+    return {f"monstats.{i}.sk{n}mode":
+            SKILL_MODE_1_09D.get((m[mh.index("ai")].lower(), n)) or d[dh.index(f"sk{n}mode")]
+            for i, (m, d) in enumerate(zip(mod.rows, d2r.rows)) for n in slots if m[mh.index(f"skill{n}")]}  # rows pair by position
 
 
 def check_skill_modes(mod_excel: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
-    """Open differences: an enabled monster with a SkillN and a blank SkNmode."""
+    """Open differences: an enabled monster with a SkillN and a blank SkNmode. No line of differences.md covers one."""
     path = mod_excel / "monstats.txt"
     if not (select("monstats") and path.is_file()):
         return []
@@ -596,10 +609,16 @@ def gate(src_excel: Path, mod_excel: Path, d2r_excel: Path, deviation_list: Path
                             + check_d2r_kept(src_excel, mod_excel, d2r_excel, listed, steal, select)
                             + check_collapsed(lists, d2r_excel, select)
                             + check_charms(mod_excel, select)
-                            + check_item_type_parents(mod_excel, select)
-                            + check_skill_modes(mod_excel, select),
+                            + check_item_type_parents(mod_excel, select),
                             source="merged")
     rep.results.append(diff.triage(extra_res, patterns))
+    if select("monstats") and (mod_excel / "monstats.txt").is_file() and (d2r_excel / "monstats.txt").is_file():
+        modes = filled_skill_modes(mod_excel, d2r_excel)
+        for r in rep.results:
+            kept = [(k, want, got) for k, want, got in r.open if want or not got or modes.get(k.lower()) != got]
+            r.covered += len(r.open) - len(kept)
+            r.open = kept
+    rep.results.append(diff.Result("(monster cast modes)", check_skill_modes(mod_excel, select), source="merged"))
     return rep
 
 
