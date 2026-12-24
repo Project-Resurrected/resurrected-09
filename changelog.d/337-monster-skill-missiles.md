@@ -1,3 +1,3 @@
 #### Monsters
 
-- Abyss Knights throw their poison, fire, cold or unholy skulls again, Vampires their Sk4 fire head and Zakarum Priests their missile, as in 1.09d: these casts showed a glow with no missile. (#337)
+- Abyss Knights and Oblivion Knights throw their poison, fire, cold or unholy skulls again, Vampires their fire head and Zakarum Priests their lightning missile, with damage by monster level as in 1.09d: these casts showed no missile. Vampire and Oblivion Knight spells also use their casting animation again. (#337)

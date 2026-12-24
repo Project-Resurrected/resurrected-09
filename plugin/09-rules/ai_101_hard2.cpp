@@ -10,10 +10,12 @@
 //    else roll P2 (fire; one more 33% when not fire), else roll P3 for Weaken, else wander 4. Cold and fire are each
 //    one global toggle (the same variable, shared by every Summoner, as 1.09d's _DAT_6fd2c6e8): cold casts Frost Nova
 //    (dist < 4) or Glacial Spike, fire casts Fire Ball or Fire Wall, all in mode 7. Without a target D2R's own think runs.
-//  - AbyssKnight (D2R 0x5b6df0, 1.09d 0x8e460): D2R's think is the same machine once its numbers are 1.09d's:
+//  - AbyssKnight (D2R 0x5b6df0, 1.09d 0x8e460): data only. D2R's think is the same machine once its numbers are 1.09d's:
 //    merge/ai-slot-map.tsv (aip1 40, aip2 80, aip3 90, aip4 10, aip5 6, aip6 1, aip7 70, aip8 32767) and
-//    patches/264-abyss-knight.json (Sk1mode, Sk2mode S1). The think is wrapped to raise MissileSkill1 to 323 + the
-//    knight's 0-3 roll first, as 1.09d does before the cast: missiles undeadmissile1-4 (part missileskill).
+//    patches/264-abyss-knight.json (Sk1mode, Sk2mode S1). The word ai101hard2trace wraps the think to log it.
+//  - DoomKnightMissile (srvdofunc 148, D2R 0x57a5d0), the skull of Abyss and Oblivion Knights (patches/337): D2R's function
+//    throws undeadmissile1 + the knight's spawn roll, as 1.09d; the hook passes the monster's level as the missile's
+//    level (D2R would pass the skill's).
 //
 // Test word in 09-rules-off.txt: ai101hard2trace logs every Summoner branch and every AbyssKnight think (state before and
 // after: 0 -> 1 is the cast, 1 -> 0 the move).
@@ -40,10 +42,6 @@ constexpr int32_t WanderRange = 4;
 constexpr int32_t BackupRoll = 33;       // the extra roll (fire: cold; not fire: fire) is < 33
 constexpr int32_t SkillFrostNova = 44, SkillFireBall = 47, SkillFireWall = 51, SkillGlacialSpike = 55, SkillWeaken = 72;
 constexpr int32_t CastMode = 7;          // SC
-constexpr int32_t SkillMissile = 183, FirstSkullMissile = 323;
-
-// The skill level 1.09d gives an AbyssKnight from its spawn roll (0-3); 0 for any other value.
-auto AbyssMissileLevel(int32_t roll) noexcept -> int32_t { return roll >= 0 && roll < 4 ? FirstSkullMissile + roll : 0; }
 
 enum class Pick { Cold, Fire, Weaken, Wander };
 
@@ -96,14 +94,18 @@ sigscan::Entry g_wander {"AiWander", "ai101hard2", sigscan::Kind::Code, 0, 0,
                          "48 89 5c 24 08 48 89 6c 24 18 48 89 74 24 20 57 41 56 41 57 48 83 ec 40 41 0f b6 e8"};
 // (game, unit, target): the Summoner's first-think set-up
 sigscan::Entry g_init {"SummonerInit", "ai101hard2", sigscan::Kind::Code, 0, 0, "48 89 5c 24 08 57 48 83 ec 30 ba 0c 00 00 00"};
-sigscan::Entry* const g_ownEntries[] = {&g_summonerThink, &g_abyssThink, &g_flee, &g_wander, &g_init};
+// (game, unit, skill, level): DoomKnightMissile's server function. Its twin reads monster data +0x13, so the pattern is
+// taken at the +0x12 read, 0xd4 into the function.
+sigscan::Entry g_skullDo {"DoomKnightMissileDo", "ai101hard2", sigscan::Kind::Code, -0xd4, 0,
+                          "48 8b 47 10 48 85 c0 74 06 0f b6 40 12 eb 02 32 c0 0f b6 8e 06 01 00 00"};
+sigscan::Entry* const g_ownEntries[] = {&g_summonerThink, &g_abyssThink, &g_flee, &g_wander, &g_init, &g_skullDo};
 constexpr sigscan::CacheRow Cache93847[] = {{&g_summonerThink, 0x5b4d50}, {&g_abyssThink, 0x5b6df0}, {&g_flee, 0x4a7df0},
-                                            {&g_wander, 0x4a8320}, {&g_init, 0x5a0b80}};
-constexpr sigscan::Cache Caches[] = {{0x6ab3782c, Cache93847, 5}};
+                                            {&g_wander, 0x4a8320}, {&g_init, 0x5a0b80}, {&g_skullDo, 0x57a5d0}};
+constexpr sigscan::Cache Caches[] = {{0x6ab3782c, Cache93847, 6}};
 // Everything the part reads: its own entries, the shared ones, and the record offsets (UnitType, UnitPath, ...)
-// Not g_abyssThink: a miss there must not switch Summoner off
+// Not g_abyssThink or g_skullDo: a miss there must not switch Summoner off
 sigscan::Entry* const g_uses[] = {&g_summonerThink,    &g_flee,           &g_wander,         &g_init,
-                                  &own_sigs::SetSkillLevel, &d2r::sig::UnitSeed, &d2r::sig::AiUseSkill, &d2r::sig::UnitStat, &d2r::sig::RecordOffsets};
+                                  &d2r::sig::UnitSeed, &d2r::sig::AiUseSkill, &d2r::sig::UnitStat, &d2r::sig::RecordOffsets};
 const own_sigs::Register g_register {"ai101hard2", g_uses, g_ownEntries, Caches};
 
 // Entry bytes (whole instructions, none position dependent): mov [rsp+8],rbx / push rbp,rsi,rdi,r12,r13,r14,r15 / sub rsp,N
@@ -112,6 +114,10 @@ constexpr uint8_t SummonerEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x08, 0x55, 0x56, 0
 constexpr uint8_t AbyssEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x08, 0x55, 0x56, 0x57, 0x41, 0x54,
                                   0x41, 0x55, 0x41, 0x56, 0x41, 0x57, 0x48, 0x83, 0xec, 0x40};
 
+constexpr uint8_t SkullEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x10, 0x48, 0x89, 0x6c, 0x24, 0x18, 0x48, 0x89,
+                                  0x74, 0x24, 0x20, 0x57, 0x41, 0x56, 0x41, 0x57, 0x48, 0x83, 0xec, 0x60};
+
+constexpr int StatLevel = 12;
 constexpr int StatColdRes = 0x2b, StatFireRes = 0x27;
 
 struct Ctx {
@@ -200,22 +206,22 @@ void Summoner(Game* g, Unit* u, uint8_t* raw) noexcept {
 	}
 }
 
-// AbyssKnight is D2R's own think on 1.09d's numbers; the wrapper sets the missile's level and, traced, logs the state.
+using SkullFn = int32_t (*)(Game*, Unit*, int32_t, int32_t) noexcept;
+SkullFn g_skullOrig = nullptr;
+
+auto Skull(Game* g, Unit* u, int32_t skill, int32_t level) noexcept -> int32_t {
+	const int32_t mon =
+		u != nullptr ? d2r::Engine<Fn<int32_t, Unit*, int32_t, int32_t>>(d2r::sig::UnitStat)(u, StatLevel, 0) : 0;
+	Hit(5, "knight's skull missile takes the monster's level");
+	return g_skullOrig(g, u, skill, mon > 0 ? mon : level);
+}
+
+// AbyssKnight is D2R's own think on 1.09d's numbers; the wrapper (trace only) logs the state it moved.
 void Abyss(Game* g, Unit* u, uint8_t* raw) noexcept {
 	const Ctx x {raw};
-	// The spawn roll is in the monster data (unit +0x10) at +0x12 on D2R, unit +0x7e on 1.09d.
-	const uint8_t* const data = u != nullptr ? d2r::At<const uint8_t*>(u, 0x10) : nullptr;
-	const int32_t level = data != nullptr ? ai101hard2::AbyssMissileLevel(d2r::At<uint8_t>(data, 0x12)) : 0;
-	if (level != 0) {
-		d2r::Engine<Fn<void, Unit*, int, int, int, const char*, int>>(own_sigs::SetSkillLevel)(u, ai101hard2::SkillMissile, level, 0,
-		                                                                                      __FILE__, __LINE__);
-	}
 	uint8_t* const st = x.State();
 	const int32_t before = st != nullptr ? *reinterpret_cast<int32_t*>(st + 0x44) : -1;
 	g_abyssOrig(g, u, raw);
-	if (!g_trace) {
-		return;
-	}
 	const int32_t after = st != nullptr ? *reinterpret_cast<int32_t*>(st + 0x44) : -1;
 	plog::Info("ai101hard2: AbyssKnight dist %d melee %d state %d -> %d%s", x.Dist(), x.Flag(), before, after,
 	           before == 0 && after == 1 ? " (cast)" : (before == 1 && after == 0 ? " (move)" : ""));
@@ -225,17 +231,22 @@ void Abyss(Game* g, Unit* u, uint8_t* raw) noexcept {
 
 void InstallAi101Hard2(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
 	g_trace = off_switch::Off("ai101hard2trace");
-	const bool abyss = g_abyssThink.rva != 0 &&
-	                   context->InstallInlineHook(g_abyssThink.rva, AbyssEntry, sizeof(AbyssEntry), reinterpret_cast<void*>(Abyss),
-	                                              reinterpret_cast<void**>(&g_abyssOrig));
+	// Before the Summoner hook and on its own: neither depends on the other
+	const bool skull = g_skullDo.rva != 0 && d2r::sig::UnitStat.rva != 0 &&
+	                   context->InstallInlineHook(g_skullDo.rva, SkullEntry, sizeof(SkullEntry), reinterpret_cast<void*>(Skull),
+	                                              reinterpret_cast<void**>(&g_skullOrig));
 	if (!context->InstallInlineHook(g_summonerThink.rva, SummonerEntry, sizeof(SummonerEntry), reinterpret_cast<void*>(Summoner),
 	                                reinterpret_cast<void**>(&g_summonerOrig))) {
 		g_summonerOrig = nullptr;
-		std::snprintf(report, size, "FAILED: Summoner bytes differ at 0x%llx, left as D2R; AbyssKnight %s",
-		              static_cast<unsigned long long>(g_summonerThink.rva), abyss ? "on" : "hook FAILED");
+		std::snprintf(report, size, "FAILED: Summoner bytes differ at 0x%llx, left as D2R; AbyssKnight is data only; knight missile level %s",
+		              static_cast<unsigned long long>(g_summonerThink.rva), skull ? "on" : "hook FAILED");
 		return;
 	}
-	std::snprintf(report, size, "on: Summoner 0x%llx runs 1.09d's tree; AbyssKnight %s%s",
-	              static_cast<unsigned long long>(g_summonerThink.rva), abyss ? "missile level on" : "hook FAILED",
-	              g_trace ? ", tracing" : "");
+	bool abyss = false;
+	if (g_trace && g_abyssThink.rva != 0) {
+		abyss = context->InstallInlineHook(g_abyssThink.rva, AbyssEntry, sizeof(AbyssEntry), reinterpret_cast<void*>(Abyss),
+		                                   reinterpret_cast<void**>(&g_abyssOrig));
+	}
+	std::snprintf(report, size, "on: Summoner 0x%llx runs 1.09d's tree; AbyssKnight is data only; knight missile level %s%s",
+	              static_cast<unsigned long long>(g_summonerThink.rva), skull ? "on" : "hook FAILED", g_trace ? (abyss ? ", tracing" : ", trace hook FAILED") : "");
 }

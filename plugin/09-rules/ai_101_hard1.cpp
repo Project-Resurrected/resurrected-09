@@ -265,8 +265,11 @@ void Zak(Game* g, Unit* u, uint8_t* raw) noexcept {
 			}
 			flag = 0;
 			if (Roll(u, 100) < x.P(3)) {
-				Hit(4, "ZakarumPriest missile on P3, skill raised to level 170 first");
-				d2r::Engine<Fn<void, Unit*, int, int, int, const char*, int>>(own_sigs::SetSkillLevel)(u, x.Skill(2), 170, 0, __FILE__, __LINE__);
+				Hit(4, "ZakarumPriest missile on P3");
+				if (x.Skill(2) == 332) {  // ZakarumLightning (patches/337): its missile takes the skill's level, 1.09d's the monster's
+					const int level = d2r::Engine<Fn<int32_t, Unit*, int32_t, int32_t>>(d2r::sig::UnitStat)(u, 12, 0);
+					d2r::Engine<Fn<void, Unit*, int, int, int, const char*, int>>(own_sigs::SetSkillLevel)(u, 332, level, 0, __FILE__, __LINE__);
+				}
 				Cast(g, u, x.Skill(2), t, 0, 0);
 				return;
 			}

@@ -1,0 +1,16 @@
+{
+ "about": "#337: 1.09d's AIs fire a monster's MissileSkill1 (183) at a skill level that is the missile id. D2R caps skill levels at 99 and its function takes the missile from the skill record (blank for 183), so these casts fired nothing. D2R's own skills for the same missiles: DoomKnightMissile 335 (undeadmissile1 + the knight's 0-3 spawn roll), VampireMissile 333 (firehead), ZakarumLightning 332 (monsterlight). The blank modes these rows' casts use are set as D2R's own dkmag and vampire6-9 rows have them (a blank SkNmode is mode 0, death); doomknight2's are set by patch 264.",
+ "ops": [
+  {"op": "set", "table": "monstats", "key": "doomknight2", "set": {"Skill1": "DoomKnightMissile"}},
+  {"op": "set", "table": "monstats", "key": "doomknight3", "set": {"Skill1": "DoomKnightMissile", "Sk1mode": "S1", "Sk2mode": "S1", "Sk3mode": "S1", "Sk4mode": "S2"}},
+  {"op": "set", "table": "monstats", "key": "vampire1", "set": {"Skill4": "VampireMissile", "Sk1mode": "SC", "Sk2mode": "SC", "Sk3mode": "SC", "Sk4mode": "SC"}},
+  {"op": "set", "table": "monstats", "key": "vampire2", "set": {"Skill4": "VampireMissile", "Sk1mode": "SC", "Sk2mode": "SC", "Sk3mode": "SC", "Sk4mode": "SC"}},
+  {"op": "set", "table": "monstats", "key": "vampire3", "set": {"Skill4": "VampireMissile", "Sk1mode": "SC", "Sk2mode": "SC", "Sk3mode": "SC", "Sk4mode": "SC"}},
+  {"op": "set", "table": "monstats", "key": "vampire4", "set": {"Skill4": "VampireMissile", "Sk1mode": "SC", "Sk2mode": "SC", "Sk3mode": "SC", "Sk4mode": "SC"}},
+  {"op": "set", "table": "monstats", "key": "vampire5", "set": {"Skill4": "VampireMissile", "Sk1mode": "SC", "Sk2mode": "SC", "Sk3mode": "SC", "Sk4mode": "SC"}},
+  {"op": "set", "table": "monstats", "key": "cantor1", "set": {"Skill2": "ZakarumLightning"}},
+  {"op": "set", "table": "monstats", "key": "cantor2", "set": {"Skill2": "ZakarumLightning"}},
+  {"op": "set", "table": "monstats", "key": "cantor3", "set": {"Skill2": "ZakarumLightning"}},
+  {"op": "set", "table": "monstats", "key": "cantor4", "set": {"Skill2": "ZakarumLightning"}}
+ ]
+}
