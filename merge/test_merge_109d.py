@@ -266,6 +266,7 @@ class AiSlotValues(unittest.TestCase):
         for name, name_slot, p, want in (
                 ("Skeleton", "aip2", "10 75 15 50 0", "15 15 15"), ("Skeleton", "aip3", "10 75 15 50 0", "75 75 75"),
                 ("BloodHawk", "aip1", "0 0 0 0 0", "30 30 30"), ("BloodHawk", "aip2", "0 0 0 0 0", "89 89 89"),
+                ("BloodHawk", "aip4", "0 0 0 0 0", "50 50 50"), ("BloodHawk", "aip5", "0 0 0 0 0", "100 100 100"),
                 ("Arach", "aip2", "1 2 3 4 5", "3 3 3"),
                 ("Zombie", "aip1", "5 60 40 0 0", "60 70 80"), ("Zombie", "aip2", "5 60 40 0 0", "5 10 15"),
                 ("Brute", "aip4", "75 30 0 0 0", "70 70 70"), ("ThornHulk", "aip6", "1 1 1 1 1", "5 5 5"),
