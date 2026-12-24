@@ -1,0 +1,10 @@
+{
+ "about": "#376: 1.09d's code gives a normal Fetish Shaman 1 to 2 fetishes and as many with blowguns, 2 to 4 in all (D2Game 0x30140 switch). D2R reads PartyMin and PartyMax, 2 and 7 in 1.09d's own table, which 1.09d does not use for it.",
+ "ops": [
+  {"op": "set", "table": "monstats", "key": "fetishshaman1", "set": {"PartyMax": 4}},
+  {"op": "set", "table": "monstats", "key": "fetishshaman2", "set": {"PartyMax": 4}},
+  {"op": "set", "table": "monstats", "key": "fetishshaman3", "set": {"PartyMax": 4}},
+  {"op": "set", "table": "monstats", "key": "fetishshaman4", "set": {"PartyMax": 4}},
+  {"op": "set", "table": "monstats", "key": "fetishshaman5", "set": {"PartyMax": 4}}
+ ]
+}

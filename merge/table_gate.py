@@ -275,9 +275,6 @@ def check_skill_modes(mod_excel: Path, select=lambda table: True) -> list[tuple[
             for n, js, jm in slots if r[js] and not r[jm]]
 
 
-# #42: 1.09d gives the Act 2 Desert Mercenary (monster class 338) Paladin skills and the Act 3 Eastern Sorceror (359) Sorceress
-# skills from items (D2Game 0xb4a60). D2R reads `hireling.equivalentcharclass` for it and takes a blank as no class.
-# Stated here, not imported from the merge: monster class -> the class code on every hireling row of that class.
 # #376: the monsters of 1.09d's Act 5 areas (mon and nmon, umon, cmon) and superuniques, stated by name: the source tables
 # number them from the expansion base, so comparing with the merge's own reading of the numbers proves nothing. The names
 # were checked against 1.09d's record names (number + 436) and D2R's own lists, which differ only in Siege 1 (more types).
@@ -359,6 +356,9 @@ def check_expansion_monsters(mod_excel: Path, select=lambda table: True) -> list
     return opened
 
 
+# #42: 1.09d gives the Act 2 Desert Mercenary (monster class 338) Paladin skills and the Act 3 Eastern Sorceror (359) Sorceress
+# skills from items (D2Game 0xb4a60). D2R reads `hireling.equivalentcharclass` for it and takes a blank as no class.
+# Stated here, not imported from the merge: monster class -> the class code on every hireling row of that class.
 HIRE_BONUS_CLASS = {"338": "pal", "359": "sor"}
 
 # #49: D2R ends a missile while its owner is in town (`SrcTown`, `CltSrcTown`); 1.09d has neither column and lets it run.
@@ -491,14 +491,23 @@ def check_flags(mod_excel: Path, listed: list[tuple[str, int, str, str]],
     return opened
 
 
+# #376: 1.09d keeps the list `monpreset` holds in its code (D2Common, file offset 0x94178). It is D2R's, but for two Act 5
+# places, stated here by their index in the act (a map's monster object names it).
+ACT5_PRESETS = {38: "Sharp Tooth Sayer", 43: "Threash Socket"}
+
+
 def check_untouched(mod: Path, d2r: Path, name: str) -> list[tuple[str, str, str]]:
     """Open differences in a table the merge writes as D2R's own (the presentation tables and every table 1.09d has
-    nothing for): every cell must be D2R's."""
+    nothing for): every cell must be D2R's, but for the stated ACT5_PRESETS."""
     mt, dt = Table(mod, ids.KEY.get(name)), Table(d2r, ids.KEY.get(name))
     if [h.lower() for h in mt.header] != [h.lower() for h in dt.header]:
         return [(f"{name}.*.[*]", "D2R's columns", "other columns")]
     if len(mt.rows) != len(dt.rows):
         return [(f"{name}.*.+rows", f"{len(dt.rows)} D2R rows", f"{len(mt.rows)} merged rows")]
+    if name == "monpreset":
+        act5 = [r for r in dt.rows if r[0] == "5"]
+        for i, place in ACT5_PRESETS.items():
+            act5[i][1] = place
     return [(f"{name}.{label(mt, a)}.{h}", b[j], a[j]) for a, b in zip(mt.rows, dt.rows)
             for j, h in enumerate(mt.header) if a[j] != b[j]]
 
