@@ -80,10 +80,10 @@ the character `lodcheck` in the slot's own save folder.
   merge tests and `merge/table_gate.py`; it needs no game run. No walks through whole acts or areas.
 - No ordinary monster AI, unless the change is plainly visible in play. Bosses are fine.
 - Play the slot's own level 99 characters (`testama`, `testsor`, `testnec`, `testpal`, `testbar`, `testdru`, `testasn`: every skill at 20,
-  Hell open) through `tests/game/slot_character.py`, which puts them back afterwards. Test a skill on the class that has it. Only `skeleton`
-  makes a character, because creating and saving one is what it proves.
-- `cheat god 1` and `cheat nogethit 1` in every session, or a surrounded character cannot act. Only a check that measures the character
-  being hit turns them off. The game remembers these cheats between sessions, so such a check sets them to 0 itself.
+  Hell open) through `tests/game/slot_character.py`, which puts them back afterwards. Test a skill on the class that has it. A new
+  check never makes a character, unless creating and saving one is what it proves (`skeleton`); some older checks still do.
+- `cheat god 1` and `cheat nogethit 1` in every session, or a surrounded character cannot act. A check that measures the
+  character being hit sets the one that disturbs it to 0 itself, because the game remembers these cheats between sessions.
 
 ### Monster AI parts
 

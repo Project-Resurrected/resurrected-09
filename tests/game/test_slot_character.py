@@ -1,30 +1,93 @@
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 import test_skill_batch_checks  # puts the toolkit on the path
 
 if test_skill_batch_checks.c:
     import slot_character
 
+SKILLS = 0x200  # where the made-up save keeps its 30 skill levels
+
+
+class FakeSave:
+    """Stands in for modkit's Save, whose real files are not in the repo."""
+
+    def __init__(self, path, _bits, _id_bits):
+        self.path, self.data = path, bytearray(path.read_bytes())
+
+    def set_class_skill(self, slot, level):
+        self.data[SKILLS + slot] = level
+
+    def save(self):
+        self.path.write_bytes(self.data)
+
 
 @unittest.skipIf(test_skill_batch_checks.c is None, "toolkit not found")
-class FilesKeptTest(unittest.TestCase):
-    def test_the_character_is_put_back_after_a_failure(self):
-        with tempfile.TemporaryDirectory() as d:
-            d = Path(d)
-            (d / "testama.d2s").write_bytes(b"save")
-            (d / "testama.d2rl").write_bytes(b"side")
-            (d / "other.d2s").write_bytes(b"other")
-            with self.assertRaises(RuntimeError), slot_character.files_kept(d / "testama.d2s") as copy:
-                (d / "testama.d2s").write_bytes(b"played")
-                (d / "testama.d2rl").unlink()
-                (d / "testama.map").write_bytes(b"new")
-                (d / "other.d2s").write_bytes(b"changed")
-                raise RuntimeError
-            self.assertEqual({f.name: f.read_bytes() for f in d.iterdir()},
-                             {"testama.d2s": b"save", "testama.d2rl": b"side", "other.d2s": b"changed"})
-            self.assertFalse(copy.exists())
+class BorrowedTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.saves, self.copy = root / "saves", root / "runs" / "borrowed" / "saves" / "testbar"
+        excel = root / "mod" / "Resurrected09.mpq" / "data" / "global" / "excel"
+        for d in (self.saves, excel):
+            d.mkdir(parents=True)
+        (excel / "itemstatcost.txt").write_text("")
+        data = bytearray(0x300)
+        data[0x18], data[0x1b], data[SKILLS:SKILLS + 30] = 4, 99, bytes([20] * 30)
+        self.save = self.saves / "testbar.d2s"
+        self.save.write_bytes(data)
+        (self.saves / "testbar.d2rl").write_bytes(b"side")
+        (self.saves / "other.d2s").write_bytes(b"other")
+        self.before = self.files()
+        self.stop = mock.Mock()
+        self.ctx = SimpleNamespace(slot=6, log=lambda _text: None, game=SimpleNamespace(stop=self.stop), cfg=SimpleNamespace(
+            runs_dir=str(root / "runs"), save_dir=lambda _slot: str(self.saves), mod_dir=lambda _slot: str(root / "mod")))
+        for target, name, new in ((slot_character, "saves", SimpleNamespace(Save=FakeSave, stat_bits=lambda _t: {})),
+                                  (slot_character, "Table", mock.Mock()), (slot_character, "save_edit", mock.Mock()),
+                                  (slot_character, "_skill_row", lambda _ctx, _name: (139, 13))):
+            patch = mock.patch.object(target, name, new)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def files(self):
+        return {f.name: f.read_bytes() for f in self.saves.iterdir()}
+
+    def borrow(self):
+        return slot_character.borrowed(self.ctx, "barbarian", {"Stun": 7})
+
+    def test_only_the_asked_skills_and_all_put_back_after_a_failure(self):
+        with self.assertRaises(RuntimeError), self.borrow() as class_id:
+            self.assertEqual(class_id, 4)
+            self.assertEqual(list(self.save.read_bytes()[SKILLS:SKILLS + 30]), [0] * 13 + [7] + [0] * 16)
+            (self.saves / "testbar.d2rl").unlink()
+            (self.saves / "testbar.map").write_bytes(b"new")
+            raise RuntimeError
+        self.assertEqual(self.files(), self.before)
+        self.assertFalse(self.copy.exists())
+
+    def test_the_next_check_puts_back_what_a_killed_one_left(self):
+        slot_character.keep(self.save, self.copy)  # then the run was killed, with the save edited
+        self.save.write_bytes(bytes(0x300))
+        with self.borrow():
+            pass
+        self.assertEqual(self.files(), self.before)
+
+    def test_a_game_that_does_not_stop_keeps_the_copy(self):
+        self.stop.side_effect = [None, RuntimeError("still running")]
+        with self.assertRaisesRegex(RuntimeError, "still running"), self.borrow():
+            pass
+        self.assertEqual((self.copy / "testbar.d2s").read_bytes(), self.before["testbar.d2s"])
+
+    def test_no_mercenary(self):
+        data = bytearray(self.save.read_bytes())
+        data[0xa3] = 1
+        self.save.write_bytes(data)
+        with self.assertRaisesRegex(AssertionError, "mercenary"), self.borrow():
+            pass
 
 
 if __name__ == "__main__":

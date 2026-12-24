@@ -10,7 +10,7 @@ PATCHES = Path(__file__).resolve().parents[2] / "patches"
 def cells(*files):
     out = {}
     for f in files:
-        for op in json.loads((PATCHES / f).read_text("utf-8"))["ops"]:
+        for op in json.loads((PATCHES / f).read_text("utf-8")).get("ops", []):
             if op.get("table") == "skills":
                 out.setdefault(op["key"], {}).update(op["set"])
     return out
@@ -34,6 +34,35 @@ class ExpectTest(unittest.TestCase):
         self.assertEqual((want["wolverine-rating"], want["wolverine-damage"]), (param("Wolverine Aura", 3), param("Wolverine Aura", 5)))
         self.assertEqual(want["barbs"], param("Barbs Aura", 3))
         self.assertEqual(want["skeleton-speed"], int(c["Raise Skeleton"]["passivecalc4"]))
+
+    def test_cells_without_a_game_row(self):
+        """1.09d's values of the fixes that are only table cells: no game check reads them, so this is what keeps them. All patches in
+        order, as the build applies them."""
+        c, missiles = cells(*sorted(p.name for p in PATCHES.glob("*.json"))), {}
+        for f in sorted(PATCHES.glob("*.json")):
+            for op in json.loads(f.read_text("utf-8")).get("ops", []):
+                if op.get("table") == "missiles":
+                    missiles.setdefault(op["key"], {}).update(op["set"])
+        want = {
+            "Multiple Shot": {"calc1": "ln12", "calc3": ""},
+            "Static Field": {"EType": "ltng"},
+            "Decrepify": {"aurastat4": "", "aurastatcalc4": ""},
+            "Golem Mastery": {"Param2": "20"},
+            "Prayer": {"EMin": "2", "EMinLev1": "1", "EMinLev2": "1", "EMinLev3": "1", "EMinLev4": "1", "EMinLev5": "1", "perdelay": "75"},
+            "Meditation": {"aurastat2": "", "aurastatcalc2": "", "perdelay": "75"},
+            "Resist Fire": {"aurastat2": "", "aurastatcalc2": "", "passivestat1": "", "passivecalc1": "", "perdelay": "75"},
+            "Holy Fire": {"perdelay": "75"},
+            "Axe Mastery": {"Param1": "28", "Param2": "8", "Param3": "28", "Param4": "5"},
+            "Taunt": {"aurastat1": "tohit"},
+            "Summon Grizzly": {f"aurastat{n}": "" for n in range(1, 5)},
+            "Summon Spirit Wolf": {"passivestat7": "damagepercent", "passivecalc7": "skill('Summon Grizzly'.ln12)"},
+            "Cloak of Shadows": {"aurastatcalc1": "-dm56", "passivestat1": "", "passivecalc1": ""},
+            "Shadow Warrior": {"Param5": "9", "aurastat3": "", "aurastat4": "", **{f"passivestat{n}": "" for n in range(6, 10)}},
+            "Blade Fury": {"startmana": "3"},
+        }
+        for skill, values in want.items():
+            self.assertEqual({col: c[skill].get(col) for col in values}, values, skill)
+        self.assertEqual(missiles["blaze"]["Range"], "90 + (lvl * 25)")
 
     def test_formulas(self):
         self.assertEqual([sb.dm(n, 10, 100) for n in (1, 20)], [23, 85])  # Cold Mastery's, checked in game (#172)
