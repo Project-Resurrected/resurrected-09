@@ -334,7 +334,7 @@ def _setup(ctx) -> None:
     assert "dualwield: trace on" in log, "09-rules' dualwield part did not read dwtrace from its off-file"
     assert "dualwield on:" in log, "09-rules' dualwield part is not on (image or bytes?)"
     assert "gate opened at exe+0x3512a3" in log, "09-rules did not open the weapsel gate"
-    for cmd in ("debug_mode", "cheat god 1", f"cheat stat maxhp,{MAX_LIFE}", "cheat setmaxmana 1000", "cheat goto 2"):
+    for cmd in ("debug_mode", "cheat god 1", "cheat nogethit 1", f"cheat stat maxhp,{MAX_LIFE}", "cheat setmaxmana 1000", "cheat goto 2"):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(1)
     time.sleep(4)  # the Blood Moor: attacks are not allowed in town

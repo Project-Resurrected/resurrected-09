@@ -23,7 +23,8 @@ UNIQUE_ROW = 5  # monstats row of zombie1
 MAX_SPAWNS = 3
 HIT_SECONDS = 45
 HELL_PERCENT = 66
-SETUP = ("debug_mode", "cheat invincible 0", "cheat goto 2", "cheat stat maxhp,100000", "cheat stat hitpoints,50000",
+# god is remembered between sessions and makes mana free, so no drain would show
+SETUP = ("debug_mode", "cheat god 0", "cheat invincible 0", "cheat goto 2", "cheat stat maxhp,100000", "cheat stat hitpoints,50000",
          "cheat stat maxmana,8000", "cheat stat mana,8000")
 
 

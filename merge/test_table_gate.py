@@ -599,6 +599,31 @@ class RealTables(unittest.TestCase):
             left = {r[0] for r in t.rows if r[j]}
             self.assertFalse(left & {"mephisto", "bloodraven", "baalhighpriest", "blunderbore1", "councilmember1"}, left)
 
+    def test_the_missile_element_patch_states_1_09d_cells(self):
+        """The missile cells D2R's hit and damage functions read, on the built tables, both banks (#354)."""
+        want = {
+            "fireball": {"EType": "fire", "Skill": "Fire Ball"},
+            "immolationarrow": {"EType": "fire"},
+            "glacialspike": {"EType": "frze"},
+            "firearrow": {"EType": "fire", "DmgCalc1": "dl12", "dParam1": "50", "dParam2": "0"},  # half, at every level
+            "magicarrow": {"EType": ""},  # no conversion
+            "coldarrow": {"EType": ""},
+            "blessedhammer": {"EType": "mag", "dParam1": "50", "dParam2": "0"},  # +50% to undead, not to demons
+            "lightningjavelin": {"pSrvDmgFunc": "", "Skill": "Lightning Bolt"},
+            "explodingarrow": {"Skill": "", "SrcDamage": "128"},  # the fire comes from its explosion alone
+            "explodingarrowexp2": {"Skill": "Exploding Arrow", "EType": "fire", "sHitPar1": "3"},  # the radius
+            "holybolt": {"sHitPar2": "1", "sHitPar3": "3", "cHitPar2": "1", "cHitPar3": "3"},  # undead only, and it stops there; server and client
+            "fistoftheheavensbolt": {"sHitPar2": "1", "sHitPar3": "3", "cHitPar2": "1", "cHitPar3": "3"},
+        }
+        excel = Path(self._tmp.name) / "patched-missiles"
+        shutil.copytree(ids.excel(self.out), excel)
+        G.apply_table_ops(excel, HERE.parent / "patches")
+        for bank in (excel, excel / "base"):
+            t = Table(bank / "missiles.txt", None)
+            rows = {r[0].lower(): r for r in t.rows}
+            for missile, cells in want.items():
+                self.assertEqual({c: rows[missile][t.header.index(c)] for c in cells}, cells, missile)
+
     def test_a_monumod_cell_the_354_patch_leaves_alone_is_open(self):
         """The champion chance (20), a bonus cell that is D2R's own and the cells past them (curse chance, Herald missile)."""
         for key in ("none", "champion", "ai_after_death", "shatter_on_death", "ghostly"):

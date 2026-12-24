@@ -318,7 +318,7 @@ def _play(ctx, who: dict, hooked: bool, mark_text: dict) -> dict:
         assert f"{PLUGIN}: intgate off" in log0, f"09-rules' intgate part is not off: {re.findall(r'intgate [^\n]*', log0)}"
     if who is KICK:
         mark_text["proc"] = _check_process(ctx, hooked)
-    for cmd in ("debug_mode", "cheat invincible 0", "cheat god 0", "cheat nokillbydamage 1"):
+    for cmd in ("debug_mode", "cheat invincible 0", "cheat god 0", "cheat nogethit 0", "cheat nokillbydamage 1"):
         ctx.game.console(cmd)
         time.sleep(0.5)
     mode, cls, skill = (0xc, 6, None) if who is KICK else (0x12, 0, 10)
@@ -541,7 +541,7 @@ def _play_amazon(ctx, hooked: bool) -> str:
         want = "on" if hooked else "off"
         assert f"{PLUGIN}: {word} {want}" in log0, f"09-rules' {word} part is not {want}: {re.findall(word + ' [^\\n]*', log0)}"
     assert f"{PLUGIN}: intwrap on" in log0, "the start-wrapper trace is not on"
-    for cmd in ("debug_mode", "cheat invincible 0", "cheat god 0", "cheat nokillbydamage 1"):
+    for cmd in ("debug_mode", "cheat invincible 0", "cheat god 0", "cheat nogethit 0", "cheat nokillbydamage 1"):
         ctx.game.console(cmd)
         time.sleep(0.5)
     start = len(log0)

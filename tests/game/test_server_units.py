@@ -49,11 +49,20 @@ class ServerUnitsTest(unittest.TestCase):
             words[n >> 5] |= 1 << (n & 31)
         self.m.put(addr, 0xc00, (su.LIST_FLAGS, "<I", (flags,)), (su.FULL_STATS, "<Q", (addr + 0x1000,)), (su.FULL_COUNT, "<Q", (len(entries),)),
                    (su.STATE_BITS, f"<{su.STATE_DWORDS}I", tuple(words)))
-        self.m.put(addr + 0x1000, 8 * len(entries), *((8 * i, "<HHi", e) for i, e in enumerate(entries)))
+        self.m.put(addr + 0x1000, 16 * len(entries), *((16 * i, "<4i", (*e, 0)) for i, e in enumerate(entries)))
         return addr
 
     def test_finds_the_game_by_its_handle(self):
         self.assertEqual(su.find_game(self.m.read, BASE), self.GAME)
+
+    def test_level(self):
+        unit = self.unit(0x100000, 0, 1, 1, 1)
+        self.assertEqual(su.level(self.m.read, unit), 0)  # no room yet
+        self.m.put(0x102000 + su.PATH_ROOM, 8, (0, "<Q", (0x60000,)))
+        self.m.put(0x60000, 0x20, (0x18, "<Q", (0x61000,)))
+        self.m.put(0x61000, 0x98, (0x90, "<Q", (0x62000,)))
+        self.m.put(0x62000, 0x200, (0x1f8, "<I", (2,)))
+        self.assertEqual(su.level(self.m.read, unit), 2)
 
     def test_no_game(self):
         for handle in (0, 0xFFFFFFFFFFFFFFFF, 0x1234):

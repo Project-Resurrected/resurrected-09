@@ -8,9 +8,12 @@
 //   mana drain min = (stat 62 + 4 * stat 21) * p / 100, max = (stat 63 + 4 * stat 22) * p / 100,
 // p = ChampionDamageBonus of the difficulty: 90, 75, 66. The mods run in the order of the monster's 9 mod bytes, and Extra Strong
 // (id 5, the same function with stats 21/22 and 1) sets the damage to 2 * damage * p / 100, so it counts when it comes first.
-// The hit rolls min..max apart from the damage roll (a missile takes min) and takes it off the target's mana (0x6fcaec55):
-// no resist, absorb or damage reduction, any target, down to 0. The physical damage is the attack's own, before the target's
-// defences.
+// The hit rolls min..max apart from the damage roll (a missile takes min) and takes it off the target's mana (0x6fcaec55),
+// down to 0. The physical damage is the attack's own, before the target's defences.
+//
+// Between the two, 1.09d's resist step (0x6fcae350, its Mana row at 0x6fd03954) gives a monster's drain no resist stat but does
+// add the difficulty's ResistPenalty on a player or hireling: 0/-40/-100, so x1, x1.4, x2. D2R does the same (0x44df10 and
+// 0x4523e0, penalty at 0x45245e). A Hell hit of exactly twice the roll is 1.09d's: do not halve it here.
 //
 // D2R has the same table (6 qwords per id), runs slot 0 at the same point (0x447771, after 0x588d50 set the damage) and slot 5
 // on a new missile (0x537b96), and takes stats 62/63 off the target's mana in the same way (0x44c7fb, 0x44d098). Its Mana Burn
