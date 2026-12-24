@@ -17,8 +17,8 @@
 // Shadow Warrior and Shadow Master (D2R 0x5710c0 never calls 0x55fb50): they take 1.09d's roll, which is right, because
 // 1.09d (0x6fcdb4b0, 0x6fcdb700) gives them their monstats rating and a percent (stat 0x77) and rolls them like any monster.
 //
-// The character sheet's chance to be hit has its own copy of the formula, for the last attacker's monstats rating: 1.09d
-// D2Client 0x6fac9de4 takes 4 times the rating, D2R 0x15149f0 once. The part patches the block after the rating is read
+// The character sheet's chance to be hit has its own copy of the formula, for the monster the cursor last
+// selected: 1.09d D2Client 0x6fac9de4 takes 4 times the rating, D2R 0x15149f0 once. The part patches the block after the rating is read
 // (EDX, 0x1514c1f) to do the same, so the sheet agrees with the roll. Both are changed or neither.
 #include <D2RLPlugin/api.h>
 
