@@ -234,7 +234,7 @@ class BatchTest(unittest.TestCase):
     def setUp(self):
         test = self
         self.starts, self.up, self.crash_on, self.log = 0, False, None, "09-rules: a on\n09-rules: b on\n"
-        self.freeze_on, self.frozen = None, False
+        self.freeze_on, self.frozen, self.clicks = None, False, []
 
         class Game:
             def crash_files(g): return []
@@ -242,7 +242,7 @@ class BatchTest(unittest.TestCase):
             def is_running(g): return test.up
             def start(g): test.starts += 1; test.up, test.frozen = True, False
             def stop(g): test.up = False
-            def click(g, *a): pass
+            def click(g, *a): test.clicks.append(a)
 
             def console(g, cmd):
                 if test.freeze_on and test.freeze_on in cmd:
@@ -275,6 +275,11 @@ class BatchTest(unittest.TestCase):
         got = self.session(self.spec("a", "one", "two", two={"part": "off"}), self.spec("b", "three"))
         self.assertEqual(got, {"one": "passed", "two": "failed", "three": "passed"})  # its part is not on
         self.assertEqual(self.starts, 1)
+
+    def test_a_moving_monster_runs_both_ways(self):
+        move = {"move": True, "patterns": ["never"], "wait": 0.05}
+        self.session(self.spec("a", "one", one=move))
+        self.assertEqual([round(a[0], 1) for a in self.clicks[2:4]], [0.8, 0.2])  # after Play and the difficulty
 
     def test_a_failure_does_not_stop_the_rest(self):
         got = self.session(self.spec("a", "one", "two", one={"patterns": ["never"]}))

@@ -1,0 +1,8 @@
+{
+  "part": "ai100small",
+  "trace_word": "ai100trace",
+  "monsters": [
+    {"name": "Vulture think delay, rand(7) + 17 - 2 * difficulty: 13 to 19 in Hell (all 12 lines the part logs)", "spawn": "vulture1", "difficulty": "hell", "count": 6, "wait": 120,
+     "patterns": [{"regex": "ai100small: Vulture attacked, think delay 1[3-9] frames \\(difficulty 2\\)", "min": 12}]}
+  ]
+}

@@ -37,7 +37,7 @@ CASES = (
     ("inviso", "invisospawner", 2, 25, ai.inviso),
     ("minion", "minionspawner1", 1, 70, ai.minion),
     ("evilhole", "evilhole1", 3, 45, ai.evil_hole),
-    ("nest", "suckernest1", 2, 45, ai.nest),  # `enabled` is blank in monstats: mspawn makes none, so this case is skipped
+    ("nest", "suckernest1", 2, 45, ai.nest),  # `enabled` is blank in monstats: mspawn makes none, and no level or map has one, so this case is skipped (#294)
 )
 REQUIRED = {"bonewall", "inviso", "minion", "evilhole"}  # a run that judged none of one of these fails; nests cannot be spawned
 
