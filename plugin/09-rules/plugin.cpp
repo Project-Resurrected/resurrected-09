@@ -102,6 +102,7 @@ void InstallAi106Pet(const D2RL::PluginContext* context, char* report, size_t si
 void InstallAi107Small(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_107_small.cpp (#271)
 void InstallAi107Med(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_107_med.cpp (#272)
 void InstallAi107Ov(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_107_med.cpp (#300, Overseer)
+void InstallAi107Su(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_107_med.cpp (#301, Succubus)
 
 namespace {
 
@@ -192,6 +193,7 @@ Part g_parts[] = {
 	{"ai107small", true, InstallAi107Small, ""},  // #271
 	{"ai107med", true, InstallAi107Med, ""},  // #272
 	{"ai107ov", true, InstallAi107Ov, ""},  // #300: Overseer, in ai_107_med.cpp
+	{"ai107su", true, InstallAi107Su, ""},  // #301: Succubus and SuccubusWitch, in ai_107_med.cpp
 };
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {

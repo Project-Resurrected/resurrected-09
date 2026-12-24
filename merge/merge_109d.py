@@ -127,11 +127,25 @@ def find_d2r() -> Path:
 
 # --------------------------------------------------------------------------------------------- source tables
 
+def expansion_missiles(t9: dict[str, Table]) -> None:
+    """The Miss cells of 1.09d's expansion monsters count from the missiles table's Expansion divider (Witch 103 is
+    ImpMiss1, Imp 207 ImpMiss21): make them record numbers, as the classic rows' are (#301)."""
+    mon, miss = t9["monstats"], t9["missiles"]
+    base = [r[0] for r in miss.rows].index("Expansion")
+    first = [r[0] for r in mon.rows].index("Expansion")
+    cols = cols_like(mon, r"Miss(A1|A2|S[1-4]|C|SQ)")
+    for r in mon.rows[first + 1:]:
+        for c in cols:
+            if r[c] and r[c] != "65535":  # 65535: no missile
+                r[c] = str(base + int(r[c]))
+
+
 def source_tables(tmp: Path) -> tuple[Path, dict]:
     """Write the 1.13c-shaped 1.09d tables under tmp/global/excel (id keys trimmed of stray spaces, as 1.09d's
     'Immortal King's Soul Cage ' has one) and return (that data root, the raw 1.09d tables)."""
     ex = M.extract()
     t9 = T.tables(ex["y109"])
+    expansion_missiles(t9)
     t13 = T.forward(t9, T.tables(ex["y113"]))
     dest = tmp / "global" / "excel"
     dest.mkdir(parents=True)
