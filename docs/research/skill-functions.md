@@ -1,8 +1,8 @@
 # Skill and missile functions: 1.09d against D2R 3.3
 
-Answers [#53](https://github.com/Project-Resurrected/resurrected-09/issues/53) (parent [#19](https://github.com/Project-Resurrected/resurrected-09/issues/19)). Closes Gap 1 of `research/109d-to-d2r-code-changes` as far as one session's reading goes: every skill and missile is listed with its functions on both builds and a verdict, and the verdicts that are not yet proven are marked **unresolved**. They are not guessed.
+Answers [#53](https://github.com/Project-Resurrected/resurrected-09/issues/53) (parent [#19](https://github.com/Project-Resurrected/resurrected-09/issues/19)). Closes Gap 1 of [109d-to-d2r-code-changes.md](109d-to-d2r-code-changes.md) as far as one session's reading goes: every skill and missile is listed with its functions on both builds and a verdict, and the verdicts that are not yet proven are marked **unresolved**. They are not guessed.
 
-Every pair is in [`skill-functions.tsv`](skill-functions.tsv) (kind, id, both names, function, 1.09d address, D2R column, index and RVA, verdict, evidence).
+Every pair is in d2rAI-toolkit's [`109d-skill-functions.tsv`](https://github.com/Project-Resurrected/d2rAI-toolkit/blob/main/shared/classic_import/data/109d-skill-functions.tsv) (kind, id, both names, function, 1.09d address, D2R column, index and RVA, verdict, evidence).
 
 ## Builds and addresses
 
@@ -482,7 +482,7 @@ Function cell: `<function> <1.09d address> / <D2R index>:<D2R RVA>`; `-` = none 
 
 ### Missiles that are not the same
 
-Every missile row is in `skill-functions.tsv`; the 525 same ones are left out here.
+Every missile row is in `109d-skill-functions.tsv`; the 525 same ones are left out here.
 
 | Id | Missile | Verdict | Functions: 1.09d / D2R index:RVA | Evidence |
 |---|---|---|---|---|

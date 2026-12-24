@@ -84,7 +84,7 @@ The rest of this page is for people who work on the mod. Start here, then read:
 | `mod.json` | The modkit project: mod `Resurrected09`, extended saves, the 09-rules plugin |
 | `plugin/` | `09-rules`, the engine-rules plugin, on the toolkit's shared plugin library |
 | `patches/` | modkit change lists applied at build, after the merge; the number in a file name is its issue |
-| `merge/` | The 1.09d-to-1.13c column map, the converter that applies it, the merge onto D2R's tables and the table-diff gate |
+| `merge/` | The merge of 1.09d's tables onto D2R's, and the table-diff gate |
 | `09-baseline.json` | SHA-256 of the 1.09d reference install's two `Game.exe` files; the toolkit's stock 1.09d list holds the other hashes |
 | `tests/game/` | Game checks and their offline tests (the shared helpers, `stats.py` and the menu positions among them, are the toolkit's `testing/`) |
 | `tools/` | `address_scan.py`, which makes signature patterns for the plugin's engine addresses |

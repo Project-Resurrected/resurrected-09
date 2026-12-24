@@ -412,7 +412,7 @@ const Entry Hooks[] = {
 };
 
 // ZakarumZealot 0x5ba2f0 (1.09d 0x91d80): two gates D2R added on the player-state branch, jne rel32 and jne rel8 to nops.
-// (The charge roll P4 + 10 * difficulty is data: merge/ai-slot-map.tsv.)
+// (The charge roll P4 + 10 * difficulty is data: 109d-ai-slot-map.tsv.)
 struct Gate {
 	uint64_t rva;
 	uint8_t expected[6];

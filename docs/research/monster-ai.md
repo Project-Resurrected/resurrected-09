@@ -16,7 +16,7 @@ D2Game) and the D2R 93847 dump `D2RLoader_6ab3782c_dump.exe` (base `0x140000000`
 
 ## Method
 
-- Ghidra projects: the 1.09d DLLs ( SHA-256 checked against `09-baseline.json`)
+- Ghidra projects: the 1.09d DLLs (SHA-256 checked against `09-baseline.json`)
   and the 93847 dump (stamp `0x6ab3782c`), copied and
   queried read-only with d2rAI-toolkit's `tools/ghidra_scripts` at pin `78c502f` (`StringXrefs`, `Decompile`) plus
   two scratch scripts (pointer-run search, record dump) that are not committed.

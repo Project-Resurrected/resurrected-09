@@ -4,7 +4,7 @@
 //
 // The thinks take (game, unit, tick) and read their numbers from the tick block (+0x10 target, +0x20 distance, +0x24 target in
 // melee range, +0x28 the monster's AI record) and from the record's aip shorts (aip1 +0x90 ... each + 2 * difficulty). Most of
-// the port is data (merge/ai-slot-map.tsv, patches/272-siege-beast-modes.json); three byte patches are the parts data cannot say.
+// the port is data (109d-ai-slot-map.tsv, patches/272-siege-beast-modes.json); three byte patches are the parts data cannot say.
 //
 //  - ReanimatedHorde (0x5c2f50): 1.09d casts Charge when 2 < dist < 10 (and roll < P4); D2R when 5 < dist < aip3 (aip3 = 10 by
 //    data). The lower bound is the immediate of `cmp r13d, 5` at 0x5c3052: 5 becomes 2.

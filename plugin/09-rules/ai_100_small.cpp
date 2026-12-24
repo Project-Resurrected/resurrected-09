@@ -1,4 +1,4 @@
-// ai100small: the act I-II basic monster AIs play as in 1.09d (#255). Most of it is data (merge/ai-slot-map.tsv,
+// ai100small: the act I-II basic monster AIs play as in 1.09d (#255). Most of it is data (109d-ai-slot-map.tsv,
 // patches/255-drowned-carcass.json); this part holds the branches data cannot reach. Every address was read from D2R build
 // 93847 and 1.09d D2Game.dll's decompiles.
 //

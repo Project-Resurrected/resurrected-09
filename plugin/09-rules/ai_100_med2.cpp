@@ -1,4 +1,4 @@
-// ai100med2: ClawViper, GreaterMummy, ThornHulk and PinHead play as in 1.09d (#257). Most of it is data (merge/ai-slot-map.tsv,
+// ai100med2: ClawViper, GreaterMummy, ThornHulk and PinHead play as in 1.09d (#257). Most of it is data (109d-ai-slot-map.tsv,
 // patches/257-pinhead-smite.json); this part holds what data cannot reach. RVAs were read from the D2R build 93847 dump and
 // 1.09d D2Game.dll. Think signature (game, unit, tick): tick +0x00 AI control (ints +0x44, +0x48 are 1.09d's +0x14, +0x18),
 // +0x10 target, +0x20 distance, +0x24 in-melee flag, +0x28 monstats record, +0x38 difficulty byte; aip shorts aip1 +0x90 ..

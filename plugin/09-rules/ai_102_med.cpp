@@ -3,7 +3,7 @@
 //
 //  - Ancient / Madawc (0x5c64a1): before the second shout skill D2R tests the target's state (call 0x3351b0, `jnz` out);
 //    1.09d has no such test. The `jnz` becomes two NOPs.
-//  - PutridDefiler, BaalThrone, Nihlathak: kept as D2R on purpose, no code here. Duriel: data only (merge/ai-slot-map.tsv for
+//  - PutridDefiler, BaalThrone, Nihlathak: kept as D2R on purpose, no code here. Duriel: data only (109d-ai-slot-map.tsv for
 //    the attack odds, patches/266-duriel-aura.json for the aura).
 //
 // Test word in 09-rules-off.txt: ai102trace logs (sampled) the Ancient think (0x5c5f60), which the patch sits in: a line shows

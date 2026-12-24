@@ -8,7 +8,7 @@ docs/differences.md; fails (exit 1) listing each open difference as `table.row.c
 merged one. Refuses to run (exit 2) when the 1.09d install does not match the baseline
 (the toolkit's baselines/109d.json with 09-baseline.json over it).
 
-What it compares: every table of the 1.13c-shaped 1.09d set (merge/to_113c.py through merge/merge_109d.py's source
+What it compares: every table of the 1.13c-shaped 1.09d set (the toolkit's from_109d.py through merge/merge_109d.py's source
 stage) against the table the merge wrote, row by row and column by column, with d2rAI-toolkit's gate
 (shared/classic_import/diff.py). A table the merge wrote only as D2R's own (the presentation tables) is compared the
 same way, and what differs there is on the differences list; a table D2R lacks is a difference of the whole table.
@@ -53,7 +53,7 @@ from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import column_map as M  # noqa: E402
+import installs as M  # noqa: E402
 import merge_109d as MG  # noqa: E402
 
 sys.path.insert(0, str(M.require_toolkit()))
