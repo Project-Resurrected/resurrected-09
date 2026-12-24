@@ -75,6 +75,7 @@ void InstallDualWield(const D2RL::PluginContext* context, char* report, size_t s
 void InstallHitRecovery(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hit_recovery.cpp (#38)
 void InstallHitClickTrace(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hit_click_trace.cpp (#225, trace only)
 void InstallBlockLock(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // block_lock.cpp (#36)
+void InstallChargeUp(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // charge_up.cpp (#243)
 void InstallCurseImmune(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // curse_immune.cpp (#33)
 void InstallReduceDefense(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // reduce_defense.cpp (#35)
 void InstallCowPortal(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cow_portal.cpp (#163)
@@ -159,6 +160,7 @@ Part g_parts[] = {
 	{"intwrap", true, InstallInterruptWrapperTrace, ""},  // #37: a trace, idle unless the word wraptrace is in the off-file
 	{"knockback", true, InstallKnockbackGate, ""},  // #37
 	{"dualwield", true, InstallDualWield, ""},  // #30
+	{"chargeup", true, InstallChargeUp, ""},  // #243
 	{"itemreq", true, InstallItemReqCap, ""},  // #45
 	{"itemreqlog", true, InstallItemReqLog, ""},  // #45: a trace, idle unless the word itemreqtrace is in the off-file
 	{"blocklock", true, InstallBlockLock, ""},  // #36
