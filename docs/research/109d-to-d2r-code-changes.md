@@ -163,7 +163,7 @@ with no 1.09d equivalent.
 Answers [#21](https://github.com/Project-Resurrected/resurrected-09/issues/21): closes Gaps 2, 4 and 5 above and part of Gap 6.
 The evidence is Ghidra on the three projects listed under Method:
 - 1.09d addresses are RVAs in D2Game (base `0x6fc30000`) or D2Common (base `0x6fd40000`).
-- 1.13c addresses are RVAs in the PD2 project.
+- 1.13c addresses are RVAs in the 1.13c project.
 - D2R addresses are RVAs in the 93847 dump.
 
 Nothing was run in game. 1.09d table values were read from the DLLs' `.rdata`/`.data` with a small PE reader. The
