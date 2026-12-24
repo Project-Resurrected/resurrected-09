@@ -41,7 +41,10 @@ def put_back(path: Path, copy: Path) -> None:
             f.unlink()
     for f in copy.iterdir():
         shutil.copy2(f, path.parent / f.name)
-    shutil.rmtree(copy)
+    done = copy.with_name(copy.name + ".done")  # renamed first: a delete that stops half way must not leave half an original in `copy`
+    shutil.rmtree(done, ignore_errors=True)
+    copy.rename(done)
+    shutil.rmtree(done)
 
 
 @contextmanager

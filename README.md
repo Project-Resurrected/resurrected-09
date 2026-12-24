@@ -76,11 +76,13 @@ the character `lodcheck` in the slot's own save folder.
 
 ### What to check in the game
 
-- Only what a player would notice and an offline test cannot show: one reading per mechanism, not one per row. A table value is proven by the
-  merge tests and `merge/table_gate.py`; it needs no game run. No walks through whole acts or areas.
+- Only what a player would notice and an offline test cannot show: one reading per mechanism, not one per row. A table value needs no
+  game run: `merge/table_gate.py` proves the merged cells, and a test that states the value proves a cell from `patches/`
+  (`tests/game/test_skill_batch.py`). No walks through whole acts or areas.
 - No ordinary monster AI, unless the change is plainly visible in play. Bosses are fine.
 - Play the slot's own level 99 characters (`testama`, `testsor`, `testnec`, `testpal`, `testbar`, `testdru`, `testasn`: every skill at 20,
-  Hell open) through `tests/game/slot_character.py`, which puts them back afterwards. Test a skill on the class that has it. A new
+  Hell open) through `tests/game/slot_character.py`, which puts them back afterwards
+  (after a killed run the next check of the class does; until then the original is in `<runs.dir>/borrowed`). Test a skill on the class that has it. A new
   check never makes a character, unless creating and saving one is what it proves (`skeleton`); some older checks still do.
 - `cheat god 1` and `cheat nogethit 1` in every session, or a surrounded character cannot act. A check that measures the
   character being hit sets the one that disturbs it to 0 itself, because the game remembers these cheats between sessions. `easykill` is remembered too: a check

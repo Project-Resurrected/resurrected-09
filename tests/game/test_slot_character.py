@@ -82,6 +82,18 @@ class BorrowedTest(unittest.TestCase):
             pass
         self.assertEqual((self.copy / "testbar.d2s").read_bytes(), self.before["testbar.d2s"])
 
+    def test_a_delete_that_stops_half_way_loses_nothing(self):
+        def half(folder, ignore_errors=False):
+            if Path(folder).is_dir():
+                next(Path(folder).glob("*.d2s")).unlink()
+                raise PermissionError("in use")
+        with mock.patch.object(slot_character.shutil, "rmtree", half), self.assertRaises(PermissionError), self.borrow():
+            pass
+        self.assertEqual(self.files(), self.before)
+        with self.borrow():
+            pass
+        self.assertEqual(self.files(), self.before)
+
     def test_no_mercenary(self):
         data = bytearray(self.save.read_bytes())
         data[0xa3] = 1
