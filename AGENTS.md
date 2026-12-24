@@ -15,7 +15,7 @@ hand, when a clean machine is the thing being tested. A table or patch change al
 
 ### Game checks
 
-Use `/d2r-in-game-testing` and README.md, Game checks. This project's slots are the ones the machine's slot registry gives
+Use `/d2r-in-game-testing` and docs/game-checks.md. This project's slots are the ones the machine's slot registry gives
 `resurrected-09` (`game_slots.py lock` enforces it). Never write slot numbers or machine paths into this repo. Before
 `slot_install.py`, build in this worktree (README.md, Build): the install copies whatever the last build left, and a build
 without the merge plays D2R's monster stats as 1.09d's (`patches/00-require-merge.json` fails it).

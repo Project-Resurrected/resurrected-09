@@ -105,10 +105,10 @@ Only `leech.cpp` reads them through `offsets::Get` so far. The other readers sti
 | `TcSize` | `tc_drop` |
 | `AffixSize` | `item_req_trace` |
 
-These files belong to the 3.4 slices (#310-#317). Each slice moves its file to `offsets::Get` when it converts it.
+Moving them to `offsets::Get` is not planned: the constants are right for the one supported game image (AGENTS.md, Game build).
 
 **Fixed, with a check.** These keep a fixed value and are valid on checked builds only (the image check today, the
-toolkit's `RecordOffsets` row after the slices):
+toolkit's `RecordOffsets` row if a part is ever moved):
 
 - `MonSkillModes` (Sk1mode-Sk8mode, uint8 at 0x1d4). The column holds monmode codes and monseq names
   (`seq_skeletonraise`), and the compiled number is not known for the names, so it can't be sampled.
@@ -121,4 +121,4 @@ toolkit's `RecordOffsets` row after the slices):
 - `DiffLifeDivisor` / `DiffManaDivisor` (difficultylevels record, `leech`) could be sampled from difficultylevels.txt,
   but that table has only 3 rows, far below the 16-row rule. They stay fixed.
 
-The toolkit's shared offsets (`rvas_93847/offsets.h`) get the same split in the toolkit change.
+The toolkit keeps its shared offsets in `rvas_93847/offsets.h`.

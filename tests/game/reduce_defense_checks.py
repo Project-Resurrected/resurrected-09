@@ -13,7 +13,7 @@ test-spawns.md) and stock refuses it too, so the "champion-only" case (type bits
 defense and 1.09d does not) is not reachable from the console; if a logged target does have bits exactly 0x4 it is
 asserted to differ and counted, and it is not required.
 
-Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module reduce_defense_checks run reduce-defense --slot N
 
 The check closes the game, turns on `rdtrace` in the 09-rules off-file, enters Hell on `lodcheck`, gives the character

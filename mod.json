@@ -5,5 +5,5 @@
   "version": "0.0.1",
   "extendedSaves": true,
   "plugins": ["plugin/build/Release/09-rules.dll"],
-  "description": "Diablo II: Lord of Destruction 1.09d gameplay on Diablo II: Resurrected 3.3, offline single-player."
+  "description": "Diablo II: Lord of Destruction 1.09d gameplay on Diablo II: Resurrected (3.4 data), offline single-player."
 }

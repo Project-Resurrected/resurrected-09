@@ -10,7 +10,7 @@ Two checks, one game run each, the same setup (docs/research/hit-recovery-38.md,
                         on this trace fails (tests/game/test_hit_recovery.py), and so does running it with `hitrec` in the
                         off-file (no hook, no trace line).
 
-Run after the skeleton checks, which make the character `lodcheck` (a Barbarian; README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (a Barbarian; docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module hit_recovery_checks run hit-recovery --slot N
 
 The character stays alive: max life 500 (a hit starts get-hit only from maxhp / 16 of damage; see MAX_LIFE) topped up to full from

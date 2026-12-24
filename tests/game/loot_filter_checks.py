@@ -9,7 +9,7 @@ part swallows the action: the scene stays as it was and the plugin logs it), the
 opens (the game still takes input; nothing modal is left open). The .key file is backed up in the run folder and put
 back as it was.
 
-Run in a slot you locked (README.md "Game checks"):
+Run in a slot you locked (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module loot_filter_checks run loot-filter --slot N
 
 Needs a RotW character named `rotwchk` in the slot's save folder (see conveniences_checks in #58).

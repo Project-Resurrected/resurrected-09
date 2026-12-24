@@ -1,0 +1,18 @@
+# Notice
+
+Resurrected 09 is a free, non-commercial fan project. It is not affiliated with, endorsed by or sponsored by Blizzard Entertainment.
+
+- You need your own copy of Diablo II: Resurrected. This repository holds no Blizzard game files, only lists of row names, ids and
+  changed values. The build reads the tables from installs you own and writes them to folders git ignores.
+- Diablo, Diablo II, Diablo II: Resurrected, Lord of Destruction, Blizzard and Battle.net are trademarks or names of their owners, used
+  here only to say what this mod is for.
+- Use it at your own risk. Mods and plugins can crash the game and damage characters and saves, so back up yours.
+
+## Third-party code
+
+| Part | Where | License |
+|---|---|---|
+| [D2RLoader PluginSDK](https://github.com/D2RLoader/PluginSDK) | `third_party/PluginSDK` (submodule), used to build `09-rules` | MIT, D2RLoader contributors |
+| [d2rAI-toolkit](https://github.com/Project-Resurrected/d2rAI-toolkit) | not in this repository; its shared plugin library is linked into `09-rules` | MIT |
+
+The lettering in `docs/images/readme-banner.svg` is drawn from [Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel) (SIL Open Font License 1.1).

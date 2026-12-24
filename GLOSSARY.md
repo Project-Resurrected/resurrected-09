@@ -5,7 +5,7 @@ The domain language of Resurrected 09.
 ## Language
 
 **Resurrected 09**:
-A Lord of Destruction 1.09d recreation in Diablo II: Resurrected. It is a D2R mod reproducing 1.09d single-player gameplay as close to 1:1 as the engine allows, with D2R's graphics, audio and UI. It also supports every version on the game version dropdown: Classic, Expansion and Reign of the Warlock.
+A Lord of Destruction 1.09d recreation in Diablo II: Resurrected. It is a D2R mod reproducing 1.09d single-player gameplay as close to 1:1 as the engine allows, with D2R's graphics, audio and UI. Classic, Expansion and Reign of the Warlock characters can all be created; supporting Expansion characters only is planned (#389).
 _Avoid_: Project 09, project-09
 
 **Reference install**:
@@ -14,7 +14,7 @@ _Avoid_: Diablo 09 (a separate third-party mod)
 
 **Difference**:
 Any listed place where Resurrected 09 differs, or might differ, from 1.09d gameplay, with the game it plays like (`D2R`, `1.09d`, `same`) and checked by the table-diff gate. Listed in `docs/differences.md`.
-_Avoid_: deviation, exception, approximation, disposition
+_Avoid_: deviation (except the `Deviation` column header, which the table-diff gate reads), exception, approximation, disposition
 
 **Classic import**:
 Turning classic `.txt` tables into D2R's schemas, shared through d2rAI-toolkit (found by the toolkit finder, pinned in `toolkit.version`).
@@ -32,4 +32,4 @@ The short list of columns D2R renamed from 1.13c, used when merging 1.13c-shaped
 _Avoid_: column map
 
 **Placeholder row**:
-A D2R row with no 1.09d counterpart, kept disabled at its row number so the rows after it keep theirs: the Warlock rows, and the content added after 1.09d. Rows a kept convenience needs stay enabled and are listed as deviations instead.
+A D2R row with no 1.09d counterpart, kept disabled at its row number so the rows after it keep theirs: the Warlock rows, and the content added after 1.09d. Rows a kept convenience needs stay enabled and are listed as differences instead.

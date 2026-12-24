@@ -1,7 +1,7 @@
 """Game check for the spawner and nest AIs (#104): a bone wall, an Inviso spawner, a minion spawner, a mosquito nest and an Evil Hole think and spawn
 on 1.09d's timers, not D2R's.
 
-Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module ai_104_checks run ai104 --slot N
 
 The check closes the game, unlocks Hell on `lodcheck`, turns on the `ai104trace` word of the 09-rules off-file, enters Hell, goes to

@@ -1,6 +1,6 @@
 """Game check for the Mana Burn unique mod (#354): a hit drains 4 times the attack's physical damage in mana, as 1.09d.
 
-Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module mana_burn_checks run mana-burn --slot N
 
 The test words umodtrace (its command `umod-force 25` gives the next unique the mod) and manaburntrace (mana_burn.cpp) go into

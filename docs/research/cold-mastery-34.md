@@ -77,7 +77,7 @@ So the exe body is the only copy of the code, but who calls it, and whether D2RC
 
 ## Build plan for row 2 (flat against percent)
 
-Not built. Code: one part `plugin/09-rules/cold_mastery_pct.cpp` plus a data cell. Owner: synpoox, as the ticket assignee (the orchestrator dispatches it).
+Not built. Code: one part `plugin/09-rules/cold_mastery_pct.cpp` plus a data cell.
 
 1. Data: set the `passivecalc1` of Cold Mastery so stat 335 carries the 1.09d percent: `min + ((lvl*110)/(lvl+6)) * (max-min) / 100`, capped at `max`, with `min`/`max` = Param1/Param2. Whether the skills.txt calc grammar can express this (integer division, the cap) is not checked.
 2. Code: in `FUN_14044f8b0`, replace the flat subtraction for stat 335 (the live sites are `0x44fa67` / `0x44fa7b`; `0x44f923` is dead) with `ESI -= pct*ESI/100`, and skip when `ESI < 1`. Gate on the stamp 0x6ab3782c and check the expected bytes with `PatchBytes`. Keep the one-fifth rule as D2R has it (row 3).

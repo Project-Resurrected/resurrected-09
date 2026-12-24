@@ -1,7 +1,7 @@
 """Game check for life and mana leech rounding (#29): in Hell a player's leech percent is integer-divided by the
 difficulty divisor, as 1.09d does, so 5% steals 1% (stock D2R: 1.67%).
 
-Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module leech_checks run leech --slot N
 
 The check closes the game, unlocks Hell on `lodcheck` (save progression byte 0x15, difficulty bytes 0x98-0x9a), enters

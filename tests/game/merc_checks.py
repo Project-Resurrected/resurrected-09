@@ -1,6 +1,6 @@
 """Game check for the mercenaries' plain attack (#354, patches/354-merc-attack.json): each takes life off zombies while the character stands still.
 
-Run in a slot you locked, on a fresh build with the merge (README.md "Game checks"); about 6 minutes, one game per mercenary:
+Run in a slot you locked, on a fresh build with the merge (docs/game-checks.md); about 6 minutes, one game per mercenary:
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module merc_checks run merc-attacks --slot N
 
 The level 99 Barbarian (slot_character.py) gets a level 98 mercenary without items in his save. A mercenary passes when a zombie loses life within

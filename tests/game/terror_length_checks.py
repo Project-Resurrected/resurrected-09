@@ -1,6 +1,6 @@
 """Game check for terror_length.cpp (#354): in Hell, Terror lasts as long as in Normal and Dim Vision is still cut to a quarter.
 
-Run in a slot you locked, on a fresh build with the merge (README.md "Game checks"); about 2 minutes, on the slot's `testnec`:
+Run in a slot you locked, on a fresh build with the merge (docs/game-checks.md); about 2 minutes, on the slot's `testnec`:
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module terror_length_checks run terror-length --slot N
 """
 import time

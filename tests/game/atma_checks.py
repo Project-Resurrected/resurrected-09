@@ -5,7 +5,7 @@ The rule has no random part, so the check reads the NPC table the running game e
 the NPC's record is set; the records are a built-in table of 43 x 0x1c bytes at 0x237ea60 (class id u16 at +0). Stock
 D2R sets the flag for those five plus Atma (176). 09-rules' atma part clears Atma's.
 
-Run in a slot you locked (README.md "Game checks"):
+Run in a slot you locked (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module atma_checks run atma --slot <N>
 """
 import os

@@ -5,6 +5,6 @@
     {"name": "ShadowWarrior with no owner idles 25 (1.09d)", "spawn": "shadowwarrior", "difficulty": "hell", "count": 1, "wait": 30,
      "patterns": ["ai106hard: ShadowWarrior no owner: idle 25"]},
     {"name": "ShadowWarrior with an Assassin owner fights and self-buffs", "spawn": "shadowwarrior", "difficulty": "hell",
-     "skip": "needs an Assassin owner that casts Shadow Warrior: the harness plays lodcheck (Barbarian). Done by hand on Slot6 for #270 (PR evidence): an edited Assassin save with hotkeys in the header, F1 + right-click"}
+     "skip": "needs an Assassin owner that casts Shadow Warrior: the harness plays lodcheck (Barbarian). Done by hand for #270 (PR evidence): an edited Assassin save with hotkeys in the header, F1 + right-click"}
   ]
 }

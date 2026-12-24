@@ -1,6 +1,6 @@
 """Game check for monster life and experience by player count (#60, #354): a monster has 1.09d's for the players in the game.
 
-Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module monster_hp_checks run monster-hp --slot N
 
 The check closes the game, unlocks Hell on `lodcheck`, enters Hell with the monhp part's `hptrace` word on and, for 1, 3 and

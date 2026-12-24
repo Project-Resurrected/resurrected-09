@@ -1,6 +1,6 @@
 """Game check for #49: skills already cast keep dealing damage after their caster goes to town, as in 1.09d.
 
-One run, after the skeleton checks (README.md "Game checks"), one slot lock:
+One run, after the skeleton checks (docs/game-checks.md), one slot lock:
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module absentee_checks run absentee --slot N
 
 It plays the slot's level 99 Sorceress (slot_character.py) with Fire Wall, Blizzard, Meteor and Hydra on F1-F4. It finds

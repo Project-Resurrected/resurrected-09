@@ -7,7 +7,7 @@ run rev146 (the unit test's life 19469256 comes from it); run pr155 logged none 
 big blow is pinned by the unit test (tests/game/test_crushing_blow.py), the running process is checked for the patched
 branch, and a big blow, if one is logged, is counted and compared like any other; a run need not reach one.
 
-Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module crushing_blow_checks run crushing-blow --slot N
 
 The check closes the game, unlocks Hell on `lodcheck`, enters Hell, sets crushing blow 100% (the roll is D2R's own and

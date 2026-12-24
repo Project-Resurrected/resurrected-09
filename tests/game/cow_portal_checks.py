@@ -4,7 +4,7 @@ lets through (class 60, the permanent portal the cube's Cow Portal recipe makes;
 1.09d: any portal in the Rogue Encampment with the cow level as destination is refused to a player whose quest 26/40 is
 not complete. D2R 3.3 (0x58f680) asks only class 59 portals that are not the player's own pair. See plugin/09-rules/cow_portal.cpp.
 
-Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module cow_portal_checks run cow-portal --slot N
 
 The check closes the game, turns on `cowtrace` and `cowtest` in the 09-rules off-file, enters Hell on `lodcheck` (a fresh

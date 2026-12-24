@@ -1,6 +1,6 @@
 """Game check for the level requirement of crafted items (#45): no cap at 98, as in 1.09d (D2R: min(98, affixMax + 10 + 3n)).
 
-Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module item_req_checks run item-req --slot N
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module item_req_checks run item-req-baseline --slot N
 

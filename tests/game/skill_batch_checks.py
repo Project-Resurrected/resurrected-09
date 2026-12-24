@@ -2,7 +2,7 @@
 class (slot_character.py) in one game in Hell. A row passes only on 1.09d's value; skill_batch.py holds that value beside the one before the
 fix. Changes that are only a table value have no row: the merge tests and the table gate prove those.
 
-Run in a slot you locked, on a fresh build with the merge (README.md "Game checks"); a check takes about 3 minutes:
+Run in a slot you locked, on a fresh build with the merge (docs/game-checks.md); a check takes about 3 minutes:
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module skill_batch_checks run skill-batch --slot N
 or one class: `run skills-necromancer`. Start with that one: it uses every kind of read (monsters, corpses, pets, missiles, states) and aiming,
 so a wrong layout shows there first. The rows do not stop each other: the result lists them all, and the check fails if one failed.

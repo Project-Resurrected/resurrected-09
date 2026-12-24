@@ -2,7 +2,7 @@
 look like for a Classic, a Lord of Destruction (Expansion) and a Reign of the Warlock (RotW) character, and what
 happens to a Classic or LoD character whose save is converted to RotW.
 
-Run in a slot you locked (README.md "Game checks"):
+Run in a slot you locked (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module conveniences_checks run conveniences --slot <N>
 
 How a character becomes RotW. The version dropdown on the create screen is the only in-game control, and it only

@@ -4,7 +4,7 @@ The rule has no random part, so the check reads the code the running game execut
 (PlrModes.cpp): corpse experience (stat 0xd) = lost experience / 2, with no difficulty test. D2R 0x42c71d is
 IMUL R9,RCX,0x4b (x 75, then / 100 by the reciprocal that follows); 09-rules' corpseexp part rewrites the 0x4b to 0x32.
 
-Run in a slot you locked (README.md "Game checks"):
+Run in a slot you locked (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module corpse_exp_checks run corpseexp --slot <N>
 """
 import os

@@ -1,7 +1,7 @@
 """Game checks for the Resurrected 09 skeleton (#22): the mod loads, 09-rules logs that it loaded, and a new Lord of
 Destruction character saves and reloads.
 
-Run in a slot you locked (README.md "Game checks" has the whole sequence):
+Run in a slot you locked (docs/game-checks.md has the whole sequence):
   python <toolkit>/testing/game_checks.py --config <testing config> run skeleton --slot N --path tests/game --module skeleton_checks
 
 The checks are the toolkit's lod_checks flow with this mod's plugin, mod and character name; the menu positions are the

@@ -3,7 +3,7 @@ time, as 1.09d does. 1.09d's three handlers each kill the other two types' pets 
 it through the `group` column of pettype.txt, which is blank on every stock row. patches/43-pet-groups.json gives the
 three rows group 1, so D2R's add (0x501550) removes the pets of the other two types.
 
-Run in a slot you locked (README.md "Game checks"):
+Run in a slot you locked (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module pets_checks run pets --slot N
 
 The check makes a new Lord of Destruction Druid `petcheck` (the create screen's seventh portrait), closes the game and

@@ -1,6 +1,6 @@
 """Game check for the Blade Creeper (#269): with Skill1 set by patches/269-blade-creeper.json the creeper lives and spawns once.
 
-Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module ai_106_med_checks run ai106med-creeper --slot N
 
 The check turns the 09-rules test word `ai106trace` on, enters the game on `lodcheck` and spawns a creeper (`cheat mspawn

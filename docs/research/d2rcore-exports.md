@@ -8,7 +8,7 @@ Research only, part of #322 and #308. Question: for each part in `plugin/09-rule
 
 The reason is the export list, not the parts. D2RLoader 1.3.1 exports eight game functions in the 2000-2999 range (`reimplementation_exports.h`), plus the public 1-99 console/mod-integration API (`core_exports.h`). Ordinal 100 and up is D2RCore's private API and not part of the SDK. The eight are: `GetLevelIdFromUnit` (2000), `GetLevelIdFromRoomContext` (2001), `GetItemHandednessForUnit` (2002), `CanEquipItemPair` (2003), `GenerateUnitCastId` (2004), `SetUnitCastId` (2005), `TryGetMonumodConstant` (2006), `CastAmplifyDamage` (2007). Nothing else in D2RCore is exported. The other services (`GameRuleService`: sockets, stack, skill level, skill allocation; `EncounterService`: herald and boss modifier policy; `DataTableService`: read-only compiled rows; `ItemService`, `InventoryService`, panels, input, events) do not cover the rules these parts change. `InstallInlineHook` and the `Patch*` functions are how a part writes, not a replacement for an address: they take an RVA in the D2R.exe image, so they need the same signature-resolved address a part has today, and they cannot write into D2RCore.dll.
 
-D2RCore stamp checked: `0x6ab37824` on the 3.4 install (`C:\Games\Diablo II Resurrected\D2RCore.dll`), as on 3.3.
+D2RCore stamp checked: `0x6ab37824` on the 3.4 install (its `D2RCore.dll`), as on 3.3.
 
 ## cursed_amplify.cpp first (#322 step 3)
 
