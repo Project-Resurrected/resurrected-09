@@ -273,6 +273,16 @@ class ItemTypeParents(unittest.TestCase):
             MG.keep_d2r_item_type_parents(res)
 
 
+class ExpansionMissiles(unittest.TestCase):
+    def test_an_expansion_monsters_missile_counts_from_the_divider(self):
+        miss = table(["Missile"], [["Arrow"], ["Bolt"], ["Expansion"], ["Bomb"], ["ImpMiss1"]])
+        mon = table(["Class", "MissA1", "MissS2", "MissDesc"], [["Archer", "1", "65535", "1"], ["Expansion", "", "", ""],
+                                                                ["Witch", "65535", "1", "1"], ["Blank", "", "0", "1"]])
+        MG.expansion_missiles({"missiles": miss, "monstats": mon})
+        # record numbers do not count the divider: Bomb is 2, ImpMiss1 is 3
+        self.assertEqual([r[1:] for r in mon.rows], [["1", "65535", "1"], ["", "", ""], ["65535", "3", "1"], ["", "2", "1"]])
+
+
 class HireClassSkillBonus(unittest.TestCase):
     HEAD = ["Hireling", "Version", "Id", "Class", "equivalentcharclass"]
 

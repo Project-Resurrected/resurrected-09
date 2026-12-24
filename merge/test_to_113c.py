@@ -71,6 +71,8 @@ class LookupTests(unittest.TestCase):
         self.assertEqual(C.ai_params(C.SLOT_MAP["Zombie"], ["5", "60", "40", "0", "0"])[-1], "5,60,40,0,0")  # for the way back
         self.assertEqual(slot("Trap-Missile", ["1"] * 5)["aip3"], "")  # keep: keep_slots fills it from 1.13c
         self.assertEqual([slot("Swarm", ["0"] * 5)[f"aip3{d}"] for d in C.DIFF], ["50"] * 3)  # 1.09d's constant, every difficulty
+        self.assertEqual([slot("Mosquito", ["2", "4", "40", "40", "0"])[f"aip5{d}"] for d in C.DIFF], ["5"] * 3)  # 1.09d's constant (#354)
+        self.assertEqual(slot("GargoyleTrap", ["24", "20", "12", "0", "0"])["aip4"], "12")  # P3 is both waits (#354)
         plain = C.ai_params(None, ["1", "2", "", "4", "5"])
         self.assertEqual((plain[:3], plain[6:9], plain[-1]), (["1"] * 3, [""] * 3, ""))  # an AI it does not name: the copy
 
