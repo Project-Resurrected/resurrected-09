@@ -83,6 +83,8 @@ void InstallHireGear(const D2RL::PluginContext* context, char* report, size_t si
 void InstallHireLevel(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hire_level.cpp (#42)
 void InstallCursed(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cursed_amplify.cpp (#179)
 void InstallManaBurn(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // mana_burn.cpp (#354)
+void InstallMinionBonus(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // unique_packs.cpp (#354)
+void InstallFollowers(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // unique_packs.cpp (#354)
 void InstallRoyalStrike(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // royal_strike.cpp (#354)
 void InstallTerrorLength(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // terror_length.cpp (#354)
 void InstallAbsenteeSkills(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // absentee_skills.cpp (#49)
@@ -180,6 +182,8 @@ Part g_parts[] = {
 	{"hirelevel", true, InstallHireLevel, ""},  // #42
 	{"cursed", true, InstallCursed, ""},  // #179
 	{"manaburn", true, InstallManaBurn, ""},  // #354
+	{"minionbonus", true, InstallMinionBonus, ""},  // #354: in unique_packs.cpp
+	{"followers", true, InstallFollowers, ""},  // #354: in unique_packs.cpp
 	{"royalstrike", true, InstallRoyalStrike, ""},  // #354
 	{"terrorlen", true, InstallTerrorLength, ""},  // #354
 	{"absentee", true, InstallAbsenteeSkills, ""},  // #49
