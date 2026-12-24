@@ -1,0 +1,506 @@
+{
+ "about": "#354: numbers 1.09d has in code and D2R in tables. monumod constants (read by row, 0x498e10): unique monsters have 8 times the life, champions 4, minions 2 on every difficulty (1.09d 0x6fc618b0); champion and unique damage, attack rating and element damage fitted to 1.09d's 0x6fc62000 and 0x6fc625a0, and minions get none. The Fire Enchanted explosion is 30-50% of the monster's Normal life (0x6fc623a0; D2R: life * MonsterCEDamagePercent * this / 4). Potions: 1.09d 0x6fce3260 (life), 0x6fce3480 (mana), 0x6fce31b0 and 0x6fce31f0 (antidote and thawing only cure), 0x6fce3180 (stamina only refills; D2R refills while calc1 is above 0). MonProp: 1.09d has no item properties on monsters.",
+ "ops": [
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "rndname",
+   "set": {
+    "constants": 100
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "hpmultiply",
+   "set": {
+    "constants": 100
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "light",
+   "set": {
+    "constants": 100
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "leveladd",
+   "set": {
+    "constants": 300
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "strong",
+   "set": {
+    "constants": 300
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "fast",
+   "set": {
+    "constants": 300
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "curse",
+   "set": {
+    "constants": 700
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "resist",
+   "set": {
+    "constants": 700
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "fire",
+   "set": {
+    "constants": 700
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "poisondead",
+   "set": {
+    "constants": 70
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "durieldead",
+   "set": {
+    "constants": 35
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "bloodraven",
+   "set": {
+    "constants": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "rage",
+   "set": {
+    "constants": 70
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "spcdamage",
+   "set": {
+    "constants": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "partydead",
+   "set": {
+    "constants": 70
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "champion",
+   "set": {
+    "constants": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "lightning",
+   "set": {
+    "constants": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "cold",
+   "set": {
+    "constants": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "hireable",
+   "set": {
+    "constants": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "scarab",
+   "set": {
+    "constants": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "killself",
+   "set": {
+    "constants": 0
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "questcomplete",
+   "set": {
+    "constants": 10
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "poisonhit",
+   "set": {
+    "constants": 6
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "thief",
+   "set": {
+    "constants": 6
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "manahit",
+   "set": {
+    "constants": 22
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "teleport",
+   "set": {
+    "constants": 14
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "spectralhit",
+   "set": {
+    "constants": 12
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "stoneskin",
+   "set": {
+    "constants": 50
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "multishot",
+   "set": {
+    "constants": 32
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "aura",
+   "set": {
+    "constants": 28
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "goboom",
+   "set": {
+    "constants": 108
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "firespike_explode",
+   "set": {
+    "constants": 70
+   }
+  },
+  {
+   "op": "set",
+   "table": "monumod",
+   "key": "suicideminion_explode",
+   "set": {
+    "constants": 60
+   }
+  },
+  {
+   "op": "set",
+   "table": "difficultylevels",
+   "key": "Normal",
+   "set": {
+    "MonsterFireEnchantExplosionDamagePercent": 400
+   }
+  },
+  {
+   "op": "set",
+   "table": "difficultylevels",
+   "key": "Nightmare",
+   "set": {
+    "MonsterFireEnchantExplosionDamagePercent": 74
+   }
+  },
+  {
+   "op": "set",
+   "table": "difficultylevels",
+   "key": "Hell",
+   "set": {
+    "MonsterFireEnchantExplosionDamagePercent": 50
+   }
+  },
+  {
+   "op": "set",
+   "table": "misc",
+   "key": "hp1",
+   "set": {
+    "calc1": 30,
+    "spelldesccalc": 30
+   },
+   "column": "code"
+  },
+  {
+   "op": "set",
+   "table": "misc",
+   "key": "hp2",
+   "set": {
+    "calc1": 50,
+    "spelldesccalc": 50
+   },
+   "column": "code"
+  },
+  {
+   "op": "set",
+   "table": "misc",
+   "key": "hp3",
+   "set": {
+    "calc1": 80,
+    "spelldesccalc": 80
+   },
+   "column": "code"
+  },
+  {
+   "op": "set",
+   "table": "misc",
+   "key": "hp4",
+   "set": {
+    "calc1": 120,
+    "spelldesccalc": 120
+   },
+   "column": "code"
+  },
+  {
+   "op": "set",
+   "table": "misc",
+   "key": "hp5",
+   "set": {
+    "calc1": 200,
+    "spelldesccalc": 200
+   },
+   "column": "code"
+  },
+  {
+   "op": "set",
+   "table": "misc",
+   "key": "mp1",
+   "set": {
+    "calc1": 20,
+    "spelldesccalc": 20
+   },
+   "column": "code"
+  },
+  {
+   "op": "set",
+   "table": "misc",
+   "key": "mp2",
+   "set": {
+    "calc1": 40,
+    "spelldesccalc": 40
+   },
+   "column": "code"
+  },
+  {
+   "op": "set",
+   "table": "misc",
+   "key": "mp3",
+   "set": {
+    "calc1": 60,
+    "spelldesccalc": 60
+   },
+   "column": "code"
+  },
+  {
+   "op": "set",
+   "table": "misc",
+   "key": "mp4",
+   "set": {
+    "calc1": 80,
+    "spelldesccalc": 80
+   },
+   "column": "code"
+  },
+  {
+   "op": "set",
+   "table": "misc",
+   "key": "mp5",
+   "set": {
+    "calc1": 100,
+    "spelldesccalc": 100
+   },
+   "column": "code"
+  },
+  {
+   "op": "set",
+   "table": "misc",
+   "key": "yps",
+   "set": {
+    "stat1": "",
+    "calc1": "",
+    "stat2": "",
+    "calc2": ""
+   },
+   "column": "code"
+  },
+  {
+   "op": "set",
+   "table": "misc",
+   "key": "wms",
+   "set": {
+    "stat1": "",
+    "calc1": "",
+    "stat2": "",
+    "calc2": ""
+   },
+   "column": "code"
+  },
+  {
+   "op": "set",
+   "table": "misc",
+   "key": "vps",
+   "set": {
+    "calc1": 1
+   },
+   "column": "code"
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "blunderbore1",
+   "set": {
+    "MonProp": ""
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "blunderbore2",
+   "set": {
+    "MonProp": ""
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "blunderbore3",
+   "set": {
+    "MonProp": ""
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "blunderbore4",
+   "set": {
+    "MonProp": ""
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "mephisto",
+   "set": {
+    "MonProp": ""
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "bloodraven",
+   "set": {
+    "MonProp": ""
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "councilmember1",
+   "set": {
+    "MonProp": ""
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "councilmember2",
+   "set": {
+    "MonProp": ""
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "councilmember3",
+   "set": {
+    "MonProp": ""
+   }
+  },
+  {
+   "op": "set",
+   "table": "monstats",
+   "key": "baalhighpriest",
+   "set": {
+    "MonProp": ""
+   }
+  }
+ ]
+}

@@ -58,6 +58,17 @@ def interrupted(r: dict) -> bool:
     return r["after"] == MODE_BLOCK and r["mode"] != MODE_BLOCK
 
 
+def bad_rolls(got: list[dict], cut: bool | None) -> list[dict]:
+    """The blocked rolls that fail a mode case. `cut` True: every roll must be cut short. False: none, and each refused by the
+    part itself (`started` 0; #37's `intgate` refuses after D2R's stat write, so it would hide a dead hook). None: at least one
+    cut short."""
+    if cut is None:
+        return [] if any(map(interrupted, got)) else got
+    if cut:
+        return [r for r in got if not interrupted(r)]
+    return [r for r in got if interrupted(r) or r["started"]]
+
+
 def gaps(frames: list[int]) -> list[int]:
     return [b - a for a, b in zip(frames, frames[1:])]
 

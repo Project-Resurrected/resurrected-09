@@ -119,7 +119,7 @@ class Synthetic(unittest.TestCase):
         self.assertEqual(t["skills"].rows[0][-1], "ln34 + 0*par8 + skill('Dodge'.blvl) + 0")
         self.assertEqual([r[1] for r in t["experience"].rows], ["10", "1024"])  # the MaxLvl row is not a level
         self.assertEqual(t["monstats"].rows, [["a", "100", "100", "100"], ["b", "0", "0", "0"]])
-        self.assertEqual(t["difficultylevels"].rows[0], ["Normal", "8000", "10", "1"])
+        self.assertEqual(t["difficultylevels"].rows[0], ["Normal", "7989", "10", "1"])
         self.assertEqual(t["itemratio"].rows[0], ["1", "0", "0"])
 
     def test_gamble_keeps_1_09d_codes_only(self):
@@ -577,6 +577,21 @@ class RealMerge(unittest.TestCase):
             self.assertEqual({r[j] for r in ir.rows}, {"0"})
         ex = self.t("experience")
         self.assertEqual({r[ex.header.index("ExpRatio")] for r in ex.rows if r[0].isdigit()}, {"1024"})
+
+    def test_d2r_only_columns_play_as_1_09d(self):  # #354
+        t = self.t("monstats")
+        h = {c.lower(): j for j, c in enumerate(t.header)}
+        rows = {r[h["id"]]: r for r in t.rows}
+        for c in ("coldeffect", "coldeffect(n)", "coldeffect(h)"):  # D2R slows only on a negative cell
+            self.assertEqual(rows["fallen1"][h[c]], "-50")
+        self.assertEqual({rows["willowisp1"][j] for c, j in h.items() if c.startswith("el2")}, {""})
+        t = self.t("lvlmaze")
+        row = next(r for r in t.rows if r[0] == "Act 3 - Mephisto 2")
+        self.assertEqual({row[t.header.index(c)] for c in ("Rooms", "Rooms(N)", "Rooms(H)")}, {"12"})
+        for name in ("weapons", "armor"):
+            t = self.t(name)
+            j = t.header.index("HratliMagicLvl")
+            self.assertEqual({t.rows[i][j] for i in t.records()}, {"0"})
 
     def test_no_synergy_term_in_any_skills_or_missiles_cell(self):
         for name in ("skills", "missiles"):
