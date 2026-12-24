@@ -603,8 +603,9 @@ class RealTables(unittest.TestCase):
         ("skills", "skill", "Wearwolf", "globaldelay", lambda v: "0"),
         ("skills", "skill", "Wearbear", "localdelay", lambda v: "25"),
         ("skills", "skill", "Fire Bolt", "globaldelay", lambda v: "15"),
-        # #124: the appended armor row holds those columns blank until its values are decided
-        ("armor", "code", "nec", "reqdex", lambda v: "5"),
+        # #124: the appended armor row holds D2R's `neg` values in D2R's own columns
+        *(("armor", "code", "nec", c, lambda v: "5") for c in ("reqdex", "ShowLevel", "Transmogrify", "TMogType",
+                                                              "dropsfxframe", "HratliMagicLvl", "PermStoreItem")),
     ]
 
     def test_each_wrong_value_in_a_recoded_or_listed_column_fails(self):

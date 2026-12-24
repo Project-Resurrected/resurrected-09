@@ -256,6 +256,13 @@ def hire_rows_in_1_09d_order(t: Table, d2r_only: set[int]) -> None:
     t.rows[:] = out
 
 
+# An item row only 1.09d has is blank in D2R's own columns. Hellspawn Skull is `nec` in 1.09d and `neg` in D2R, so D2R's
+# disabled `neg` row is the same item and gives these cells (#124).
+COUNTERPART = {("armor", "nec"): "neg"}
+COUNTERPART_COLUMNS = ("reqdex", "ShowLevel", "Transmogrify", "TMogType", "dropsfxframe", "HratliMagicLvl",
+                       "PermStoreItem")
+
+
 def merge_named(res: Result, src_data: Path, d2r_files: dict[str, Table], lists_for_ren) -> None:
     for p in sorted(ids.excel(src_data).glob("*.txt")):
         name = p.stem
@@ -287,6 +294,13 @@ def merge_named(res: Result, src_data: Path, d2r_files: dict[str, Table], lists_
             for k, r in zip(TB.row_keys(merged, rows), merged.rows):
                 if k.lower() not in dset and not r[jn]:
                     r[jn] = k
+        theirs = dict(zip((k.lower() for k in dk), d2r.rows))
+        for (table, code), same in COUNTERPART.items():
+            if table == name:
+                for k, r in zip(TB.row_keys(merged, rows), merged.rows):
+                    if k.lower() == code:
+                        for c in COUNTERPART_COLUMNS:
+                            r[col(merged, c)] = theirs[same][col(d2r, c)]
         res.tables[name] = merged
         res.stats[name] = (f"by {rows}: {len(src.rows)} source rows, "
                            f"{sum(1 for k in sk if k not in {x.lower() for x in dk})} appended, {len(only)} D2R-only")
