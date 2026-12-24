@@ -49,29 +49,10 @@ using d2r::At;
 using d2r::Game;
 using d2r::Unit;
 
-constexpr uint64_t Leech = 0x450c90;
-// PUSH RBP / PUSH RSI / PUSH RDI / PUSH R14 / SUB RSP,0x58 / CMP dword [R9+0x120],0
-constexpr uint8_t LeechEntry[] = {0x40, 0x55, 0x56, 0x57, 0x41, 0x56, 0x48, 0x83, 0xec, 0x58,
-                                  0x41, 0x83, 0xb9, 0x20, 0x01, 0x00, 0x00, 0x00};
-constexpr uint64_t IsPet = 0x3af240;              // (unit) -> non-zero for a pet monster (D2R's leech, 0x450e31)
-constexpr uint64_t Disguise = 0x33a1f0;          // (unit, uint32* type, int32* class, uint32* mode): the unit's disguise form
-constexpr uint64_t UnitClassId = 0x349860;       // (unit, file, line) -> class id (the assert pair is only used on a bad unit)
-constexpr uint64_t UnitMode = 0x34ab60;          // (unit) -> u32, the third value D2R hands 0x33a1f0
-constexpr uint64_t DifficultyRecord = 0x300830;  // (dataFlag, difficulty) -> difficultylevels record
-constexpr int GameDifficulty = 0x104;            // uint8 0 Normal, 1 Nightmare, 2 Hell
-constexpr int DiffLifeDivisor = 0x1c;            // int32 LifeStealDivisor; ManaStealDivisor +0x20
-constexpr int DiffManaDivisor = 0x20;
-constexpr int UnitData = 0x10;                   // monster: data, its first field the monstats record
-constexpr int DmgFlags = 0x00;                   // bit 0x40: the elements count in the leeched damage
-constexpr int DmgPhysical = 0x18;
-// counted with the physical when flag 0x40 is set, as D2R does at 0x450ebf-0x450ec8
-constexpr int DmgElements[] = {0x20, 0x2c, 0x30, 0x34};
-constexpr int DmgLifeSteal = 0x120;
-constexpr int DmgManaSteal = 0x124;
-constexpr int StatLife = 6;
-constexpr int StatMana = 8;
-constexpr int StatMaxLife = 7;
-constexpr int StatMaxMana = 9;
+// Addresses and offsets: the toolkit's (rvas_93847.h).
+using namespace d2r::rva;
+// counted with the physical when DmgFlagElementsLeech is set, as D2R does at 0x450ebf-0x450ec8
+constexpr int DmgElements[] = {DmgFire, DmgLight, DmgMagic, DmgCold};
 
 using LeechFn = void (*)(Game* game, Unit* attacker, Unit* target, uint8_t* damage) noexcept;
 using DifficultyRecordFn = const uint8_t* (*)(uint32_t dataFlag, uint32_t difficulty) noexcept;
@@ -131,16 +112,16 @@ auto Drain(const uint8_t* target, uint32_t difficulty) noexcept -> int {
 // D2R's test for an attacker that is neither a player nor a pet: the type 0x33a1f0 resolves it to is 0.
 auto DisguisedAsPlayer(Unit* attacker, int attackerType) noexcept -> bool {
 	uint32_t type = static_cast<uint32_t>(attackerType);
-	int32_t classId = d2r::Engine<int32_t (*)(Unit*, const char*, int) noexcept>(UnitClassId)(
+	int32_t classId = d2r::Engine<int32_t (*)(Unit*, const char*, int) noexcept>(UnitClassOf)(
 		attacker, "D2Game\\src\\Unit\\SUnitDmg.cpp", 0x788);
-	uint32_t mode = d2r::Engine<uint32_t (*)(Unit*) noexcept>(UnitMode)(attacker);
+	uint32_t mode = d2r::Engine<uint32_t (*)(Unit*) noexcept>(UnitModeOf)(attacker);
 	d2r::Engine<void (*)(Unit*, uint32_t*, int32_t*, uint32_t*) noexcept>(Disguise)(attacker, &type, &classId, &mode);
 	return type == 0;
 }
 
 void ClassicLeech(Game* game, Unit* attacker, Unit* target, uint8_t* damage) noexcept {
-	const int32_t life = Field(damage, DmgLifeSteal);
-	const int32_t mana = Field(damage, DmgManaSteal);
+	const int32_t life = Field(damage, DamageLifeLeech);
+	const int32_t mana = Field(damage, DamageManaLeech);
 	// Drain's offset not known (#323): D2R's own leech
 	if (game == nullptr || attacker == nullptr || target == nullptr || (life == 0 && mana == 0) ||
 	    offsets::Get(offsets::MonDrain) < 0) {
@@ -156,15 +137,15 @@ void ClassicLeech(Game* game, Unit* attacker, Unit* target, uint8_t* damage) noe
 	const int targetType = At<int32_t>(target, d2r::rva::UnitType);
 	const int32_t fedLife = Fed(life, lifeDivisor, attackerType == 0, targetType == 1);
 	const int32_t fedMana = Fed(mana, manaDivisor, attackerType == 0, targetType == 1);
-	Field(damage, DmgLifeSteal) = fedLife;
-	Field(damage, DmgManaSteal) = fedMana;
+	Field(damage, DamageLifeLeech) = fedLife;
+	Field(damage, DamageManaLeech) = fedMana;
 
 	const bool logIt = g_trace && attackerType == 0;
 	const int32_t lifeBefore = logIt ? d2r::api.unitStat(attacker, StatLife, 0) : 0;
 	const int32_t manaBefore = logIt ? d2r::api.unitStat(attacker, StatMana, 0) : 0;
 	const int32_t targetLife = logIt ? d2r::api.unitStat(target, StatLife, 0) : 0;
-	int32_t hit = Field(damage, DmgPhysical);
-	if (logIt && (At<uint8_t>(damage, DmgFlags) & 0x40) != 0) {
+	int32_t hit = Field(damage, DmgPhys);
+	if (logIt && (At<uint8_t>(damage, DmgFlags) & DmgFlagElementsLeech) != 0) {
 		for (int element : DmgElements) {
 			hit += Field(damage, element);
 		}
@@ -176,7 +157,7 @@ void ClassicLeech(Game* game, Unit* attacker, Unit* target, uint8_t* damage) noe
 	// branch does not depend on the percents). Unchanged: it left early (Drain 0) or took the monster branch, both of
 	// which leave the fields as given, except when both fed percents are 0: then D2R left at its entry check, where
 	// stock goes on, so the branch is decided here as D2R decides it.
-	bool stockBranch = Field(damage, DmgLifeSteal) != fedLife || Field(damage, DmgManaSteal) != fedMana;
+	bool stockBranch = Field(damage, DamageLifeLeech) != fedLife || Field(damage, DamageManaLeech) != fedMana;
 	if (!stockBranch && fedLife == 0 && fedMana == 0) {
 		// the branch is decided here as D2R decides it: a player, a pet, or a unit whose disguise form
 		// (0x33a1f0) is a player. D2R's per-monster difficulty override for Drain (0x48ff40) is not followed. Upgrade if
@@ -185,15 +166,15 @@ void ClassicLeech(Game* game, Unit* attacker, Unit* target, uint8_t* damage) noe
 		                      DisguisedAsPlayer(attacker, attackerType);
 		stockBranch = onBranch && (targetType != 1 || Drain(reinterpret_cast<const uint8_t*>(target), difficulty) > 0);
 	}
-	Field(damage, DmgLifeSteal) = LeftField(life, lifeDivisor, attackerType == 0, stockBranch);
-	Field(damage, DmgManaSteal) = LeftField(mana, manaDivisor, attackerType == 0, stockBranch);
+	Field(damage, DamageLifeLeech) = LeftField(life, lifeDivisor, attackerType == 0, stockBranch);
+	Field(damage, DamageManaLeech) = LeftField(mana, manaDivisor, attackerType == 0, stockBranch);
 	if (logIt) {
 		const uint32_t n = ++g_hits;
 		plog::Info("leech: attacker %d target %d difficulty %u divisors %d/%d drain %d steal %d/%d fed %d/%d left %d/%d "
 		           "damage %d target life %d life %d -> %d mana %d -> %d max %d/%d (hit %u)",
 		           attackerType, targetType, difficulty, lifeDivisor, manaDivisor,
 		           targetType == 1 ? Drain(reinterpret_cast<const uint8_t*>(target), difficulty) : 100, life, mana,
-		           fedLife, fedMana, Field(damage, DmgLifeSteal), Field(damage, DmgManaSteal), hit, targetLife,
+		           fedLife, fedMana, Field(damage, DamageLifeLeech), Field(damage, DamageManaLeech), hit, targetLife,
 		           lifeBefore, d2r::api.unitStat(attacker, StatLife, 0),
 		           manaBefore, d2r::api.unitStat(attacker, StatMana, 0), d2r::api.unitStat(attacker, StatMaxLife, 0),
 		           d2r::api.unitStat(attacker, StatMaxMana, 0), n);
