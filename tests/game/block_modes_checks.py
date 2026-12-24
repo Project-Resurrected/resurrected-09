@@ -23,13 +23,15 @@ Each fights in Hell: `cheat goto 2`, a batch of plain zombies a round, `invincib
 The verdict is read from the part's own trace (word `bltrace`): every hit roll that came out blocked (flag 0x10) logs the unit's
 mode before and after D2R's hit reaction and its current skill. A block that cut the action short leaves the unit in block
 mode (9); a refused one leaves the mode as it was. `started` is 0 when the part's cave refused the block before D2R's stat write
-(block_lock itself; a later gate, such as #37's `intgate`, leaves it 1), so each case also reports how many of its rolls are `started 0`.
+(block_lock itself; a later gate, such as #37's `intgate`, leaves it 1), so a "not cut short" case also wants every roll
+`started 0`, and each case reports how many of its rolls are.
   block-modes          `blocklock` on. At least NEED blocked rolls on every required arm. Not cut short: Assassin kick 0xc, Amazon Jab 0x12,
                        Sorceress Lightning 0x12, Amazon Dodge 0xd, and Druid Rabies 0xf when the wolf form (state 0x8b) was confirmed
                        (otherwise the Rabies row says `not yet` and why). Cut short: Blade Fury, Arctic Blast, Inferno.
   block-modes-control  `blplain intgate` (all three jumps NOPed, no hook; `intgate`, #37's hook at 0x42d840, is switched off too:
                        on main it refuses the same blocks in 0xc, 0x12 and 0xd, so the control would see no block cut short): the same fights; at least NEED blocked rolls in the Assassin's
                        kick and at least one is cut short, and the same for Jab or Lightning (at least one of them cut short), which shows what the hook prevents.
+                       Dodge and Rabies are only recorded there.
 """
 import math
 import os
@@ -235,8 +237,9 @@ def _fight(ctx, start: int, key: str, mode: int, cls: int, skill: int | None, sh
         else:
             _hold_round(ctx, ROUND_SECONDS, shift)
         rs = _rolls(ctx, start)
-        if rnd == 0 and not any(r["flags"] & 0x10 for r in rs):  # no roll line at all (the trace logs only hits that rolled 0x8010): a setup fault (pr204h: no shield), one round
-            raise AssertionError(f"no block-roll line in round 1 ({len(rs)} rolls logged): the shield or the block chance did not take")
+        if rnd == 0 and not any(r["flags"] & 0x10 for r in rs):  # no blocked roll in a whole round: a setup fault (pr204h: no shield)
+            raise AssertionError(f"no blocked roll (flag 0x10) in round 1 ({len(rs)} roll lines logged): "
+                                 "the shield or the block chance did not take")
         got = [r for r in block_lock.block_rolls(rs, mode, skill) if r["cls"] == cls]
         ctx.log(f"{key} round {rnd + 1}: {len(rs)} rolls, {len(got)} blocked in mode 0x{mode:x}"
                 f"{'' if skill is None else f' on skill {skill}'}, cut short {sum(block_lock.interrupted(r) for r in got)}")
@@ -304,10 +307,10 @@ def _case(problems: list[str], done: list[str], rs, label: str, mode: int, skill
         else:
             done.append(f"{label}: not reached ({len(got)} blocked rolls), recorded only")
         return
-    bad = {True: [r for r in got if not block_lock.interrupted(r)], False: [r for r in got if block_lock.interrupted(r)],
-           None: [] if n_cut else got}[cut]
+    bad = block_lock.bad_rolls(got, cut)
     if bad:
-        problems.append(f"{text}: {'cut short' if cut is False else 'not cut short'} was needed: {bad[:2]}")
+        want = "refused by the part (not cut short, started 0)" if cut is False else "cut short"
+        problems.append(f"{text}: {want} was needed: {bad[:2]}")
         done.append(f"{label}: FAILED")
     else:
         done.append(f"{label}: {len(got)} blocked rolls, {n_cut} cut short, {n0} started 0" + ("" if required else " (optional, seen)"))
@@ -378,7 +381,10 @@ def _run(ctx, state: str, hooked: bool):
             _case(problems, done, rs, "Assassin kick (Dragon Talon)", MODE_KICK, None, CLS_ASSA, False if hooked else None)
             _case(problems, done, rs, "Assassin sequence exception (Blade Fury)", MODE_SEQUENCE, BLADE_FURY, CLS_ASSA, True)
         elif who is AMA:
-            _case(problems, done, rs, "Amazon skill-1 (Dodge)", MODE_SKILL1, None, CLS_AMA, False if hooked else None)
+            if hooked:
+                _case(problems, done, rs, "Amazon skill-1 (Dodge)", MODE_SKILL1, None, CLS_AMA, False)
+            else:
+                done.append(f"control, recorded only: Dodge {_summ(rs, MODE_SKILL1)}")
         elif who is JAV:
             if hooked:
                 _case(problems, done, rs, "Amazon sequence non-exception (Jab, javelin and shield)", MODE_SEQUENCE, JAB, CLS_AMA, False)
@@ -392,8 +398,10 @@ def _run(ctx, state: str, hooked: bool):
             _case(problems, done, rs, "Sorceress sequence exception (Inferno)", MODE_SEQUENCE, INFERNO, CLS_SOR, True)
         else:
             _case(problems, done, rs, "Druid sequence exception (Arctic Blast)", MODE_SEQUENCE, ARCTIC_BLAST, CLS_DRU, True)
-            if wolf["form"] == "wolf":
-                _case(problems, done, rs, "Druid skill-3 (Rabies, wolf form 0x8b confirmed)", MODE_SKILL3, None, CLS_DRU, False if hooked else None)
+            if wolf["form"] == "wolf" and hooked:
+                _case(problems, done, rs, "Druid skill-3 (Rabies, wolf form 0x8b confirmed)", MODE_SKILL3, None, CLS_DRU, False)
+            elif wolf["form"] == "wolf":
+                done.append(f"control, recorded only: Rabies {_summ(rs, MODE_SKILL3)}")
             else:
                 done.append(f"Druid skill-3 (Rabies): not yet, the wolf form (state 0x8b) was not confirmed (form {wolf['form']})")
                 if hooked:
