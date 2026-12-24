@@ -74,6 +74,17 @@ python <toolkit>/testing/slot_finish.py --slot <N> --sha <full installed commit>
 `slot_finish.py` records the tested build and unlocks the slot. `--path` must be absolute. `skeleton` checks that 09-rules logs that it loaded, then creates a new Reign of the Warlock character, saves it, restarts the game, loads it and saves it again. It deletes and remakes
 the character `lodcheck` in the slot's own save folder.
 
+### What to check in the game
+
+- Only what a player would notice and an offline test cannot show: one reading per mechanism, not one per row. A table value is proven by the
+  merge tests and `merge/table_gate.py`; it needs no game run. No walks through whole acts or areas.
+- No ordinary monster AI, unless the change is plainly visible in play. Bosses are fine.
+- Play the slot's own level 99 characters (`testama`, `testsor`, `testnec`, `testpal`, `testbar`, `testdru`, `testasn`: every skill at 20,
+  Hell open) through `tests/game/slot_character.py`, which puts them back afterwards. Test a skill on the class that has it. Only `skeleton`
+  makes a character, because creating and saving one is what it proves.
+- `cheat god 1` and `cheat nogethit 1` in every session, or a surrounded character cannot act. Only a check that measures the character
+  being hit turns them off. The game remembers these cheats between sessions, so such a check sets them to 0 itself.
+
 ### Monster AI parts
 
 `tests/game/ai_harness.py` proves, in one slot lock, that a monster AI part's 1.09d branch fired: it installs the last build, `save-set`s `lodcheck`, turns the part's trace word on, warps and spawns each monster of a spec (`tests/game/ai_specs/*.json`), and reads the part's trace lines from the plugin log. Per monster it prints passed, failed or skipped with the matching lines, and exits nonzero on any failure. Always, even on failure, it stops its game, puts the slot's save folder back and verifies every file by SHA256, then unlocks. If the saves or the off file cannot be put back, the game cannot be stopped, the run is interrupted or the install stops part way, it exits nonzero, keeps the lock (and the save backup, if one was made) and says how to recover. Build first (above); the slot needs `lodcheck` (skeleton checks).

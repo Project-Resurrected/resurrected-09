@@ -77,7 +77,7 @@ def _run(ctx):
     assert f"{PLUGIN}: cowportal on:" in log, "09-rules' cowportal part is not on (off-file, image or bytes?): " + \
         "; ".join(l for l in log.splitlines() if "cowportal" in l)[-400:]
     assert "tracing" in log and "test destination" in log, "09-rules did not read cowtrace and cowtest from its off-file"
-    for cmd in ("debug_mode", "cheat god 1", "cheat goto 1"):
+    for cmd in ("debug_mode", "cheat god 1", "cheat nogethit 1", "cheat goto 1"):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(1)
     time.sleep(4)

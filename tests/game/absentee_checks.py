@@ -3,7 +3,7 @@
 One run, after the skeleton checks (README.md "Game checks"), one slot lock:
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module absentee_checks run absentee --slot N
 
-It makes a Sorceress (`absent`) with Fire Wall, Blizzard, Meteor and Hydra at 20 on F1-F4, Hell open, level 99. It finds
+It plays the slot's level 99 Sorceress (slot_character.py) with Fire Wall, Blizzard, Meteor and Hydra on F1-F4. It finds
 the town gate (walks from the Rogue Encampment toward the Blood Moor, keeping the last spot inside town), and per skill
 stands just outside, spawns zombies (tough enough in Hell to live through a few hits), casts, and jumps back to the kept
 town spot, so the rooms stay active. It runs twice, with the game restarted between: the control (`absenteetrace
@@ -19,44 +19,20 @@ import game_checks
 from game_checks import check
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
-from modkit import saves  # noqa: E402
-from modkit.saves import finalize  # noqa: E402
-from modkit.tsv import Table  # noqa: E402
 
 import absentee  # noqa: E402
-import lod_checks  # noqa: E402
-from block_modes_checks import SORC_PORTRAIT  # noqa: E402
+import slot_character  # noqa: E402
 from check_helpers import plugin_log, read_position  # noqa: E402
 from crushing_blow_checks import HELL  # noqa: E402
-from curse_immune_checks import _skill_row  # noqa: E402
 from menu_layout import PLAY  # noqa: E402
-from pets_checks import HOTKEYS  # noqa: E402
 from skeleton_checks import PLUGIN  # noqa: E402
 from unit_probe import aim  # noqa: E402
 
-CHAR, SORCERESS = "absent", 1  # the save's class byte
 SKILLS = ("Fire Wall", "Blizzard", "Meteor", "Hydra")  # F1-F4
 REQUIRED = SKILLS[:3]
 SKILL_LEVEL = 20
 TOWN, MOOR = 1, 2  # level ids
 MAX_STEPS = 60
-
-
-def _edit_save(ctx) -> None:
-    path = Path(ctx.cfg.save_dir(ctx.slot)) / f"{CHAR}.d2s"
-    excel = Path(ctx.cfg.mod_dir(ctx.slot)) / "Resurrected09.mpq" / "data" / "global" / "excel"
-    isc = Table.parse("itemstatcost", (excel / "itemstatcost.txt").read_text("latin-1"))
-    s = saves.Save(path, saves.stat_bits(isc), 16)
-    assert s.data[0x18] == SORCERESS, f"{CHAR} is class {s.data[0x18]}, want a Sorceress"
-    for i, name in enumerate(SKILLS):
-        skill_id, slot = _skill_row(ctx, name)
-        s.set_class_skill(slot, SKILL_LEVEL)
-        s.data[HOTKEYS + 4 * i:HOTKEYS + 4 * i + 4] = skill_id.to_bytes(4, "little")
-    s.save()
-    data = bytearray(path.read_bytes())
-    data[0x15] = 0x0f  # Hell open, as curse_immune_checks does
-    data[0x98:0x9b] = b"\x00\x00\x80"
-    finalize(path, data)
 
 
 def _console(ctx, *cmds: str) -> None:
@@ -132,7 +108,7 @@ def _run(ctx, words: str) -> dict[str, list[absentee.Hit]]:
         time.sleep(14)
         log = plugin_log(ctx, PLUGIN)
         assert f"{PLUGIN}: absentee on:" in log, "09-rules' absentee part is not on (image or bytes?)"
-        _console(ctx, "debug_mode", "cheat god 1", "cheat stat level,99", "cheat setmaxmana 2000")
+        _console(ctx, "debug_mode", "cheat god 1", "cheat nogethit 1", "cheat setmaxmana 2000")
         inside, outside = _gate(ctx)
         return {name: _round(ctx, name, f"f{i + 1}", inside, outside) for i, name in enumerate(SKILLS)}
     finally:
@@ -150,12 +126,9 @@ def _summary(got) -> str:
 @check("absentee", tags=["absentee", "game"])
 def absentee_skills(ctx):
     """A cast skill keeps taking monsters' life while its caster is in town; D2R's rule (the control) does not."""
-    ctx.ensure_running()
-    ctx.log(lod_checks.create_save_reload(ctx, CHAR, "sorceress", class_pos=SORC_PORTRAIT, class_id=SORCERESS))
-    ctx.game.stop()
-    _edit_save(ctx)
-    control = _run(ctx, "absenteetrace absenteebaseline")
-    part = _run(ctx, "absenteetrace")
+    with slot_character.borrowed(ctx, "sorceress", dict.fromkeys(SKILLS, SKILL_LEVEL)):
+        control = _run(ctx, "absenteetrace absenteebaseline")
+        part = _run(ctx, "absenteetrace")
     ctx.log(f"damaging/all hits with the owner in town: control {_summary(control)}; part {_summary(part)}")
     took = [name for name, h in control.items() if absentee.damaging(h)]
     assert not took, f"control (D2R's rule) still took life: {took}"

@@ -18,7 +18,7 @@ try:
 except toolkit_boot.ToolkitUnavailable:
     c = None
 
-ROWS = {"zombie1": 5, "zombie2": 6, "zombie4": 8, "wraith1": 38, "druidbear": 428, "shadowwarrior": 417}
+ROWS = {"zombie1": 5, "wraith1": 38}
 ME = 1
 
 
@@ -26,17 +26,15 @@ class World:
     """Units with stats and states (None: cannot be read), a clock that only sleeping moves, and the game's answer to a cast or a key."""
 
     def __init__(self):
-        self.now, self.units, self.casts, self.on_cast, self.on_shot, self.pulse = 0.0, {}, 0, lambda key, at: None, lambda: None, None
-        self.add(ME, 0, 0, {c.LIFE: 500 << 8, c.MAX_LIFE: 5000 << 8})
+        self.now, self.units, self.casts, self.on_cast, self.on_shot = 0.0, {}, 0, lambda key, at: None, lambda: None
+        self.add(ME, 0, 0, {c.LIFE: 500 << 8, 7: 5000 << 8})
 
     def add(self, uid, kind, cls, stats, mode=1):
         self.units[uid] = SimpleNamespace(uid=uid, kind=kind, cls=cls, mode=mode, stats=stats, states=set())
         return self.units[uid]
 
     def sleep(self, seconds):
-        before, self.now = self.now, self.now + seconds
-        if self.pulse and int(before // 3) != int(self.now // 3):  # an aura's beat
-            self.pulse()
+        self.now += seconds
 
 
 @unittest.skipIf(c is None, "toolkit not found")
@@ -126,84 +124,6 @@ class RowTest(unittest.TestCase):
         self.w.on_cast = blind
         self.fails(c._grim_ward, "cannot be read")
 
-    # Prayer and Meditation
-    def auras(self, meditation=0, prayer=21, missed=()):
-        me, heal = self.w.units[ME], [0]
-
-        def key(name, at):
-            if name in ("f2", "f5") and name not in missed:
-                heal[0] = {"f5": meditation, "f2": prayer}[name]
-                me.states = {c.MEDITATION} if name == "f5" else set()
-
-        def pulse():
-            if me.stats:
-                me.stats[c.LIFE] += heal[0] << 8
-        self.w.on_cast, self.w.pulse = key, pulse
-        return me
-
-    def test_prayer(self):
-        self.auras()
-        self.assertIn("prayer-pulse 21", c._prayer(self.s))
-
-    def test_meditation_that_heals(self):
-        self.auras(meditation=21)
-        self.fails(c._prayer, "Meditation healed")
-
-    def test_meditation_not_on(self):
-        self.auras(missed=("f5",))
-        self.fails(c._prayer, "Meditation did not start")
-
-    def test_meditation_without_samples(self):
-        me = self.auras()
-        me.stats = None
-        self.fails(c._prayer, "samples")
-
-    # four resists
-    def pet(self, monster, *resists):
-        self.w.on_cast = lambda key, at: self.w.add(50, 1, ROWS[monster], dict(zip((c.FIRE_RES, c.LIGHT_RES, c.COLD_RES, c.POISON_RES), resists)))
-
-    def test_resists(self):
-        for row, monster, bad in ((c._grizzly, "druidbear", 85), (c._shadow_warrior, "shadowwarrior", 75)):
-            self.pet(monster, 0, 0, 0, 0)
-            row(self.s)
-            del self.w.units[50]
-            self.pet(monster, 0, bad, bad, bad)
-            self.fails(row, "resist")
-            del self.w.units[50]
-
-    # Static Field
-    def field(self, immune=None, control=lambda m: m.stats.update({6: 750 << 8})):
-        def cast(key, at):
-            for m in self.monsters("zombie4"):
-                control(m)
-            for m in self.monsters("zombie2"):
-                if immune:
-                    immune(m)
-        self.w.on_cast = cast
-
-    def test_static_field(self):
-        self.field()
-        self.assertIn("unhurt", c._static_field(self.s))
-        self.field(immune=lambda m: m.stats.update({6: 750 << 8}))
-        self.fails(c._static_field, "hurt 2 of 2")
-
-    def test_static_field_unreadable_immune(self):
-        self.field(immune=lambda m: setattr(m, "stats", None))
-        self.fails(c._static_field, "cannot be read")
-
-    def test_static_field_unreadable_from_the_start(self):
-        self.field()
-        spawn = self.s.spawn
-
-        def blind(monster, count, *a, **k):
-            got = spawn(monster, count, *a, **k)
-            if monster == "zombie2":
-                for u in got:
-                    self.w.units[u.uid].stats = None
-            return got
-        self.s.spawn = blind
-        self.fails(c._static_field, "cannot be read")
-
     # a monster that is no longer listed
     def test_vanished_is_not_hurt(self):
         self.s.cast = lambda key, at=None, button="right": self.w.units.pop(at.uid, None)
@@ -211,15 +131,14 @@ class RowTest(unittest.TestCase):
 
     def test_dead_is_hurt(self):
         def kill(key, at):
-            at.mode, at.stats = 12, {c.MAX_LIFE: 1000 << 8}
+            at.mode, at.stats = 12, {7: 1000 << 8}
         self.w.on_cast = kill
         self.assertIn("lost life", c._berserk(self.s))
 
     # other rows with "nothing happened" as the good answer
     def test_state_change_needs_the_state_at_the_read(self):
         def flash(key, at):
-            at.states.add(c.DECREPIFY)
-            self.w.pulse = None
+            at.states.add(c.WEAKEN)
         self.w.on_cast = flash
         read = self.s.read
 
@@ -229,7 +148,7 @@ class RowTest(unittest.TestCase):
             return read(unit)
         self.s.read = late
         with self.assertRaisesRegex(AssertionError, "ended before"):
-            self.s.state_change("f4", "zombie1", c.DECREPIFY, c.ATTACK_RATE)
+            self.s.state_change("f3", "zombie1", c.WEAKEN, c.DAMAGE_PCT)
 
     def charge(self, spend):
         me = self.w.units[ME]

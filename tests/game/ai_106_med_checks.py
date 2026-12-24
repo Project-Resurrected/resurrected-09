@@ -43,7 +43,7 @@ def ai106med_creeper(ctx):
         log = plugin_log(ctx, PLUGIN)
         assert "ai106med on: BladeCreeper trace" in log, "the BladeCreeper trace hook is not on"
         mark = len(log)
-        for cmd in ("debug_mode", "cheat god 1", "cheat mspawn bladecreeper,1"):
+        for cmd in ("debug_mode", "cheat god 1", "cheat nogethit 1", "cheat mspawn bladecreeper,1"):
             assert ctx.game.console(cmd), f"console refused {cmd!r}"
             time.sleep(0.5)
         time.sleep(10)
