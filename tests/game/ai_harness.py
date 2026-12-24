@@ -326,7 +326,7 @@ def run(specs, cfg, slot, lane, project, save_set=True, out=print, toolkit=None)
         snap = taken  # before the rename: an interrupt from here on keeps the lock
         part.rename(backup)
         if not (saves / f"{CHAR}.d2s").is_file():
-            raise RuntimeError(f"no {CHAR}.d2s in {saves}: run the skeleton checks first (README.md Game checks)")
+            raise RuntimeError(f"no {CHAR}.d2s in {saves}: run the skeleton checks first (docs/game-checks.md)")
         if save_set:
             subprocess.run([sys.executable, "-m", "modkit", "save-set", "--extended", "--project", str(ROOT),
                             str(saves / f"{CHAR}.d2s"), *STATS], cwd=root, check=True)  # this mod's mod.json: extendedSaves

@@ -1,7 +1,7 @@
 """Game checks for the interrupt rules (#37): the 09-rules parts (evade, intgate, knockback) and the data patch are in the
 running game, and a hit does not interrupt a kick or a sequence skill, as in 1.09d (D12).
 
-Run after the skeleton checks (README.md "Game checks"), in a slot you locked:
+Run after the skeleton checks (docs/game-checks.md), in a slot you locked:
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module interrupt_checks run interrupt --slot N
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module interrupt_checks run interrupt-control --slot N
 

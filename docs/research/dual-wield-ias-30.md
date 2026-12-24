@@ -108,7 +108,7 @@ Direct call sites of `0x350b40` (36 `E8`, 2 `E9`): `0x9f063, 0xfb667, 0x1a43aa, 
 
 D2RCore (stamp 0x6ab37824): it has an import-style record for RVA `0x350b40` at `.data` RVA `0x7003b0` (24 byte records, `{rva, 0, resolved pointer}`, pointer slot at `0x7003c0`). A rip-relative scan of `.text` and `.d2rlapi` found no code that reads that slot. D2RCore holds no copy of the body (no `0xd5`, `0xfa/0xaf` or `0x51eb851f` immediates). So the dump entry is unpatched and the function is reached directly. This is the opposite of the open-wounds case, where D2RCore holds a live copy. A neighbouring record (`0x102060`) is called through its slot at `0x7003a8`; the record at `0x700368` (for `0x34a580`) has a `jmp qword ptr [rip+...]` at D2RCore `0x3cd1fd` which I did not interpret.
 
-## Patch plan (`plugin/09-rules`, one new part, `attack_rate.cpp`; owner: synpoox)
+## Patch plan (`plugin/09-rules`, one new part, `attack_rate.cpp`)
 
 Use the pd2-resurrected pattern (`InstallInlineHook`, bytes checked first; refuse to install if the module stamp is not 0x6ab3782c or the bytes differ). Steps, in order:
 

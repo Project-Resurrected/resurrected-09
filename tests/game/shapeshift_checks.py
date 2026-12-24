@@ -8,7 +8,7 @@ to 0 on skill rows 223 and 228 (merge/merge_109d.py, docs/research/shapeshift-sw
 branch. The switch cast is the case where the builds differ: after it the character is human in 1.09d and a bear (or a
 wolf) in stock D2R, so the check asserts "human" and a stock-D2R bear or wolf fails it.
 
-Run in a slot you locked (README.md "Game checks"):
+Run in a slot you locked (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module shapeshift_checks run shapeshift --slot N
 
 The check makes a new Lord of Destruction Druid `formcheck`, closes the game and edits the save: one point in Werewolf (id 223,

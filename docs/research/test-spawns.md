@@ -27,7 +27,7 @@ So phase 2 (the `09-rules spawn` fallback below) is **not needed**. The fallback
 
 ## A plain monster by class (no type flags)
 
-Answers the plain-spawn half of the test-spawn problem found on PR #146: a Putrid Defiler (class 547) and a Maggot Queen (class 284) in front of the character. Read in a private copy of the Ghidra project (`0x409ad0` mspawn, `0x40d2c0` monster, `0x492cf0`/`0x493cc0` create, `0x494a60` class finish), then run twice in game on Slot10 (run `spawnroute`, game 93847, 09-rules with the `mltrace` word, Hell, Blood Moor via `cheat goto 2`).
+Answers the plain-spawn half of the test-spawn problem found on PR #146: a Putrid Defiler (class 547) and a Maggot Queen (class 284) in front of the character. Read in a private copy of the Ghidra project (`0x409ad0` mspawn, `0x40d2c0` monster, `0x492cf0`/`0x493cc0` create, `0x494a60` class finish), then run twice in game (run `spawnroute`, game 93847, 09-rules with the `mltrace` word, Hell, Blood Moor via `cheat goto 2`).
 
 ### Commands that work
 
@@ -81,9 +81,9 @@ The 09-rules trace (`mltrace` word) logs `monlevel: class <n> ... type flags 0x<
 
 ### Evidence
 
-Slot10, run `spawnroute`, game 93847, 09-rules sha256 `b8486c458154...`, two runs. Run 1, seven commands: `monster player 547` class 547; `monster player 548` class 548; `monster player 284` no unit; `mspawn 547,1` and `mspawn putriddefiler2,1` class 547 each; `mspawn 284,1` and `mspawn maggotqueen1,1` class 284 each, flags 0x8. Run 2, two commands: `monster player !284` class 284, flags 0x8; the following `monster player 547` made no unit. The class-547 spawns read back flags 0x0 and level 81 (Hell).
+Run `spawnroute`, game 93847, 09-rules sha256 `b8486c458154...`, two runs. Run 1, seven commands: `monster player 547` class 547; `monster player 548` class 548; `monster player 284` no unit; `mspawn 547,1` and `mspawn putriddefiler2,1` class 547 each; `mspawn 284,1` and `mspawn maggotqueen1,1` class 284 each, flags 0x8. Run 2, two commands: `monster player !284` class 284, flags 0x8; the following `monster player 547` made no unit. The class-547 spawns read back flags 0x0 and level 81 (Hell).
 
-Independent result from the PR #146 cycle 2 review run (Slot9, run `rev146b`, `C:\D2RTestSlots\runs\rev146b\results.json`, reported by the coordinator, not re-read here): `cheat mspawn putriddefilerN,2` spawned a plain Putrid Defiler (class 547, type flags 0), and `maggotqueen1` spawned class 284 but always with type flag 8. This agrees with the Slot10 runs above.
+Independent result from the PR #146 cycle 2 review run (run `rev146b`, `<runs.dir>\rev146b\results.json`, reported by the coordinator, not re-read here): `cheat mspawn putriddefilerN,2` spawned a plain Putrid Defiler (class 547, type flags 0), and `maggotqueen1` spawned class 284 but always with type flag 8. This agrees with the runs above.
 
 **No route that spawns a Maggot Queen without type flag 8 was found.** Code explains why (the class finisher sets bit 8 on every creation of her run), and every console form tried (`mspawn` by number and by Id, `monster player !284`) gave bit 8.
 

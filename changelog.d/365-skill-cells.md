@@ -1,4 +1,4 @@
-Paladin, Druid and Assassin skills play closer to 1.09d:
+#### Skills
 
 - Paladin auras pulse every 3 seconds, the resist auras no longer raise maximum resists, and Sanctuary's damage is the same at any distance.
 - Every finisher and normal attack spends all martial arts charges, the kicks and claws can miss while charged, Dragon Talon stops at 3 kicks, Dragon Claw has no damage bonus, and boots add no kick damage.

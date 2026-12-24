@@ -1,6 +1,6 @@
 """Game checks for the 1.09d table merge (#56).
 
-Run in a slot you locked (README.md "Game checks"):
+Run in a slot you locked (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module merge_checks run merge --slot <N>
 
   merge-tables-installed  data check on the mod folder the slot runs: both table sets are identical, the Token of

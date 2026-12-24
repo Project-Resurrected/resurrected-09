@@ -10,7 +10,7 @@ Two checks, one game run each, the same setup (docs/research/block-lock-36.md, r
                        from a removed one; it tells the cooldown jump (0x44ae9f) kept from removed, which is the floor test
   block-lock-baseline  the part's patches left out (`blbase`): every gap must be at or above D2R's floor
 
-Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module block_lock_checks run block-lock --slot N
 
 A block start is read directly: the unit's mode after the original call is 9 (the part logs it), and a roll that began in

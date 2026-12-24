@@ -1,4 +1,4 @@
-Many skills that had lost a value in the 1.09d conversion work again:
+#### Skills
 
 - Assassin charge-ups last 9 seconds and add attack rating; Claws of Thunder releases its bolts and Blades of Ice freezes.
 - Barbarian weapon masteries give attack rating and damage.

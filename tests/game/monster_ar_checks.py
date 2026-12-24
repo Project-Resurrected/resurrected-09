@@ -1,7 +1,7 @@
 """Game check for the monsters' attack rating (#367): in every difficulty an Enslaved (minion1) hits as often as 1.09d's formula
 says against a known defense. Stock D2R uses the rating once, not 4 times, and hits far less.
 
-Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module monster_ar_checks run monster-ar --slot N
 
 One check per difficulty (monster-ar-normal, -nightmare, -hell). Each starts the game with `artrace` in the 09-rules off-file,

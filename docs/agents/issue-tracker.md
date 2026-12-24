@@ -26,5 +26,5 @@ File issues only in the user's repository.
 
 ## Skill operations
 
-“Publish to the issue tracker” means create a GitHub issue.
-“Fetch the relevant ticket” means read the GitHub issue.
+"Publish to the issue tracker" means create a GitHub issue.
+"Fetch the relevant ticket" means read the GitHub issue.

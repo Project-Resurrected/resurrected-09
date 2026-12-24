@@ -3,7 +3,7 @@ skill-1 or a Druid's skill-3 action short, as in 1.09d (gate FUN_6fc74c90), and 
 short (the sequence-mode exception). D2R has no such refusals (its takeover test 0x42d840 allows the block when the skill's
 `interrupt` column is 1, and it is 1 on all of these); 09-rules' `blocklock` part puts a hook in front of the takeover test.
 
-Run in a slot you locked (README.md "Game checks"), after the skeleton checks:
+Run in a slot you locked (docs/game-checks.md), after the skeleton checks:
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module block_modes_checks run block-modes --slot N
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module block_modes_checks run block-modes-control --slot N
 

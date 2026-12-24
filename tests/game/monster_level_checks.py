@@ -1,7 +1,7 @@
 """Game check for monster level in Nightmare and Hell (#59): a monster's level is the monstats Level(N)/Level(H) as
 1.09d has it, not the area level (stock D2R 3.3).
 
-Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module monster_level_checks run monster-level --slot N
 
 The check closes the game, unlocks Hell on `lodcheck` (save progression byte 0x15, difficulty bytes 0x98-0x9a), enters

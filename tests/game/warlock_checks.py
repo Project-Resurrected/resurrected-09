@@ -2,7 +2,7 @@
 0, so IsClassAvailable is false for every version, and the character create screen looks as it does without the
 backstop (seven classes, the Barbarian in the centre, no Warlock; the layout patch #75 hides the widget).
 
-Run in a slot you locked (README.md "Game checks"):
+Run in a slot you locked (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module warlock_checks run warlock --slot <N>
 
 The screenshot is for a person to look at (the run's shots folder); the pass/fail part is the plugin's log line.

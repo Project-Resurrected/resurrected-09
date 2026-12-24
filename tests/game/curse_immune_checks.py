@@ -3,7 +3,7 @@ each resist stat of a monster whose total is 100 or more alone (no reduction on 
 full amount; the curse always lands. D2R 3.3 takes a fifth (`FUN_14055bfb0`, value / 5 when the monster's base is 100 or
 more) and drops the whole curse when the first stat comes out 0.
 
-Run after the skeleton checks (README.md "Game checks"), one check per run (each makes its own character):
+Run after the skeleton checks (docs/game-checks.md), one check per run (each makes its own character):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module curse_immune_checks run curse-immune-lr --slot N
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module curse_immune_checks run curse-immune-conviction --slot N
 

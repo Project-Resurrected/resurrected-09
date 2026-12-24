@@ -6,7 +6,7 @@ D2R only reaches that step for skills whose weapsel byte (skills.txt, [skill+0x2
 Attack (weapsel 0) kept its single-hand rate. 09-rules' dualwield part opens that gate (`ja` -> `jmp` at 0x3512a3) and replaces the
 average at 0x3513ff.
 
-Run in a slot you locked (README.md "Game checks"):
+Run in a slot you locked (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module dual_wield_checks run dual-wield --slot N
 
 The check closes the game, turns on `dwtrace` in the 09-rules off-file, makes a new Lord of Destruction Barbarian `dwcheck`, closes the

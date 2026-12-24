@@ -1,7 +1,7 @@
 """Game check for open wounds (#27): the wound is 1.09d's. A target gets a timed life regen of -(9 * clvl + 40) (stock
 D2R: a five-segment level curve), halved on a boss, with state 62.
 
-Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module open_wounds_checks run open-wounds --slot N
 
 The check closes the game, turns on `owtrace` in the 09-rules off-file, enters Hell on `lodcheck`, sets open wounds 100%

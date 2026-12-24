@@ -5,12 +5,12 @@
     {"name": "Raven attacks 12 times, +1 per level, then leaves (#354)", "spawn": "druidhawk", "difficulty": "hell",
      "skip": "needs a Druid owner: the check skills-druid (skill_batch_checks.py) does it. By hand, with Raven at level 1 and monsters near, count one raven's attacks until it leaves: 12 (3 without patches/354-raven-hits.json)"},
     {"name": "Carrion Vine eats a corpse and heals the owner", "spawn": "cycleoflife", "difficulty": "hell",
-     "skip": "needs a Druid owner below max life, corpses and the vine cast by the owner: done by hand on Slot8 for #270 (testdru, F1 hotkey, god 0, cheat stat hitpoints,200); pattern: pet CycleOfLife think class 426 mode 1 -> 8, owner life rising"},
+     "skip": "needs a Druid owner below max life, corpses and the vine cast by the owner: done by hand for #270 (testdru, F1 hotkey, god 0, cheat stat hitpoints,200); pattern: pet CycleOfLife think class 426 mode 1 -> 8, owner life rising"},
     {"name": "Solar Creeper eats a corpse and restores mana", "spawn": "vinecreature", "difficulty": "hell",
-     "skip": "needs a Druid owner below max mana and corpses: done by hand on Slot8 for #270 (F2, cheat depletemana 50); pattern: pet CycleOfLife think class 427 mode 1 -> 8"},
+     "skip": "needs a Druid owner below max mana and corpses: done by hand for #270 (F2, cheat depletemana 50); pattern: pet CycleOfLife think class 427 mode 1 -> 8"},
     {"name": "Skeleton Mage attacks in mode A1", "spawn": "necromage", "difficulty": "hell",
-     "skip": "needs a Necromancer owner raising on corpses: done by hand on Slot8 for #270 (testnec, F1); pattern: pet NecroPet class 364 mode 1 -> 4, Skill1 202"},
+     "skip": "needs a Necromancer owner raising on corpses: done by hand for #270 (testnec, F1); pattern: pet NecroPet class 364 mode 1 -> 4, Skill1 202"},
     {"name": "Spirit Wolf and Dire Wolf (Fenris) act in their modes", "spawn": "spiritwolf", "difficulty": "hell",
-     "skip": "needs a Druid owner: done by hand on Slot8 for #270 (F3, F4); patterns: pet DruidWolf class 420 mode 8 -> 2, pet DruidWolf class 421 mode 1 -> 4"}
+     "skip": "needs a Druid owner: done by hand for #270 (F3, F4); patterns: pet DruidWolf class 420 mode 8 -> 2, pet DruidWolf class 421 mode 1 -> 4"}
   ]
 }

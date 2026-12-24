@@ -5,7 +5,7 @@ experience loop from the difficulty budget (1.4M / 20M / 40M). D2R 0x550c20 clam
 0x550cdb CMP ESI,EBX / CMOVLE EBX,ESI (min(budget, one level)); 09-rules' ancientsxp part makes those 5 bytes
 MOV EBX,ESI / NOP x3.
 
-Run in a slot you locked (README.md "Game checks"):
+Run in a slot you locked (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module ancients_xp_checks run ancientsxp --slot <N>
 """
 import os

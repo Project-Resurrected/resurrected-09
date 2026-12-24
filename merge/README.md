@@ -33,7 +33,7 @@ python merge/to_113c.py <out folder>
 Both installs are read from the `d2-patches` folder: `D2_PATCHES`, else the one beside the toolkit.
 
 - **1.09d:** `d2-patches/LoD/1.09d`, the reference install, read as the game does: `Patch_D2.mpq`, then `d2exp.mpq`, then `d2data.mpq`. Every archive is checked against its SHA-256 in d2rAI-toolkit's `shared/classic_import/baselines/109d.json`. `09-baseline.json` holds only the two files that differ from that stock list (`Game.exe`, `Game.exe.stock`).
-- **1.13c:** `d2-patches/LoD/1.13c/Patch_D2.mpq` (SHA-256 pinned in the toolkit's `gen_109d_map.py`) over 1.09d's `d2exp.mpq` and `d2data.mpq`. 1.13c ships only the patch. Its base MPQs (the research took them from `C:/Games/PD2`) are byte-identical to 1.09d's.
+- **1.13c:** `d2-patches/LoD/1.13c/Patch_D2.mpq` (SHA-256 pinned in the toolkit's `gen_109d_map.py`) over 1.09d's `d2exp.mpq` and `d2data.mpq`. 1.13c ships only the patch. Its base MPQs are byte-identical to 1.09d's.
 - **Reader:** d2rAI-toolkit's `shared/classic_import/gen_109d_map.py` (`extract`), found by the toolkit finder (`D2R_TOOLKIT`, else the `d2rAI-toolkit` beside the project or a parent folder, worktrees included) and checked against `toolkit.version`.
 
 ## 1.13c's automagic, rareprefix and raresuffix

@@ -1,7 +1,7 @@
 """Game check for the treasure class of guest monsters (#46): a monster whose level is above its TC group's next upgrade
 level drops from the TC monstats names, not from a later row of the group (1.09d; D2R 3.3 upgrades by monster level).
 
-Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module guest_tc_checks run guest-tc --slot N
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module guest_tc_checks run guest-tc-control --slot N
 

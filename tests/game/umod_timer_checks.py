@@ -1,7 +1,7 @@
 """Game check for unique mod timers (#40): a timer started by one unique mod also runs the other mods' slot 2 handlers, as in
 1.09d (docs/research/umod-trigger-40.md, "Test (one game)").
 
-Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module umod_timer_checks run umod-timer --slot N
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module umod_timer_checks run umod-timer-baseline --slot N
 

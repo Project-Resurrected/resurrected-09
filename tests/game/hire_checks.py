@@ -1,6 +1,6 @@
 """Game check for the hireling rules (#42): the hire level and the class-restricted gear rule, as in 1.09d.
 
-Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module hire_checks run hire-rules --slot N
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module hire_checks run hire-rules-baseline --slot N
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module hire_checks run hire-act2-weapons --slot N

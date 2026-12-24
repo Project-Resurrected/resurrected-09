@@ -1,6 +1,6 @@
 """Game check for the Cursed unique mod (#179): its hit handler curses 50% of the time with Amplify Damage at level clvl/4, as 1.09d.
 
-Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module cursed_amplify_checks run cursed-amplify --slot N
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module cursed_amplify_checks run cursed-amplify-baseline --slot N
 

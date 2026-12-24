@@ -2,7 +2,7 @@
 10 + 100 * (lvl - 1). 1.09d: res -= pct * res / 100 with pct from D2Common Ordinal 11034 over Param1/Param2 (10/100): 23 at
 level 1, 85 at level 20, only when the resist is at least 1; a monster at 100 or more is skipped.
 
-Run after the skeleton checks, which make the character `lodcheck` (README.md "Game checks"):
+Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module cold_mastery_checks run cold-mastery --slot N
 
 The check closes the game, turns on `cmtrace` in the 09-rules off-file, enters Hell on `lodcheck`, gives the Barbarian
