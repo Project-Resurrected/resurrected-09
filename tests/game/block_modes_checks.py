@@ -10,7 +10,7 @@ Run in a slot you locked (README.md "Game checks"), after the skeleton checks:
 Both checks make five Lord of Destruction characters like pets_checks and interrupt_checks (#37) do: a new character through
 the create screen, the game closed, the save edited (class skills at SKILL_LEVEL, F-keys on them, Hell open):
   Assassin   `blkassa` F1 Dragon Talon (255, a kick: mode 0xc), F2 Blade Fury (266, a sequence skill: mode 0x12, an exception)
-  Amazon     `blkama`  Dodge, Avoid and Evade (13 to 15, passive: Dodge is the Amazon's skill-1 mode 0xd), no weapon
+  Amazon     `blkama`  Dodge (13, passive: the Amazon's skill-1 mode 0xd), no weapon
   Amazon     `blkjav`  F1 Jab (10, a sequence skill: mode 0x12, not an exception) with a one-handed javelin (`jav`: type `jave`, Equiv2
                        `spea`, so Jab works; weapons.txt gives it no 2handed) and a tower shield
   Sorceress  `blksor`  F1 Lightning (49, a sequence skill, not an exception), F2 Inferno (41, a sequence skill, an exception)
@@ -87,7 +87,7 @@ CLS_AMA, CLS_SOR, CLS_DRU, CLS_ASSA = 0, 1, 5, 6
 ASSA = dict(name="blkassa", cls="assassin", pos=(0.315, 0.46), class_id=6, first=251, skills=((255, SKILL_LEVEL), (266, SKILL_LEVEL)),
             keys=(255, 266))
 AMA = dict(name="blkama", cls="amazon", pos=(0.250, 0.46), class_id=0, first=6,
-           skills=((13, SKILL_LEVEL), (14, SKILL_LEVEL), (15, SKILL_LEVEL)), keys=())
+           skills=((13, SKILL_LEVEL),), keys=())
 JAV = dict(name="blkjav", cls="amazon", pos=(0.250, 0.46), class_id=0, first=6, skills=((JAB, SKILL_LEVEL),), keys=(JAB,), weapon="jav")
 SORC = dict(name="blksor", cls="sorceress", pos=SORC_PORTRAIT, class_id=1, first=36, skills=((LIGHTNING, SKILL_LEVEL), (INFERNO, SKILL_LEVEL)),
             keys=(LIGHTNING, INFERNO))
@@ -342,7 +342,7 @@ def _run(ctx, state: str, hooked: bool):
         _fight(ctx, start, "f2", MODE_SEQUENCE, CLS_ASSA, BLADE_FURY)
 
     def ama(start):
-        # Dodge, Avoid and Evade are passive and work while standing still or attacking; run blk224r1 (the plain attack killed the
+        # Dodge is passive and works while standing still or attacking; run blk224r1 (the plain attack killed the
         # zombies: 37 blocked rolls in 8 rounds, none in 0xd) so the Amazon now stands and the zombies keep hitting
         _fight(ctx, start, "f1", MODE_SKILL1, CLS_AMA, None, stand=True, rounds=AMA_ROUNDS)
 
