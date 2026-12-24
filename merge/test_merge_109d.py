@@ -24,6 +24,11 @@ def table(header, rows, key=0):
     return Table.of(header, rows, "\r\n", key)
 
 
+def source(name, header, rows):
+    """A 1.09d source table, as the extracted files give it."""
+    return MG.T.tables({f"{name}.txt": "".join("\t".join(r) + "\r\n" for r in (header, *rows)).encode("latin-1")})[name]
+
+
 def item_type_descendants(t: Table) -> dict[str, set[str]]:
     """Each itemtypes code -> the codes under it through Equiv1 / Equiv2, itself included."""
     jc, e1, e2 = (t.header.index(c) for c in ("Code", "Equiv1", "Equiv2"))
@@ -273,14 +278,22 @@ class ItemTypeParents(unittest.TestCase):
             MG.keep_d2r_item_type_parents(res)
 
 
-class ExpansionMissiles(unittest.TestCase):
-    def test_an_expansion_monsters_missile_counts_from_the_divider(self):
-        miss = table(["Missile"], [["Arrow"], ["Bolt"], ["Expansion"], ["Bomb"], ["ImpMiss1"]])
-        mon = table(["Class", "MissA1", "MissS2", "MissDesc"], [["Archer", "1", "65535", "1"], ["Expansion", "", "", ""],
-                                                                ["Witch", "65535", "1", "1"], ["Blank", "", "0", "1"]])
-        MG.expansion_missiles({"missiles": miss, "monstats": mon})
-        # record numbers do not count the divider: Bomb is 2, ImpMiss1 is 3
-        self.assertEqual([r[1:] for r in mon.rows], [["1", "65535", "1"], ["", "", ""], ["65535", "3", "1"], ["", "2", "1"]])
+class ExpansionIds(unittest.TestCase):
+    """1.09d's Act 5 rows count monsters from 436 and missiles from 385 (#301, #376)."""
+
+    def test_only_the_cells_the_1_09d_loader_shifts(self):
+        miss = [f"Miss{m}" for m in "A1 A2 S1 S2 S3 S4 C SQ".split()]
+        mon = source("monstats", ["Class", *miss], [["Archer", "1", *["65535"] * 7], ["Expansion", *[""] * 8], ["Witch", *["65535"] * 3, "103", *["65535"] * 4]])
+        head = ["Name", "Id", "Mtot", "M1", "M2", "Utot", "U1", "U2", *[f"C{i}" for i in range(1, 6)]]
+        lev = source("levels", head, [["Hell", "108", "1", "306", "0", "1", "312", "0", "9", "0", "0", "0", "0"], ["Expansion", *[""] * 12],
+                            ["Siege", "110", "2", "17", "0", "1", "93", "0", "120", "0", "0", "0", "0"]])
+        sup = source("superuniques", ["Name", "Class", "EClass"], [["Cow", "391", "0"], ["Expansion", "", ""], ["Shenk", "43", "1"], ["Subject", "62", "0"]])
+        MG.expansion_ids({"monstats": mon, "levels": lev, "superuniques": sup})
+        self.assertEqual([mon.rows[0][1], mon.rows[2][4], mon.rows[2][1]], ["1", "488", "65535"])
+        self.assertEqual(lev.rows[0][3:9], ["306", "0", "1", "312", "0", "9"])  # below level 109: absolute
+        # a used M of 0 is a monster (436), a slot past the total and a C of 0 are none
+        self.assertEqual(lev.rows[2][3:10], ["453", "436", "1", "529", "0", "556", "0"])
+        self.assertEqual([r[1] for r in sup.rows], ["391", "", "479", "62"])  # EClass decides, not the position
 
 
 class HireClassSkillBonus(unittest.TestCase):
