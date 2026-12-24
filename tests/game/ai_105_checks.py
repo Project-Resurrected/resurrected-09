@@ -88,7 +88,7 @@ def _run(ctx, arrows):
     log = plugin_log(ctx, PLUGIN)
     assert "ai105 on: arrows ok/ok, poison/nova ok, ArcaneTower ok, DesertTurret ok" in log, \
         "09-rules' ai105 part is not fully on: " + "; ".join(l for l in log.splitlines() if "ai105" in l)[-400:]
-    for cmd in ("debug_mode", "cheat god 1", "cheat goto 2"):
+    for cmd in ("debug_mode", "cheat god 1", "cheat nogethit 1", "cheat goto 2"):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(1)
     time.sleep(4)

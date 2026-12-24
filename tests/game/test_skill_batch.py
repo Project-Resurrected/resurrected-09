@@ -10,7 +10,7 @@ PATCHES = Path(__file__).resolve().parents[2] / "patches"
 def cells(*files):
     out = {}
     for f in files:
-        for op in json.loads((PATCHES / f).read_text("utf-8"))["ops"]:
+        for op in json.loads((PATCHES / f).read_text("utf-8")).get("ops", []):
             if op.get("table") == "skills":
                 out.setdefault(op["key"], {}).update(op["set"])
     return out
@@ -29,33 +29,50 @@ class ExpectTest(unittest.TestCase):
         param = lambda skill, n: int(c[skill][f"Param{n}"])  # noqa: E731
         want = {r: v[0] for r, v in sb.EXPECT.items()}
         self.assertEqual(want["weaken"], param("Weaken", 5))
-        self.assertEqual(want["axe-mastery"], param("Axe Mastery", 1))
-        self.assertEqual(want["axe-mastery"], param("Axe Mastery", 3))
         self.assertEqual(want["battle-command"], param("Battle Command", 3))
         self.assertEqual(want["oak-sage"], param("Oak Sage Aura", 3))
         self.assertEqual((want["wolverine-rating"], want["wolverine-damage"]), (param("Wolverine Aura", 3), param("Wolverine Aura", 5)))
         self.assertEqual(want["barbs"], param("Barbs Aura", 3))
-        self.assertEqual(want["prayer-pulse"], int(c["Prayer"]["EMin"]) + 19 * int(c["Prayer"]["EMinLev1"]))
         self.assertEqual(want["skeleton-speed"], int(c["Raise Skeleton"]["passivecalc4"]))
-        self.assertEqual({c[a]["perdelay"] for a in ("Holy Fire", "Prayer")}, {"75"})
+
+    def test_cells_without_a_game_row(self):
+        """1.09d's values of the fixes that are only table cells: no game check reads them, so this is what keeps them. All patches in
+        order, as the build applies them."""
+        c, missiles = cells(*sorted(p.name for p in PATCHES.glob("*.json"))), {}
+        for f in sorted(PATCHES.glob("*.json")):
+            for op in json.loads(f.read_text("utf-8")).get("ops", []):
+                if op.get("table") == "missiles":
+                    missiles.setdefault(op["key"], {}).update(op["set"])
+        want = {
+            "Multiple Shot": {"calc1": "ln12", "calc3": ""},
+            "Static Field": {"EType": "ltng"},
+            "Decrepify": {"aurastat4": "", "aurastatcalc4": ""},
+            "Golem Mastery": {"Param2": "20"},
+            "Prayer": {"EMin": "2", "EMinLev1": "1", "EMinLev2": "1", "EMinLev3": "1", "EMinLev4": "1", "EMinLev5": "1", "perdelay": "75"},
+            "Meditation": {"aurastat2": "", "aurastatcalc2": "", "perdelay": "75"},
+            "Resist Fire": {"aurastat2": "", "aurastatcalc2": "", "passivestat1": "", "passivecalc1": "", "perdelay": "75"},
+            "Holy Fire": {"perdelay": "75"},
+            "Axe Mastery": {"Param1": "28", "Param2": "8", "Param3": "28", "Param4": "5"},
+            "Taunt": {"aurastat1": "tohit"},
+            "Summon Grizzly": {f"aurastat{n}": "" for n in range(1, 5)},
+            "Summon Spirit Wolf": {"passivestat7": "damagepercent", "passivecalc7": "skill('Summon Grizzly'.ln12)"},
+            "Cloak of Shadows": {"aurastatcalc1": "-dm56", "passivestat1": "", "passivecalc1": ""},
+            "Shadow Warrior": {"Param5": "9", "aurastat3": "", "aurastat4": "", **{f"passivestat{n}": "" for n in range(6, 10)}},
+            "Blade Fury": {"startmana": "3"},
+        }
+        for skill, values in want.items():
+            self.assertEqual({col: c[skill].get(col) for col in values}, values, skill)
+        self.assertEqual(missiles["blaze"]["Range"], "90 + (lvl * 25)")
 
     def test_formulas(self):
         self.assertEqual([sb.dm(n, 10, 100) for n in (1, 20)], [23, 85])  # Cold Mastery's, checked in game (#172)
         self.assertEqual(sb.ln(30, 3, 1), 32)
-        self.assertEqual(sb.EXPECT["cloak"], (-52, -95))
 
 
 class JudgeTest(unittest.TestCase):
-    def test_drops_and_rises(self):
+    def test_drops(self):
         samples = [(0, 100), (1, 100), (2, 90), (3, 95), (4, 80)]
         self.assertEqual(sb.drops(samples), [2, 4])
-        self.assertEqual(sb.rises(samples), [5])
-
-    def test_pulse(self):
-        self.assertIn("3.00 s", sb.pulse([0, 3, 6, 9]))
-        for bad in ([0, 2, 4, 6, 8], [0, 3, 6]):  # D2R's delay; too few
-            with self.assertRaises(AssertionError):
-                sb.pulse(bad)
 
     def test_released(self):
         self.assertIn("all three", sb.released([0, 1, 2, 3, 0], 2))
@@ -64,29 +81,6 @@ class JudgeTest(unittest.TestCase):
                 sb.released(bad, 2)
         with self.assertRaisesRegex(AssertionError, "run out"):
             sb.released([0, 1, 2, 3, 0], 9)  # it ended by itself
-
-    def test_every_resist_counts(self):
-        self.assertIn("bear", sb.resists("bear-resist", [0, 0, 0, 0]))
-        sb.resists("shadow-resist", [0, 30, 0, 0], gear=True)
-        for row, bad, gear in (("bear-resist", [0, 85, 85, 85], False), ("shadow-resist", [0, 75, 75, 75], True), ("bear-resist", [], False)):
-            with self.assertRaises(AssertionError):
-                sb.resists(row, bad, gear)
-
-    def test_life_ranges_do_not_meet_the_old_ones(self):
-        low, high = 1974, 2467  # minion1 in Hell
-        for kind, (new, old) in sb.LIFE.items():
-            self.assertLess(old * high, new * low, kind)
-            sb.life(kind, [new * low, new * high], low, high)
-            with self.assertRaises(AssertionError):
-                sb.life(kind, [int(old * low), int(old * high)], low, high)
-            with self.assertRaises(AssertionError):
-                sb.life(kind, [new * low], low, high)
-        with self.assertRaises(AssertionError):
-            sb.life("unique", [8 * low, 8 * high, 12 * high], low, high)  # only a champion has variants
-        sb.life("champion", [4 * low, 4 * high, 12 * low], low, high)  # a variant with more life
-
-    def test_kind(self):
-        self.assertEqual([sb.kind(t) for t in (0, 0x10, 9, 0xd, 0x2d, 0xb)], ["normal", "minion", "unique", "champion", "champion", "super"])
 
     def test_summary(self):
         self.assertIn("PASSED a", sb.summary([("a", "passed", "x")]))

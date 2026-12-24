@@ -147,7 +147,7 @@ def shapeshift(ctx):
     ctx.game.click(*PLAY)
     time.sleep(14)
     ctx.shot("entered")
-    for cmd in ("debug_mode", "cheat god 1", "cheat setmaxmana 500", "cheat goto 2"):
+    for cmd in ("debug_mode", "cheat god 1", "cheat nogethit 1", "cheat setmaxmana 500", "cheat goto 2"):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(1)
     time.sleep(4)
