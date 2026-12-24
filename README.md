@@ -45,7 +45,7 @@ The aim is 1.09d wherever a player would notice. Where D2R already plays about t
 | Kept from D2R | Off, because 1.09d has none |
 |---|---|
 | 10x10 personal stash; shared stash tabs for Reign of the Warlock characters | Terror Zones, Heralds, Sunder charms and Colossal Ancients |
-| Respecs: Akara's and the Token of Absolution | Skill synergies |
+| Respecs: Akara's, and the Token of Absolution with the essences that make it | Skill synergies |
 | D2R's own skill code, on 1.09d's values | D2R's cube recipes, except the Token's |
 | Controller, quick cast, auto gold pickup and other interface features | D2R's built-in loot filter |
 
