@@ -733,6 +733,15 @@ def cut_placeholder_drops(res: Result) -> None:
 
 # ---------------------------------------------------------------------------------------------- the driver
 
+def swap_act5_presets(res: Result, d2r_files: dict[str, Table]) -> None:
+    """1.09d's preset list (D2Common, file offset 0x94178) has these two Act 5 superuniques in each other's place: Sharp
+    Tooth Sayer at the ice cave entrance, Threash Socket in the Frigid Highlands' prison (#376)."""
+    t = d2r_files["monpreset"]
+    a, b = (next(r for r in t.rows if r[:2] == ["5", place]) for place in ("Threash Socket", "Sharp Tooth Sayer"))
+    a[1], b[1] = b[1], a[1]
+    res.tables["monpreset"] = t
+
+
 def write_sets(res: Result, d2r_root: Path, out: Path) -> None:
     """Every table to both sets, the same bytes: the merged table, or D2R's excel/ table (the superset of base/) for a
     table this stage leaves alone. The two sets hold the same file names, so no file is read from one set only."""
@@ -793,6 +802,7 @@ def build(d2r_root: Path, src_root: Path, t9, merge_dir: Path = HERE) -> Result:
     keep_essence_drops(res, d2r_files)
     cut_placeholder_drops(res)
     list_blanked(res, d2r_files)
+    swap_act5_presets(res, d2r_files)
     return res
 
 
