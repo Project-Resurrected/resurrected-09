@@ -449,6 +449,33 @@ class RealTables(unittest.TestCase):
         self.assertEqual(res[0].open, [])
         self.assertGreater(res[0].covered, 0)  # patch 127's Bank Page rows
 
+    def test_the_354_patch_states_1_09d_numbers(self):
+        """Life of special monsters, the Fire Enchanted explosion, potions and MonProp on the built tables, both banks."""
+        excel = Path(self._tmp.name) / "patched"
+        shutil.copytree(ids.excel(self.out), excel)
+        G.apply_table_ops(excel, HERE.parent / "patches")
+        for bank in (excel, excel / "base"):
+            def col(name, column):
+                t = Table(bank / f"{name}.txt", None)
+                return t, t.header.index(column)
+            t, j = col("monumod", "constants")
+            got = [int(r[j] or 0) for r in t.rows[1:34]]
+            self.assertEqual(got[:9], [100] * 3 + [300] * 3 + [700] * 3)  # minions x2, champions x4, uniques x8
+            self.assertEqual(got[9:], [70, 35, 0, 70, 0, 70, 0, 0, 0, 0, 0, 0, 10, 6, 6, 22, 14, 12, 50, 32, 28, 108, 70, 60])
+            t, j = col("difficultylevels", "MonsterFireEnchantExplosionDamagePercent")
+            self.assertEqual([r[j] for r in t.rows], ["400", "74", "50"])
+            t, j = col("misc", "calc1")
+            code, desc = t.header.index("code"), t.header.index("spelldesccalc")
+            cells = {r[code]: (r[j], r[desc]) for r in t.rows}
+            for kind, amounts in (("hp", (30, 50, 80, 120, 200)), ("mp", (20, 40, 60, 80, 100))):
+                self.assertEqual([cells[f"{kind}{i}"] for i in range(1, 6)], [(str(a), str(a)) for a in amounts])
+            for c in ("yps", "wms"):
+                row = next(r for r in t.rows if r[code] == c)
+                self.assertEqual([row[t.header.index(x)] for x in ("stat1", "calc1", "stat2", "calc2")], [""] * 4)
+            t, j = col("monstats", "MonProp")
+            left = {r[0] for r in t.rows if r[j]}
+            self.assertFalse(left & {"mephisto", "bloodraven", "baalhighpriest", "blunderbore1", "councilmember1"}, left)
+
     def test_the_gate_passes_on_the_merged_tables(self):
         self.assertEqual(self.report.open()[:20], [])
         self.assertTrue(self.report.ok)
@@ -542,6 +569,14 @@ class RealTables(unittest.TestCase):
         ("experience", "Level", "70", "ExpRatio", lambda v: "976"),
         ("difficultylevels", None, None, "GambleRare", lambda v: "10000"),
         ("difficultylevels", None, None, "GambleUnique", lambda v: "50"),
+        # #354: the odds of a better base, and D2R-only columns that played differently from 1.09d
+        ("difficultylevels", None, None, "GambleUber", lambda v: "90"),
+        ("difficultylevels", None, None, "GambleUltra", lambda v: "33"),
+        ("monstats", "Id", "fallen1", "coldeffect", lambda v: "50"),
+        ("monstats", "Id", "fallen1", "coldeffect(H)", lambda v: "-25"),
+        ("monstats", "Id", "willowisp1", "El2Type", lambda v: "ltng"),
+        ("lvlmaze", "Name", "Act 3 - Mephisto 2", "Rooms(H)", lambda v: "48"),
+        ("weapons", "code", "hax", "HratliMagicLvl", lambda v: "255"),
         ("monstats", "Id", "skeleton1", "Drain", lambda v: "100"),
         ("monstats", "Id", "skeleton1", "Drain(H)", lambda v: "100"),
         ("itemstatcost", "Stat", "item_healafterkill", "itemevent1", lambda v: "kill"),

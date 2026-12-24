@@ -91,7 +91,9 @@ def norm_skill(name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", name.lower())
 
 
-GAMBLE = {"GambleRare": "8000", "GambleSet": "10", "GambleUnique": "1"}
+# 1.09d's gamble odds (D2Game 0x6fcb8610, 0x6fcb8760), #354: rare 7989, set 10, unique 1 in 100000; an exceptional base
+# (levels over it * 50 + 1) and an elite one (* 25 + 1) in 10000: D2R's formula, 0x541ab0, has Uber and Ultra there.
+GAMBLE = {"GambleRare": "7989", "GambleSet": "10", "GambleUnique": "1", "GambleUber": "50", "GambleUltra": "25"}
 
 
 def col(t: Table, name: str) -> int | None:
@@ -539,6 +541,30 @@ def hardcoded(res: Result, t9) -> None:
             r[j] = "0"
 
 
+def d2r_only_columns(res: Result, t9) -> None:
+    """D2R-only columns whose D2R value plays differently from 1.09d (#354)."""
+    ms, raw = res.tables["monstats"], t9["monstats"]
+    chill = [raw.get(r, "ColdEffect") for r in raw.records()]
+    el2 = cols_like(ms, r"El2.*")
+    cold = cols_like(ms, r"coldeffect(\([NH]\))?")
+    for v, i in zip(chill, records(ms)):
+        r = ms.rows[i]
+        for j in cold:  # 1.09d negates its one ColdEffect in code; D2R slows only on a negative cell
+            r[j] = str(-int(v or 0))
+        for j in el2:  # 1.09d monsters have one elemental attack slot
+            r[j] = ""
+    mz, raw = res.tables["lvlmaze"], t9["lvlmaze"]
+    rooms = col(mz, "Rooms")
+    for _, i in zip(raw.records(), records(mz)):  # 1.09d has one room count for every difficulty
+        for c in ("Rooms(N)", "Rooms(H)"):
+            mz.rows[i][col(mz, c)] = mz.rows[i][rooms]
+    # 1.09d's loader asks for `HraltiMagicLvl`, which the weapons and armor headers do not have: 0 on every row
+    for name in ("weapons", "armor"):
+        t = res.tables[name]
+        for i in records(t):
+            t.rows[i][col(t, "HratliMagicLvl")] = "0"
+
+
 # D2R's parents of item types whose 1.09d Equiv1 / Equiv2 is a grandparent or blank. D2R's code names these parents:
 # the Act 2 mercenary's arm type `sppl` (monstats act2hire, tested through the Equiv closure by 0x373890), Blade
 # Mastery's `passiveitype` `blde`, and `seco` (0x36e360). Each parent is itself under `mele` (or alone), so 1.09d's
@@ -757,6 +783,7 @@ def build(d2r_root: Path, src_root: Path, t9, merge_dir: Path = HERE) -> Result:
     merge_cubemain(res, src_root, d2r_files["cubemain"])
     merge_gamble(res, src_root, d2r_files["gamble"])
     hardcoded(res, t9)
+    d2r_only_columns(res, t9)
     keep_d2r_item_type_parents(res)
     sword_mastery_item_type(res)
     hire_class_skill_bonus(res)

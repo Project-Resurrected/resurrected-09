@@ -257,7 +257,8 @@ KEPT_ENABLED = {"cubemain": {"enabled": "1"}}  # the kept Token recipe is on
 SYNERGY = ("dmgsympercalc", "edmgsympercalc", "elensympercalc")  # 1.09d has no synergies: blank
 SKILL_TERM = re.compile(r"skill\(\s*'([^']+)'\s*\.blvl\s*\)", re.I)  # another skill's base level in a formula
 OWN_PASSIVES = ("dodge", "avoid", "evade", "criticalstrike", "penetrate")  # shared with the Valkyrie: 1.09d has them
-GAMBLE_ODDS = {"gamblerare": "8000", "gambleset": "10", "gambleunique": "1"}  # 1.09d's, every difficulty
+GAMBLE_ODDS = {"gamblerare": "7989", "gambleset": "10", "gambleunique": "1",  # 1.09d's, every difficulty
+               "gambleuber": "50", "gambleultra": "25"}
 GAMEPLAY_COLS = {"uniqueitems": r"(prop|par|min|max)\d+|(first|last)ladderseason",
                  "setitems": r"(first|last)ladderseason", "runes": r"(first|last)ladderseason"}  # blank on 1.09d rows
 ITEM_EVENTS = ("itemevent1", "itemeventfunc1", "itemevent2", "itemeventfunc2")  # 1.09d has none: D2R-only stats lose them
@@ -312,8 +313,12 @@ D2R_KEPT_SKIP = {"damagerelated"}  # the merge sets it from 1.09d (0), not D2R
 ITEM_TABLES = ("weapons", "armor", "misc")  # a 1.09d-only row here is a droppable item: it needs a name string key
 # #124: the appended armor `nec` (Hellspawn Skull, D2R's `neg`) holds these in D2R's own columns
 APPENDED_CELLS = {("armor", "nec"): {"reqdex": "0", "showlevel": "0", "transmogrify": "0", "tmogtype": "xxx",
-                                     "dropsfxframe": "12", "hratlimagiclvl": "255", "permstoreitem": "0"}}
+                                     "dropsfxframe": "12", "permstoreitem": "0"}}
 ID_PAIRED = ("cubemain",)  # appended, not merged by key: D2R's recipes first, 1.09d's after them
+
+
+def negated(cell: str) -> str:
+    return str(-int(cell or 0))
 
 
 def norm(name: str) -> str:
@@ -389,6 +394,9 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
     delay: list[int] = []  # skills: 1.09d's Delay by record number (one shared timer: D2R's globaldelay)
     if name == "skills" and "delay" in (sh := [h.lower() for h in st.header]):
         delay = [int(st.rows[i][sh.index("delay")] or 0) for i in st.records()]
+    chill: list[str] = []  # monstats: 1.09d's ColdEffect, negated by its code, by record number (#354)
+    if name == "monstats" and "coldeffect" in (sh := [h.lower() for h in st.header]):
+        chill = [negated(st.rows[i][sh.index("coldeffect")]) for i in st.records()]
     users: dict[str, set[str]] = {}  # skilldesc: the skills that use each description
     if name == "skilldesc" and skills is not None:
         sk = [h.lower() for h in skills.header].index("skilldesc")
@@ -414,6 +422,14 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
                 want = EXP_RATIO
             elif name == "monstats" and h in DRAIN and steal is not None and n is not None and n < len(steal):
                 want = "100" if steal[n].strip().lower() in CANSTEAL else "0"
+            elif name == "monstats" and h in ("coldeffect(n)", "coldeffect(h)") and n is not None and n < len(chill):
+                want = chill[n]  # 1.09d has one value for every difficulty
+            elif name == "monstats" and h.startswith("el2") and n is not None and n < len(chill):
+                want = ""  # 1.09d monsters have one elemental attack slot
+            elif name == "lvlmaze" and h in ("rooms(n)", "rooms(h)") and n not in listed:
+                want = row[mlow["rooms"]]  # 1.09d has one room count
+            elif name in ("weapons", "armor") and h == "hratlimagiclvl" and n is not None:
+                want = "0"  # 1.09d's loader misspells the column, so every row reads 0
             elif name == "difficultylevels" and h in GAMBLE_ODDS:
                 want = GAMBLE_ODDS[h]
             elif name == "itemstatcost" and h in ITEM_EVENTS and placeholder:
@@ -512,6 +528,7 @@ def expected_values(props: dict[str, str]):
 
     recodes = {
         "monstats": {**{f"el{k}mode": (lambda v: code(v, EL_MODE)) for k in "123"},
+                     "coldeffect": negated,  # 1.09d negates it in code; D2R wants the negative cell (#354)
                      **{f"el{k}type": (lambda v: code(v, EL_TYPE)) for k in "123"}},
         "skills": {"range": lambda v: "rng" if v == "range" else v, "passive": lambda v: "1" if v == "2" else v},
         "missiles": {"etype": lambda v: "" if v.strip() in ("", "0") else v},
