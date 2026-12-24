@@ -50,6 +50,15 @@ class BlockLockTest(unittest.TestCase):
         self.assertTrue(bl.interrupted(fury[0]))
         self.assertEqual(bl.block_rolls(rs, 0x12, 10), [])
 
+    def test_bad_rolls(self):
+        cut = {"mode": 12, "after": 9, "started": 1}
+        by_part = {"mode": 12, "after": 12, "started": 0}
+        by_intgate = {"mode": 12, "after": 12, "started": 1}
+        self.assertEqual(bl.bad_rolls([by_part, by_intgate, cut], False), [by_intgate, cut])
+        self.assertEqual(bl.bad_rolls([cut, by_part], True), [by_part])
+        self.assertEqual(bl.bad_rolls([by_part, cut], None), [])
+        self.assertEqual(bl.bad_rolls([by_part], None), [by_part])
+
     def test_hits_parse(self):
         text = ("09-rules: blocklock: hit frame 628 call 3 mode 5 flags 5\n"
                 "09-rules: blocklock: hit frame 9 call 4 mode 1 flags 8010\n")
