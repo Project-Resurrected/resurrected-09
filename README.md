@@ -94,6 +94,8 @@ Other checks (`tests/game/*_checks.py`) run directly after the batch in the same
 python <toolkit>/testing/game_checks.py --path <this repo>/tests/game --module <module>_checks run <check> --slot <N>
 ```
 
+Each `game_checks.py` run with the same `MODKIT_RUN` overwrites `results.json` and `summary.txt` in `<runs.dir>/<lane>`: copy them before the next module.
+
 **What counts as proof:** only PASSED on a pattern that matches the 1.09d branch's own trace line. SKIPPED is not proof, and neither is a pattern that also matches a "D2R only" or fallback line (that shows the think ran, not the branch). Write patterns that only the 1.09d branch can produce.
 
 **Recovering a stuck lock:** the harness takes the slot as a manual (pid 0) lock, so a killed run leaves it held. When the restore did not verify it also keeps `<runs.dir>/<lane>/ai-save-backup`, and a rerun on that lane refuses until you copy those files over the slot's save folder, delete the backup folder, and run `game_slots.py unlock <slot> <lane>`. A Ctrl-C keeps the lock and the backup once the saves were copied; a second one while the game is stopping is logged and the rest of the cleanup still runs. Close the game before copying the backup back.

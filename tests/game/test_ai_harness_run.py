@@ -111,7 +111,10 @@ class RunCleanupTest(unittest.TestCase):
         self.assertIn("RESTORE NOT VERIFIED", line)
         self.assertEqual(f.releases, [])
         self.assertTrue(Path(self.tmp, "runs", "lane", "ai-save-backup").exists())
+        report = Path(self.tmp, "runs", "lane", "ai-harness-results.json")
+        before = report.read_bytes()
         (code2, results2, _), out2 = f.run()
+        self.assertEqual(report.read_bytes(), before)  # the refused rerun keeps it
         self.assertEqual((code2, results2, f.stops), (2, [], 1))
         self.assertTrue(any("refused" in line for line in out2))
 
@@ -189,6 +192,27 @@ class RunCleanupTest(unittest.TestCase):
         f = Fake(self.tmp, install_error="stopped part way. Slot 9 stays locked")
         (code, _, _), _ = f.run()
         self.assertEqual((code, f.releases), (1, []))
+
+    def test_delete_that_stops_part_way_leaves_no_backup_to_trust(self):
+        for i, error in enumerate((None, KeyboardInterrupt)):  # ignore_errors leaving a file; Ctrl-C
+            tmp = Path(self.tmp, str(i))
+            tmp.mkdir()
+            f = Fake(tmp)
+            (tmp / "saves" / "other.d2s").write_bytes(b"other")
+            rmtree = h.shutil.rmtree
+
+            def partial(path, **kw):
+                if not Path(path, "lodcheck.d2s").is_file():
+                    return rmtree(path, **kw)
+                Path(path, "lodcheck.d2s").unlink()
+                if error:
+                    raise error
+            with mock.patch.object(h.shutil, "rmtree", partial):
+                (code, _, _), _ = f.run()
+            self.assertEqual((code, f.releases), (1, []) if error else (0, ["lane"]))
+            self.assertFalse((tmp / "runs" / "lane" / "ai-save-backup").exists())
+            (code, _, _), _ = f.run()
+            self.assertEqual(code, 0)  # not refused: nothing tells the user to copy a partial backup
 
     def test_every_spec_needs_a_pass(self):
         f = Fake(self.tmp)

@@ -285,7 +285,6 @@ def run(specs, cfg, slot, lane, project, save_set=True, out=print, toolkit=None)
     saves = Path(cfg.save_dir(slot))
     backup = Path(cfg.run_dir(lane)) / "ai-save-backup"
     report = Path(cfg.run_dir(lane)) / "ai-harness-results.json"
-    report.unlink(missing_ok=True)  # an earlier run's report must not pass for this one
     if backup.exists():  # a failed restore of an earlier run of this lane: the snapshot copy is the only good one
         out(f"refused: {backup} exists, a restore did not verify earlier. Copy its files over {saves} (delete files "
             f"that are not in it), check the plugin's -off.txt holds no trace word, delete {backup}, then unlock slot "
@@ -297,6 +296,7 @@ def run(specs, cfg, slot, lane, project, save_set=True, out=print, toolkit=None)
     if not ok:
         out(f"slot busy: {msg}")
         return 3, [], ""
+    report.unlink(missing_ok=True)  # an earlier run's report must not pass for this one (a refused run keeps it)
     results, restore_line, restore_ok, started = [], "restore: not needed (nothing was changed)", True, False
     game, off, off_before, wrote_off, off_ok = None, None, None, False, True
     snap, installing = None, False
@@ -315,8 +315,8 @@ def run(specs, cfg, slot, lane, project, save_set=True, out=print, toolkit=None)
         part = backup.with_name(backup.name + ".part")  # a killed copy must not look like a backup
         shutil.rmtree(part, ignore_errors=True)
         shutil.copytree(saves, part)
+        snap = taken  # before the rename: an interrupt from here on keeps the lock
         part.rename(backup)
-        snap = taken
         if not (saves / f"{CHAR}.d2s").is_file():
             raise RuntimeError(f"no {CHAR}.d2s in {saves}: run the skeleton checks first (README.md Game checks)")
         if save_set:
@@ -368,8 +368,14 @@ def run(specs, cfg, slot, lane, project, save_set=True, out=print, toolkit=None)
             restore_ok = not problems
             restore_line = (f"restore verified: {len(snap)} files in {saves.name}, every SHA256 matches the snapshot" if restore_ok
                             else f"RESTORE NOT VERIFIED ({'; '.join(problems[:5])}); backup kept in {backup}")
-            if restore_ok and off_ok and not hold:  # a kept backup also makes a rerun refuse
-                shutil.rmtree(backup, ignore_errors=True)
+            if restore_ok and off_ok and not hold and backup.exists():  # a kept backup also makes a rerun refuse
+                try:  # renamed first: a delete that stops part way must not leave a partial backup a rerun would trust
+                    part = backup.with_name(backup.name + ".part")
+                    shutil.rmtree(part, ignore_errors=True)
+                    backup.rename(part)
+                    shutil.rmtree(part, ignore_errors=True)
+                except BaseException as e:
+                    hold = f"the backup was not removed ({type(e).__name__})"
         if not off_ok:
             restore_line += f"; {off.name} NOT RESTORED"
         safe = restore_ok and off_ok and not hold
@@ -379,7 +385,7 @@ def run(specs, cfg, slot, lane, project, save_set=True, out=print, toolkit=None)
             todo = []
             if hold:
                 todo.append(f"({hold}) close the game if it still runs" + ("" if snap is not None else ", run slot_install.py again"))
-            if snap is not None:
+            if backup.exists():
                 todo.append(f"copy the files of {backup} over {saves} (delete files that are not in it), then delete {backup}")
             if not off_ok:
                 todo.append(f"fix {off.name} (above)")
