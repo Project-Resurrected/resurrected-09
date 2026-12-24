@@ -8,6 +8,14 @@ Resurrected 09 is a free, non-commercial fan project. It is not affiliated with,
   here only to say what this mod is for.
 - Use it at your own risk. Mods and plugins can crash the game and damage characters and saves, so back up yours.
 
+## What the MIT license covers
+
+[LICENSE](LICENSE) (MIT) covers this repository's own code and text. It does not cover, and grants no rights to:
+
+- Blizzard's names, trademarks, game files and game data, including the row names, ids and values listed here
+- the font behind the banner lettering, which has its own license (below)
+- the third-party code below, which keeps its own licenses
+
 ## Third-party code
 
 | Part | Where | License |

@@ -13,13 +13,16 @@
   <a href="docs/differences.md"><img alt="Gameplay: 1.09d" src="https://img.shields.io/badge/gameplay-1.09d-8E4B43?style=flat-square&amp;labelColor=252127"></a>
   <img alt="D2R data: 3.4" src="https://img.shields.io/badge/D2R%20data-3.4-455F78?style=flat-square&amp;labelColor=252127">
   <a href="https://d2rloader.net/"><img alt="D2RLoader 1.3.1-beta" src="https://img.shields.io/badge/D2RLoader-1.3.1--beta-68636E?style=flat-square&amp;labelColor=252127"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-367C73?style=flat-square&amp;labelColor=252127"></a>
+  <a href="https://discord.com/invite/KWGqVxmpDR"><img alt="Project Resurrected Discord" src="https://img.shields.io/badge/-Discord-5865F2?style=flat&amp;logo=discord&amp;logoColor=white&amp;labelColor=222226"></a>
 </p>
 
 <p align="center">
   <a href="#install">Installation</a> ·
   <a href="#project-state">Project state</a> ·
   <a href="docs/differences.md">Differences from 1.09d</a> ·
-  <a href="#development">Development</a>
+  <a href="#development">Development</a> ·
+  <a href="https://discord.com/invite/KWGqVxmpDR">Join the Project Resurrected Discord</a>
 </p>
 
 ---
@@ -82,7 +85,7 @@ The rest of this page is for people who work on the mod. Start here, then read:
 | `plugin/` | `09-rules`, the engine-rules plugin, on the toolkit's shared plugin library |
 | `patches/` | modkit change lists applied at build, after the merge; the number in a file name is its issue |
 | `merge/` | The 1.09d-to-1.13c column map, the converter that applies it, the merge onto D2R's tables and the table-diff gate |
-| `09-baseline.json` | SHA-256 of every file of the 1.09d reference install |
+| `09-baseline.json` | SHA-256 of the 1.09d reference install's two `Game.exe` files; the toolkit's stock 1.09d list holds the other hashes |
 | `tests/game/` | Game checks and their offline tests (the shared helpers, `stats.py` and the menu positions among them, are the toolkit's `testing/`) |
 | `tools/` | `address_scan.py`, which makes signature patterns for the plugin's engine addresses |
 | `docs/` | Differences from 1.09d, game checks, research, agent docs |
@@ -127,4 +130,5 @@ The `Tests` workflow runs everything that needs no game data on a clean hosted m
 
 ---
 
-Resurrected 09 is a fan project, not affiliated with Blizzard Entertainment. See [NOTICE.md](NOTICE.md).
+Resurrected 09 is a fan project, not affiliated with Blizzard Entertainment. Our own code and text are [MIT-licensed](LICENSE);
+[NOTICE.md](NOTICE.md) says what that does not cover.
