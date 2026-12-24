@@ -98,6 +98,20 @@ class Synthetic(unittest.TestCase):
             ("levels.Act 5 - Siege 1.nmon2", "deathmauler1", "scarab3"),
             ("superuniques.Pindleskin.Class", "reanimatedhorde5", "skeleton5")])
 
+    def test_act_5_presets_hold_109ds_places(self):
+        """#376: 1.09d has the superuniques of places 38 and 43 the other way round from D2R."""
+        d2r = ["1 | gheed"] + [f"5 | place{i}" for i in range(44)]
+        d2r[39], d2r[44] = "5 | Threash Socket", "5 | Sharp Tooth Sayer"
+        right = [*d2r]
+        right[39], right[44] = d2r[44], d2r[39]
+        self.same_tables()
+        self.write("d2r", "monpreset", "Act | Place", *d2r)
+        self.write("mod", "monpreset", "Act | Place", *right)
+        self.assertTrue(self.gate().ok, self.gate().open())
+        self.write("mod", "monpreset", "Act | Place", *d2r)
+        self.assertEqual(self.gate().open(), [("monpreset.5.Place", "Sharp Tooth Sayer", "Threash Socket"),
+                                              ("monpreset.5.Place", "Threash Socket", "Sharp Tooth Sayer")])
+
     def test_a_missing_row_fails(self):
         self.same_tables()
         self.write("mod", "lvlmaze", "Name | MonLvl", "Rogue Encampment | 1")
