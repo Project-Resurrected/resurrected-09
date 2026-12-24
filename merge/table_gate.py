@@ -310,6 +310,9 @@ D2R_KEPT = [
 ]
 D2R_KEPT_SKIP = {"damagerelated"}  # the merge sets it from 1.09d (0), not D2R
 ITEM_TABLES = ("weapons", "armor", "misc")  # a 1.09d-only row here is a droppable item: it needs a name string key
+# #124: the appended armor `nec` (Hellspawn Skull, D2R's `neg`) holds these in D2R's own columns
+APPENDED_CELLS = {("armor", "nec"): {"reqdex": "0", "showlevel": "0", "transmogrify": "0", "tmogtype": "xxx",
+                                     "dropsfxframe": "12", "hratlimagiclvl": "255", "permstoreitem": "0"}}
 ID_PAIRED = ("cubemain",)  # appended, not merged by key: D2R's recipes first, 1.09d's after them
 
 
@@ -419,6 +422,8 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
                 want = ""  # #329: a row 1.09d has plays and drops as in 1.09d: no D2R-only property slot or ladder season
             elif name in ITEM_TABLES and h == "namestr" and theirs is None:
                 want = row[mlow["code"]]  # D2R's name string key is the item's code, on every D2R row
+            elif name in ITEM_TABLES and theirs is None:
+                want = APPENDED_CELLS.get((name, row[mlow["code"]]), {}).get(h, want)
             if name == "skills" and h == "globaldelay" and n is not None and n < min(SKILL_ROWS, len(delay)):
                 want = str(delay[n])
             if name == "skills" and (label(mt, row), h) in SKILL_CELLS:
@@ -438,7 +443,7 @@ def check_d2r_kept(src_excel: Path, mod_excel: Path, d2r_excel: Path, listed: li
                    steal: "list[str] | None" = None, select=lambda table: True) -> list[tuple[str, str, str]]:
     """Open differences in what the toolkit's gate cannot see, because 1.09d has no cell to compare:
       - every column of a merged table that 1.09d has no column for holds D2R's cell on a row D2R has, the value
-        stated above where the merge writes one on purpose, and a blank on a row only 1.09d has (but `namestr` on an item row only 1.09d has is the row's code);
+        stated above where the merge writes one on purpose, and a blank on a row only 1.09d has (but `namestr` on an item row only 1.09d has is the row's code, and APPENDED_CELLS);
       - a table the merge leaves as D2R's holds D2R's cells (properties' `set`/`val` among them);
       - the D2R rows 1.09d's split item events collapsed onto hold D2R's cells;
       - every placeholder row's disable flag holds the stated value."""
