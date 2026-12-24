@@ -11,7 +11,7 @@ import ai_harness as h
 SPEC = h.parse_spec({"part": "p", "trace_word": "ptrace", "monsters": [{"spawn": "zombie1", "patterns": ["x"]}]})
 
 
-PASSED = {"part": "p", "name": "m", "status": "passed", "message": "", "matches": []}
+PASSED = {"spec": "p", "part": "p", "name": "m", "status": "passed", "message": "", "matches": []}
 
 
 class Fake:
@@ -130,18 +130,21 @@ class RunCleanupTest(unittest.TestCase):
     def test_interrupt_before_the_game_frees_the_lock(self):
         f = Fake(self.tmp)
         f.tk[1]["game_ctl"].Game = mock.Mock(side_effect=KeyboardInterrupt)
-        with self.assertRaises(KeyboardInterrupt):
-            f.run()
-        self.assertEqual(f.releases, ["lane"])
+        (code, _, _), _ = f.run()
+        self.assertEqual((code, f.releases), (1, ["lane"]))  # nothing was changed yet
 
-    def test_interrupt_in_the_session_cleans_up(self):
+    def test_interrupt_in_the_session_keeps_lock_and_backup(self):
         def interrupt(game, results):
             (Path(self.tmp, "saves", "lodcheck.d2s")).write_bytes(b"edited")
             raise KeyboardInterrupt
         f = Fake(self.tmp, session=interrupt)
-        with self.assertRaises(KeyboardInterrupt):
-            f.run()
-        self.assertEqual((f.stops, f.releases), (1, ["lane"]))
+        (code, results, line), out = f.run()
+        self.assertEqual((code, f.stops, f.releases), (1, 1, []))
+        self.assertIn("interrupted", line)
+        self.assertTrue(Path(self.tmp, "runs", "lane", "ai-save-backup", "lodcheck.d2s").exists())
+        self.assertTrue(any("unlock 9 lane" in x for x in out))
+        report = json.loads(Path(self.tmp, "runs", "lane", "ai-harness-results.json").read_text("utf-8"))
+        self.assertEqual(report["exit"], 1)
         self.assertEqual(Path(self.tmp, "saves", "lodcheck.d2s").read_bytes(), b"char")
         self.assertFalse(self.off().exists())
 
@@ -171,6 +174,29 @@ class RunCleanupTest(unittest.TestCase):
             h.run([SPEC, other, SPEC], f.cfg, 9, "lane", "p", save_set=False, out=lambda s: None, toolkit=f.tk)
         self.assertEqual(seen, [b" ptrace qtrace"])
 
+    def test_game_that_cannot_be_stopped_keeps_lock_and_backup(self):
+        for i, error in enumerate((RuntimeError("stop failed"), KeyboardInterrupt())):
+            tmp = Path(self.tmp, str(i))
+            tmp.mkdir()
+            f = Fake(tmp)
+            f.tk[1]["game_ctl"].Game.stop = mock.Mock(side_effect=error)
+            (code, _, _), out = f.run()
+            self.assertEqual((code, f.releases), (1, []), error)
+            self.assertTrue(Path(tmp, "runs", "lane", "ai-save-backup").exists())
+            self.assertTrue(any("could not be stopped" in x for x in out))
+
+    def test_part_done_install_keeps_the_lock(self):
+        f = Fake(self.tmp, install_error="stopped part way. Slot 9 stays locked")
+        (code, _, _), _ = f.run()
+        self.assertEqual((code, f.releases), (1, []))
+
+    def test_every_spec_needs_a_pass(self):
+        f = Fake(self.tmp)
+        other = dict(SPEC, name="manual")
+        with mock.patch.object(h, "_session", f.fake_session):
+            code, results, _ = h.run([SPEC, other], f.cfg, 9, "lane", "p", save_set=False, out=lambda s: None, toolkit=f.tk)
+        self.assertEqual((code, results[-1]["name"], results[-1]["status"]), (1, "(spec manual)", "failed"))
+
     def test_report_is_written(self):
         f = Fake(self.tmp)
         f.run()
@@ -184,16 +210,21 @@ class BatchTest(unittest.TestCase):
     def setUp(self):
         test = self
         self.starts, self.up, self.crash_on, self.log = 0, False, None, "09-rules: a on\n09-rules: b on\n"
+        self.freeze_on, self.frozen = None, False
 
         class Game:
             def crash_files(g): return []
             def new_crash_files(g, before): return []
             def is_running(g): return test.up
-            def start(g): test.starts += 1; test.up = True
+            def start(g): test.starts += 1; test.up, test.frozen = True, False
             def stop(g): test.up = False
             def click(g, *a): pass
 
             def console(g, cmd):
+                if test.freeze_on and test.freeze_on in cmd:
+                    test.freeze_on, test.frozen = None, True
+                if test.frozen:
+                    return False  # alive, not answering
                 if cmd.startswith("cheat mspawn "):
                     name = cmd.split()[2].split(",")[0]
                     if name == test.crash_on:
@@ -218,7 +249,7 @@ class BatchTest(unittest.TestCase):
 
     def test_one_game_for_all_specs_and_a_monsters_own_part(self):
         got = self.session(self.spec("a", "one", "two", two={"part": "off"}), self.spec("b", "three"))
-        self.assertEqual(got, {"one": "passed", "two": "skipped", "three": "passed"})
+        self.assertEqual(got, {"one": "passed", "two": "failed", "three": "passed"})  # its part is not on
         self.assertEqual(self.starts, 1)
 
     def test_a_failure_does_not_stop_the_rest(self):
@@ -230,6 +261,13 @@ class BatchTest(unittest.TestCase):
         got = self.session(self.spec("a", "one", "two"), self.spec("b", "three"))
         self.assertEqual(got, {"one": "failed", "two": "skipped", "three": "passed"})
         self.assertEqual(self.starts, 2)
+
+    def test_refused_command_restarts_for_the_next_spec(self):
+        for cmd in ("debug_mode", "cheat god", "cheat goto", "mspawn one"):
+            self.starts, self.up, self.freeze_on = 0, False, cmd
+            got = self.session(self.spec("a", "one", "two"), self.spec("b", "three"))
+            self.assertEqual(got, {"one": "failed", "two": "skipped", "three": "passed"}, cmd)
+            self.assertEqual(self.starts, 2, cmd)
 
     def test_error_fails_and_the_next_spec_runs(self):
         start = self.game.start

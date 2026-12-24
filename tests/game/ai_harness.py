@@ -7,19 +7,20 @@ current build (build first, README.md "Build"), snapshots the slot's save folder
 character, adds the part's trace word to 09-rules-off.txt, starts the game, and for each monster warps, spawns it
 (`cheat mspawn <id>,<count>`) and waits for its trace lines in the plugin log. A monster passes when every pattern matches
 at least `min` lines of the log written since its spawn. Cleanup runs always: the game is stopped (only the game this run
-started), the off file and the save folder are put back and every file verified by SHA256, then the lock is released (kept,
-loudly, when the save folder or the off file did not come back: the slot is not as it was).
+started), the off file and the save folder are put back and every file verified by SHA256, then the lock is released. The lock and the save backup are kept, loudly, when
+the save folder or the off file did not come back, the game could not be stopped, the run was interrupted or the install
+stopped part way.
 
 Several specs run as one batch: one lock, install, save backup and restore, all trace words on together, one game per
-difficulty. A crash fails the monster it happened on, the rest of that spec is skipped and the game is restarted for the
-next one. The table is also written to <runs.dir>/<lane>/ai-harness-results.json.
+difficulty. A crash or a refused console command fails the monster it happened on, the rest of that spec is skipped and the
+game is restarted for the next one. A spec with no passed monster is a failure. The table is also written to <runs.dir>/<lane>/ai-harness-results.json.
 
 Spec (JSON): {"part": "ai107small", "trace_word": "ai107trace", "monsters": [{"name": "FrozenHorror", "spawn": "frozenhorror1",
 "difficulty": "hell", "warp": "2", "count": 3, "wait": 30, "patterns": ["regex", {"regex": "regex", "min": 2}]}]}.
 A monster may name its own "part" (the status line that must be on), default the spec's. It may carry "pre": ["cheat ...", ...], console commands run (4 s apart) after the warp and before the spawn.
 `warp` is a `cheat goto` argument (`level` or `level,x,y`, default 2, the Blood Moor); a monster with `"skip": "why"` is
-reported skipped. Exit: 0 every monster passed or skipped (and one passed) and the restore verified; 1 a failure, nothing
-passed or the restore not verified (saves or off file); 2 bad usage; 3 slot busy.
+reported skipped; a monster whose part is not on is failed. Exit: 0 every monster passed or skipped, every spec has a pass
+and the slot was put back; 1 otherwise (a failure, an interrupt, a lock kept); 2 bad usage; 3 slot busy.
 """
 import argparse
 import hashlib
@@ -49,7 +50,7 @@ class SpecError(ValueError):
 # ---------------------------------------------------------------- spec, matching (offline)
 
 
-def parse_spec(obj) -> dict:
+def parse_spec(obj, name=None) -> dict:
     """Validates a spec dict and returns it normalised: each monster gets its defaults and patterns as (regex, min)."""
     if not isinstance(obj, dict):
         raise SpecError("the spec must be an object")
@@ -93,10 +94,10 @@ def parse_spec(obj) -> dict:
                 raise SpecError(f"{where}.patterns: bad regex {rx!r}: {e}") from None
         if not pats and not skip:
             raise SpecError(f"{where} needs patterns (or skip: why)")
-        out.append({"part": mpart, "name": m.get("name", m["spawn"]), "spawn": m["spawn"], "difficulty": diff, "warp": warp,
+        out.append({"spec": name or part, "part": mpart, "name": m.get("name", m["spawn"]), "spawn": m["spawn"], "difficulty": diff, "warp": warp,
                     "count": int(m.get("count", DEFAULT_COUNT)), "wait": float(m.get("wait", DEFAULT_WAIT)),
                     "patterns": pats, "skip": skip, "pre": pre})
-    return {"part": part, "trace_word": word, "plugin": obj.get("plugin", PLUGIN), "monsters": out}
+    return {"name": name or part, "part": part, "trace_word": word, "plugin": obj.get("plugin", PLUGIN), "monsters": out}
 
 
 def match_lines(log: str, patterns) -> list:
@@ -110,7 +111,7 @@ def match_lines(log: str, patterns) -> list:
 
 
 def _row(monster: dict, status: str, message: str, matches=()) -> dict:
-    return {"part": monster["part"], "name": monster["name"], "status": status, "message": message, "matches": list(matches)}
+    return {"spec": monster.get("spec", monster["part"]), "part": monster["part"], "name": monster["name"], "status": status, "message": message, "matches": list(matches)}
 
 
 def judge(monster: dict, log: str) -> dict:
@@ -205,7 +206,7 @@ def _session(tk, cfg, slot, game, diff, specs, results, ctx):
     for spec in specs:
         group = [m for m in spec["monsters"] if m["difficulty"] == diff]
         if group and up and (died := _crashed(game, crashes)):  # died between two specs
-            results.append(_row({"part": spec["part"], "name": "(crash)"}, "failed", f"the game crashed: {died}"))
+            results.append(_row({"spec": spec["name"], "part": spec["part"], "name": "(crash)"}, "failed", f"the game crashed: {died}"))
             game.stop()
             up = False
         done = len(results)  # each monster adds exactly one row
@@ -224,7 +225,7 @@ def _session(tk, cfg, slot, game, diff, specs, results, ctx):
                     game.click(*DIFF_BUTTON[diff])
                     time.sleep(16)
                     for cmd in ("debug_mode", "cheat god 1"):
-                        game.console(cmd)
+                        _console(game, cmd)
                     up = True
                 r = _monster(ch, game, ctx, plugin, m)
                 if died := _crashed(game, crashes):
@@ -237,11 +238,17 @@ def _session(tk, cfg, slot, game, diff, specs, results, ctx):
             why = "not run: the game crashed earlier in this spec"
         except Exception as e:  # this spec is over; the next one gets a fresh game
             m = group[len(results) - done]
-            results.append(_row(m, "failed", f"{type(e).__name__}: {e}"))
+            died = _crashed(game, crashes) if up else ""
+            results.append(_row(m, "failed", f"the game crashed: {died}" if died else f"{type(e).__name__}: {e}"))
             why = "not run: an error earlier in this spec"
         results += [_row(m, "skipped", why) for m in group[len(results) - done:]]
         game.stop()
         up = False
+
+
+def _console(game, cmd):
+    if not game.console(cmd):  # frozen, or not in a game: nothing after this can be trusted
+        raise RuntimeError(f"console refused {cmd!r}")
 
 
 def _monster(ch, game, ctx, plugin, m) -> dict:
@@ -250,15 +257,14 @@ def _monster(ch, game, ctx, plugin, m) -> dict:
     log = ch.plugin_log(ctx, plugin)
     if not re.search(rf"{re.escape(plugin)}: {part} on\b", log):
         why = "; ".join(re.findall(rf"{re.escape(plugin)}: {part}\b[^\n]*", log)) or "no status line"
-        return _row(m, "skipped", f"part {part} is not on: {why}")
-    game.console(f"cheat goto {m['warp']}")  # a new level: the earlier monster is gone
+        return _row(m, "failed", f"part {part} is not on: {why}")
+    _console(game, f"cheat goto {m['warp']}")  # the same level is not reset: earlier spawns can pile up (patterns name the monster)
     time.sleep(4)
     for cmd in m["pre"]:  # setup before the spawn, e.g. fodder to kill for corpses
-        game.console(cmd)
+        _console(game, cmd)
         time.sleep(4)
     mark = len(ch.plugin_log(ctx, plugin))
-    if not game.console(f"cheat mspawn {m['spawn']},{m['count']}"):
-        return _row(m, "failed", f"console refused mspawn {m['spawn']}")
+    _console(game, f"cheat mspawn {m['spawn']},{m['count']}")
     end = time.time() + m["wait"]
     while True:
         r = judge(m, ch.plugin_log(ctx, plugin)[mark:])
@@ -278,6 +284,8 @@ def run(specs, cfg, slot, lane, project, save_set=True, out=print, toolkit=None)
     slot = cfg.check_slot_number(slot)
     saves = Path(cfg.save_dir(slot))
     backup = Path(cfg.run_dir(lane)) / "ai-save-backup"
+    report = Path(cfg.run_dir(lane)) / "ai-harness-results.json"
+    report.unlink(missing_ok=True)  # an earlier run's report must not pass for this one
     if backup.exists():  # a failed restore of an earlier run of this lane: the snapshot copy is the only good one
         out(f"refused: {backup} exists, a restore did not verify earlier. Copy its files over {saves} (delete files "
             f"that are not in it), check the plugin's -off.txt holds no trace word, delete {backup}, then unlock slot "
@@ -291,7 +299,8 @@ def run(specs, cfg, slot, lane, project, save_set=True, out=print, toolkit=None)
         return 3, [], ""
     results, restore_line, restore_ok, started = [], "restore: not needed (nothing was changed)", True, False
     game, off, off_before, wrote_off, off_ok = None, None, None, False, True
-    snap = None
+    snap, installing = None, False
+    hold = ""  # why the lock and backup stay even when the files verify
     try:  # from the lock on: whatever raises, the finally below frees it
         game = tk["game_ctl"].Game(cfg, slot, owner=lane, log=lambda s: None)
         ctx = SimpleNamespace(cfg=cfg, slot=slot, skip=lambda why: None)
@@ -299,10 +308,15 @@ def run(specs, cfg, slot, lane, project, save_set=True, out=print, toolkit=None)
         off_before = off.read_bytes() if off.is_file() else None  # None: the file did not exist
         if game.is_running():
             raise RuntimeError(f"a game already runs in slot {slot}; not ours to stop")
+        installing = True
         out(tk["slot_install"].install(cfg, slot, str(ROOT), lane))
-        snap = snapshot(saves)
-        shutil.rmtree(backup, ignore_errors=True)
-        shutil.copytree(saves, backup)
+        installing = False
+        taken = snapshot(saves)
+        part = backup.with_name(backup.name + ".part")  # a killed copy must not look like a backup
+        shutil.rmtree(part, ignore_errors=True)
+        shutil.copytree(saves, part)
+        part.rename(backup)
+        snap = taken
         if not (saves / f"{CHAR}.d2s").is_file():
             raise RuntimeError(f"no {CHAR}.d2s in {saves}: run the skeleton checks first (README.md Game checks)")
         if save_set:
@@ -318,8 +332,13 @@ def run(specs, cfg, slot, lane, project, save_set=True, out=print, toolkit=None)
                 _session(tk, cfg, slot, game, diff, specs, results, ctx)
                 game.stop()
                 started = False
-    except Exception as e:  # report what ran; cleanup below
+    except BaseException as e:  # Ctrl-C too: report what ran; cleanup below
         results.append(_row({"part": "-", "name": "(run)"}, "failed", f"{type(e).__name__}: {e}"))
+        interrupted = not isinstance(e, Exception)
+        if installing and (interrupted or "stays locked" in str(e)):  # the toolkit's words for a part-done install
+            hold = "the install stopped part way"
+        elif interrupted and snap is not None:
+            hold = "the run was interrupted"
     finally:
         # Each step catches BaseException: a second Ctrl-C while the game stops is logged and the steps after it still run
         # (the restore then reports any file the game still held); a third interrupt can still cut the cleanup short.
@@ -327,6 +346,7 @@ def run(specs, cfg, slot, lane, project, save_set=True, out=print, toolkit=None)
             if started:  # only a game this run started
                 game.stop()
         except BaseException as e:
+            hold = "the game could not be stopped"
             out(f"could not stop the game: {type(e).__name__}: {e}")
         if wrote_off:
             try:
@@ -348,18 +368,29 @@ def run(specs, cfg, slot, lane, project, save_set=True, out=print, toolkit=None)
             restore_ok = not problems
             restore_line = (f"restore verified: {len(snap)} files in {saves.name}, every SHA256 matches the snapshot" if restore_ok
                             else f"RESTORE NOT VERIFIED ({'; '.join(problems[:5])}); backup kept in {backup}")
-            if restore_ok and off_ok:  # a kept backup also makes a rerun refuse
+            if restore_ok and off_ok and not hold:  # a kept backup also makes a rerun refuse
                 shutil.rmtree(backup, ignore_errors=True)
         if not off_ok:
             restore_line += f"; {off.name} NOT RESTORED"
-        if not (restore_ok and off_ok):
-            out(f"slot {slot} stays locked by {lane}: fix the " + " and ".join(
-                ([] if restore_ok else [f"saves from {backup}"]) + ([] if off_ok else [f"{off.name} (above), delete {backup}"]))
-                + f", then game_slots.py unlock {slot} {lane}")
+        safe = restore_ok and off_ok and not hold
+        if hold:
+            restore_line += f"; {hold}: lock and backup kept"
+        if not safe:
+            todo = []
+            if hold:
+                todo.append(f"({hold}) close the game if it still runs" + ("" if snap is not None else ", run slot_install.py again"))
+            if snap is not None:
+                todo.append(f"copy the files of {backup} over {saves} (delete files that are not in it), then delete {backup}")
+            if not off_ok:
+                todo.append(f"fix {off.name} (above)")
+            out(f"slot {slot} stays locked by {lane}: {'; '.join(todo)}; then game_slots.py unlock {slot} {lane}")
         elif not held_before:
             gs.release(cfg, slot, lane, manual=True)
-    code = exit_code(results, restore_ok and off_ok)
-    report = Path(cfg.run_dir(lane)) / "ai-harness-results.json"
+    for spec in specs:
+        if not any(r.get("spec") == spec["name"] and r["status"] == "passed" for r in results):
+            results.append(_row({"spec": spec["name"], "part": spec["part"], "name": f"(spec {spec['name']})"},
+                                "failed", "nothing passed: this spec did not count as run"))
+    code = exit_code(results, safe)
     try:
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text(json.dumps({"exit": code, "restore": restore_line, "results": results}, indent=2), "utf-8")
@@ -382,7 +413,7 @@ def main(argv=None) -> int:
         print("error: --lane (or MODKIT_RUN) is required", file=sys.stderr)
         return 2
     try:
-        specs = [parse_spec(json.loads(Path(f).read_text(encoding="utf-8"))) for f in a.spec]  # all, before any write
+        specs = [parse_spec(json.loads(Path(f).read_text(encoding="utf-8")), Path(f).stem) for f in a.spec]  # all, before any write
         if len({spec["plugin"] for spec in specs}) > 1:
             raise SpecError("the specs of one run must be for one plugin")
         _, tk = _toolkit()
