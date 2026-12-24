@@ -256,6 +256,26 @@ class DescriptionSynergies(unittest.TestCase):
         self.assertEqual(desc.rows[1][1], "skill('Dodge'.blvl) + skill('Evade'.blvl)")  # shared passives stay
 
 
+class AiSlotValues(unittest.TestCase):
+    def test_the_toolkits_slot_map_gives_the_values_this_mod_plays(self):
+        ai = MG.T.load_ai_table()
+
+        def slot(name, name_slot, *p):
+            return [MG.T.slot_value(ai.slot_map(name)[name_slot], list(p), d) for d in range(3)]
+
+        for name, name_slot, p, want in (
+                ("Skeleton", "aip2", "10 75 15 50 0", "15 15 15"), ("Skeleton", "aip3", "10 75 15 50 0", "75 75 75"),
+                ("BloodHawk", "aip1", "0 0 0 0 0", "30 30 30"), ("BloodHawk", "aip2", "0 0 0 0 0", "89 89 89"),
+                ("Arach", "aip2", "1 2 3 4 5", "3 3 3"),
+                ("Zombie", "aip1", "5 60 40 0 0", "60 70 80"), ("Zombie", "aip2", "5 60 40 0 0", "5 10 15"),
+                ("Brute", "aip4", "75 30 0 0 0", "70 70 70"), ("ThornHulk", "aip6", "1 1 1 1 1", "5 5 5"),
+                ("Swarm", "aip3", "0 0 0 0 0", "50 50 50"), ("Mosquito", "aip5", "2 4 40 40 0", "5 5 5"),
+                ("GargoyleTrap", "aip4", "24 20 12 0 0", "12 12 12")):
+            with self.subTest(ai=name, slot=name_slot):
+                self.assertEqual(slot(name, name_slot, *p.split()), want.split())
+        self.assertEqual(ai.slot_map("Trap-Missile")["aip3"], "keep")
+
+
 class ItemTypeParents(unittest.TestCase):
     def test_d2r_parents_go_back_and_the_rest_of_the_row_stays(self):
         head = ["ItemType", "Code", "Equiv1", "Equiv2"]
