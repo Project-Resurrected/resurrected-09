@@ -737,7 +737,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, default=None, help="the folder merge_109d.py --out wrote (default $MERGE_109D_OUT)")
     ap.add_argument("--d2r", type=Path, default=None, help="D2R data root (the folder holding global/)")
-    ap.add_argument("--install", type=Path, default=None, help="the 1.09d install (default: 09-baseline.json's)")
+    ap.add_argument("--install", type=Path, default=None, help="the 1.09d install (default: $D2_PATCHES/LoD/1.09d)")
     ap.add_argument("--report", type=Path, default=None, help="also write the markdown report here")
     ap.add_argument("--built", type=Path, default=None, help="the modkit build output's excel folder (holding base/); "
                     "default: apply patches/'s set ops to the merge output")

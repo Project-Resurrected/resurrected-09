@@ -6,7 +6,7 @@ experience loop from the difficulty budget (1.4M / 20M / 40M). D2R 0x550c20 clam
 MOV EBX,ESI / NOP x3.
 
 Run in a slot you locked (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module ancients_xp_checks run ancientsxp --slot 9
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module ancients_xp_checks run ancientsxp --slot <N>
 """
 import os
 import sys

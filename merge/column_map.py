@@ -4,6 +4,7 @@ Run `python merge/column_map.py`; never hand-edit the map. Change a curated rule
 """
 import hashlib
 import json
+import os
 import re
 import struct
 import sys
@@ -12,8 +13,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 BASELINE = json.loads((HERE.parent / "09-baseline.json").read_text(encoding="utf-8"))
-I109 = Path(BASELINE["install"])
-I113 = I109.parent / "1.13c"
 PATCH_113C = "b976e7847dda696f54198a9477819f96579c4894f54381c72afb4937e919e0a9"  # 1.13c Patch_D2.mpq
 # d2rAI-toolkit's MPQ reader (shared/classic_import), found by the toolkit finder and checked against toolkit.version
 sys.path.insert(0, str(HERE.parent))
@@ -23,6 +22,9 @@ try:
     TOOLKIT, TOOLKIT_ERROR = toolkit_boot.find(HERE), None
 except toolkit_boot.ToolkitUnavailable as e:  # importers (the tests) skip; the scripts exit in require_toolkit()
     TOOLKIT, TOOLKIT_ERROR = None, str(e)
+# The d2-patches folder: D2_PATCHES, else the one beside the toolkit.
+PATCHES = Path(os.environ.get("D2_PATCHES") or (TOOLKIT or HERE.parent).parent / "d2-patches")
+I109, I113 = PATCHES / "LoD" / "1.09d", PATCHES / "LoD" / "1.13c"
 MPQ_READER = TOOLKIT and TOOLKIT / "shared" / "classic_import" / "mpq.py"
 EXCEL = "data\\global\\excel\\"
 JSON_OUT, TSV_OUT = HERE / "109d-to-113c-column-map.json", HERE / "109d-to-113c-column-map.tsv"
@@ -412,7 +414,7 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
 def main():
     require_toolkit()
     if not installs_present():
-        sys.exit(f"needs {I109}, {I113} and {MPQ_READER}")
+        sys.exit(f"needs {I109}, {I113} (D2_PATCHES sets the d2-patches folder) and {MPQ_READER}")
     doc, tsv = build(extract())
     JSON_OUT.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n")
     TSV_OUT.write_text(tsv, encoding="utf-8", newline="\n")

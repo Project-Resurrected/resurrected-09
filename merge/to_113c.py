@@ -479,7 +479,7 @@ def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     if not M.installs_present():
-        sys.exit(f"needs {M.I109}, {M.I113} and {M.MPQ_READER}")
+        sys.exit(f"needs {M.I109}, {M.I113} (D2_PATCHES sets the d2-patches folder) and {M.MPQ_READER}")
     ex = M.extract()
     out = forward(tables(ex["y109"]), tables(ex["y113"]))
     folder = Path(sys.argv[1])
