@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <utility>
 #include <vector>
 
@@ -74,8 +75,16 @@ int main() {
 	Check(is(Imp(false, 22, 100, {15, 12}), ImpAct::Idle), "Imp: dist 22 is out of fire range");
 	const auto uses = own_sigs::UsesOf("ai107small");
 	Check(uses.size() == 12, "ai107small registered its twelve shared entries");
-	bool parsed = own_sigs::g_count == 1 && own_sigs::g_groups[0].own.size() == 6;
-	for (const sigscan::Entry* e : own_sigs::g_groups[0].own) {
+	size_t group = 0;  // other parts register groups too: find Imp's by its word
+	while (group < own_sigs::g_count && std::strcmp(own_sigs::g_groups[group].word, "ai107small") != 0) {
+		++group;
+	}
+	Check(group < own_sigs::g_count, "ai107small registered its own entries");
+	if (group == own_sigs::g_count) {
+		return 1;
+	}
+	bool parsed = own_sigs::g_groups[group].own.size() == 6;
+	for (const sigscan::Entry* e : own_sigs::g_groups[group].own) {
 		uint8_t bytes[sigscan::MaxPattern];
 		bool fixedByte[sigscan::MaxPattern];
 		parsed = parsed && sigscan::Parse(e->pattern, bytes, fixedByte) > 0;
