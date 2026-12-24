@@ -83,6 +83,7 @@ void InstallHireGear(const D2RL::PluginContext* context, char* report, size_t si
 void InstallHireLevel(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hire_level.cpp (#42)
 void InstallCursed(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cursed_amplify.cpp (#179)
 void InstallManaBurn(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // mana_burn.cpp (#354)
+void InstallRoyalStrike(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // royal_strike.cpp (#354)
 void InstallTerrorLength(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // terror_length.cpp (#354)
 void InstallAbsenteeSkills(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // absentee_skills.cpp (#49)
 void InstallAiCast(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_cast.cpp (#254)
@@ -179,6 +180,7 @@ Part g_parts[] = {
 	{"hirelevel", true, InstallHireLevel, ""},  // #42
 	{"cursed", true, InstallCursed, ""},  // #179
 	{"manaburn", true, InstallManaBurn, ""},  // #354
+	{"royalstrike", true, InstallRoyalStrike, ""},  // #354
 	{"terrorlen", true, InstallTerrorLength, ""},  // #354
 	{"absentee", true, InstallAbsenteeSkills, ""},  // #49
 	{"aicast", true, InstallAiCast, ""},  // #254
