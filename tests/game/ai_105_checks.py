@@ -1,5 +1,5 @@
 """Game check for the trap and tower AIs (#105): Trap-RightArrow, Trap-LeftArrow, Trap-Poison, Trap-Nova, ArcaneTower and
-DesertTurret think as 1.09d's (plugin/09-rules/ai_105.cpp, patches/105-trap-modes.json, merge/ai-slot-map.tsv).
+DesertTurret think as 1.09d's (plugin/09-rules/ai_105.cpp, patches/105-trap-modes.json, 109d-ai-slot-map.tsv).
 
 Run after the skeleton checks, which make the character `lodcheck` (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module ai_105_checks run ai-105 --slot N

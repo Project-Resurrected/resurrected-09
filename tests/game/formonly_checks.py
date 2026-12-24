@@ -2,7 +2,7 @@
 
 1.09d's skills.txt `State1`..`State3` on these skills are form codes (1 wolf, 2 bear). The merge once read them as states.txt
 row numbers, so the merged rows needed the freeze or poison state (`restrict` 2 asks for one of the listed states on the
-caster) and the skills could not be used in a form at all. merge/to_113c.py now writes the form's state (`wolf`, `bear`).
+caster) and the skills could not be used in a form at all. the toolkit's from_109d.py now writes the form's state (`wolf`, `bear`).
 
 Run in a slot you locked (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module formonly_checks run formonly --slot N

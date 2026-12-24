@@ -1,5 +1,5 @@
 // ai_101_med: monster AI part ai101med (#262): CorruptArcher, CorruptLancer, Megademon, FrogDemon and Regurgitator play as 1.09d,
-// one hook each (each can fail alone). ElementalBeast (unused in 1.09d's data) and VileMother (data rows in merge/ai-slot-map.tsv)
+// one hook each (each can fail alone). ElementalBeast (unused in 1.09d's data) and VileMother (data rows in 109d-ai-slot-map.tsv)
 // have no hook; see docs/differences.md, block "Monster AI: ai101med".
 //
 // Every function below is a D2R AI think function (game, unit, ctx). D2R ctx: +0x00 state block (state +0x44, counter +0x48 or
