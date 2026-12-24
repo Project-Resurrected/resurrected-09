@@ -90,6 +90,7 @@ void InstallAi101Unres(const D2RL::PluginContext* context, char* report, size_t 
 void InstallAi101Small(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_101_small.cpp (#261)
 void InstallAi101Med(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_101_med.cpp (#262)
 void InstallAi101Hard1(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_101_hard1.cpp (#263)
+void InstallMissileSkill(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // missile_skill.cpp (#337)
 void InstallAi101Hard2(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_101_hard2.cpp (#264)
 void InstallAi102Med(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_102_med.cpp (#266)
 void InstallAi102Hard(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_102_hard.cpp (#267)
@@ -190,6 +191,7 @@ Part g_parts[] = {
 	{"ai106pet", true, InstallAi106Pet, ""},  // #270: a trace, idle unless the word ai106pettrace is in the off-file
 	{"ai107small", true, InstallAi107Small, ""},  // #271
 	{"ai107med", true, InstallAi107Med, ""},  // #272
+	{"missileskill", true, InstallMissileSkill, ""},  // #337
 };
 
 void InstallParts(const D2RL::PluginContext* context, bool imageOk) noexcept {

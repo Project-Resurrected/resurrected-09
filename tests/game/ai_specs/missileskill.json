@@ -1,0 +1,12 @@
+{
+  "part": "missileskill",
+  "trace_word": "missileskilltrace",
+  "monsters": [
+    {"name": "AbyssKnight skull missile", "spawn": "doomknight2", "difficulty": "hell", "count": 3, "wait": 90,
+     "patterns": ["missileskill: server missile 32[3-6] created", "missileskill: client missile 32[3-6] \\(skill level \\d+, missile level \\d+\\) asked for"]},
+    {"name": "Vampire Sk4 firehead", "spawn": "vampire1", "difficulty": "hell", "count": 3, "wait": 90,
+     "patterns": ["missileskill: server missile 277 created", "missileskill: client missile 277 "]},
+    {"name": "ZakarumPriest monsterlight", "spawn": "cantor1", "difficulty": "hell", "count": 3, "wait": 90,
+     "patterns": ["missileskill: server missile 170 created", "missileskill: client missile 170 "]}
+  ]
+}

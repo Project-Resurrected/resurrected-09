@@ -88,7 +88,7 @@ int main() {
 
 	// The part registered its signature entries: 14 of its own, 8 shared ones and the record offsets; every pattern parses
 	const auto uses = own_sigs::UsesOf("ai100hard");
-	Check(uses.size() == 22, "ai100hard registered 22 entries in its uses");
+	Check(uses.size() == 23, "ai100hard registered 23 entries in its uses");
 	bool parsed = !uses.empty();
 	for (const sigscan::Entry* e : uses) {
 		uint8_t bytes[sigscan::MaxPattern];

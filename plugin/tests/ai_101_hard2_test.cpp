@@ -11,6 +11,7 @@ auto SummonerFireFlag(bool haveTarget, int32_t fireRes, int32_t coldRes) noexcep
 auto SummonerPick(bool fire, int32_t p1, int32_t p2, int32_t p3, int32_t (*roll)(void*) noexcept, void* arg) noexcept -> Pick;
 auto SummonerColdSkill(bool& toggle, int32_t dist) noexcept -> int32_t;
 auto SummonerFireSkill(bool& toggle) noexcept -> int32_t;
+auto AbyssMissileLevel(int32_t roll) noexcept -> int32_t;
 }  // namespace ai101hard2
 
 namespace {
@@ -74,9 +75,13 @@ int main() {
 	SummonerColdSkill(t, 9);
 	Check(SummonerFireSkill(t) == 51, "cold and fire share the one toggle");
 
-	// The part registered its signature entries: four of its own, four shared ones (UnitSeed, AiUseSkill, UnitStat, RecordOffsets)
+	Check(AbyssMissileLevel(0) == 323 && AbyssMissileLevel(3) == 326 && AbyssMissileLevel(4) == 0 && AbyssMissileLevel(-1) == 0,
+	      "AbyssKnight: level 323 + the spawn roll 0-3, nothing else");
+
+	// The part registered its signature entries: four of its own, five shared ones (SetSkillLevel, UnitSeed, AiUseSkill, UnitStat,
+	// RecordOffsets)
 	const auto uses = own_sigs::UsesOf("ai101hard2");
-	Check(uses.size() == 8, "ai101hard2 registered eight entries in its uses");
+	Check(uses.size() == 9, "ai101hard2 registered nine entries in its uses");
 	bool parsed = !uses.empty();
 	for (const sigscan::Entry* e : uses) {
 		uint8_t bytes[sigscan::MaxPattern];
