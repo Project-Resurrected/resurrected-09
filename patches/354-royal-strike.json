@@ -1,0 +1,6 @@
+{
+ "about": "#354: Royal Strike's two-charge lightning bolts jump as 1.09d's: Chain Lightning's server and client hit functions on its own missile. The number of jumps is the plugin part royalstrike's.",
+ "ops": [
+  {"op": "set", "table": "missiles", "key": "royalstrikechainlightning", "set": {"pSrvHitFunc": "12", "pCltHitFunc": "16"}}
+ ]
+}
