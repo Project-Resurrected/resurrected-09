@@ -1,0 +1,10 @@
+{
+ "about": "#354: five cells where the merge's pairing of 1.09d's Skill1Seq-Skill5Seq numbers with D2R's sequences is wrong, read in 1.09d's own table (D2Common 0x6fdd27f4). The three TentacleHeads submerge (Skill1 Submerge, number 20) in seq_tentheadsubmerge; the merge gave A1, their attack. The two shadows' Dragon Flight (number 52) runs in seq_swdragonbreath; the merge gave the claw sequence seq_swtigerfist.",
+ "ops": [
+  {"op": "set", "table": "monstats", "key": "tentaclehead1", "set": {"Sk1mode": "seq_tentheadsubmerge"}},
+  {"op": "set", "table": "monstats", "key": "tentaclehead2", "set": {"Sk1mode": "seq_tentheadsubmerge"}},
+  {"op": "set", "table": "monstats", "key": "tentaclehead3", "set": {"Sk1mode": "seq_tentheadsubmerge"}},
+  {"op": "set", "table": "monstats", "key": "shadowwarrior", "set": {"Sk4mode": "seq_swdragonbreath"}},
+  {"op": "set", "table": "monstats", "key": "shadowmaster", "set": {"Sk4mode": "seq_swdragonbreath"}}
+ ]
+}
