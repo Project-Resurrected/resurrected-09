@@ -919,6 +919,27 @@ def check_json(out: Path, d2r: Path | None, patches: Path, built: Path | None,
     return opened
 
 
+# srvstfunc 7 (Impale), 29 (Sacrifice) and 35 (Vengeance) hand SrcDam straight to D2R's weapon damage function (0x44d710), which
+# multiplies by it: blank or 0 is no weapon damage. Every other skill function that reads SrcDam takes 0 as 128.
+RAW_SRCDAM_STARTS = ("7", "29", "35")
+
+
+def check_weapon_damage(excel: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences: a skill that would hit without weapon damage (above), in the tables after patches/. No line of
+    differences.md covers one."""
+    if not select("skills"):
+        return []
+    opened = []
+    for path in (excel / "skills.txt", excel / "base" / "skills.txt"):
+        if path.is_file():
+            t = Table(path, None)
+            head = [h.lower() for h in t.header]
+            start, dam = head.index("srvstfunc"), head.index("srcdam")
+            opened += [(f"skills.{r[0].lower()}.srcdam", "weapon damage", r[dam]) for r in t.rows
+                       if r[start] in RAW_SRCDAM_STARTS and r[dam] in ("", "0")]
+    return opened
+
+
 def check_patches(out: Path, patches: Path, built: Path | None, select=lambda table: True,
                   deviation_list: Path = DEVIATIONS, d2r: Path | None = None) -> diff.Result:
     """The second pass: the tables the patches leave (the build output `built`, else the merge output `out` with the
@@ -927,14 +948,18 @@ def check_patches(out: Path, patches: Path, built: Path | None, select=lambda ta
     patterns, _ = diff.deviations(deviation_list, STATUSES)
     if built is not None:
         res = check_built(ids.excel(out), built, select)
+        weapon = check_weapon_damage(built, select)
     else:
         with tempfile.TemporaryDirectory() as tmp:
             copy = Path(tmp) / "excel"
             shutil.copytree(ids.excel(out), copy)
             apply_table_ops(copy, patches)
             res = check_built(ids.excel(out), copy, select)
+            weapon = check_weapon_damage(copy, select)
     res += check_json(out, d2r, patches, built, select)
-    return diff.triage(diff.Result("(tables after patches/)", res, source="built"), patterns)
+    result = diff.triage(diff.Result("(tables after patches/)", res, source="built"), patterns)
+    result.open += weapon
+    return result
 
 
 def prepare(tmp: Path) -> tuple[Path, dict, dict, list[str]]:

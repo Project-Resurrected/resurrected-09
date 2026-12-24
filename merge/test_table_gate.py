@@ -400,6 +400,15 @@ class PatchedTables(unittest.TestCase):
         self.dev("| Other | D2R | `lvlmaze.rogue encampment.monlvl` | test |\n")
         self.assertEqual(len(self.second_pass().open), 2)
 
+    def test_a_skill_that_would_hit_without_weapon_damage_fails_whatever_the_list_says(self):
+        rows = ("Impale | 7 | 0", "Bash | 32 | 0", "Vengeance | 35 | 128")  # Bash's function takes 0 as 128
+        (self.excel / "skills.txt").write_bytes(table("skill | srvstfunc | SrcDam", *rows))
+        self.dev("| Impale | D2R | `skills.impale.srcdam` | test |\n")
+        self.patch()
+        self.assertEqual(self.second_pass().open, [("skills.impale.srcdam", "weapon damage", "0")])
+        self.patch({"op": "set", "table": "skills", "key": "Impale", "set": {"SrcDam": 128}})
+        self.assertEqual(self.second_pass().open, [])
+
     def test_a_bank_option_limits_the_change_to_that_bank(self):
         self.patch({**self.SET, "bank": "base"})
         self.assertEqual(len(self.second_pass().open), 1)
