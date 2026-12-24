@@ -1,12 +1,17 @@
 """Cleanup paths of ai_harness.run() with a fake toolkit, game and lock (no game, no slot)."""
 import tempfile
+import json
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 import ai_harness as h
 
 SPEC = h.parse_spec({"part": "p", "trace_word": "ptrace", "monsters": [{"spawn": "zombie1", "patterns": ["x"]}]})
+
+
+PASSED = {"part": "p", "name": "m", "status": "passed", "message": "", "matches": []}
 
 
 class Fake:
@@ -17,7 +22,7 @@ class Fake:
         (self.tmp / "saves").mkdir()
         (self.tmp / "saves" / "lodcheck.d2s").write_bytes(b"char")
         self.running, self.install_error, self.owner, self.stops, self.releases = running, install_error, lock_owner, 0, []
-        self.session = session or (lambda game, results: results.append({"name": "m", "status": "passed", "message": "", "matches": []}))
+        self.session = session or (lambda game, results: results.append(PASSED))
         fake = self
         self.cfg = SimpleNamespace(check_slot_number=lambda n: n, save_dir=lambda n: str(fake.tmp / "saves"),
                                    mod_dir=lambda n: str(fake.tmp / "mod"), run_dir=lambda lane: str(fake.tmp / "runs" / lane))
@@ -39,19 +44,14 @@ class Fake:
             release=lambda cfg, n, lane, manual=False: fake.releases.append(lane))
         self.tk = (self.tmp, dict(game_slots=gs, slot_registry=SimpleNamespace(load=lambda: None),
                                   game_ctl=SimpleNamespace(Game=Game), slot_install=SimpleNamespace(install=install)))
-        self._real = h._session
-
-        def session(tk, cfg, slot, game, group, spec, results, ctx):
-            game.start()
-            self.session(game, results)
-        h._session = session
+    def fake_session(self, tk, cfg, slot, game, diff, specs, results, ctx):
+        game.start()
+        self.session(game, results)
 
     def run(self, lane="lane"):
         out = []
-        try:
-            return h.run(SPEC, self.cfg, 9, lane, "p", save_set=False, out=out.append, toolkit=self.tk), out
-        finally:
-            h._session = self._real
+        with mock.patch.object(h, "_session", self.fake_session):
+            return h.run([SPEC], self.cfg, 9, lane, "p", save_set=False, out=out.append, toolkit=self.tk), out
 
 
 class RunCleanupTest(unittest.TestCase):
@@ -95,8 +95,7 @@ class RunCleanupTest(unittest.TestCase):
         off.parent.mkdir(parents=True)
         off.write_bytes(b"old words\r\n")
         seen = []
-        f = Fake(self.tmp, session=lambda game, results: (seen.append(off.read_bytes()), results.append(
-            {"name": "m", "status": "passed", "message": "", "matches": []})))
+        f = Fake(self.tmp, session=lambda game, results: (seen.append(off.read_bytes()), results.append(PASSED)))
         f.run()
         self.assertTrue(seen[0].endswith(b" ptrace"))
         self.assertEqual(off.read_bytes(), b"old words\r\n")
@@ -105,7 +104,7 @@ class RunCleanupTest(unittest.TestCase):
         def damage(game, results):  # the "game" leaves a corrupted backup behind the snapshot: restore cannot fix it
             (Path(self.tmp, "runs", "lane", "ai-save-backup", "lodcheck.d2s")).write_bytes(b"bad")
             (Path(self.tmp, "saves", "lodcheck.d2s")).write_bytes(b"edited")
-            results.append({"name": "m", "status": "passed", "message": "", "matches": []})
+            results.append(PASSED)
         f = Fake(self.tmp, session=damage)
         (code, _, line), out = f.run()
         self.assertEqual(code, 1)
@@ -120,6 +119,127 @@ class RunCleanupTest(unittest.TestCase):
         f = Fake(self.tmp, lock_owner="lane")
         (code, _, _), _ = f.run()
         self.assertEqual((code, f.releases), (0, []))
+
+    def test_error_before_the_game_frees_the_lock(self):
+        f = Fake(self.tmp)
+        f.tk[1]["game_ctl"].Game = mock.Mock(side_effect=OSError("no game"))
+        (code, results, _), _ = f.run()
+        self.assertEqual((code, f.releases), (1, ["lane"]))
+        self.assertIn("no game", results[0]["message"])
+
+    def test_interrupt_before_the_game_frees_the_lock(self):
+        f = Fake(self.tmp)
+        f.tk[1]["game_ctl"].Game = mock.Mock(side_effect=KeyboardInterrupt)
+        with self.assertRaises(KeyboardInterrupt):
+            f.run()
+        self.assertEqual(f.releases, ["lane"])
+
+    def test_interrupt_in_the_session_cleans_up(self):
+        def interrupt(game, results):
+            (Path(self.tmp, "saves", "lodcheck.d2s")).write_bytes(b"edited")
+            raise KeyboardInterrupt
+        f = Fake(self.tmp, session=interrupt)
+        with self.assertRaises(KeyboardInterrupt):
+            f.run()
+        self.assertEqual((f.stops, f.releases), (1, ["lane"]))
+        self.assertEqual(Path(self.tmp, "saves", "lodcheck.d2s").read_bytes(), b"char")
+        self.assertFalse(self.off().exists())
+
+    def test_off_file_not_restored_fails_and_keeps_the_lock(self):
+        off = self.off()
+        off.parent.mkdir(parents=True)
+        off.write_bytes(b"old words")
+
+        def block(game, results):
+            off.unlink()
+            off.mkdir()  # the write back cannot succeed
+            results.append(PASSED)
+        f = Fake(self.tmp, session=block)
+        (code, _, line), out = f.run()
+        self.assertEqual((code, f.releases), (1, []))
+        self.assertIn("NOT RESTORED", line)
+        self.assertTrue(any("b'old words'" in x for x in out))
+        self.assertTrue(any(f"unlock 9 lane" in x for x in out))
+        (code2, _, _), _ = f.run()
+        self.assertEqual(code2, 2)
+
+    def test_two_specs_turn_both_words_on_once(self):
+        seen = []
+        f = Fake(self.tmp, session=lambda game, results: (seen.append(self.off().read_bytes()), results.append(PASSED)))
+        other = dict(SPEC, trace_word="qtrace")
+        with mock.patch.object(h, "_session", f.fake_session):
+            h.run([SPEC, other, SPEC], f.cfg, 9, "lane", "p", save_set=False, out=lambda s: None, toolkit=f.tk)
+        self.assertEqual(seen, [b" ptrace qtrace"])
+
+    def test_report_is_written(self):
+        f = Fake(self.tmp)
+        f.run()
+        report = json.loads(Path(self.tmp, "runs", "lane", "ai-harness-results.json").read_text("utf-8"))
+        self.assertEqual((report["exit"], report["results"]), (0, [PASSED]))
+
+
+class BatchTest(unittest.TestCase):
+    """_session over several specs with a fake game: the log, the crash and the restart."""
+
+    def setUp(self):
+        test = self
+        self.starts, self.up, self.crash_on, self.log = 0, False, None, "09-rules: a on\n09-rules: b on\n"
+
+        class Game:
+            def crash_files(g): return []
+            def new_crash_files(g, before): return []
+            def is_running(g): return test.up
+            def start(g): test.starts += 1; test.up = True
+            def stop(g): test.up = False
+            def click(g, *a): pass
+
+            def console(g, cmd):
+                if cmd.startswith("cheat mspawn "):
+                    name = cmd.split()[2].split(",")[0]
+                    if name == test.crash_on:
+                        test.up = False
+                        return False
+                    test.log += f"hit {name}\n"
+                return True
+
+        self.game = Game()
+        self.tk = dict(check_helpers=SimpleNamespace(plugin_log=lambda ctx, plugin: test.log), PLAY=(0, 0),
+                       save_edit=SimpleNamespace(unlock_difficulties=lambda *a, **k: None))
+
+    def spec(self, part, *names, **own):
+        return h.parse_spec({"part": part, "trace_word": "t", "monsters": [
+            {"spawn": n, "patterns": [f"hit {n}"], "wait": 0, **own.get(n, {})} for n in names]})
+
+    def session(self, *specs):
+        results = []
+        with mock.patch.object(h.time, "sleep"):
+            h._session(self.tk, SimpleNamespace(save_dir=lambda n: "."), 9, self.game, "hell", specs, results, None)
+        return {r["name"]: r["status"] for r in results}
+
+    def test_one_game_for_all_specs_and_a_monsters_own_part(self):
+        got = self.session(self.spec("a", "one", "two", two={"part": "off"}), self.spec("b", "three"))
+        self.assertEqual(got, {"one": "passed", "two": "skipped", "three": "passed"})
+        self.assertEqual(self.starts, 1)
+
+    def test_a_failure_does_not_stop_the_rest(self):
+        got = self.session(self.spec("a", "one", "two", one={"patterns": ["never"]}))
+        self.assertEqual(got, {"one": "failed", "two": "passed"})
+
+    def test_crash_fails_and_restarts_for_the_next_spec(self):
+        self.crash_on = "one"
+        got = self.session(self.spec("a", "one", "two"), self.spec("b", "three"))
+        self.assertEqual(got, {"one": "failed", "two": "skipped", "three": "passed"})
+        self.assertEqual(self.starts, 2)
+
+    def test_error_fails_and_the_next_spec_runs(self):
+        start = self.game.start
+
+        def fail_once():
+            self.game.start = start
+            raise RuntimeError("no window")
+        self.game.start = fail_once
+        got = self.session(self.spec("a", "one", "two"), self.spec("b", "three"))
+        self.assertEqual(got, {"one": "failed", "two": "skipped", "three": "passed"})
 
 
 if __name__ == "__main__":
