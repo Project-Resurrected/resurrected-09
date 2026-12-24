@@ -11,8 +11,8 @@
                   "ai107small: Imp class 492: aboard its tower .*then mode (9 skill 283|7 skill 282)\\b"]},
     {"name": "FrozenHorror", "spawn": "frozenhorror1", "difficulty": "hell", "count": 3, "wait": 45,
      "patterns": ["ai107small: FrozenHorror class 501: attack roll (hit|missed)"]},
-    {"name": "SuicideMinion", "spawn": "suicideminion1", "difficulty": "hell",
-     "skip": "approach-roll branch not shown: a Hell spawn at the Blood Moor only logged 'D2R only' lines (not proof); needs a setup that runs the timer"},
+    {"name": "SuicideMinion", "spawn": "suicideminion1", "difficulty": "hell", "count": 6, "wait": 90, "move": true,
+     "patterns": ["ai107small: SuicideMinion class \\d+: timer running, approach roll hit"]},
     {"name": "Minion", "spawn": "minion1", "difficulty": "hell", "skip": "Minion has no hook in ai107small, so no trace line"}
   ]
 }

@@ -18,6 +18,7 @@ game is restarted for the next one. A spec with no passed monster is a failure. 
 Spec (JSON): {"part": "ai107small", "trace_word": "ai107trace", "monsters": [{"name": "FrozenHorror", "spawn": "frozenhorror1",
 "difficulty": "hell", "warp": "2", "count": 3, "wait": 30, "patterns": ["regex", {"regex": "regex", "min": 2}]}]}.
 A monster may name its own "part" (the status line that must be on), default the spec's. It may carry "pre": ["cheat ...", ...], console commands run (4 s apart) after the warp and before the spawn.
+`"move": true` keeps the character running back and forth during the wait, for a branch that needs the target to leave melee range.
 `warp` is a `cheat goto` argument (`level` or `level,x,y`, default 2, the Blood Moor); a monster with `"skip": "why"` is
 reported skipped; a monster whose part is not on is failed. Exit: 0 every monster passed or skipped, every spec has a pass
 and the slot was put back; 1 otherwise (a failure, an interrupt, a lock kept); 2 bad usage; 3 slot busy.
@@ -79,6 +80,8 @@ def parse_spec(obj, name=None) -> dict:
         pre = m.get("pre", [])
         if not isinstance(pre, list) or not all(isinstance(c, str) and re.fullmatch(r"cheat [A-Za-z0-9_ ,]+", c) for c in pre):
             raise SpecError(f"{where}.pre must be a list of 'cheat ...' console commands")
+        if not isinstance(m.get("move", False), bool):
+            raise SpecError(f"{where}.move must be true or false")
         skip = m.get("skip")
         mpart = m.get("part", part)
         if not isinstance(mpart, str) or not re.fullmatch(r"[a-z0-9]+", mpart):
@@ -96,7 +99,7 @@ def parse_spec(obj, name=None) -> dict:
             raise SpecError(f"{where} needs patterns (or skip: why)")
         out.append({"spec": name or part, "part": mpart, "name": m.get("name", m["spawn"]), "spawn": m["spawn"], "difficulty": diff, "warp": warp,
                     "count": int(m.get("count", DEFAULT_COUNT)), "wait": float(m.get("wait", DEFAULT_WAIT)),
-                    "patterns": pats, "skip": skip, "pre": pre})
+                    "patterns": pats, "skip": skip, "pre": pre, "move": m.get("move", False)})
     return {"name": name or part, "part": part, "trace_word": word, "plugin": obj.get("plugin", PLUGIN), "monsters": out}
 
 
@@ -265,12 +268,17 @@ def _monster(ch, game, ctx, plugin, m) -> dict:
         time.sleep(4)
     mark = len(ch.plugin_log(ctx, plugin))
     _console(game, f"cheat mspawn {m['spawn']},{m['count']}")
-    end = time.time() + m["wait"]
+    end, side = time.time() + m["wait"], 0.2
     while True:
         r = judge(m, ch.plugin_log(ctx, plugin)[mark:])
         if r["status"] == "passed" or time.time() > end or not game.is_running():
             return r
-        time.sleep(2)
+        if m["move"]:
+            side = 1 - side
+            game.click(side, 0.45)
+            time.sleep(1.2)  # still running when the next click turns it round
+        else:
+            time.sleep(2)
 
 
 def _sha(data):
