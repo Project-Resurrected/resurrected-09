@@ -1,4 +1,6 @@
-// monster_hp: 1.09d's life percent by player count, its life formula, and the fail-closed byte checks.
+// monster_hp: 1.09d's life and experience percents by player count, the registered signature entries, its life formula, and the fail-closed byte checks.
+#include "own_sigs.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -14,6 +16,8 @@ struct Site {
 };
 extern const Site Sites[5];
 auto HpPercent(int players) noexcept -> int32_t;
+auto ExpPercent(int players) noexcept -> int32_t;
+auto BlockExpPercent(int32_t helper, int32_t count, int32_t was) noexcept -> int32_t;
 auto ScaledHp(int32_t hp, int32_t pct) noexcept -> int32_t;
 auto SitesMatch(const uint8_t* image, int* bad) noexcept -> bool;
 auto BlockPercent(int32_t helper, int32_t count, int32_t was) noexcept -> int32_t;
@@ -47,6 +51,25 @@ int main() {
 	Check(HpPercent(0) == 0 && HpPercent(-3) == 0, "a count below 1 reads as 1 (no bonus)");
 	Check(HpPercent(9) == 525, "a 9th player adds nothing over 8");
 	Check(HpPercent(10) == 575 && HpPercent(12) == 675, "past the 9th player: 50 life percent each");
+
+	// the experience percent: the second dword of the same rows
+	const int32_t exp[9] = {0, 0, 75, 150, 225, 275, 300, 325, 350};
+	bool expTable = true;
+	for (int n = 1; n <= 8; ++n) {
+		expTable = expTable && ExpPercent(n) == exp[n];
+	}
+	Check(expTable, "1.09d's experience percent: 1 player 0, then 75, 150, 225, 275, 300, 325, 350 for 2 to 8");
+	Check(ExpPercent(0) == 0 && ExpPercent(9) == 350 && ExpPercent(11) == 360, "experience: below 1 none, 9 as 8, then 5 each");
+	Check(BlockExpPercent(3, 3, 100) == 150 && BlockExpPercent(1, 8, 0) == 350, "the helper ran: 1.09d's experience percent for the game's count");
+	Check(BlockExpPercent(0, 5, 77) == 77, "a block the helper did not fill keeps its experience percent");
+
+	// the per-player damage step: the entry's pattern has the patched je (74 25) at `at`
+	const auto uses = own_sigs::UsesOf("monhp");
+	Check(uses.size() == 3, "monhp registered 3 entries in its uses");
+	uint8_t pattern[sigscan::MaxPattern];
+	bool fixedByte[sigscan::MaxPattern];
+	const int length = uses.empty() ? 0 : sigscan::Parse(uses[0]->pattern, pattern, fixedByte);
+	Check(length > 15 && uses[0]->at == 14 && pattern[14] == 0x74 && pattern[15] == 0x25, "the damage step's patch site is its je +0x25");
 
 	// ScaledHp: hp + hp * pct / 100 in 1.09d's life * 256 units
 	Check(ScaledHp(100 * 256, 0) == 100 * 256, "no bonus leaves the life");

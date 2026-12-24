@@ -127,11 +127,25 @@ def find_d2r() -> Path:
 
 # --------------------------------------------------------------------------------------------- source tables
 
+def expansion_missiles(t9: dict[str, Table]) -> None:
+    """The Miss cells of 1.09d's expansion monsters count from the missiles table's Expansion divider (Witch 103 is
+    ImpMiss1, Imp 207 ImpMiss21): make them record numbers, as the classic rows' are (#301)."""
+    mon, miss = t9["monstats"], t9["missiles"]
+    base = [r[0] for r in miss.rows].index("Expansion")
+    first = [r[0] for r in mon.rows].index("Expansion")
+    cols = cols_like(mon, r"Miss(A1|A2|S[1-4]|C|SQ)")
+    for r in mon.rows[first + 1:]:
+        for c in cols:
+            if r[c] and r[c] != "65535":  # 65535: no missile
+                r[c] = str(base + int(r[c]))
+
+
 def source_tables(tmp: Path) -> tuple[Path, dict]:
     """Write the 1.13c-shaped 1.09d tables under tmp/global/excel (id keys trimmed of stray spaces, as 1.09d's
     'Immortal King's Soul Cage ' has one) and return (that data root, the raw 1.09d tables)."""
     ex = M.extract()
     t9 = T.tables(ex["y109"])
+    expansion_missiles(t9)
     t13 = T.forward(t9, T.tables(ex["y113"]))
     dest = tmp / "global" / "excel"
     dest.mkdir(parents=True)
@@ -593,6 +607,26 @@ def sword_mastery_item_type(res: Result) -> None:
     row[col(t, "passiveitype")] = "swor"
 
 
+# D2R ends these missiles when their owner is in town (`SrcTown`, and the client's `CltSrcTown`); 1.09d has neither column:
+# its missile tick never looks at the owner, so a fire wall burns on after its caster went to town (#49).
+ABSENTEE_SRC_TOWN = ("blaze", "firewall", "blessedhammer", "firesmall", "firemedium", "immolationfire", "meteorfire",
+                     "volcano", "blessedhammerex")
+ABSENTEE_CLT_TOWN = ABSENTEE_SRC_TOWN + ("erruption center", "erruption crack 1", "erruption smoke 1", "volcano overlay fire")
+
+
+def absentee_missiles(res: Result) -> None:
+    """Blank D2R's owner-in-town columns on the rows of the skills 1.09d lets run on (the plugin's `absentee` part lifts
+    the matching damage test)."""
+    t = res.tables["missiles"]
+    for column, names in (("SrcTown", ABSENTEE_SRC_TOWN), ("CltSrcTown", ABSENTEE_CLT_TOWN)):
+        jc = col(t, column)
+        for name in names:
+            rows = [r for r in t.rows if r[0].lower() == name]
+            if len(rows) != 1:
+                raise SystemExit(f"missiles has {len(rows)} rows named {name}, wanted 1")
+            rows[0][jc] = ""
+
+
 def recode(t: Table, name: str, fix) -> int:
     """Apply fix(value) to every cell of column `name` (case aside); the count of cells changed."""
     j, n = col(t, name), 0
@@ -760,6 +794,7 @@ def build(d2r_root: Path, src_root: Path, t9, merge_dir: Path = HERE) -> Result:
     keep_d2r_item_type_parents(res)
     sword_mastery_item_type(res)
     hire_class_skill_bonus(res)
+    absentee_missiles(res)
     schema(res, d2r_files)
     keep_essence_drops(res, d2r_files)
     cut_placeholder_drops(res)
