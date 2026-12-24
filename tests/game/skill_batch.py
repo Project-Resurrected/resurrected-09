@@ -29,6 +29,8 @@ EXPECT = {
     "barbs": (50, 0),                                           # 1; #363: item_attackertakesdamage at edmn
     "sentry-bolts": (5, 0),                                     # #355: ln12 of BoltSentry's own zero params
     "chill": (-50, -33),                                        # Hell; #382: coldeffect(H) (in Normal it was +50, no chill)
+    "double-swing": (50, 0),                                    # Param5 was blank (skill_play_checks.py)
+    "decoy-life": (100, 50),                                    # calc3, percent of the Amazon's (skill_play_checks.py)
 }
 
 
