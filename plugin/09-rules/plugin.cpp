@@ -81,6 +81,7 @@ void InstallCowPortal(const D2RL::PluginContext* context, char* report, size_t s
 void InstallHireGear(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hire_gear.cpp (#42)
 void InstallHireLevel(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hire_level.cpp (#42)
 void InstallCursed(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cursed_amplify.cpp (#179)
+void InstallAbsenteeSkills(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // absentee_skills.cpp (#49)
 void InstallAiCast(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_cast.cpp (#254)
 void InstallAi100Small(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_100_small.cpp (#255)
 void InstallAi100Med1(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_100_med1.cpp (#256)
@@ -173,6 +174,7 @@ Part g_parts[] = {
 	{"hiregear", true, InstallHireGear, ""},  // #42
 	{"hirelevel", true, InstallHireLevel, ""},  // #42
 	{"cursed", true, InstallCursed, ""},  // #179
+	{"absentee", true, InstallAbsenteeSkills, ""},  // #49
 	{"aicast", true, InstallAiCast, ""},  // #254
 	{"ai100small", true, InstallAi100Small, ""},  // #255
 	{"ai100med1", true, InstallAi100Med1, ""},  // #256

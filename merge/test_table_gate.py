@@ -255,6 +255,32 @@ class StatedValues(unittest.TestCase):
         self.assertEqual([(w, g) for k, w, g in got if k.endswith("equivalentcharclass")], [("pal", ""), ("sor", "pal")])
 
 
+class Absentee(unittest.TestCase):
+    """#49: the owner-in-town cells are blank on the listed missiles and D2R's everywhere else."""
+
+    def unmapped(self, *rows):
+        with tempfile.TemporaryDirectory() as tmp:
+            def make(name, lines):
+                (Path(tmp) / name).write_bytes(table(*lines))
+                return Table(Path(tmp) / name, None)
+
+            head = "Missile | SrcTown | CltSrcTown | Town"
+            src = make("src.txt", ["Missile"] + [r.split("|")[0] for r, _ in rows])
+            d2r = make("d2r.txt", [head] + [d for _, d in rows])
+            mod = make("mod.txt", [head] + [m for m, _ in rows])
+            return [(k, w, g) for k, w, g in G.check_unmapped("missiles", src, mod, d2r, {}, None) if "Town" in k]
+
+    def test_blank_on_the_listed_missiles_passes(self):
+        self.assertEqual(self.unmapped(("firewall | | |", "firewall | 1 | 12 |"),
+                                       ("erruption center | | |", "erruption center | | 1 |"),
+                                       ("diablight | | | 1", "diablight | | | 1")), [])
+
+    def test_a_kept_cell_or_another_blanked_one_fails(self):
+        got = self.unmapped(("firewall | 1 | |", "firewall | 1 | 12 |"),
+                            ("vampiremeteorfire | | 12 |", "vampiremeteorfire | 1 | 12 |"))
+        self.assertEqual([(w, g) for _, w, g in got], [("", "1"), ("1", "")])
+
+
 class Install(unittest.TestCase):
     """The gate refuses an install that does not match the baseline."""
 
