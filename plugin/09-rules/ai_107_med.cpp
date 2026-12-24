@@ -1,6 +1,6 @@
 // ai107med: ReanimatedHorde, SiegeBeast and SiegeTower think as 1.09d (#272, parent #107). Research:
 // docs/research/monster-ai-functions.md rows 113-115, re-read in Ghidra for this part (1.09d D2Game 0xa0b90, 0xa1490 and 0xa0900,
-// D2R 0x5c34c0, 0x5c2f50 and 0x5c31a0). Overseer (#300) has its own block below; Succubus and SuccubusWitch (#301) are not ported.
+// D2R 0x5c34c0, 0x5c2f50 and 0x5c31a0). Overseer (#300) and Succubus and SuccubusWitch (#301) have their own blocks below.
 //
 // The thinks take (game, unit, tick) and read their numbers from the tick block (+0x10 target, +0x20 distance, +0x24 target in
 // melee range, +0x28 the monster's AI record) and from the record's aip shorts (aip1 +0x90 ... each + 2 * difficulty). Most of
@@ -341,6 +341,135 @@ auto OvInstall(const D2RL::PluginContext* context) noexcept -> bool {
 }  // namespace
 // ---- end Overseer ----
 
+// ---- Succubus, SuccubusWitch (#301) ----
+// Both thinks (D2R 0x5c3c60 and 0x5c36d0) are replaced whole by 1.09d's 0xa1d20 and 0xa1e40. Both curse through 0x8dc20
+// (game, unit, mode 9, target, level 3, curse index; research and issue name it by address, 0x6fcbdc20): it casts MonCurseCast
+// (212) with the index in the skill level's high half, and the skill's function 0xb87b0 applies entry `index` of the table at
+// 0xee930: 0 Amplify Damage, 1 Weaken, 6 Defense Curse, 7 Blood Mana. D2R caps skill levels at 99, so the port casts
+// the picked curse itself, at level 3 (patches/301-succubus-curses.json gives the rows all of them, in mode S2).
+namespace ai107med {
+
+constexpr int32_t SuAmplify = 66, SuWeaken = 72, SuDefenseCurse = 309, SuBloodMana = 310;
+constexpr uint8_t SuCurseMode = 9;
+constexpr int SuCurseLevel = 3;
+// Life is in percent; the maxima (1/256) are the target's
+auto SuCurse(bool witch, int32_t targetLife, int32_t ownLife, int32_t maxLife, int32_t maxMana) noexcept -> int32_t {
+	if (witch && targetLife > 0x50) {
+		return SuAmplify;
+	}
+	if (witch && ownLife < 0x42) {
+		return SuWeaken;
+	}
+	return maxLife <= maxMana ? SuBloodMana : SuDefenseCurse;
+}
+
+}  // namespace ai107med
+
+namespace {
+
+sigscan::Entry g_suThink {"Ai107Succubus", "ai107su", sigscan::Kind::Code, 0, 0,
+                          "48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 ec 40 41 8b 40 20 4c 8b f1"};
+sigscan::Entry g_suWitch {"Ai107SuccubusWitch", "ai107su", sigscan::Kind::Code, 0, 0,
+                          "48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 ec 40 41 8b 40 20 48 8b e9 45 "
+                          "8b 68 24"};
+// (game, unit, squares): 1.09d 0x8d8d0
+sigscan::Entry g_suWander {"Ai107Wander", "ai107su", sigscan::Kind::Code, 0, 0,
+                           "48 89 5c 24 08 48 89 6c 24 18 48 89 74 24 20 57 41 56 41 57 48 83 ec 40 41 0f b6 e8"};
+// (unit, skill, level, flag, file, line): 1.09d D2Common 10953
+sigscan::Entry g_suSkillLevel {"Ai107SetSkillLevel", "ai107su", sigscan::Kind::Code, 0, 0,
+                               "48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 20 57 48 83 ec 30 41 8b e8"};
+// (unit) -> max mana, 1/256 (1.09d D2Common 10565): the call in D2R's own Succubus think, compared with max life
+sigscan::Entry g_suMaxMana {"Ai107MaxMana", "ai107su", sigscan::Kind::Rip, 6, 10, "48 8b cd 8b d8 e8 ?? ?? ?? ?? 3b d8 7f"};
+sigscan::Entry* const g_suOwn[] = {&g_suThink, &g_suWitch, &g_suWander, &g_suSkillLevel, &g_suMaxMana};
+constexpr sigscan::CacheRow SuCache[] = {{&g_suThink, 0x5c3c60}, {&g_suWitch, 0x5c36d0}, {&g_suWander, 0x4a8320},
+                                         {&g_suSkillLevel, 0x33efb0}, {&g_suMaxMana, 0x2f4e20}};
+constexpr sigscan::Cache SuCaches[] = {{0x6ab3782c, SuCache, sizeof(SuCache) / sizeof(SuCache[0])}};
+sigscan::Entry* const g_suUses[] = {&g_suThink, &g_suWitch, &g_suWander, &g_suSkillLevel, &g_suMaxMana,
+                                    &d2r::sig::AiIdle, &d2r::sig::AiAttack, &d2r::sig::AiApproach, &d2r::sig::AiUseSkill, &d2r::sig::UnitSeed,
+                                    &d2r::sig::UnitStat, &d2r::sig::UnitMaxLife, &d2r::sig::UnitHasState, &d2r::sig::RecordOffsets};
+const own_sigs::Register g_suRegister {"ai107su", g_suUses, g_suOwn, SuCaches};
+
+enum SuSlot { SuCastAmplify, SuCastWeaken, SuCastDefense, SuCastMana, SuMelee, SuRanged, SuWalk, SuRoam, SuRefused, SuSlots };
+constexpr const char* SuNames[SuSlots] = {"curses: Amplify Damage", "curses: Weaken", "curses: Defense Curse", "curses: Blood Mana",
+                                          "attacks in melee range", "shoots at range", "walks to the target", "wanders", "action REFUSED"};
+std::atomic<uint32_t> g_suHits[2][SuSlots];
+// Called after the engine call: the mode is the unit's real one. `want` is the mode asked for, -1 for a move
+void SuHit(bool witch, SuSlot slot, int want, const Unit* u, int32_t dist) noexcept {
+	const int32_t mode = At<int32_t>(u, d2r::rva::UnitMode);
+	if (want >= 0 && mode != want) {
+		slot = SuRefused;
+	}
+	if (plog::Sample(g_suHits[witch][slot]) || g_trace) {
+		plog::Info("ai107su: %s %s, mode %d, dist %d (%u so far)", witch ? "SuccubusWitch" : "Succubus", SuNames[slot], mode, dist,
+		           g_suHits[witch][slot].load());
+	}
+}
+
+// 1.09d D2Common 10368
+auto SuLife(Unit* u) noexcept -> int32_t {
+	const int32_t max = d2r::Engine<OvFn<int32_t, Unit*>>(d2r::sig::UnitMaxLife)(u) >> 8;
+	return max == 0 ? 0 : (d2r::Engine<OvFn<int32_t, Unit*, int, int>>(d2r::sig::UnitStat)(u, 6, 0) >> 8) * 100 / max;
+}
+
+void SuCast(Game* g, Unit* u, Unit* t, bool witch, int32_t dist) noexcept {
+	using namespace ai107med;
+	const int32_t skill = SuCurse(witch, SuLife(t), SuLife(u), d2r::Engine<OvFn<int32_t, Unit*>>(d2r::sig::UnitMaxLife)(t),
+	                              d2r::Engine<OvFn<int32_t, Unit*>>(g_suMaxMana)(t));
+	d2r::Engine<OvFn<void, Unit*, int, int, int, const char*, int>>(g_suSkillLevel)(u, skill, SuCurseLevel, 0, __FILE__, __LINE__);
+	d2r::Engine<OvFn<void, Game*, Unit*, uint8_t, int, Unit*, int, int, int>>(d2r::sig::AiUseSkill)(g, u, SuCurseMode, skill, t, 0, 0, 0);
+	SuHit(witch, skill == SuAmplify ? SuCastAmplify : skill == SuWeaken ? SuCastWeaken : skill == SuDefenseCurse ? SuCastDefense : SuCastMana,
+	      SuCurseMode, u, dist);
+}
+
+void SuThink(Game* g, Unit* u, uint8_t* tick, bool witch) noexcept {
+	const uint8_t* const rec = At<const uint8_t*>(tick, 0x28);
+	const int32_t diff = At<uint8_t>(tick, 0x38);
+	const auto p = [rec, diff](int n) noexcept -> int32_t { return At<int16_t>(rec, 0x90 + (n - 1) * 6 + diff * 2); };
+	const int32_t dist = At<int32_t>(tick, d2r::rva::AiTickDistance);
+	Unit* const t = At<Unit*>(tick, 0x10);
+	const auto attack = [&](int mode, SuSlot slot) noexcept {
+		d2r::Engine<OvFn<void, Game*, Unit*, int, Unit*>>(d2r::sig::AiAttack)(g, u, mode, t);
+		SuHit(witch, slot, mode, u, dist);
+	};
+	if (t != nullptr) {
+		if (d2r::Engine<OvFn<int32_t, Unit*, int>>(d2r::sig::UnitHasState)(t, 0x20) == 0 && OvRoll(u) < p(3) && dist < p(4)) {
+			SuCast(g, u, t, witch, dist);
+			return;
+		}
+		if (At<int32_t>(tick, d2r::rva::AiTickInMelee) != 0) {
+			if (OvRoll(u) < p(1)) {
+				attack(4, SuMelee);
+				return;
+			}
+		} else if (witch && OvRoll(u) < p(1)) {
+			attack(9, SuRanged);  // MissS2
+			return;
+		} else if (OvRoll(u) < p(2)) {
+			OvApproach(g, u, t);
+			SuHit(witch, SuWalk, -1, u, dist);
+			return;
+		} else if (witch && OvRoll(u) < p(2)) {
+			d2r::Engine<OvFn<void, Game*, Unit*, int>>(g_suWander)(g, u, 12);
+			SuHit(witch, SuRoam, -1, u, dist);
+			return;
+		}
+	}
+	d2r::Engine<OvFn<void, Game*, Unit*, int>>(d2r::sig::AiIdle)(g, u, 15);
+}
+void SuThinkMelee(Game* g, Unit* u, uint8_t* tick) noexcept { SuThink(g, u, tick, false); }
+void SuThinkWitch(Game* g, Unit* u, uint8_t* tick) noexcept { SuThink(g, u, tick, true); }
+
+// mov [rsp+8],rbx / mov [rsp+0x10],rbp / mov [rsp+0x20],rsi / push rdi,r12,r13,r14,r15 / sub rsp,0x40
+constexpr uint8_t SuEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x08, 0x48, 0x89, 0x6c, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24,
+                               0x20, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57, 0x48, 0x83, 0xec, 0x40};
+auto SuInstall(const D2RL::PluginContext* context, const sigscan::Entry& think, ThinkFn hook) noexcept -> bool {
+	void* original = nullptr;  // replaced whole: the original is not called
+	return context->InstallInlineHook(think.rva, SuEntry, sizeof(SuEntry), reinterpret_cast<void*>(hook), &original);
+}
+
+}  // namespace
+// ---- end Succubus ----
+
 void InstallAi107Med(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
 	g_trace = off_switch::Off("ai107trace");
 	bool patched[ai107med::PatchCount];
@@ -358,7 +487,7 @@ void InstallAi107Med(const D2RL::PluginContext* context, char* report, size_t si
 	}
 	std::snprintf(report, size,
 	              "%s: ReanimatedHorde charge window %s, SiegeBeast missed melee roll %s, SiegeTower partner radius %s, trace hooks "
-	              "%s/%s; Succubus, SuccubusWitch not ported%s",
+	              "%s/%s%s",
 	              patched[0] && patched[1] && patched[2] ? "on" : "PARTLY", patched[0] ? "2 < dist" : "FAILED (D2R's 5)",
 	              patched[1] ? "takes the out-of-melee stomp roll" : "FAILED (D2R idles)", patched[2] ? "25" : "FAILED (D2R's 20)",
 	              horde ? "on" : "FAILED", beast ? "on" : "FAILED", g_trace ? ", tracing" : "");
@@ -367,4 +496,12 @@ void InstallAi107Med(const D2RL::PluginContext* context, char* report, size_t si
 void InstallAi107Ov(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
 	g_trace = off_switch::Off("ai107trace");
 	std::snprintf(report, size, "%s", OvInstall(context) ? "on: Overseer plays 1.09d's think" : "FAILED: Overseer keeps D2R's think");
+}
+
+void InstallAi107Su(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
+	g_trace = off_switch::Off("ai107trace");
+	const bool melee = SuInstall(context, g_suThink, SuThinkMelee);
+	const bool witch = SuInstall(context, g_suWitch, SuThinkWitch);
+	std::snprintf(report, size, "%s: 1.09d's think: Succubus %s, SuccubusWitch %s", melee && witch ? "on" : "PARTLY",
+	              melee ? "on" : "FAILED (D2R's)", witch ? "on" : "FAILED (D2R's)");
 }
