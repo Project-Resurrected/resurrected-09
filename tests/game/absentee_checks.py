@@ -4,7 +4,7 @@ One run, after the skeleton checks (README.md "Game checks"), one slot lock:
   python <toolkit>/testing/game_checks.py --config <testing config> --path <repo>/tests/game --module absentee_checks run absentee --slot N
 
 It plays the slot's level 99 Sorceress (slot_character.py) with Fire Wall, Blizzard, Meteor and Hydra on F1-F4. It finds
-the town gate (walks from the Rogue Encampment toward the Blood Moor, keeping the last spot inside town), and per skill
+the border between the Rogue Encampment and the Blood Moor (halving the line between their entries), and per skill
 stands just outside, spawns zombies (tough enough in Hell to live through a few hits), casts, and jumps back to the kept
 town spot, so the rooms stay active. It runs twice, with the game restarted between: the control (`absenteetrace
 absenteebaseline` in the off-file: D2R's answer, the life must not move) and the part (`absenteetrace`: Fire Wall,
@@ -21,18 +21,22 @@ from game_checks import check
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(game_checks.__file__))))  # toolkit root
 
 import absentee  # noqa: E402
+import server_units as su  # noqa: E402
 import slot_character  # noqa: E402
-from check_helpers import plugin_log, read_position  # noqa: E402
+from check_helpers import plugin_log  # noqa: E402
 from crushing_blow_checks import HELL  # noqa: E402
 from menu_layout import PLAY  # noqa: E402
+from pets_checks import _monstats_rows  # noqa: E402
 from skeleton_checks import PLUGIN  # noqa: E402
-from unit_probe import aim  # noqa: E402
+from unit_probe import DEFAULT_LAYOUT, UnitProbe, aim  # noqa: E402
 
 SKILLS = ("Fire Wall", "Blizzard", "Meteor", "Hydra")  # F1-F4
 REQUIRED = SKILLS[:3]
 SKILL_LEVEL = 20
 TOWN, MOOR = 1, 2  # level ids
-MAX_STEPS = 60
+GATE_STEP = 4  # subtiles between the last spot in town and the first outside
+TARGET = "zombie2"  # in Hell zombie1 is immune to cold and the area's Fallen to fire
+OUTSIDE = 12  # and from there to where the skills are cast
 
 
 def _console(ctx, *cmds: str) -> None:
@@ -41,53 +45,64 @@ def _console(ctx, *cmds: str) -> None:
         time.sleep(0.8)
 
 
-def _warp(ctx, level: int, spot=None) -> tuple[int, int]:
+def _where(probe) -> tuple[int, int, int]:
+    """(x, y, level) of the character, from the server's units: the harness plugin offers no position."""
+    game = su.find_game(probe.read, probe.base)
+    assert game, "no running game on the server side"
+    # the game also holds player units that stand nowhere, at (0, 0)
+    for u in su.units(probe.read, game, su.PLAYER).values():
+        if (at := su.position(probe.read, u)) not in (None, (0, 0)):
+            return *at, su.level(probe.read, u)
+    raise AssertionError("no player on the server side")
+
+
+def _warp(ctx, probe, level: int, spot=None) -> tuple[int, int]:
     _console(ctx, f"cheat goto {level}" + (f",{spot[0]},{spot[1]}" if spot else ""))
     time.sleep(2)
-    x, y, got = read_position(ctx.game)
+    x, y, got = _where(probe)
     assert got == level, f"goto {level} {spot or ''} left the character on level {got} at {x},{y}"
     return x, y
 
 
-def _gate(ctx) -> tuple[tuple[int, int], tuple[int, int]]:
-    """(last spot in town, first spot a little outside): walk from town toward the Blood Moor, turning aside at walls."""
-    far = _warp(ctx, MOOR)
-    x, y = _warp(ctx, TOWN)
-    heading = (far[0] - x, far[1] - y)
-    scale = 8 / max(abs(heading[0]), abs(heading[1]), 1)
-    ahead = (heading[0] * scale, heading[1] * scale)
-    left, right = (-ahead[1], ahead[0]), (ahead[1], -ahead[0])
-    inside, turn = (x, y), 0
-    for _ in range(MAX_STEPS):
-        dx, dy = (ahead, left, right)[turn]
-        ctx.game.click(*aim((x, y), (x + int(dx), y + int(dy))))
-        time.sleep(1.2)
-        nx, ny, level = read_position(ctx.game)
-        if level == MOOR:
-            for _ in range(2):  # clear of the gate, still in the rooms beside town
-                ctx.game.click(*aim((nx, ny), (nx + int(ahead[0]), ny + int(ahead[1]))))
-                time.sleep(1.2)
-            ox, oy, level = read_position(ctx.game)
-            assert level == MOOR, f"walked back off level {MOOR} (level {level})"
-            return inside, (ox, oy)
-        inside = (nx, ny)
-        moved = abs(nx - x) + abs(ny - y) > 2
-        turn = 0 if moved else (turn + 1) % 3
-        x, y = nx, ny
-    ctx.shot("no-gate")
-    raise AssertionError(f"no way from town to the Blood Moor in {MAX_STEPS} steps, last at {x},{y}")
+def _gate(ctx, probe) -> tuple[tuple[int, int], tuple[int, int]]:
+    """(last spot in town, first spot a little outside), halving the line from the town's entry to the Blood Moor's: a goto to a spot lands
+    there, in whichever level holds it."""
+    outside, inside = _warp(ctx, probe, MOOR), _warp(ctx, probe, TOWN)
+    beyond = outside
+    while max(abs(outside[0] - inside[0]), abs(outside[1] - inside[1])) > GATE_STEP:
+        _console(ctx, f"cheat goto {TOWN},{(inside[0] + outside[0]) // 2},{(inside[1] + outside[1]) // 2}")
+        time.sleep(1)
+        x, y, level = _where(probe)
+        assert level in (TOWN, MOOR), f"level {level} at {x},{y}, between the town and the Blood Moor"
+        assert (x, y) not in (inside, outside), f"the goto did not move the character off {x},{y}"
+        if level == TOWN:
+            inside = x, y
+        else:
+            outside = x, y
+    # clear of the gate, still in the rooms beside town
+    far = max(abs(beyond[0] - outside[0]), abs(beyond[1] - outside[1]), 1)
+    ox, oy = (o + (b - o) * min(OUTSIDE, far) // far for o, b in zip(outside, beyond))
+    return inside, _warp(ctx, probe, MOOR, (ox, oy))
 
 
-def _round(ctx, name: str, key: str, inside, outside) -> list[absentee.Hit]:
-    x, y = _warp(ctx, MOOR, outside)
-    _console(ctx, "cheat setmana 2000", "cheat mspawn zombie1,6")
+def _nearest(ctx, probe, x: int, y: int) -> tuple[int, int]:
+    """Where the living TARGET nearest to x,y stands."""
+    row, game = _monstats_rows(ctx)[TARGET], su.find_game(probe.read, probe.base)
+    spots = [su.position(probe.read, u) for u in su.units(probe.read, game, su.MONSTER).values() if u.cls == row and u.mode not in su.DEAD]
+    assert any(spots), f"no {TARGET} beside the character"
+    return min(filter(None, spots), key=lambda at: max(abs(at[0] - x), abs(at[1] - y)))
+
+
+def _round(ctx, probe, name: str, key: str, inside, outside) -> list[absentee.Hit]:
+    x, y = _warp(ctx, probe, MOOR, outside)
+    _console(ctx, "cheat setmana 2000", f"cheat mspawn {TARGET},6")
     time.sleep(1)
     ctx.game.key(key)
     time.sleep(0.5)
     mark = len(plugin_log(ctx, PLUGIN))
-    ctx.game.click(*aim((x, y), (x + 5, y + 5)), button="right")  # mspawn puts them 5 subtiles off
+    ctx.game.click(*aim((x, y), _nearest(ctx, probe, x, y)), button="right")
     time.sleep(0.7)  # the cast animation
-    _warp(ctx, TOWN, inside)
+    _warp(ctx, probe, TOWN, inside)
     time.sleep(8)
     ctx.shot(name.replace(" ", "-").lower())
     return absentee.hits(plugin_log(ctx, PLUGIN)[mark:])
@@ -108,9 +123,10 @@ def _run(ctx, words: str) -> dict[str, list[absentee.Hit]]:
         time.sleep(14)
         log = plugin_log(ctx, PLUGIN)
         assert f"{PLUGIN}: absentee on:" in log, "09-rules' absentee part is not on (image or bytes?)"
-        _console(ctx, "debug_mode", "cheat god 1", "cheat nogethit 1", "cheat setmaxmana 2000")
-        inside, outside = _gate(ctx)
-        return {name: _round(ctx, name, f"f{i + 1}", inside, outside) for i, name in enumerate(SKILLS)}
+        _console(ctx, "debug_mode", "cheat god 1", "cheat nogethit 1", "cheat easykill 0", "cheat setmaxmana 2000")
+        with UnitProbe.for_slot(ctx.cfg, ctx.slot, layout=DEFAULT_LAYOUT) as probe:
+            inside, outside = _gate(ctx, probe)
+            return {name: _round(ctx, probe, name, f"f{i + 1}", inside, outside) for i, name in enumerate(SKILLS)}
     finally:
         ctx.game.stop()
         if before is None:

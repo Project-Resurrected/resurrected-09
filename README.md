@@ -83,7 +83,8 @@ the character `lodcheck` in the slot's own save folder.
   Hell open) through `tests/game/slot_character.py`, which puts them back afterwards. Test a skill on the class that has it. A new
   check never makes a character, unless creating and saving one is what it proves (`skeleton`); some older checks still do.
 - `cheat god 1` and `cheat nogethit 1` in every session, or a surrounded character cannot act. A check that measures the
-  character being hit sets the one that disturbs it to 0 itself, because the game remembers these cheats between sessions.
+  character being hit sets the one that disturbs it to 0 itself, because the game remembers these cheats between sessions. `easykill` is remembered too: a check
+  that needs a monster to live through a hit sends `cheat easykill 0`.
 
 ### Monster AI parts
 

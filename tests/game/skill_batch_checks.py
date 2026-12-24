@@ -123,7 +123,7 @@ class Session:
         time.sleep(4)
 
     def spawn(self, monster: str, count: int, command: str | None = None, dead: bool = False) -> list[su.Unit]:
-        """The new units of that class; `command` (run `count` times) in place of mspawn."""
+        """The new units of that class nearest the character, `count` at most; `command` (run `count` times) in place of mspawn."""
         cls, before = self.rows[monster.lower()], set(self.units(su.MONSTER))
         for cmd in [command] * count if command else [f"cheat mspawn {monster},{count}"]:
             self.do(cmd)
@@ -133,7 +133,12 @@ class Session:
         self.until(lambda: len(new()) >= count, 4)
         found = new()
         assert found, f"no {monster} appeared"
-        return found
+        x, y = su.position(self.probe.read, self.me())
+
+        def distance(u: su.Unit) -> int:  # the area's own monsters of the class count as new when they come into view
+            at = su.position(self.probe.read, u)
+            return max(abs(at[0] - x), abs(at[1] - y)) if at else 1 << 16
+        return sorted(found, key=distance)[:count]
 
     def until(self, done, seconds: float, step=None) -> bool:
         end = time.monotonic() + seconds
@@ -233,7 +238,8 @@ def _run(ctx, class_name: str, skills: dict[str, int], rows) -> str:
         ctx.shot(f"entered-{class_name}")
         with UnitProbe.for_slot(ctx.cfg, ctx.slot, layout=DEFAULT_LAYOUT) as probe:
             s = Session(ctx, probe, class_id)
-            s.do("debug_mode", "cheat god 1", "cheat nogethit 1", "cheat setmaxmana 500", "cheat stat tohit,100000")
+            # easykill: the loader's saved settings may have it on, and then no monster outlives a hit
+            s.do("debug_mode", "cheat god 1", "cheat nogethit 1", "cheat easykill 0", "cheat setmaxmana 500", "cheat stat tohit,100000")
             _calibrate(s)
             for row in rows:
                 name = row.__name__.strip("_").replace("_", "-")
@@ -299,13 +305,16 @@ def _ice_blast(s):
 def _hurt_by_one_cast(s, key: str, monster: str, want: int) -> int:
     """The most monsters of a pack that one cast hurt, over a few casts."""
     best = 0
-    for _ in range(4):
+    for n in range(4):
+        if n:
+            s.fresh()  # an earlier pack would stand in the way
         pack = s.spawn(monster, 6)
         s.do("cheat setmana 500")
         before = s.lives(pack)
+        hurt: set[int] = set()  # a small loss grows back within the wait
         s.cast(key, pack[0])
-        s.until(lambda: sum(s.hurt(m, before[m.uid]) for m in pack) >= want, 2)
-        best = max(best, sum(s.hurt(m, before[m.uid]) for m in pack))
+        s.until(lambda: len(hurt) >= want, 2, lambda: hurt.update(m.uid for m in pack if s.hurt(m, before[m.uid])))
+        best = max(best, len(hurt))
         if best >= want:
             break
     return best
@@ -324,7 +333,7 @@ def _fire_ball(s):
 
 
 def _chill(s):
-    return sb.expect("chill", s.state_change("f5", "fallen1", COLD, VELOCITY)[0])
+    return sb.expect("chill", s.state_change("f5", "zombie2", COLD, VELOCITY)[0])
 
 
 def _thunder_storm(s):
@@ -346,21 +355,26 @@ def skills_sorceress(ctx):
 # ---------------------------------------------------------------- Necromancer
 
 def _raise(s, key: str, pet: str) -> tuple[int, int]:
-    """Raises from corpses until two more than the cap were made; (most alive at once, made in all)."""
+    """Raises from corpses until three new pets in a row left the number alive the same; (most alive at once, made in all).
+    A pet that dies in between starts the three again, so a lost pet never passes for the cap."""
     made: set[int] = set()
-    most = 0
-    want = sb.EXPECT["skeletons"][0]
+    most = full = 0
     corpse = f"cheat monster player dead {s.rows['zombie1']}"
-    for _ in range(24):
+    for _ in range(36):
         s.do("cheat setmana 500")
-        s.cast(key, s.spawn("zombie1", 1, corpse, dead=True)[0])
+        try:
+            body = s.spawn("zombie1", 1, corpse, dead=True)[0]
+        except AssertionError:  # now and then the console makes no corpse
+            continue
+        s.cast(key, body)
         time.sleep(1.2)
-        now = s.alive(pet)
-        made |= {u.uid for u in now}
+        now = {u.uid for u in s.alive(pet)}
+        full = full + 1 if now - made and len(now) == most else 0
+        made |= now
         most = max(most, len(now))
-        if len(made) >= want + 2:
+        if full == 3:
             break
-    assert len(made) > most, f"{len(made)} {pet} made, never one over the cap: the corpses were not used"
+    assert full == 3, f"{len(made)} {pet} made, {most} alive at most: the cap was not reached"
     return most, len(made)
 
 
@@ -425,10 +439,24 @@ def _berserk(s):
     return "a physical immune lost life (before the fix no EType: 0 damage)"
 
 
+def _slowest(s, mons: list[su.Unit], seconds: float, state: int | None = None) -> int:
+    """The lowest speed stat seen on them, only while in the state if one is given. The monster's own running raises the stat (a zombie has
+    75, 175 running, 195 fleeing), so one reading says nothing; an aura's change moves the lowest too."""
+    seen: list[int] = []
+
+    def step():
+        for m in mons:
+            if (got := su.stats(s.probe.read, m)) and (state is None or s.has(m, state)):
+                seen.append(got.get(VELOCITY, 0))
+    s.until(lambda: False, seconds, step)
+    assert seen, "no speed was read"
+    return min(seen)
+
+
 def _grim_ward(s):
     corpse = s.spawn("zombie1", 1, f"cheat monster player dead {s.rows['zombie1']}", dead=True)[0]
     mons = s.spawn("zombie1", 4)
-    before = {m.uid: s.read(m) for m in mons}
+    before, speed = {m.uid: s.read(m) for m in mons}, _slowest(s, mons, 3)
     hit = None
     for _ in range(4):
         s.do("cheat setmana 500")
@@ -440,9 +468,10 @@ def _grim_ward(s):
     time.sleep(0.2)
     after = s.read(hit)
     assert s.has(hit, TERROR), "the terror ended before its stats were read"
+    speed = _slowest(s, mons, 3, TERROR) - speed
     s.shot("grim-ward")
-    return "terror; " + "; ".join(sb.expect(row, after.get(i, 0) - before[hit.uid].get(i, 0))
-                                  for row, i in (("grim-ward-resist", DAMAGE_RES), ("grim-ward-speed", VELOCITY)))
+    resist = after.get(DAMAGE_RES, 0) - before[hit.uid].get(DAMAGE_RES, 0)
+    return f"terror; {sb.expect('grim-ward-resist', resist)}; {sb.expect('grim-ward-speed', speed)}"
 
 
 def _battle_command(s):

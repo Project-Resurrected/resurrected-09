@@ -18,7 +18,7 @@ try:
 except toolkit_boot.ToolkitUnavailable:
     c = None
 
-ROWS = {"zombie1": 5, "wraith1": 38}
+ROWS = {"zombie1": 5, "wraith1": 38, "pet": 363}
 ME = 1
 
 
@@ -85,6 +85,28 @@ class RowTest(unittest.TestCase):
         self.w.add(2, 0, 0, {}, mode=0).at = (0, 0)
         self.assertEqual(self.s.me().uid, ME)
 
+    # raising to the cap
+    def raising(self, cap, dies_at=()):
+        n = [0]
+
+        def cast(key, at):
+            pets = self.monsters("pet")
+            if len(pets) == cap:
+                pets[0].mode = 12
+            self.w.add(max(self.w.units) + 1, 1, ROWS["pet"], {c.LIFE: 256})
+            n[0] += 1
+            if n[0] in dies_at:
+                pets[0].mode = 12
+        self.w.on_cast = cast
+
+    def test_raise_finds_the_cap(self):
+        self.raising(10)
+        self.assertEqual(c._raise(self.s, "f1", "pet"), (10, 13))
+
+    def test_a_lost_pet_is_not_the_cap(self):
+        self.raising(10, dies_at=(5, 9, 11))
+        self.assertEqual(c._raise(self.s, "f1", "pet")[0], 10)
+
     # Grim Ward
     def ward(self, resist=0):
         def cast(key, at):
@@ -101,6 +123,14 @@ class RowTest(unittest.TestCase):
     def test_grim_ward(self):
         self.ward()
         self.assertIn("terror", c._grim_ward(self.s))
+
+    def test_grim_ward_slows(self):
+        def cast(key, at):
+            for m, speed in zip(self.monsters(), (-63, 57, 57, 57)):  # one stands, the rest flee
+                m.states.add(c.TERROR)
+                m.stats[c.VELOCITY] = speed
+        self.w.on_cast = cast
+        self.fails(c._grim_ward, "grim-ward-speed: -63")
 
     def test_grim_ward_reads_before_the_shot(self):
         self.ward(resist=-1000)

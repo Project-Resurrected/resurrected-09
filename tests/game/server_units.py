@@ -16,6 +16,7 @@ NODE_GAME = 0x10
 LISTS = {0: 0x2230, 1: 0x2630, 3: 0x3230}  # unit type (player, monster, missile) -> its lists in the game
 BUCKETS, MAX_LIST = 128, 4096
 UNIT_DATA, UNIT_PATH, UNIT_STATS, UNIT_NEXT = 0x10, 0x38, 0x88, 0x158
+PATH_ROOM = 0x20
 MONSTER_TYPES = 0x1a  # u16 in the monster data: 2 super unique, 4 champion, 8 unique, 0x10 minion
 LIST_FLAGS, FULL_STATS, FULL_COUNT, STATE_BITS, STATE_DWORDS = 0x1c, 0xa8, 0xb0, 0xaf0, 16
 MAX_STATS = 511
@@ -107,6 +108,15 @@ def position(read, unit: Unit) -> tuple[int, int] | None:
         return struct.unpack("<xxHxxH", read(path, 8)) if path else None
     except OSError:
         return None
+
+
+def level(read, unit: Unit) -> int:
+    """The levels.txt id of the level a unit that moves stands in, as D2R's 0x2efc10 (room) reads it; 0 when it cannot be read."""
+    try:
+        room = _u64(read, _u64(read, unit.ptr + UNIT_PATH) + PATH_ROOM)
+        return struct.unpack("<I", read(_u64(read, _u64(read, room + 0x18) + 0x90) + 0x1f8, 4))[0]
+    except OSError:
+        return 0
 
 
 def types(read, unit: Unit) -> int:

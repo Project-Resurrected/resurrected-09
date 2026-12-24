@@ -11,7 +11,7 @@ life stat. Per player count, each logged monster must have
   - a struct player count, a game player count and a stat 100 equal to the `players` setting,
   - the life percent monster_hp.percent() gives (0, 200, 525),
   - a max life in the set monster_hp.possible() builds from the monstats MinHP(H)..MaxHP(H) of fetish1 (read from the
-    slot's compiled monstats.txt; the one-player lives must lie inside that range, which proves the columns are the roll),
+    slot's installed monstats.txt; the one-player lives must lie inside that range, which proves the columns are the roll),
   - the experience percent monster_hp.exp_percent() gives (0, 150, 350; D2R's own are 0, 100, 350) and an experience stat of
     the one-player value plus that percent.
 It is exact per monster, not statistical: the roll is D2R's own and unknown, but the result is a function of it. The one-player
@@ -44,11 +44,10 @@ LIFE = re.compile(r"monhp: life class (\d+) players (-?\d+) life percent (-?\d+)
 
 
 def _range(ctx) -> tuple[int, int, int]:
-    """MinHP(H), MaxHP(H) and the row (class id) of fetish1 in the slot's compiled monstats.txt."""
-    slot = Path(ctx.cfg.mod_dir(ctx.slot)).parents[1]
-    path = slot / "d2rloader" / "data" / "compiler" / "3.3.0" / "data" / "global" / "excel" / "monstats.txt"
+    """MinHP(H), MaxHP(H) and the row (class id) of fetish1 in the installed mod's monstats.txt (the loader's compiler folder holds D2R's own)."""
+    path = Path(ctx.cfg.mod_dir(ctx.slot)) / "Resurrected09.mpq" / "data" / "global" / "excel" / "monstats.txt"
     if not path.is_file():
-        ctx.skip(f"no compiled monstats.txt at {path}")
+        ctx.skip(f"no installed monstats.txt at {path}")
     with open(path, encoding="utf-8", errors="replace") as f:
         rows = list(csv.reader(f, delimiter="\t"))
     head = rows[0]

@@ -55,6 +55,15 @@ class ServerUnitsTest(unittest.TestCase):
     def test_finds_the_game_by_its_handle(self):
         self.assertEqual(su.find_game(self.m.read, BASE), self.GAME)
 
+    def test_level(self):
+        unit = self.unit(0x100000, 0, 1, 1, 1)
+        self.assertEqual(su.level(self.m.read, unit), 0)  # no room yet
+        self.m.put(0x102000 + su.PATH_ROOM, 8, (0, "<Q", (0x60000,)))
+        self.m.put(0x60000, 0x20, (0x18, "<Q", (0x61000,)))
+        self.m.put(0x61000, 0x98, (0x90, "<Q", (0x62000,)))
+        self.m.put(0x62000, 0x200, (0x1f8, "<I", (2,)))
+        self.assertEqual(su.level(self.m.read, unit), 2)
+
     def test_no_game(self):
         for handle in (0, 0xFFFFFFFFFFFFFFFF, 0x1234):
             struct.pack_into("<Q", self.m.blocks[BASE + su.GAME_MAP], su.FIRST_HANDLE - su.GAME_MAP, handle)
