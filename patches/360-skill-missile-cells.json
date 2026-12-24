@@ -32,7 +32,6 @@
   {"op": "set", "table": "missiles", "key": "rabiesplague", "set": {"Param1": "4", "Param2": "7"}},
   {"op": "set", "table": "missiles", "key": "baal taunt control", "set": {"Param2": "3"}},
   {"op": "set", "table": "missiles", "key": "royalstrikechaosice", "set": {"Param1": "3"}},
-  {"op": "set", "table": "missiles", "key": "bladesoficecubes", "set": {"EType": "frze", "EMin": "1", "EMax": "1", "ELen": "100", "ELevLen1": "10", "ELevLen2": "10", "ELevLen3": "10", "CollideType": "3", "LastCollide": "1", "Size": "1"}},
   {"op": "set", "table": "skilldesc", "key": "spirit of barbs", "set": {"desccalca3": "ln34", "desctexta3": "StrSkill55"}},
   {"op": "set", "table": "skilldesc", "key": "blade sentinel", "set": {"dsc2line3": ""}},
   {"op": "set", "table": "skilldesc", "key": "blade fury", "set": {"dsc2line2": ""}},
@@ -41,6 +40,7 @@
   {"op": "set", "table": "skilldesc", "key": "cleansing", "set": {"dsc2line1": ""}},
   {"op": "set", "table": "skills", "key": "Meditation", "set": {"aurastat2": "", "aurastatcalc2": ""}},
   {"op": "set", "table": "skilldesc", "key": "meditation", "set": {"dsc2line1": ""}},
-  {"op": "set", "table": "skilldesc", "key": "inner sight", "set": {"desccalca2": "-dm12"}}
+  {"op": "set", "table": "skilldesc", "key": "inner sight", "set": {"desccalca2": "-dm12"}},
+  {"op": "set", "table": "skilldesc", "key": "blades of ice", "set": {"desccalca1": "edln/par5"}}
  ]
 }

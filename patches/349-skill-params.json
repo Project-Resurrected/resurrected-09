@@ -34,7 +34,7 @@
   {"op": "set", "table": "skills", "key": "Dragon Talon", "set": {"Param3": "100", "Param4": "100", "Param5": "100", "Param6": "100"}},
   {"op": "set", "table": "skills", "key": "Fire Ball", "set": {"Param1": "3"}},
   {"op": "set", "table": "skills", "key": "Fire Trauma", "set": {"Param1": "7"}},
-  {"op": "set", "table": "skills", "key": "Oak Sage", "set": {"Param3": "30"}},
+  {"op": "set", "table": "skills", "key": "Oak Sage", "set": {"calc1": "(lvl < 2) ? 0 : ((ulvl - 1) * par1)"}},
   {"op": "set", "table": "skills", "key": "Oak Sage Aura", "set": {"Param3": "30", "Param4": "5"}},
   {"op": "set", "table": "skills", "key": "Wolverine Aura", "set": {"Param3": "25", "Param4": "7", "Param5": "20", "Param6": "7"}},
   {"op": "set", "table": "skills", "key": "Chain Lightning", "set": {"Param5": "5"}},
@@ -44,13 +44,19 @@
   {"op": "set", "table": "skills", "key": "Fist of the Heavens", "set": {"Param3": "1", "Param4": "2", "Param5": "6", "Param6": "2"}},
   {"op": "set", "table": "skills", "key": "Hydra", "set": {"Param3": "18"}},
   {"op": "set", "table": "skills", "key": "FetishInferno", "set": {"Param1": "15"}},
-  {"op": "set", "table": "skills", "key": "mon inferno sentry", "set": {"Param1": "15"}},
+  {"op": "set", "table": "skills", "key": "mon inferno sentry", "set": {"Param1": "15", "Param3": "40"}},
   {"op": "set", "table": "skills", "key": "DiabLight", "set": {"Param1": "40"}},
   {"op": "set", "table": "skills", "key": "Baal Inferno", "set": {"Param1": "20"}},
   {"op": "set", "table": "skills", "key": "DiabRun", "set": {"Param2": "14", "Param3": "5", "Param4": "13", "Param6": "6", "Param1": "8", "Param5": "16"}},
   {"op": "set", "table": "skills", "key": "Mosquito", "set": {"Param1": "12"}},
   {"op": "set", "table": "skills", "key": "PrimePoisonball", "set": {"Param1": "4", "Param3": "1"}},
   {"op": "set", "table": "skills", "key": "Imp Inferno", "set": {"Param3": "20", "Param4": "119"}},
-  {"op": "set", "table": "skills", "key": "fenris rage", "set": {"Param1": "500", "Param2": "100"}}
+  {"op": "set", "table": "skills", "key": "fenris rage", "set": {"Param1": "500", "Param2": "100"}},
+  {"op": "set", "table": "skills", "key": "Heart of Wolverine", "set": {"calc1": "(lvl < 2) ? 0 : ((ulvl - 1) * par1)"}},
+  {"op": "set", "table": "skills", "key": "Spirit of Barbs", "set": {"calc1": "(lvl < 2) ? 0 : ((ulvl - 1) * par1)"}},
+  {"op": "set", "table": "skilldesc", "key": "oak sage", "set": {"desccalca4": "(lvl < 2) ? 0 : ((ulvl - 1) * par1)"}},
+  {"op": "set", "table": "skilldesc", "key": "heart of wolverine", "set": {"desccalca5": "(lvl < 2) ? 0 : ((ulvl - 1) * par1)"}},
+  {"op": "set", "table": "skilldesc", "key": "spirit of barbs", "set": {"desccalca4": "(lvl < 2) ? 0 : ((ulvl - 1) * par1)"}},
+  {"op": "set", "table": "skills", "key": "Inferno Sentry", "set": {"Param3": "40"}}
  ]
 }
