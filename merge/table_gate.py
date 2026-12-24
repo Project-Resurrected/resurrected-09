@@ -274,6 +274,11 @@ ES_MANA_UNIT = 4  # Energy Shield's Param5: 1.09d counts mana per damage in four
 SKILL_CELLS = {
     ("energy shield", "calc1"): "min(par3+((110*lvl)/(lvl+6)*(par4-par3)/100),par4)",
     ("energy shield", "calc2"): "par5",
+    # #226: counts and the Sacrifice client missile (1.09d id 0x12) that 1.09d hard-codes
+    ("charged bolt", "calc1"): "ln12",
+    ("boltsentry", "calc1"): "skill('Charged Bolt Sentry'.par3) + (lvl - 1) * skill('Charged Bolt Sentry'.par4)",
+    ("diabwall", "calc1"): "lvl",
+    ("sacrifice", "cltmissilea"): "blood1", ("sacrifice", "cltcalc1"): "3",
     # Cold Mastery's percent (#172): Ordinal 11034 over Param1 and Param2, applied by 09-rules' coldmastery part
     ("cold mastery", "calc1"): "min(par1+((110*lvl)/(lvl+6)*(par2-par1)/100),par2)",
     ("cold mastery", "passivecalc1"): "min(par1+((110*lvl)/(lvl+6)*(par2-par1)/100),par2)",
@@ -297,7 +302,8 @@ SKILL_CELLS = {
     ("lower resist", "aurastat5"): "magicresist", ("lower resist", "aurastatcalc5"): "-dm56",
 }
 # The skill tab's Energy Shield absorbed percent reads the skill's calc1 (D2R's min(edmn,95) reads EMin, 0 here)
-DESC_CELLS = {("energy shield", "desccalca2"): "clc1", ("cold mastery", "desccalca1"): "clc1"}  # and Cold Mastery's percent (D2R's ln12 is the flat value)
+DESC_CELLS = {("charged bolt", "desccalca3"): "ln12",  # #226: no cap of 24
+              ("energy shield", "desccalca2"): "clc1", ("cold mastery", "desccalca1"): "clc1"}  # and Cold Mastery's percent (D2R's ln12 is the flat value)
 # D2R rows that keep every cell as D2R has them: 1.09d's split item-event stats collapsed onto them
 D2R_KEPT = [
     ("itemstatcost", "Stat", {"item_skillonattack", "item_skillonhit", "item_skillongethit", "item_charged_skill"}),

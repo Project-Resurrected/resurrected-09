@@ -384,6 +384,17 @@ CURSE_CELLS = {
     **{("Conviction", f"aurastatcalc{n}"): "-ln34" for n in (2, 3, 4)},
     ("Lower Resist", "aurastat5"): "magicresist", ("Lower Resist", "aurastatcalc5"): "-dm56",
 }
+# Counts and missiles 1.09d hard-codes and D2R reads from a column (#226); D2Game/D2Client, D2R reads `calc1` (+0x190).
+# 38 Charged Bolt (0x6fcf06d0 / 0x6fac4a10): Param1 + (lvl-1) * Param2, no cap (D2R: min(24, ln12)).
+# 306 BoltSentry (0x6fce1a10 / 0x6fac0090): Param3 + (lvl-1) * Param4 of skill 261, not of its own row (all 0 there).
+# 197 DiabWall (0x6fce7cb0 / 0x6fac1fb0): the skill level.
+# 96 Sacrifice client (0x6fac3f80): missile 0x12 (ids-missiles: blood1) plus rand(3); D2R reads cltmissilea and cltcalc1.
+HARDCODED_CELLS = {
+    ("Charged Bolt", "calc1"): "ln12",
+    ("BoltSentry", "calc1"): "skill('Charged Bolt Sentry'.par3) + (lvl - 1) * skill('Charged Bolt Sentry'.par4)",
+    ("DiabWall", "calc1"): "lvl",
+    ("Sacrifice", "cltmissilea"): "blood1", ("Sacrifice", "cltcalc1"): "3",
+}
 ES_DESC = "clc1"  # the skill tab's absorbed percent: skills.txt calc1 (D2R's skilldesc had min(edmn,95), EMin is 0 here)
 # Cold Mastery's percent in 1.09d (D2Common Ordinal 11034, which D2Game's resist loop 0x6fcae350 calls with the skill's
 # level): the same curve over Param1 and Param2 (10 and 100). The merge keeps D2R's passivecalc1 `ln12`, which reads the
@@ -396,8 +407,8 @@ COLD_DESC = "clc1"  # the skill tab's percent: skills.txt calc1 (D2R's ln12 woul
 def skill_formulas(t: Table) -> None:
     """The skills D2R computes differently from 1.09d's code: Energy Shield's absorption and mana cost, Cold Mastery's
     percent, the Valkyrie's per-level strength, dexterity, attack rating and resists (VALKYRIE_CELLS) and the trap
-    sentries' copied passives (SENTRY_CELLS), the shapeshift switch (SHAPESHIFT_CELLS) and Conviction's and Lower
-    Resist's resist cells (CURSE_CELLS)."""
+    sentries' copied passives (SENTRY_CELLS), the shapeshift switch (SHAPESHIFT_CELLS), Conviction's and Lower
+    Resist's resist cells (CURSE_CELLS) and the hard-coded counts and missiles (HARDCODED_CELLS)."""
     for r in t.rows:
         if r[0] == "Energy Shield":
             r[col(t, "calc1")] = ES_ABSORB
@@ -410,7 +421,7 @@ def skill_formulas(t: Table) -> None:
         elif r[0] == "Cold Mastery":
             r[col(t, "calc1")] = COLD_MASTERY_PCT
             r[col(t, "passivecalc1")] = COLD_MASTERY_PCT
-        for (name, c), v in {**SENTRY_CELLS, **SHAPESHIFT_CELLS, **CURSE_CELLS}.items():
+        for (name, c), v in {**SENTRY_CELLS, **SHAPESHIFT_CELLS, **CURSE_CELLS, **HARDCODED_CELLS}.items():
             if r[0] == name:
                 r[col(t, c)] = v
 
@@ -448,6 +459,8 @@ def drop_description_synergies(skills: Table, desc: Table) -> None:
                                      else "0", v)
         if r[jd].lower() == "energy shield":
             r[col(desc, "desccalca2")] = ES_DESC
+        elif r[jd].lower() == "charged bolt":
+            r[col(desc, "desccalca3")] = "ln12"  # the tab's bolt count, without D2R's cap of 24 (#226)
         elif r[jd].lower() == "cold mastery":
             r[col(desc, "desccalca1")] = COLD_DESC
 
