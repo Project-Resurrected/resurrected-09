@@ -454,6 +454,23 @@ def skill_formulas(t: Table) -> None:
                 r[col(t, c)] = v
 
 
+LEFT_CLASSLESS = ("Attack", "Throw", "Left Hand Throw")  # the classless skills D2R lets a player put on the left
+
+
+def invert_left_skill(t: Table) -> None:
+    """1.09d's `leftskl` set means NOT on the left button (D2Client 0x6fb1ce76); D2R's `leftskill` set means allowed
+    (0x438f90). Class skills get the inverse; classless rows (utility and monster skills) keep D2R's own values (#360)."""
+    j, cls = col(t, "leftskill"), col(t, "charclass")
+    if j is None or cls is None:  # a cut-down table (the synthetic tests)
+        return
+    for i in t.records()[:ID_TABLES["skills"]]:
+        r = t.rows[i]
+        if r[cls]:
+            r[j] = "0" if r[j] not in ("", "0") else "1"
+        else:
+            r[j] = "1" if r[0] in LEFT_CLASSLESS else "0"
+
+
 def share_casting_delay(t: Table) -> None:
     """Casting delay as 1.09d has it (#39): one timer per player, shared by every skill with a Delay. D2R keeps that
     timer in `globaldelay`; its `localdelay` is a per-skill timer 1.09d does not have, and the toolkit's rename fills
@@ -512,6 +529,7 @@ def hardcoded(res: Result, t9) -> None:
                                          else "0", v)
     skill_formulas(T_["skills"])
     share_casting_delay(T_["skills"])
+    invert_left_skill(T_["skills"])
     drop_description_synergies(T_["skills"], T_["skilldesc"])
     # 3 damage brackets in 1.09d: bracket 3 fills 4 and 5, skills and missiles
     for name in ("skills", "missiles"):

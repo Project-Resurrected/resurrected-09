@@ -522,6 +522,15 @@ class RealMerge(unittest.TestCase):
         token = [r for r in cm.rows if r[out] == "toa"]
         self.assertEqual([r[cm.header.index("enabled")] for r in token], ["1"])
 
+    def test_left_skill_is_the_inverse_of_1_09d(self):
+        sk = self.t("skills")
+        j = sk.header.index("leftskill")
+        got = {r[0]: r[j] for r in sk.rows}
+        for name in ("Attack", "Throw", "Jab", "Fire Bolt", "Teeth", "Zeal", "Bash"):
+            self.assertEqual(got[name], "1", name)
+        for name in ("Kick", "Teleport", "Might", "Amplify Damage", "Raise Skeleton", "Scroll of Townportal"):
+            self.assertEqual(got[name], "0", name)
+
     def test_hard_coded_columns(self):
         sk = self.t("skills")
         for c in ("DmgSymPerCalc", "EDmgSymPerCalc", "ELenSymPerCalc"):
