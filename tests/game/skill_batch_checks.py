@@ -69,7 +69,8 @@ class Session:
         return su.units(self.probe.read, game, kind)
 
     def me(self) -> su.Unit:
-        mine = [u for u in self.units(su.PLAYER).values() if u.cls == self.class_id]
+        # the game also holds player units of the same class that stand nowhere, at (0, 0)
+        mine = [u for u in self.units(su.PLAYER).values() if u.cls == self.class_id and su.position(self.probe.read, u) not in (None, (0, 0))]
         assert len(mine) == 1, f"want one player of class {self.class_id} on the server: {mine}"
         return mine[0]
 

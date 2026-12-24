@@ -49,7 +49,7 @@ class ServerUnitsTest(unittest.TestCase):
             words[n >> 5] |= 1 << (n & 31)
         self.m.put(addr, 0xc00, (su.LIST_FLAGS, "<I", (flags,)), (su.FULL_STATS, "<Q", (addr + 0x1000,)), (su.FULL_COUNT, "<Q", (len(entries),)),
                    (su.STATE_BITS, f"<{su.STATE_DWORDS}I", tuple(words)))
-        self.m.put(addr + 0x1000, 8 * len(entries), *((8 * i, "<HHi", e) for i, e in enumerate(entries)))
+        self.m.put(addr + 0x1000, 16 * len(entries), *((16 * i, "<4i", (*e, 0)) for i, e in enumerate(entries)))
         return addr
 
     def test_finds_the_game_by_its_handle(self):

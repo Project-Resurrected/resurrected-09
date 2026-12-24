@@ -30,7 +30,7 @@ class World:
         self.add(ME, 0, 0, {c.LIFE: 500 << 8, 7: 5000 << 8})
 
     def add(self, uid, kind, cls, stats, mode=1):
-        self.units[uid] = SimpleNamespace(uid=uid, kind=kind, cls=cls, mode=mode, stats=stats, states=set())
+        self.units[uid] = SimpleNamespace(uid=uid, kind=kind, cls=cls, mode=mode, stats=stats, states=set(), at=(5, 5))
         return self.units[uid]
 
     def sleep(self, seconds):
@@ -67,7 +67,8 @@ class RowTest(unittest.TestCase):
         def stats(read, u):
             got = w.units.get(u.uid)
             return dict(got.stats or {}) if got else {}
-        for target, name, new in ((c, "time", SimpleNamespace(monotonic=lambda: w.now, sleep=w.sleep)), (su, "in_state", in_state), (su, "stats", stats)):
+        for target, name, new in ((c, "time", SimpleNamespace(monotonic=lambda: w.now, sleep=w.sleep)), (su, "in_state", in_state), (su, "stats", stats),
+                                  (su, "position", lambda read, u: w.units[u.uid].at)):
             patch = mock.patch.object(target, name, new)
             patch.start()
             self.addCleanup(patch.stop)
@@ -79,6 +80,10 @@ class RowTest(unittest.TestCase):
     def fails(self, row, why):
         with self.assertRaisesRegex(AssertionError, why):
             row(self.s)
+
+    def test_me_is_the_player_who_stands_somewhere(self):
+        self.w.add(2, 0, 0, {}, mode=0).at = (0, 0)
+        self.assertEqual(self.s.me().uid, ME)
 
     # Grim Ward
     def ward(self, resist=0):

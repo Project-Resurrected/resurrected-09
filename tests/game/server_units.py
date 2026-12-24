@@ -3,7 +3,7 @@
 The client knows a monster's life only as a percent and none of its other stats. Single player runs the server in the same
 process, so unit_probe's reader reaches it: D2R's game lookup (0x4061e0 slot -> handle, 0x4062f0 handle -> game) is a hash map
 of nodes {next, handle, game...}; the game holds 128 lists per unit type, by the same unit fields as the client.
-A stat list keeps the unit's totals as a sorted array of {u16 layer, u16 stat, i32 value} (0x2fa060). `calibrate` in
+A stat list keeps the unit's totals as a sorted array of {i32 layer, stat, value, extra} (toolkit rvas_93847/stats.h; seen in the game). `calibrate` in
 skill_batch_checks proves the layout in every session before a check trusts it. Addresses are the loader image 0x6ab3782c's.
 """
 import struct
@@ -82,7 +82,7 @@ def stats(read, unit: Unit) -> dict[int, int]:
         if not array or not 0 < count <= MAX_STATS:
             return {}
         out: dict[int, int] = {}
-        for _layer, stat, value in struct.iter_unpack("<HHi", read(array, 8 * count)):
+        for _layer, stat, value, _extra in struct.iter_unpack("<4i", read(array, 16 * count)):
             out[stat] = out.get(stat, 0) + value
         return out
     except OSError:
