@@ -1,0 +1,6 @@
+{
+ "about": "#354 (#293): D2R's Raven think (0x5cca50) takes the raven's number of attacks from calc3 of the skill in monstats Skill1, and the cast (0x576f70) gives it that skill; with Skill1 blank it is 3 attacks. The merge took 1.09d's blank cell, whose think names skill 221 in code. Restored to D2R's stock cells; Raven's calc3 is ln56, 1.09d's Param5 + (level - 1) * Param6 (12, +1 per level).",
+ "ops": [
+  {"op": "set", "table": "monstats", "key": "druidhawk", "set": {"Skill1": "Raven", "Sk1mode": "NU"}}
+ ]
+}

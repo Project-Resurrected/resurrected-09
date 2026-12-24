@@ -324,6 +324,13 @@ def check_expansion_monsters(mod_excel: Path, select=lambda table: True) -> list
 
 HIRE_BONUS_CLASS = {"338": "pal", "359": "sor"}
 
+# #49: D2R ends a missile while its owner is in town (`SrcTown`, `CltSrcTown`); 1.09d has neither column and lets it run.
+# Stated here, not imported from the merge: the missiles (column 1) whose cell the merge blanks.
+ABSENTEE_SRC_TOWN = {"blaze", "firewall", "blessedhammer", "firesmall", "firemedium", "immolationfire", "meteorfire",
+                     "volcano", "blessedhammerex"}
+ABSENTEE_CELLS = {"srctown": ABSENTEE_SRC_TOWN, "cltsrctown": ABSENTEE_SRC_TOWN | {
+    "erruption center", "erruption crack 1", "erruption smoke 1", "volcano overlay fire"}}
+
 # What the merge writes in a column 1.09d has no cell for (ids.source_columns maps nothing onto it). The merge keeps
 # D2R's cell on a row D2R has, a blank on a row only 1.09d has, and writes the deliberate values below. They are stated
 # here, not imported from merge_109d.py, so the gate checks the merge rather than repeating it.
@@ -506,6 +513,8 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
                 want = row[mlow["code"]]  # D2R's name string key is the item's code, on every D2R row
             elif name in ITEM_TABLES and theirs is None:
                 want = APPENDED_CELLS.get((name, row[mlow["code"]]), {}).get(h, want)
+            if name == "missiles" and row[0].lower() in ABSENTEE_CELLS.get(h, ()):
+                want = ""
             if name == "skills" and h == "globaldelay" and n is not None and n < min(SKILL_ROWS, len(delay)):
                 want = str(delay[n])
             if name == "skills" and (label(mt, row), h) in SKILL_CELLS:
