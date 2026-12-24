@@ -234,6 +234,34 @@ class StatedValues(unittest.TestCase):
         self.assertEqual([k for k, *_ in got], ["itemtypes.bowq.equiv2", "itemtypes.xboq.equiv2"])
         self.assertEqual(got[1][2], "no row")
 
+    def test_an_enabled_monster_skill_without_a_mode_fails(self):
+        rows = ("Id | enabled | Skill1 | Sk1mode", "andariel | 1 | AndyPoisonBolt | ", "diablo | 1 | DiabLight | SC",
+                "trap-firebolt | 1 | Nest | ", "ghost | 0 | Nest | ", "rat | 1 |  | ")
+        got = self.check(G.check_skill_modes, monstats=rows)
+        self.assertEqual([k for k, *_ in got], ["monstats.andariel.sk1mode"])
+
+    def monster_modes(self, mode, listed=""):
+        """The open differences of a gate run where 1.09d leaves Diablo's Sk4mode blank, D2R has S3 and the merge `mode`."""
+        head = "Id | AI | enabled | Skill4 | Sk4mode"
+        with tempfile.TemporaryDirectory() as tmp:
+            sides = {s: Path(tmp) / s / "global" / "excel" for s in ("src", "mod", "d2r")}
+            for (side, folder), cell in zip(sides.items(), ("", mode, "S3")):
+                folder.mkdir(parents=True)
+                (folder / "monstats.txt").write_bytes(table(head, f"diablo | Diablo | 1 | DiabWall | {cell}"))
+            dev, ph = Path(tmp) / "differences.md", Path(tmp) / "placeholders.tsv"
+            dev.write_text("| Deviation | Status | Gate | Why |\n|---|---|---|---|\n" + listed, "utf-8")
+            ph.write_text("", "utf-8")
+            rep = G.gate(sides["src"], sides["mod"], sides["d2r"], dev, placeholders=ph, lists={}, id_map={})
+            return [d for d in rep.open() if d[0].endswith("mode")]
+
+    def test_the_gate_wants_the_stated_cast_mode(self):
+        self.assertEqual(self.monster_modes("S1"), [])  # 1.09d's
+        self.assertEqual(self.monster_modes("S3"), [("monstats.0.Sk4mode", "", "S3")])  # D2R's
+
+    def test_no_differences_line_covers_a_blank_cast_mode(self):
+        listed = "| modes | D2R | `monstats.*.sk?mode` | test |\n"
+        self.assertEqual(self.monster_modes("", listed), [("monstats.diablo.sk4mode", "a cast mode", "")])
+
 
     def hire_unmapped(self, cells):
         """check_unmapped on hireling tables whose rows are (Id, Class) with the merged equivalentcharclass `cells`."""

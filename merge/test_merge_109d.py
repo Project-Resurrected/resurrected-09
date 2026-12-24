@@ -317,6 +317,23 @@ class HireClassSkillBonus(unittest.TestCase):
             self.merged([["Desert", "0", "2", "338", "ama"], ["Eastern", "0", "4", "359", ""]])
 
 
+class SkillModes(unittest.TestCase):
+    HEADER = "Id | AI | Skill1 | Sk1mode | Skill2 | Sk2mode | Skill3 | Sk3mode | Skill4 | Sk4mode | Skill5 | " \
+             "Sk5mode | Skill6 | Sk6mode | Skill7 | Sk7mode | Skill8 | Sk8mode"
+
+    def monstats(self, *rows):
+        cells = [[c.strip() for c in r.split("|")] for r in (self.HEADER, *rows)]
+        width = len(cells[0])
+        return Table.of(cells[0], [r + [""] * (width - len(r)) for r in cells[1:]], "\r\n")
+
+    def test_a_blank_mode_takes_d2rs_or_the_stated_one_and_a_filled_one_stays(self):
+        res = MG.Result()
+        res.tables["monstats"] = self.monstats("a | Andariel | Bolt | | Spray | seq_x", "s | Succubus | Curse |")
+        MG.skill_modes(res, {"monstats": self.monstats("a | Andariel | Bolt | A1 | Spray | A2", "s | Succubus | |")})
+        self.assertEqual([r[3] for r in res.tables["monstats"].rows], ["A1", "S2"])
+        self.assertEqual(res.tables["monstats"].rows[0][5], "seq_x")
+
+
 class PlaceholdersFile(unittest.TestCase):
     """#335: the writer and the committed file both use LF, so running the merge leaves git clean."""
 
@@ -534,6 +551,15 @@ class RealMerge(unittest.TestCase):
         out = cm.header.index("output")
         token = [r for r in cm.rows if r[out] == "toa"]
         self.assertEqual([r[cm.header.index("enabled")] for r in token], ["1"])
+
+    def test_left_skill_is_the_inverse_of_1_09d(self):
+        sk = self.t("skills")
+        j = sk.header.index("leftskill")
+        got = {r[0]: r[j] for r in sk.rows}
+        for name in ("Attack", "Throw", "Jab", "Fire Bolt", "Teeth", "Zeal", "Bash"):
+            self.assertEqual(got[name], "1", name)
+        for name in ("Kick", "Teleport", "Might", "Amplify Damage", "Raise Skeleton", "Scroll of Townportal"):
+            self.assertEqual(got[name], "0", name)
 
     def test_hard_coded_columns(self):
         sk = self.t("skills")

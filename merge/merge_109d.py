@@ -469,6 +469,23 @@ def skill_formulas(t: Table) -> None:
                 r[col(t, c)] = v
 
 
+LEFT_CLASSLESS = ("Attack", "Throw", "Left Hand Throw")  # the classless skills D2R lets a player put on the left
+
+
+def invert_left_skill(t: Table) -> None:
+    """1.09d's `leftskl` set means NOT on the left button (D2Client 0x6fb1ce76); D2R's `leftskill` set means allowed
+    (0x438f90). Class skills get the inverse; classless rows (utility and monster skills) keep D2R's own values (#360)."""
+    j, cls = col(t, "leftskill"), col(t, "charclass")
+    if j is None or cls is None:  # a cut-down table (the synthetic tests)
+        return
+    for i in t.records()[:ID_TABLES["skills"]]:
+        r = t.rows[i]
+        if r[cls]:
+            r[j] = "0" if r[j] not in ("", "0") else "1"
+        else:
+            r[j] = "1" if r[0] in LEFT_CLASSLESS else "0"
+
+
 def share_casting_delay(t: Table) -> None:
     """Casting delay as 1.09d has it (#39): one timer per player, shared by every skill with a Delay. D2R keeps that
     timer in `globaldelay`; its `localdelay` is a per-skill timer 1.09d does not have, and the toolkit's rename fills
@@ -527,6 +544,7 @@ def hardcoded(res: Result, t9) -> None:
                                          else "0", v)
     skill_formulas(T_["skills"])
     share_casting_delay(T_["skills"])
+    invert_left_skill(T_["skills"])
     drop_description_synergies(T_["skills"], T_["skilldesc"])
     # 3 damage brackets in 1.09d: bracket 3 fills 4 and 5, skills and missiles
     for name in ("skills", "missiles"):
@@ -692,6 +710,26 @@ def schema(res: Result, d2r_files: dict[str, Table]) -> None:
                     r[j] = same[0][j] if same and j < len(same[0]) else ""
 
 
+# 1.09d's thinks pass the cast mode from code (Skill1Seq 0), so the merged SkNmode is blank, and D2R's thinks and
+# 09-rules' read it (#362). D2R stock's mode is 1.09d's in every think read but for the slots below: Diablo's fire wall is
+# mode 8 (S1, 0x9bb0a), and the Succubus casts of 0xa1d20 are mode 9 (S2), two skills D2R's rows lack.
+SKILL_MODE_1_09D = {("succubus", 1): "S2", ("succubus", 2): "S2", ("diablo", 4): "S1"}  # (AI, slot)
+# rows whose Nest no think casts: D2R's own rows drop the skill, so there is no mode to take
+NO_SKILL_MODE = ("trap-firebolt", "trap-lightning", "seventombs")
+
+
+def skill_modes(res: Result, d2r_files: dict[str, Table]) -> None:
+    """Give every monster skill slot that has a skill and no mode D2R stock's mode (rows pair by position)."""
+    ms, d2r = res.tables["monstats"], d2r_files["monstats"]
+    ai = col(ms, "AI")
+    for mine, theirs in zip(records(ms), records(d2r)):
+        r = ms.rows[mine]
+        for i in range(1, 9):
+            js, jm = col(ms, f"Skill{i}"), col(ms, f"Sk{i}mode")
+            if r[js] and not r[jm]:
+                r[jm] = SKILL_MODE_1_09D.get((r[ai].lower(), i)) or d2r.rows[theirs][col(d2r, f"Sk{i}mode")]
+
+
 def keep_essence_drops(res: Result, d2r_files: dict[str, Table]) -> None:
     """1.09d's treasure classes replace D2R's, and with them the slots that drop the four essences: put each back in
     its boss's treasure class, in the first free Item slot, with D2R's chance."""
@@ -820,6 +858,7 @@ def build(d2r_root: Path, src_root: Path, t9, merge_dir: Path = HERE) -> Result:
     hire_class_skill_bonus(res)
     absentee_missiles(res)
     schema(res, d2r_files)
+    skill_modes(res, d2r_files)
     keep_essence_drops(res, d2r_files)
     cut_placeholder_drops(res)
     list_blanked(res, d2r_files)

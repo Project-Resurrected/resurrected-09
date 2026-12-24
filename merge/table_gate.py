@@ -319,6 +319,38 @@ def check_expansion_monsters(mod_excel: Path, select=lambda table: True) -> list
     return opened
 
 
+# #362: D2R's thinks and 09-rules' read monstats SkNmode as the cast mode, and a blank one casts nothing. These rows'
+# Nest is cast by no think, and D2R's own rows drop the skill. Stated here, not imported from the merge.
+NO_SKILL_MODE = ("trap-firebolt", "trap-lightning", "seventombs")
+# 1.09d's mode where it is not D2R's: Diablo's fire wall is cast in mode 8 (0x9bb0a), the Succubus curses in 9 (0xa1d20).
+SKILL_MODE_1_09D = {("diablo", 4): "S1", ("succubus", 1): "S2", ("succubus", 2): "S2"}  # (AI, slot)
+
+
+def filled_skill_modes(mod_excel: Path, d2r_excel: Path) -> dict[str, str]:
+    """`monstats.<row number, as the gate names it>.skNmode` -> the mode the merge must write where 1.09d's cell is
+    blank: 1.09d's, else D2R's."""
+    mod, d2r = Table(mod_excel / "monstats.txt", None), Table(d2r_excel / "monstats.txt", None)
+    mh, dh = ([h.lower() for h in t.header] for t in (mod, d2r))
+    slots = [n for n in range(1, 9) if f"sk{n}mode" in mh]
+    return {f"monstats.{i}.sk{n}mode":
+            SKILL_MODE_1_09D.get((m[mh.index("ai")].lower(), n)) or d[dh.index(f"sk{n}mode")]
+            for i, (m, d) in enumerate(zip(mod.rows, d2r.rows)) for n in slots if m[mh.index(f"skill{n}")]}  # rows pair by position
+
+
+def check_skill_modes(mod_excel: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences: an enabled monster with a SkillN and a blank SkNmode. No line of differences.md covers one."""
+    path = mod_excel / "monstats.txt"
+    if not (select("monstats") and path.is_file()):
+        return []
+    t = Table(path, None)
+    head = [h.lower() for h in t.header]
+    slots = [(n, head.index(f"skill{n}"), head.index(f"sk{n}mode")) for n in range(1, 9) if f"skill{n}" in head]
+    on = head.index("enabled")
+    return [(f"monstats.{r[0].lower()}.sk{n}mode", "a cast mode", "")
+            for r in t.rows if r[on] == "1" and r[0].lower() not in NO_SKILL_MODE
+            for n, js, jm in slots if r[js] and not r[jm]]
+
+
 # #42: 1.09d gives the Act 2 Desert Mercenary (monster class 338) Paladin skills and the Act 3 Eastern Sorceror (359) Sorceress
 # skills from items (D2Game 0xb4a60). D2R reads `hireling.equivalentcharclass` for it and takes a blank as no class.
 # Stated here, not imported from the merge: monster class -> the class code on every hireling row of that class.
@@ -635,6 +667,11 @@ def expected_values(props: dict[str, str]):
                 want[j] = str(int(pr[src[h.lower()]]) * ES_MANA_UNIT)
             if name == "skills" and h.lower() in ("state1", "state2", "state3"):  # form codes, not states rows (#188)
                 want[j] = FORM_STATES.get(pr[0].lower(), ("", "", ""))[int(h[-1]) - 1]
+            if name == "skills" and h.lower() == "leftskill" and "charclass" in src:  # 1.09d's flag means NOT (#360)
+                if pr[src["charclass"]]:
+                    want[j] = "0" if pr[src[h.lower()]] not in ("", "0") else "1"
+                else:
+                    want[j] = "1" if pr[0] in ("Attack", "Throw", "Left Hand Throw") else "0"
             if name == "skills" and h.lower() == "localdelay":  # 1.09d has one shared timer, no per-skill delay (#39)
                 want[j] = "0"
     return fix
@@ -681,6 +718,13 @@ def gate(src_excel: Path, mod_excel: Path, d2r_excel: Path, deviation_list: Path
                             + check_expansion_monsters(mod_excel, select),
                             source="merged")
     rep.results.append(diff.triage(extra_res, patterns))
+    if select("monstats") and (mod_excel / "monstats.txt").is_file() and (d2r_excel / "monstats.txt").is_file():
+        modes = filled_skill_modes(mod_excel, d2r_excel)
+        for r in rep.results:
+            kept = [(k, want, got) for k, want, got in r.open if want or not got or modes.get(k.lower()) != got]
+            r.covered += len(r.open) - len(kept)
+            r.open = kept
+    rep.results.append(diff.Result("(monster cast modes)", check_skill_modes(mod_excel, select), source="merged"))
     return rep
 
 
