@@ -612,8 +612,8 @@ class RealTables(unittest.TestCase):
             "lightningjavelin": {"pSrvDmgFunc": "", "Skill": "Lightning Bolt"},
             "explodingarrow": {"Skill": "", "SrcDamage": "128"},  # the fire comes from its explosion alone
             "explodingarrowexp2": {"Skill": "Exploding Arrow", "EType": "fire", "sHitPar1": "3"},  # the radius
-            "holybolt": {"sHitPar2": "1"},  # undead only
-            "fistoftheheavensbolt": {"sHitPar2": "1"},
+            "holybolt": {"sHitPar2": "1", "sHitPar3": "3", "cHitPar2": "1", "cHitPar3": "3"},  # undead only, and it stops there; server and client
+            "fistoftheheavensbolt": {"sHitPar2": "1", "sHitPar3": "3", "cHitPar2": "1", "cHitPar3": "3"},
         }
         excel = Path(self._tmp.name) / "patched-missiles"
         shutil.copytree(ids.excel(self.out), excel)
