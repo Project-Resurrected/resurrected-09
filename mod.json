@@ -2,7 +2,7 @@
   "name": "Resurrected09",
   "savepath": "Resurrected09/",
   "title": "Resurrected 09",
-  "version": "0.0.1",
+  "version": "0.1.0-alpha",
   "extendedSaves": true,
   "plugins": ["plugin/build/Release/09-rules.dll"],
   "description": "Diablo II: Lord of Destruction 1.09d gameplay on Diablo II: Resurrected (3.4 data), offline single-player."
