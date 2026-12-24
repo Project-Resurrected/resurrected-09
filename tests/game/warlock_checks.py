@@ -3,7 +3,7 @@
 backstop (seven classes, the Barbarian in the centre, no Warlock; the layout patch #75 hides the widget).
 
 Run in a slot you locked (README.md "Game checks"):
-  python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module warlock_checks run warlock --slot 9
+  python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module warlock_checks run warlock --slot <N>
 
 The screenshot is for a person to look at (the run's shots folder); the pass/fail part is the plugin's log line.
 """
