@@ -6,7 +6,7 @@
 //  - slot 5 (0x6fc62f30) runs on a missile the monster creates (0x6fc52fd2).
 // Both call 0x6fc62000(unit, stats 62/63, no resist stat, 4): with the maximum damage (stat 22) above 0,
 //   mana drain min = (stat 62 + 4 * stat 21) * p / 100, max = (stat 63 + 4 * stat 22) * p / 100,
-// p = UniqueDamageBonus of the difficulty: 90, 75, 66. The mods run in the order of the monster's 9 mod bytes, and Extra Strong
+// p = ChampionDamageBonus of the difficulty: 90, 75, 66. The mods run in the order of the monster's 9 mod bytes, and Extra Strong
 // (id 5, the same function with stats 21/22 and 1) sets the damage to 2 * damage * p / 100, so it counts when it comes first.
 // The hit rolls min..max apart from the damage roll (a missile takes min) and takes it off the target's mana (0x6fcaec55):
 // no resist, absorb or damage reduction, any target, down to 0. The physical damage is the attack's own, before the target's
@@ -43,7 +43,7 @@ struct Range {
 	int32_t max;
 };
 
-// 1.09d's UniqueDamageBonus by difficulty
+// 1.09d's ChampionDamageBonus by difficulty
 auto Percent(uint32_t difficulty) noexcept -> int32_t {
 	return difficulty == 0 ? 90 : difficulty == 1 ? 75 : 66;
 }
