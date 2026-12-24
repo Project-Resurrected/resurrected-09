@@ -45,6 +45,8 @@
 #include <cstdio>
 #include <cstring>
 
+static_assert(D2RL_PLUGIN_ABI_VERSION <= 4, "D2RLoader 1.3.1 refuses plugins above ABI 4: use third_party/PluginSDK");
+
 void InstallOffsetCalibration(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // offset_calibration.cpp (#323)
 void InstallDrCap(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // dr_cap.cpp
 void InstallWarlock(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // warlock.cpp

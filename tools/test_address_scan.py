@@ -55,7 +55,7 @@ def test_flags():
 
 def test_dump():
     """On the 93847 dump (skipped without one): cow_portal's hook entry gets a unique Code pattern that finds itself."""
-    dump = Path(os.environ.get("MODKIT_GHIDRA_WORK") or r"C:\ghidra-work") / "D2RLoader_6ab3782c_dump.exe"
+    dump = Path(os.environ.get("MODKIT_GHIDRA_WORK") or r"C:\ghidra-work") / "D2RLoader_6ab3782c_dump.exe"  # portability: ok (the toolkit's default)
     if not dump.exists():
         print("skip  dump test (no 93847 dump)")
         return

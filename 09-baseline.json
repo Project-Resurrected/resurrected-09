@@ -1,6 +1,5 @@
 {
   "note": "The 1.09d reference install (GLOSSARY.md): SHA-256 of every file the port is measured against. DLLs and Patch_D2.mpq are Version Changer 4.6's stored 1.09d set; Game.exe is its NoCD build (Game.exe.stock is the SecuROM original); the base MPQs come from Blizzard's installer with Version Changer's MPQ fix (research/109d-stock-files). Changing this file is a re-baseline.",
-  "install": "C:/Users/micah/source/repos/d2-patches/LoD/1.09d",
   "archives": {
     "d2char.mpq": "9640549fdaffac8e9ec1535d9a594e5fdaa36168e2e53943a38055cfcc612896",
     "d2data.mpq": "5cbfb794a990709bcb11dec4e3ed6b7656c49ea28957c4753cb25263cdd8208a",

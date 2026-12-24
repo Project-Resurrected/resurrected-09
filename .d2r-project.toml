@@ -1,0 +1,23 @@
+# Read by the toolkit (template: its templates/d2r-project.example.toml). The repo name is this project's slot identity.
+[project]
+repo = "Project-Resurrected/resurrected-09"
+default_branch = "main"
+glossary = "GLOSSARY.md"
+adr_dir = ""
+
+[issues]
+prs_are_triage_surface = false
+wayfinder = false
+
+[branches]
+ticket = "ticket/"
+research = "research/"
+keep = ["research/*", "handoff/*", "backup/*"]
+
+[gate]
+command = "python merge/table_gate.py"
+inputs = ["docs/differences.md"]
+
+[testing]
+# No game_slots here: which slots this project owns is machine config (the toolkit's slot registry).
+generated = ["generated/", "out/", "merge/109d-to-113c-column-map.json", "merge/109d-to-113c-column-map.tsv"]

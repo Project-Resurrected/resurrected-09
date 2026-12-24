@@ -1,8 +1,8 @@
 """Shared in-game check for monster AI parts (#286): proves "this monster's 1.09d branch fired" with one command.
 
-  python tests/game/ai_harness.py --config C:\\D2RTestSlots\\modkit-testing-09.toml --slot 9 --lane <lane> tests/game/ai_specs/ai107small.json
+  python tests/game/ai_harness.py --config <testing config> --slot <N> --lane <lane> tests/game/ai_specs/ai107small.json
 
-One slot lock (one attempt, no waiting: a taken slot exits 3, "slot busy"), Slot6-Slot9 only. In that lock it installs the
+One slot lock (one attempt, no waiting: a taken slot exits 3, "slot busy"), on a slot the machine's slot registry gives this project. In that lock it installs the
 current build (build first, README.md "Build"), snapshots the slot's save folder (SHA256 of every file), `modkit save-set`s the
 character, adds the part's trace word to 09-rules-off.txt, starts the game, and for each monster warps, spawns it
 (`cheat mspawn <id>,<count>`) and waits for its trace lines in the plugin log. A monster passes when every pattern matches
@@ -31,7 +31,6 @@ from types import SimpleNamespace
 
 PLUGIN = "09-rules"
 CHAR = "lodcheck"  # the slot's test character (the skeleton checks make it)
-SLOTS = (6, 7, 8, 9)
 STATS = ("level=99", "experience=3520485254", "statpts=490", "newskills=98")  # the test character rule (d2r-in-game-testing)
 DEFAULT_WARP, DEFAULT_COUNT, DEFAULT_WAIT = "2", 3, 30
 DIFFICULTIES = ("normal", "nightmare", "hell")
@@ -235,8 +234,6 @@ def run(spec, cfg, slot, lane, project, save_set=True, out=print, toolkit=None) 
     root, tk = toolkit or _toolkit()
     gs = tk["game_slots"]
     slot = cfg.check_slot_number(slot)
-    if slot not in SLOTS:
-        raise SpecError(f"slot {slot} is not ours: Slot6-Slot9")
     saves = Path(cfg.save_dir(slot))
     backup = Path(cfg.run_dir(lane)) / "ai-save-backup"
     if backup.exists():  # a failed restore of an earlier run of this lane: the snapshot copy is the only good one
@@ -318,20 +315,20 @@ def run(spec, cfg, slot, lane, project, save_set=True, out=print, toolkit=None) 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("spec", help="spec JSON file")
-    ap.add_argument("--slot", type=int, required=True, help="Slot6-Slot9")
+    ap.add_argument("--slot", type=int, required=True, help="a slot this project owns in the slot registry")
     ap.add_argument("--config", default=os.environ.get("MODKIT_TESTING_CONFIG"))
     ap.add_argument("--lane", default=os.environ.get("MODKIT_RUN"), help="lock owner and run name (default MODKIT_RUN)")
-    ap.add_argument("--project", default=os.environ.get("MODKIT_PROJECT") or "resurrected-09", help="slot table owner name")
+    ap.add_argument("--project", help="slot table owner name (default MODKIT_PROJECT, else .d2r-project.toml)")
     ap.add_argument("--no-save-set", action="store_true", help="leave the character's stats alone")
     a = ap.parse_args(argv)
-    if a.slot not in SLOTS or not a.lane:
-        print(f"error: --slot must be one of {SLOTS} and --lane (or MODKIT_RUN) is required", file=sys.stderr)
+    if not a.lane:
+        print("error: --lane (or MODKIT_RUN) is required", file=sys.stderr)
         return 2
     try:
         spec = parse_spec(json.loads(Path(a.spec).read_text(encoding="utf-8")))
         _, tk = _toolkit()
         cfg = tk["tc"].load(a.config)
-        code, results, restore_line = run(spec, cfg, a.slot, a.lane, a.project, not a.no_save_set)
+        code, results, restore_line = run(spec, cfg, a.slot, a.lane, a.project or tk["slot_registry"].env_project(start=ROOT), not a.no_save_set)
     except (SpecError, OSError, json.JSONDecodeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

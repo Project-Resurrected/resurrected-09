@@ -218,7 +218,7 @@ def write_tsv(rows, out):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--dump93", type=Path, default=Path(os.environ.get("MODKIT_GHIDRA_WORK") or r"C:\ghidra-work") / "D2RLoader_6ab3782c_dump.exe")
+    ap.add_argument("--dump93", type=Path, default=Path(os.environ.get("MODKIT_GHIDRA_WORK") or r"C:\ghidra-work") / "D2RLoader_6ab3782c_dump.exe")  # portability: ok (the toolkit's default)
     ap.add_argument("--dump34", type=Path)
     ap.add_argument("--out", type=Path, default=ROOT / "docs" / "research" / "address-scan-93847.tsv")
     ap.add_argument("--only", nargs="*", help="file names to scan (default: every 09-rules .cpp and .h)")

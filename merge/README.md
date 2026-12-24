@@ -30,7 +30,9 @@ python merge/to_113c.py <out folder>
 
 ## Sources
 
-- **1.09d:** the reference install in `09-baseline.json`, read as the game does: `Patch_D2.mpq`, then `d2exp.mpq`, then `d2data.mpq`. Every archive is checked against its recorded SHA-256.
+Both installs are read from the `d2-patches` folder: `D2_PATCHES`, else the one beside the toolkit.
+
+- **1.09d:** `d2-patches/LoD/1.09d`, the reference install `09-baseline.json` records, read as the game does: `Patch_D2.mpq`, then `d2exp.mpq`, then `d2data.mpq`. Every archive is checked against its recorded SHA-256.
 - **1.13c:** `d2-patches/LoD/1.13c/Patch_D2.mpq` (SHA-256 pinned in `column_map.py`) over 1.09d's `d2exp.mpq` and `d2data.mpq`. 1.13c ships only the patch. Its base MPQs (the research took them from `C:/Games/PD2`) are byte-identical to 1.09d's.
 - **MPQ reader:** d2rAI-toolkit's `shared/classic_import/mpq.py`, found by the toolkit finder (`D2R_TOOLKIT`, else the `d2rAI-toolkit` beside the project or a parent folder, worktrees included) and checked against `toolkit.version`.
 
@@ -50,7 +52,7 @@ python -m unittest discover -s merge  # the real-merge tests merge into a temp f
 modkit build .                        # then slot_install.py and tests/game/merge_checks.py (game_checks.py --config <testing config> run merge --slot N)
 ```
 
-The merge reads D2R build 95032 (3.4) from the toolkit's `d2r-data/95032` and stops when it is missing (`modkit fetch` on a 3.4 slot). A column D2R has and 1.09d lacks keeps D2R's value on a merged row, except the gameplay ones: on every row paired with a 1.09d row in `uniqueitems`, `setitems` and `runes`, the D2R-only property slots (`prop11`-`prop12` with their `par`, `min`, `max`) and `firstLadderSeason`/`lastLadderSeason` are blank, so 1.09d's items play and drop as in 1.09d (`D2R_GAMEPLAY_COLS` in `merge_109d.py`, `GAMEPLAY_COLS` in the gate). D2R-only rows keep D2R's cells.
+The merge reads D2R build 95032 (3.4) from `95032` in `MODKIT_CACHE` (else the toolkit's `d2r-data`) and stops when it is missing (`modkit fetch` on a 3.4 slot). A column D2R has and 1.09d lacks keeps D2R's value on a merged row, except the gameplay ones: on every row paired with a 1.09d row in `uniqueitems`, `setitems` and `runes`, the D2R-only property slots (`prop11`-`prop12` with their `par`, `min`, `max`) and `firstLadderSeason`/`lastLadderSeason` are blank, so 1.09d's items play and drop as in 1.09d (`D2R_GAMEPLAY_COLS` in `merge_109d.py`, `GAMEPLAY_COLS` in the gate). D2R-only rows keep D2R's cells.
 
 ## The table-diff gate (#57)
 

@@ -26,6 +26,7 @@ on rows 1.09d has.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import shutil
 import sys
@@ -117,7 +118,7 @@ D2R_BUILD = "95032"  # D2R 3.4: the data players run (#329)
 
 
 def find_d2r() -> Path:
-    root = M.require_toolkit() / "d2r-data" / D2R_BUILD
+    root = Path(os.environ.get("MODKIT_CACHE") or M.require_toolkit() / "d2r-data") / D2R_BUILD  # as modkit
     if not (root / "data" / "global" / "excel").is_dir():
         sys.exit(f"no D2R {D2R_BUILD} data in {root.parent}: run `modkit fetch` on a 3.4 slot "
                  f"(MODKIT_GAME=<slot>) or pass --d2r")
@@ -747,7 +748,7 @@ def main() -> None:
     ap.add_argument("--placeholders", type=Path, default=PLACEHOLDERS)
     a = ap.parse_args()
     if not M.installs_present():
-        sys.exit(f"needs {M.I109}, {M.I113} and {M.MPQ_READER}")
+        sys.exit(f"needs {M.I109}, {M.I113} (D2_PATCHES sets the d2-patches folder) and {M.MPQ_READER}")
     d2r_root = a.d2r or find_d2r()
     print(f"D2R data: {d2r_root}")
     t0 = time.process_time()

@@ -1,5 +1,5 @@
 # Resurrected 09's D2RLoader plugin, 09-rules, on d2rAI-toolkit's shared plugin library (shared/plugin-common).
-# Target: D2RLoader 1.3.1's game image (stamp 0x6ab3782c, D2R 3.3 build 93847 code) with D2R 3.4 data; PluginSDK 0.4.0 (the toolkit's third_party/PluginSDK).
+# Target: D2RLoader 1.3.1's game image (stamp 0x6ab3782c, D2R 3.3 build 93847 code) with D2R 3.4 data; PluginSDK 0.4.0 at plugin ABI 4 (../third_party/PluginSDK).
 #
 # Build:  powershell -ExecutionPolicy Bypass -File plugin\build.ps1
 # Output: plugin/build/Release/09-rules.dll (mod.json "plugins": modkit install copies it into the mod).
@@ -22,6 +22,12 @@ else()
 	list(APPEND CMAKE_MODULE_PATH "${_d}/d2rAI-toolkit/cmake")
 endif()
 find_package(D2rToolkit REQUIRED)
+# This repo's own SDK pin, not the toolkit's: the toolkit's is plugin ABI 5 and D2RLoader 1.3.1 loads up to ABI 4.
+# A plain variable, so it also wins over the path an older build folder cached.
+set(PLUGIN_COMMON_SDK_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/PluginSDK")
+if(NOT EXISTS "${PLUGIN_COMMON_SDK_DIR}/CMakeLists.txt")
+	message(FATAL_ERROR "PluginSDK missing: run `git submodule update --init third_party/PluginSDK`")
+endif()
 add_subdirectory(${D2R_TOOLKIT_DIR}/shared/plugin-common plugin-common)
 
 # Bump with every release: Shared plugins must match between host and client.
