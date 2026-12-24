@@ -15,6 +15,7 @@ try:
     root = toolkit_boot.find(Path(__file__).parent)
     sys.path[1:1] = [str(root / "testing"), str(root)]
     import skill_batch_checks as c
+    import energy_shield_checks as es
 except toolkit_boot.ToolkitUnavailable:
     c = None
 
@@ -84,6 +85,33 @@ class RowTest(unittest.TestCase):
     def test_me_is_the_player_who_stands_somewhere(self):
         self.w.add(2, 0, 0, {}, mode=0).at = (0, 0)
         self.assertEqual(self.s.me().uid, ME)
+
+    # Energy Shield
+    def shield(self, mana):
+        """The zombies hit once a second for 37 life and `mana` mana."""
+        me = self.w.units[ME]
+        me.stats.update({c.MANA: 2000 << 8, c.DAMAGE_RES: 75})
+        self.w.on_cast = lambda key, at: me.states.add(es.ENERGY_SHIELD)
+        start, read = self.w.now, self.s.read
+
+        def hit(unit):
+            n = int(self.w.now - start)
+            me.stats.update({c.LIFE: (5000 - 37 * n) << 8, c.MANA: (2000 - mana * n) << 8})
+            return read(unit)
+        self.s.read = hit
+
+    def test_energy_shield(self):
+        self.shield(126)
+        self.assertIn("3.4 mana per life", es._mana_per_hit(self.s))
+
+    def test_energy_shield_before_resists(self):
+        self.shield(504)
+        self.fails(es._mana_per_hit, "13.6 mana per life")
+
+    def test_energy_shield_needs_the_shield(self):
+        self.shield(126)
+        self.w.on_cast = lambda key, at: None
+        self.fails(es._mana_per_hit, "not up")
 
     # raising to the cap
     def raising(self, cap, dies_at=()):

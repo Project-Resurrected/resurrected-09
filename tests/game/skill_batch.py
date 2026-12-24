@@ -44,6 +44,13 @@ def drops(samples: list[tuple[float, int]]) -> list[float]:
     return [t for (_s, a), (t, b) in zip(samples, samples[1:]) if b < a]
 
 
+def mana_per_life(samples: list[tuple[int, int]]) -> tuple[float, int]:
+    """(mana lost per life lost, hits) of a character under Energy Shield, from its (life, mana) samples. What grows back does not count."""
+    hits = [(a - c, b - d) for (a, b), (c, d) in zip(samples, samples[1:]) if c < a]
+    assert hits, "no hit took life"
+    return sum(max(mana, 0) for _life, mana in hits) / sum(life for life, _mana in hits), len(hits)
+
+
 def released(values: list[int], seconds: float) -> str:
     """A charge stat's values, one per change, through three charging hits and then one normal attack; 0 is no charge. 1.09d spends all
     three charges at once; the build took one (prgchargesconsumed 1) and left a lower charge standing.
