@@ -2,6 +2,12 @@
   "part": "ai107small",
   "trace_word": "ai107trace",
   "monsters": [
+    {"name": "Imp", "spawn": "imp1", "difficulty": "hell", "count": 6, "wait": 90,
+     "patterns": ["ai107small: Imp class 492: blinks", "ai107small: Imp class 492: steps away", "ai107small: Imp class 492: fires",
+                  "ai107small: Imp class 492: wanders 8"]},
+    {"name": "Imp boards a siege tower", "spawn": "imp1", "difficulty": "hell", "count": 6, "wait": 90,
+     "pre": ["cheat mspawn barricadetower,1"],
+     "patterns": ["ai107small: Imp class 492: boards its tower"]},
     {"name": "FrozenHorror", "spawn": "frozenhorror1", "difficulty": "hell", "count": 3, "wait": 45,
      "patterns": ["ai107small: FrozenHorror class 501: attack roll (hit|missed)"]},
     {"name": "SuicideMinion", "spawn": "suicideminion1", "difficulty": "hell",

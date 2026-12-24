@@ -1,8 +1,8 @@
-// ai107small: Minion, SuicideMinion and FrozenHorror think as 1.09d (#271, parent #107). Research: docs/research/monster-ai-functions.md
-// rows 116, 117 and 124, re-read in Ghidra for this part (1.09d D2Game 0xa15a0, 0xa1710 and 0xa2050, D2R 0x5c0820, 0x5c4000
-// and 0x5bd9d0). Imp (row 122) is not ported: its trees differ well beyond the tail (see docs/differences.md).
+// ai107small: Minion, SuicideMinion, FrozenHorror (#271) and Imp (#285) think as 1.09d (parent #107). Research:
+// docs/research/monster-ai-functions.md rows 116, 117, 122 and 124, re-read in Ghidra for this part (1.09d D2Game 0xa15a0,
+// 0xa1710, 0xa2050 and 0xa1180, D2R 0x5c0820, 0x5c4000, 0x5bd9d0 and 0x5bf950).
 //
-// All three D2R thinks take (game, unit, tick) and read their numbers from the tick block (+0x00 AI control whose int +0x44
+// All four D2R thinks take (game, unit, tick) and read their numbers from the tick block (+0x00 AI control whose int +0x44
 // is the state/timer, +0x10 target, +0x24 target in melee range, +0x28 the monster's AI record, +0x38 difficulty) and from
 // the record's per-difficulty aip shorts (aip1 +0x90, aip2 +0x96, aip3 +0x9c, aip4 +0xa2, aip5 +0xa8, each + 2 * difficulty),
 // which are 1.09d's P1..P5 bytes at +0x1e4..+0x1e8.
@@ -19,13 +19,21 @@
 //    and its approach roll (rand(100) < P2) runs whether or not a target is in range; D2R has no approach in range. A hook
 //    does the attack roll, then runs D2R's think with "in range" cleared, which is exactly 1.09d's remaining tree (the skill
 //    0xe6 cast, clearing state 0xc, the approach roll, the idle).
+//  - Imp (0x5bf950): the whole think is 1.09d's tree (0xa1180). Its numbers are the P1..P4 of four monstats rows, not of the
+//    Imp's own (both builds): 0x1ec (Imp1) hurt %, blink radius, blink %, wander %; 0x1ed (Imp2) tower reach; 0x1ee (Imp3)
+//    near distance, step-away %, fire range, fire %; 0x1ef (Imp4) long range, long range %. The helpers are D2R's own
+//    counterparts: blink 0x4a7990 (1.09d 0x8e150), step away 0x4a7df0 (0x8d750), circle 0x4a8700 (0x8d6f0), wander
+//    0x4a8320 (0x8d8d0). A siege tower's think (0x5c34c0) writes its unit id into the AI control (+0x44, -1 is none); the
+//    Imp walks there and boards with Skill1, and D2R's own rider think (0x5c4120) runs while it is aboard. Boarding is D2R's
+//    skill 330 Imp Teleport, not 292 (patches/285-imp-teleport.json).
 //
-// Test word in 09-rules-off.txt: ai107trace logs every call of the three thinks.
+// Test word in 09-rules-off.txt: ai107trace logs every call of the hooked thinks.
 #include <D2RLPlugin/api.h>
 
 #include "d2r.h"
 #include "log.h"
 #include "off_switch.h"
+#include "own_sigs.h"
 
 #include <atomic>
 #include <cstdint>
@@ -57,6 +65,31 @@ auto HorrorAttacks(bool inMelee, uint32_t roll, int32_t p1) noexcept -> bool {
 	return inMelee && static_cast<int32_t>(roll) < p1;
 }
 
+// Imp: 1.09d's tree once no tower holds it. a is row 0x1ec's P1..P4, c is 0x1ee's, d is 0x1ef's; roll(arg) is a new rand(100),
+// taken only where 1.09d takes it.
+constexpr int32_t CirclePct = 33;
+enum class ImpAct { Idle, Blink, StepAway, Fire, Circle, WanderFar, WanderNear };
+auto ImpPick(bool haveTarget, bool inMelee, int32_t dist, int32_t lifePct, const int32_t (&a)[4], const int32_t (&c)[4],
+             const int32_t (&d)[4], int32_t (*roll)(void*) noexcept, void* arg) noexcept -> ImpAct {
+	if (!haveTarget) {
+		return ImpAct::Idle;
+	}
+	const bool hurt = lifePct < a[0];
+	if (inMelee ? hurt : !hurt && roll(arg) < a[2]) {
+		return ImpAct::Blink;
+	}
+	if (dist < c[0] && roll(arg) < c[1]) {
+		return ImpAct::StepAway;
+	}
+	if ((dist < c[2] && roll(arg) < c[3]) || (dist < d[2] && roll(arg) < d[3])) {
+		if (dist < c[2]) {
+			return ImpAct::Fire;
+		}
+		return roll(arg) < CirclePct ? ImpAct::Circle : ImpAct::WanderFar;
+	}
+	return roll(arg) < a[3] ? ImpAct::WanderNear : ImpAct::Idle;
+}
+
 }  // namespace ai107small
 
 namespace {
@@ -81,14 +114,53 @@ constexpr uint8_t MinionJumpAlways[] = {0xeb, 0x0d};
 constexpr int TickState = 0x44;   // inside the AI control the tick points at
 constexpr int Aip1 = 0x90, Aip3 = 0x9c;
 
+// Imp's own entries (the function's first bytes); each matches once on 93847
+sigscan::Entry g_impThink {"ImpThink", "ai107small", sigscan::Kind::Code, 0, 0,
+                           "48 89 5c 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8b ec 48 81 ec 80 00 00 00 41 8b 40 20 48 8b f1"};
+// (unit, radius, skill, mode): cast at a random spot within radius
+sigscan::Entry g_blink {"AiBlink", "ai107small", sigscan::Kind::Code, 0, 0,
+                        "48 89 5c 24 08 48 89 6c 24 18 56 57 41 54 41 56 41 57 48 83 ec 50 45 8b f9 45 8b e0"};
+// (game, unit, target, steps, 0): walk away from the target
+sigscan::Entry g_stepAway {"AiFlee", "ai107small", sigscan::Kind::Code, 0, 0, "48 89 5c 24 20 57 41 56 41 57 48 83 ec 40 45 0f b6 f1"};
+// (game, unit, target, steps)
+sigscan::Entry g_circle {"AiCircle", "ai107small", sigscan::Kind::Code, 0, 0,
+                         "48 83 ec 48 45 33 db 41 0f b6 c1 66 44 89 5c 24 38 45 84 c9 41 ba 01 00 00 00 44 0f 45 d0 "
+                         "44 88 54 24 30 45 8d 4b 02"};
+// (game, unit, range): a random step within range
+sigscan::Entry g_wander {"AiWander", "ai107small", sigscan::Kind::Code, 0, 0,
+                         "48 89 5c 24 08 48 89 6c 24 18 48 89 74 24 20 57 41 56 41 57 48 83 ec 40 41 0f b6 e8"};
+sigscan::Entry g_lifePct {"UnitLifePct", "ai107small", sigscan::Kind::Code, 0, 0, "48 89 5c 24 08 57 48 83 ec 20 45 33 c0 48 8b d9"};
+sigscan::Entry* const g_ownEntries[] = {&g_impThink, &g_blink, &g_stepAway, &g_circle, &g_wander, &g_lifePct};
+constexpr sigscan::CacheRow Cache93847[] = {{&g_impThink, 0x5bf950}, {&g_blink, 0x4a7990},  {&g_stepAway, 0x4a7df0},
+                                            {&g_circle, 0x4a8700},   {&g_wander, 0x4a8320}, {&g_lifePct, 0x34a220}};
+constexpr sigscan::Cache Caches[] = {{0x6ab3782c, Cache93847, 6}};
+// The shared entries every hook of the part reads, and Imp's. Imp's own ones are not here: a miss there must leave only Imp
+// off (InstallAi107Small checks them).
+sigscan::Entry* const g_uses[] = {&d2r::sig::AiAttack,     &d2r::sig::AiApproach,    &d2r::sig::AiIdle,   &d2r::sig::AiUseSkill,
+                                  &d2r::sig::UnitSeed,     &d2r::sig::UnitAlignment, &d2r::sig::UnitDead, &d2r::sig::FindUnit,
+                                  &d2r::sig::MissileOwner, &d2r::sig::MonStatsRecord, &d2r::sig::RecordOffsets};
+const own_sigs::Register g_register {"ai107small", g_uses, g_ownEntries, Caches};
+
+// mov [rsp+0x10],rbx / push rbp,rsi,rdi,r12,r13,r14,r15 / mov rbp,rsp
+constexpr uint8_t ImpEntry[] = {0x48, 0x89, 0x5c, 0x24, 0x10, 0x55, 0x56, 0x57, 0x41, 0x54,
+                                0x41, 0x55, 0x41, 0x56, 0x41, 0x57, 0x48, 0x8b, 0xec};
+
+constexpr int Skill1 = 0x1c4, Skill4 = 0x1ca;  // int16 skill ids in the monstats record: Imp Teleport, Imp Fire Missile
+constexpr int GameDataFlag = 0x106;            // uint8: which table set the game reads
+constexpr int32_t ImpRows = 0x1ec;             // Imp1, the first of the four rows the think reads
+constexpr int32_t NoTower = -1;
+constexpr int32_t ModeS1 = 8;                  // the teleport's mode, 1.09d's constant
+constexpr int32_t ImpAwaySteps = 5, ImpCircleSteps = 4, ImpWanderFar = 12, ImpWanderNear = 8, ImpIdle = 10;
+
 using ThinkFn = void (*)(Game* game, Unit* unit, uint8_t* tick) noexcept;
 using AttackFn = void (*)(Game* game, Unit* unit, int32_t mode, Unit* target) noexcept;
 using ApproachFn = void (*)(Game* game, Unit* unit, Unit* target, int32_t arg) noexcept;
 
 ThinkFn g_suicide = nullptr;
 ThinkFn g_horror = nullptr;
+ThinkFn g_imp = nullptr;
 bool g_trace = false;
-std::atomic<uint32_t> g_calls[3];
+std::atomic<uint32_t> g_calls[4];
 
 auto Param(const uint8_t* tick, int base) noexcept -> int32_t {
 	const auto* record = At<const uint8_t*>(tick, d2r::rva::AiTickMonStats);
@@ -100,7 +172,7 @@ auto Roll100(Unit* unit) noexcept -> uint32_t {
 }
 
 void Trace(int which, const char* what, Unit* unit, int32_t a, int32_t b) noexcept {
-	static const char* const Names[] = {"Minion", "SuicideMinion", "FrozenHorror"};
+	static const char* const Names[] = {"Minion", "SuicideMinion", "FrozenHorror", "Imp"};
 	if (g_trace || plog::Sample(g_calls[which])) {
 		plog::Info("ai107small: %s class %d: %s (%d, %d)", Names[which], At<int32_t>(unit, d2r::rva::UnitClassId), what, a, b);
 	}
@@ -118,7 +190,7 @@ void HookedSuicide(Game* game, Unit* unit, uint8_t* tick) noexcept {
 		const int32_t p3 = Param(tick, Aip3);
 		if (ai107small::Approaches(roll, p3)) {
 			Trace(1, "timer running, approach roll hit", unit, static_cast<int32_t>(roll), p3);
-			d2r::Engine<ApproachFn>(d2r::rva::AiApproach)(game, unit, At<Unit*>(tick, d2r::rva::AiTickTarget), 0);
+			d2r::Engine<ApproachFn>(d2r::sig::AiApproach)(game, unit, At<Unit*>(tick, d2r::rva::AiTickTarget), 0);
 			return;
 		}
 		Trace(1, "timer running, approach roll missed", unit, static_cast<int32_t>(roll), p3);
@@ -142,7 +214,7 @@ void HookedHorror(Game* game, Unit* unit, uint8_t* tick) noexcept {
 	const int32_t p1 = Param(tick, Aip1);
 	if (ai107small::HorrorAttacks(inMelee, roll, p1)) {
 		Trace(2, "attack roll hit", unit, static_cast<int32_t>(roll), p1);
-		d2r::Engine<AttackFn>(d2r::rva::AiAttack)(game, unit, ai107small::ModeA1, At<Unit*>(tick, d2r::rva::AiTickTarget));
+		d2r::Engine<AttackFn>(d2r::sig::AiAttack)(game, unit, ai107small::ModeA1, At<Unit*>(tick, d2r::rva::AiTickTarget));
 		return;
 	}
 	Trace(2, "attack roll missed, 1.09d tail", unit, static_cast<int32_t>(roll), p1);
@@ -152,6 +224,106 @@ void HookedHorror(Game* game, Unit* unit, uint8_t* tick) noexcept {
 	*flag = 0;
 	g_horror(game, unit, tick);
 	*flag = saved;
+}
+
+template <typename R, typename... A>
+using Fn = R (*)(A...) noexcept;
+
+void Cast(Game* game, Unit* unit, int32_t mode, int32_t skill, Unit* target) noexcept {
+	d2r::Engine<Fn<int32_t, Game*, Unit*, uint8_t, int32_t, Unit*, int32_t, int32_t, uint8_t>>(d2r::sig::AiUseSkill)(
+		game, unit, static_cast<uint8_t>(mode), skill, target, 0, 0, 0);
+}
+
+// The tower that called this Imp: walk to it, board it in reach. False when there is none (a tower that is dead, manned or
+// converted is dropped), and the Imp fights on.
+auto ImpGoesToTower(Game* game, Unit* unit, int32_t& tower, int32_t reach, int32_t teleport) noexcept -> bool {
+	const auto alignment = d2r::Engine<Fn<int32_t, Unit*>>(d2r::sig::UnitAlignment);
+	if (tower == NoTower || alignment(unit) != 0) {
+		return false;
+	}
+	Unit* const t = d2r::Engine<Fn<Unit*, Game*, int32_t, int32_t>>(d2r::sig::FindUnit)(game, 1, tower);
+	if (t == nullptr) {
+		return false;
+	}
+	if (d2r::Engine<Fn<int32_t, Unit*>>(d2r::sig::UnitDead)(t) != 0 ||
+	    d2r::Engine<Fn<Unit*, Game*, Unit*>>(d2r::sig::MissileOwner)(game, t) != nullptr || alignment(t) != 0) {
+		tower = NoTower;
+		return false;
+	}
+	int32_t x = 0, y = 0, tx = 0, ty = 0;
+	d2r::UnitXY(unit, &x, &y);
+	d2r::UnitXY(t, &tx, &ty);
+	const int32_t dist2 = (x - tx) * (x - tx) + (y - ty) * (y - ty);  // D2R's measure for this step
+	if (dist2 > reach * reach) {
+		Trace(3, "walks to its tower", unit, dist2, reach);
+		d2r::Engine<ApproachFn>(d2r::sig::AiApproach)(game, unit, t, 0);
+	} else {
+		Trace(3, "boards its tower", unit, dist2, teleport);
+		Cast(game, unit, ModeS1, teleport, t);
+	}
+	return true;
+}
+
+void HookedImp(Game* game, Unit* unit, uint8_t* tick) noexcept {
+	if (g_imp == nullptr) {
+		return;
+	}
+	auto* control = At<uint8_t*>(tick, d2r::rva::AiTickControl);
+	const auto* own = At<const uint8_t*>(tick, d2r::rva::AiTickMonStats);
+	int32_t p[4][4];
+	bool ok = control != nullptr && own != nullptr && At<int16_t>(own, Skill1) >= 0 && At<int16_t>(own, Skill4) >= 0;
+	const auto record = d2r::Engine<Fn<const uint8_t*, uint8_t, int32_t>>(d2r::sig::MonStatsRecord);
+	for (int i = 0; ok && i < 4; ++i) {
+		const uint8_t* row = record(At<uint8_t>(game, GameDataFlag), ImpRows + i);
+		ok = row != nullptr;
+		for (int n = 0; ok && n < 4; ++n) {
+			p[i][n] = At<int16_t>(row, Aip1 + 6 * n + 2 * At<uint8_t>(tick, d2r::rva::AiTickDifficulty));
+		}
+	}
+	if (!ok) {
+		Trace(3, "D2R only", unit, 0, 0);
+		g_imp(game, unit, tick);
+		return;
+	}
+	const int32_t teleport = At<int16_t>(own, Skill1);
+	if (ImpGoesToTower(game, unit, *reinterpret_cast<int32_t*>(control + TickState), p[1][0], teleport)) {
+		return;
+	}
+	Unit* const target = At<Unit*>(tick, d2r::rva::AiTickTarget);
+	const int32_t dist = At<int32_t>(tick, d2r::rva::AiTickDistance);
+	const int32_t life = d2r::Engine<Fn<int32_t, Unit*>>(g_lifePct)(unit);
+	using ai107small::ImpAct;
+	switch (ai107small::ImpPick(target != nullptr, At<int32_t>(tick, d2r::rva::AiTickInMelee) != 0, dist, life, p[0], p[2], p[3],
+	                            [](void* u) noexcept { return static_cast<int32_t>(Roll100(static_cast<Unit*>(u))); }, unit)) {
+	case ImpAct::Blink:
+		Trace(3, "blinks", unit, dist, life);
+		d2r::Engine<Fn<void, Unit*, int32_t, int32_t, int32_t>>(g_blink)(unit, p[0][1], teleport, ModeS1);
+		break;
+	case ImpAct::StepAway:
+		Trace(3, "steps away", unit, dist, life);
+		d2r::Engine<Fn<int32_t, Game*, Unit*, Unit*, uint8_t, int32_t>>(g_stepAway)(game, unit, target, ImpAwaySteps, 0);
+		break;
+	case ImpAct::Fire:
+		Trace(3, "fires", unit, dist, life);
+		Cast(game, unit, ai107small::ModeA1, At<int16_t>(own, Skill4), target);
+		break;
+	case ImpAct::Circle:
+		Trace(3, "circles", unit, dist, life);
+		d2r::Engine<Fn<void, Game*, Unit*, Unit*, uint8_t>>(g_circle)(game, unit, target, ImpCircleSteps);
+		break;
+	case ImpAct::WanderFar:
+		Trace(3, "wanders 12", unit, dist, life);
+		d2r::Engine<Fn<void, Game*, Unit*, uint8_t>>(g_wander)(game, unit, ImpWanderFar);
+		break;
+	case ImpAct::WanderNear:
+		Trace(3, "wanders 8", unit, dist, life);
+		d2r::Engine<Fn<void, Game*, Unit*, uint8_t>>(g_wander)(game, unit, ImpWanderNear);
+		break;
+	case ImpAct::Idle:
+		Trace(3, "idles", unit, dist, life);
+		d2r::Engine<Fn<void, Game*, Unit*, int32_t>>(d2r::sig::AiIdle)(game, unit, ImpIdle);
+		break;
+	}
 }
 
 }  // namespace
@@ -168,10 +340,19 @@ void InstallAi107Small(const D2RL::PluginContext* context, char* report, size_t 
 	if (!horror) {
 		g_horror = nullptr;
 	}
+	bool imp = true;
+	for (const sigscan::Entry* e : g_ownEntries) {
+		imp = imp && e->rva != 0;
+	}
+	imp = imp && context->InstallInlineHook(g_impThink.rva, ImpEntry, sizeof(ImpEntry), HookedImp, &g_imp);
+	if (!imp) {
+		g_imp = nullptr;
+	}
 	std::snprintf(report, size,
-	              "%s: Minion %s, SuicideMinion %s, FrozenHorror %s; Imp not ported (0x%llx, 0x%llx, 0x%llx)%s",
-	              minion && suicide && horror ? "on" : "PARTLY", minion ? "mode 4 only" : "FAILED (D2R's mode 5 roll)",
+	              "%s: Minion %s, SuicideMinion %s, FrozenHorror %s, Imp %s (0x%llx, 0x%llx, 0x%llx, 0x%llx)%s",
+	              minion && suicide && horror && imp ? "on" : "PARTLY", minion ? "mode 4 only" : "FAILED (D2R's mode 5 roll)",
 	              suicide ? "approach roll while the timer runs" : "FAILED (D2R)", horror ? "attack, then approach" : "FAILED (D2R)",
+	              imp ? "1.09d's tree" : "FAILED (D2R)",
 	              static_cast<unsigned long long>(MinionJump), static_cast<unsigned long long>(SuicideThink),
-	              static_cast<unsigned long long>(HorrorThink), g_trace ? ", tracing" : "");
+	              static_cast<unsigned long long>(HorrorThink), static_cast<unsigned long long>(g_impThink.rva), g_trace ? ", tracing" : "");
 }
