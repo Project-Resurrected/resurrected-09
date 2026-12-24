@@ -749,7 +749,7 @@ def check_json(out: Path, d2r: Path | None, patches: Path, built: Path | None,
         src = next((root / rel[5:] for root in (out, d2r) if root and (root / rel[5:]).is_file()), None)
         if src is None:
             raise diff.GateError(f"{ops[0][0]}: no source {rel} in the merge output or D2R's data "
-                                 "(run `modkit fetch --set hd-json`)")
+                                 f"(run `modkit fetch --prefix {rel}` with MODKIT_GAME on the 3.4 install)")
         before = json.loads(src.read_text("utf-8-sig"))
         if built is not None:
             path = built.resolve().parents[1] / rel[5:]  # a relative --built too

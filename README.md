@@ -35,7 +35,7 @@ powershell -ExecutionPolicy Bypass -File plugin\build.ps1
 python -m modkit build <this repo>      (run in <toolkit>)
 ```
 
-The merge needs D2R 3.4 data (`MODKIT_CACHE`, else the toolkit's `d2r-data`; `modkit fetch` fills it, `modkit fetch --set hd-json` for the table gate's JSON files) and the 1.09d and 1.13c
+The merge needs D2R 3.4 data (`MODKIT_CACHE`, else the toolkit's `d2r-data`; `modkit fetch` fills it, `modkit fetch --prefix data/hd/global/excel/desecratedzones.json` for the table gate, if no build has fetched it yet) and the 1.09d and 1.13c
 installs (`D2_PATCHES`, else the `d2-patches` beside the toolkit; see [merge/README.md](merge/README.md)). It writes the 1.09d tables to `generated/` (git-ignored). `patches/00-require-merge.json` fails the build
 without them: D2R's own `monstats` read by 09-rules as 1.09d values makes every monster 20-50 times too strong.
 

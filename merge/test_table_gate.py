@@ -401,6 +401,13 @@ class PatchedTables(unittest.TestCase):
         self.assertEqual([k for k, *_ in self.second_pass().open], ["zones.zones.+len"])
         self.patch({**self.OFF, "path": ["zones", 0], "value": {"tiers": 5}})
         self.assertEqual([k for k, *_ in self.second_pass().open], ["zones.zones.0.on.-key"])
+        self.patch({**self.OFF, "path": ["zones", 0, "new"], "value": 1})
+        self.assertEqual([k for k, *_ in self.second_pass().open], ["zones.zones.0.new.+key"])
+
+    def test_a_patched_json_with_no_source_stops_the_gate(self):
+        self.patch(self.OFF)
+        with self.assertRaisesRegex(diff.GateError, "no source data/hd/global/excel/zones.json"):
+            self.second_pass()
 
     def test_the_build_outputs_json_is_compared_with_the_source(self):
         self.zones(self.out, self.ZONES)
