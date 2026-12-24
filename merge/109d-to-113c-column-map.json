@@ -21461,6 +21461,9 @@
    "FingerMage": {
     "aip6": "5"
    },
+   "GargoyleTrap": {
+    "aip4": "P3"
+   },
    "Goatman": {
     "aip1": "75",
     "aip2": "10",
@@ -21474,10 +21477,23 @@
     "aip2": "5",
     "aip3": "0"
    },
+   "Mosquito": {
+    "aip5": "5"
+   },
    "Mummy": {
     "aip3": "100",
     "aip4": "P3",
     "aip5": "10"
+   },
+   "OblivionKnight": {
+    "aip1": "6",
+    "aip2": "25",
+    "aip3": "500",
+    "aip4": "50",
+    "aip5": "80",
+    "aip6": "30",
+    "aip7": "30",
+    "aip8": "9"
    },
    "PinHead": {
     "aip1": "P1+10*d"

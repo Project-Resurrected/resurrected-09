@@ -12,6 +12,9 @@ class MonsterHpTest(unittest.TestCase):
         self.assertEqual(mh.percent(9), 525)
         self.assertEqual(mh.percent(10), 575)
 
+    def test_experience(self):
+        self.assertEqual([mh.exp_percent(n) for n in range(0, 11)], [0, 0, 75, 150, 225, 275, 300, 325, 350, 350, 355])
+
     def test_life(self):
         self.assertEqual(mh.life(80, 1), 80)
         self.assertEqual(mh.life(80, 3), 240)
