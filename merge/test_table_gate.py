@@ -81,6 +81,23 @@ class Synthetic(unittest.TestCase):
         self.dev("| Blood Moor is harder | D2R | `lvlmaze.blood moor.monlvl` | test |\n")
         self.assertTrue(self.gate().ok)
 
+    def test_a_wrong_act_5_monster_fails_even_when_source_and_merge_agree(self):
+        """#376: the source numbers were read as absolute on both sides, so the gate passed; it states the names now."""
+        names = "Name | mon1 | mon2 | nmon1 | nmon2 | umon1 | umon2 | cmon1"
+        right = "Act 5 - Siege 1 | minion1 | deathmauler1 | minion1 | deathmauler1 | minion1 | imp1 | bunny"
+        wrong = "Act 5 - Siege 1 | foulcrow3 | deathmauler1 | minion1 | scarab3 | minion1 | imp1 | willowisp3"
+        for side in ("src", "mod"):
+            self.write(side, "levels", names, right)
+            self.write(side, "superuniques", "Superunique | Class", "Pindleskin | reanimatedhorde5", "The Cow King | hellbovine")
+        self.assertTrue(self.gate().ok, self.gate().open())
+        for side in ("src", "mod"):
+            self.write(side, "levels", names, wrong)
+            self.write(side, "superuniques", "Superunique | Class", "Pindleskin | skeleton5", "The Cow King | hellbovine")
+        self.assertEqual(sorted(self.gate().open()), [
+            ("levels.Act 5 - Siege 1.cmon1", "bunny", "willowisp3"), ("levels.Act 5 - Siege 1.mon1", "minion1", "foulcrow3"),
+            ("levels.Act 5 - Siege 1.nmon2", "deathmauler1", "scarab3"),
+            ("superuniques.Pindleskin.Class", "reanimatedhorde5", "skeleton5")])
+
     def test_a_missing_row_fails(self):
         self.same_tables()
         self.write("mod", "lvlmaze", "Name | MonLvl", "Rogue Encampment | 1")
@@ -202,6 +219,34 @@ class StatedValues(unittest.TestCase):
         got = self.check(G.check_item_type_parents, itemtypes=rows)
         self.assertEqual([k for k, *_ in got], ["itemtypes.bowq.equiv2", "itemtypes.xboq.equiv2"])
         self.assertEqual(got[1][2], "no row")
+
+    def test_an_enabled_monster_skill_without_a_mode_fails(self):
+        rows = ("Id | enabled | Skill1 | Sk1mode", "andariel | 1 | AndyPoisonBolt | ", "diablo | 1 | DiabLight | SC",
+                "trap-firebolt | 1 | Nest | ", "ghost | 0 | Nest | ", "rat | 1 |  | ")
+        got = self.check(G.check_skill_modes, monstats=rows)
+        self.assertEqual([k for k, *_ in got], ["monstats.andariel.sk1mode"])
+
+    def monster_modes(self, mode, listed=""):
+        """The open differences of a gate run where 1.09d leaves Diablo's Sk4mode blank, D2R has S3 and the merge `mode`."""
+        head = "Id | AI | enabled | Skill4 | Sk4mode"
+        with tempfile.TemporaryDirectory() as tmp:
+            sides = {s: Path(tmp) / s / "global" / "excel" for s in ("src", "mod", "d2r")}
+            for (side, folder), cell in zip(sides.items(), ("", mode, "S3")):
+                folder.mkdir(parents=True)
+                (folder / "monstats.txt").write_bytes(table(head, f"diablo | Diablo | 1 | DiabWall | {cell}"))
+            dev, ph = Path(tmp) / "differences.md", Path(tmp) / "placeholders.tsv"
+            dev.write_text("| Deviation | Status | Gate | Why |\n|---|---|---|---|\n" + listed, "utf-8")
+            ph.write_text("", "utf-8")
+            rep = G.gate(sides["src"], sides["mod"], sides["d2r"], dev, placeholders=ph, lists={}, id_map={})
+            return [d for d in rep.open() if d[0].endswith("mode")]
+
+    def test_the_gate_wants_the_stated_cast_mode(self):
+        self.assertEqual(self.monster_modes("S1"), [])  # 1.09d's
+        self.assertEqual(self.monster_modes("S3"), [("monstats.0.Sk4mode", "", "S3")])  # D2R's
+
+    def test_no_differences_line_covers_a_blank_cast_mode(self):
+        listed = "| modes | D2R | `monstats.*.sk?mode` | test |\n"
+        self.assertEqual(self.monster_modes("", listed), [("monstats.diablo.sk4mode", "a cast mode", "")])
 
 
     def hire_unmapped(self, cells):
@@ -379,6 +424,44 @@ class PatchedTables(unittest.TestCase):
                    {"op": "layout", "file": "bankexpansionlayouthd.json", "replace": [["a", "b"]]})
         self.assertEqual(self.second_pass().open, [])
 
+    ZONES = {"zones": [{"on": True, "tiers": 5}]}
+    OFF = {"op": "json", "file": "data/hd/global/excel/zones.json", "path": ["zones", 0, "on"], "value": False}
+
+    def zones(self, root, doc):
+        (root / "hd" / "global" / "excel").mkdir(parents=True)
+        (root / "hd" / "global" / "excel" / "zones.json").write_text(json.dumps(doc), "utf-8")
+
+    def test_a_json_change_passes_only_when_a_pattern_names_it(self):
+        self.zones(self.out, self.ZONES)
+        self.patch(self.OFF)
+        self.assertEqual(self.second_pass().open, [("zones.zones.0.on", "true", "false")])
+        self.dev("| zones off | 1.09d | `zones.zones.*.on` | x |\n")
+        res = self.second_pass()
+        self.assertEqual((res.open, res.covered), ([], 1))
+
+    def test_a_removed_key_and_another_list_length_are_not_covered_by_a_value_pattern(self):
+        self.zones(self.out, self.ZONES)
+        self.dev("| zones off | 1.09d | `zones.zones.*.on` | x |\n")
+        self.patch({**self.OFF, "path": ["zones"], "value": []})
+        self.assertEqual([k for k, *_ in self.second_pass().open], ["zones.zones.+len"])
+        self.patch({**self.OFF, "path": ["zones", 0], "value": {"tiers": 5}})
+        self.assertEqual([k for k, *_ in self.second_pass().open], ["zones.zones.0.on.-key"])
+        self.patch({**self.OFF, "path": ["zones", 0, "new"], "value": 1})
+        self.assertEqual([k for k, *_ in self.second_pass().open], ["zones.zones.0.new.+key"])
+
+    def test_a_patched_json_with_no_source_stops_the_gate(self):
+        self.patch(self.OFF)
+        with self.assertRaisesRegex(diff.GateError, "no source data/hd/global/excel/zones.json"):
+            self.second_pass()
+
+    def test_the_build_outputs_json_is_compared_with_the_source(self):
+        self.zones(self.out, self.ZONES)
+        built = self.root / "built" / "global" / "excel"
+        shutil.copytree(self.excel, built)
+        self.zones(self.root / "built", {"zones": [{"on": True, "tiers": 0}]})
+        self.patch(self.OFF)
+        self.assertEqual(self.second_pass(built).open, [("zones.zones.0.tiers", "5", "0")])
+
     def test_the_skill_op_is_gated_through_the_build_output(self):
         built = self.root / "built"
         shutil.copytree(self.excel, built)
@@ -501,6 +584,15 @@ class RealTables(unittest.TestCase):
             t, j = col("monstats", "MonProp")
             left = {r[0] for r in t.rows if r[j]}
             self.assertFalse(left & {"mephisto", "bloodraven", "baalhighpriest", "blunderbore1", "councilmember1"}, left)
+
+    def test_a_monumod_cell_the_354_patch_leaves_alone_is_open(self):
+        """The champion chance (20), a bonus cell that is D2R's own and the cells past them (curse chance, Herald missile)."""
+        for key in ("none", "champion", "ai_after_death", "shatter_on_death", "ghostly"):
+            with self.subTest(key), tempfile.TemporaryDirectory() as tmp:
+                op = {"op": "set", "table": "monumod", "key": key, "set": {"constants": 90}}
+                (Path(tmp) / "1.json").write_text(json.dumps({"about": "t", "ops": [op]}), "utf-8")
+                res = G.check_patches(self.out, Path(tmp), None, lambda t: t == "monumod")
+                self.assertEqual([k for k, *_ in res.open], [f"monumod.{key}.constants"] * 2)
 
     def test_the_gate_passes_on_the_merged_tables(self):
         self.assertEqual(self.report.open()[:20], [])

@@ -28,7 +28,7 @@
 // (ai_100_hard.cpp, #258), ai101unres (ai_101_unres.cpp, #260), ai101small (ai_101_small.cpp, #261), ai101med (ai_101_med.cpp,
 // #262), ai101hard1 (ai_101_hard1.cpp, #263), ai101hard2 (ai_101_hard2.cpp, #264), ai102med (ai_102_med.cpp, #266), ai102hard
 // (ai_102_hard.cpp, #267), ai104 (ai_104.cpp, #104), ai105 (ai_105.cpp, #105), ai106med (ai_106_med.cpp, #269), ai106hard
-// (ai_106_hard.cpp, #270), ai107small (ai_107_small.cpp, #271), ai107med (ai_107_med.cpp, #272).
+// (ai_106_hard.cpp, #270), ai107small (ai_107_small.cpp, #271, #285), ai107med (ai_107_med.cpp, #272).
 // A part's own status line says whether it is built.
 #include <D2RLPlugin/api.h>
 
@@ -77,6 +77,7 @@ void InstallHitClickTrace(const D2RL::PluginContext* context, char* report, size
 void InstallBlockLock(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // block_lock.cpp (#36)
 void InstallCurseImmune(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // curse_immune.cpp (#33)
 void InstallReduceDefense(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // reduce_defense.cpp (#35)
+void InstallMonsterAr(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // monster_ar.cpp (#367)
 void InstallCowPortal(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // cow_portal.cpp (#163)
 void InstallHireGear(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hire_gear.cpp (#42)
 void InstallHireLevel(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // hire_level.cpp (#42)
@@ -170,6 +171,7 @@ Part g_parts[] = {
 	{"hitclick", true, InstallHitClickTrace, ""},  // #225: a trace, idle unless the word hitclicktrace is in the off-file
 	{"curseimmune", true, InstallCurseImmune, ""},  // #33
 	{"reducedef", true, InstallReduceDefense, ""},  // #35
+	{"monsterar", true, InstallMonsterAr, ""},  // #367
 	{"cowportal", true, InstallCowPortal, ""},  // #163
 	{"hiregear", true, InstallHireGear, ""},  // #42
 	{"hirelevel", true, InstallHireLevel, ""},  // #42

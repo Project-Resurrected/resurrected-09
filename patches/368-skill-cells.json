@@ -1,0 +1,30 @@
+{
+ "about": "#368: wrong cells of Amazon, Sorceress, Necromancer and Barbarian skills, each re-read in 1.09d. Reasons per cell: the Gate rows in docs/differences.md.",
+ "ops": [
+  {"op": "set", "table": "skills", "key": "Multiple Shot", "set": {"calc1": "ln12", "calc3": ""}},
+  {"op": "set", "table": "skilldesc", "key": "multiple shot", "set": {"desccalca2": "ln12"}},
+  {"op": "set", "table": "skills", "key": "Teeth", "set": {"calc1": "ln12"}},
+  {"op": "set", "table": "skilldesc", "key": "teeth", "set": {"desccalca3": "ln12"}},
+  {"op": "set", "table": "skills", "key": "Slow Missiles", "set": {"aurastat2": "", "aurastatcalc2": ""}},
+  {"op": "set", "table": "skilldesc", "key": "slow missiles", "set": {"descline2": ""}},
+  {"op": "set", "table": "missiles", "key": "meteorcenter", "set": {"Skill": "Meteor"}},
+  {"op": "set", "table": "missiles", "key": "vampiremeteorcenter", "set": {"Skill": "VampireMeteor"}},
+  {"op": "set", "table": "missiles", "key": "armageddoncontrol", "set": {"Skill": "Armageddon"}},
+  {"op": "set", "table": "skills", "key": "Raise Skeleton", "set": {"petmax": "lvl", "passivestat4": "velocitypercent", "passivecalc4": "100"}},
+  {"op": "set", "table": "skilldesc", "key": "raise skeleton", "set": {"desccalca2": "lvl"}},
+  {"op": "set", "table": "skills", "key": "Raise Skeletal Mage", "set": {"petmax": "lvl", "sumsk1calc": "skill('Skeleton Mastery'.lvl) + 1", "passivecalc1": "0"}},
+  {"op": "set", "table": "skilldesc", "key": "raise skeletal mage", "set": {"desccalca2": "lvl", "descline4": ""}},
+  {"op": "set", "table": "skilldesc", "key": "skeleton mastery", "set": {"descline4": ""}},
+  {"op": "set", "table": "monstats", "key": "necromage", "set": {"Skill1": "NecromageMissile"}},
+  {"op": "set", "table": "skills", "key": "Iron Maiden", "set": {"calc2": "ln56/10", "calc3": "ln56/10"}},
+  {"op": "set", "table": "skills", "key": "Life Tap", "set": {"auraevent2": "", "auraeventfunc2": ""}},
+  {"op": "set", "table": "skills", "key": "Decrepify", "set": {"aurastat4": "", "aurastatcalc4": ""}},
+  {"op": "set", "table": "skilldesc", "key": "decrepify", "set": {"dsc2line3": ""}},
+  {"op": "set", "table": "skills", "key": "Howl", "set": {"calc1": "(lvl-1)*par1", "cltcalc1": "(lvl-1)*par1"}},
+  {"op": "set", "table": "skilldesc", "key": "howl", "set": {"desccalca3": "(9+(lvl-1)*par1)/2*2"}},
+  {"op": "set", "table": "skills", "key": "Taunt", "set": {"aurastat1": "tohit"}},
+  {"op": "set", "table": "skilldesc", "key": "taunt", "set": {"desctexta2": "StrSkillAttackRatingFlatBonus"}},
+  {"op": "set", "table": "skills", "key": "Grim Ward", "set": {"aurastat1": "", "aurastatcalc1": "", "aurastat2": "", "aurastatcalc2": "", "aurastat3": "", "aurastatcalc3": "", "aurastat4": "", "aurastatcalc4": ""}},
+  {"op": "set", "table": "skilldesc", "key": "grim ward", "set": {"descline1": ""}}
+ ]
+}
