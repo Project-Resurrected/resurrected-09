@@ -203,6 +203,12 @@ class StatedValues(unittest.TestCase):
         self.assertEqual([k for k, *_ in got], ["itemtypes.bowq.equiv2", "itemtypes.xboq.equiv2"])
         self.assertEqual(got[1][2], "no row")
 
+    def test_an_enabled_monster_skill_without_a_mode_fails(self):
+        rows = ("Id | enabled | Skill1 | Sk1mode", "andariel | 1 | AndyPoisonBolt | ", "diablo | 1 | DiabLight | SC",
+                "trap-firebolt | 1 | Nest | ", "ghost | 0 | Nest | ", "rat | 1 |  | ")
+        got = self.check(G.check_skill_modes, monstats=rows)
+        self.assertEqual([k for k, *_ in got], ["monstats.andariel.sk1mode"])
+
 
     def hire_unmapped(self, cells):
         """check_unmapped on hireling tables whose rows are (Id, Class) with the merged equivalentcharclass `cells`."""

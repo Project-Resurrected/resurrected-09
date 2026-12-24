@@ -237,6 +237,25 @@ def check_item_type_parents(mod_excel: Path, select=lambda table: True) -> list[
             if code not in rows or rows[code][head.index(column)] != want]
 
 
+# #362: D2R's thinks and 09-rules' read monstats SkNmode as the cast mode, and a blank one casts nothing. These rows'
+# Nest is cast by no think, and D2R's own rows drop the skill. Stated here, not imported from the merge.
+NO_SKILL_MODE = ("trap-firebolt", "trap-lightning", "seventombs")
+
+
+def check_skill_modes(mod_excel: Path, select=lambda table: True) -> list[tuple[str, str, str]]:
+    """Open differences: an enabled monster with a SkillN and a blank SkNmode."""
+    path = mod_excel / "monstats.txt"
+    if not (select("monstats") and path.is_file()):
+        return []
+    t = Table(path, None)
+    head = [h.lower() for h in t.header]
+    slots = [(n, head.index(f"skill{n}"), head.index(f"sk{n}mode")) for n in range(1, 9) if f"skill{n}" in head]
+    on = head.index("enabled")
+    return [(f"monstats.{r[0].lower()}.sk{n}mode", "a cast mode", "")
+            for r in t.rows if r[on] == "1" and r[0].lower() not in NO_SKILL_MODE
+            for n, js, jm in slots if r[js] and not r[jm]]
+
+
 # #42: 1.09d gives the Act 2 Desert Mercenary (monster class 338) Paladin skills and the Act 3 Eastern Sorceror (359) Sorceress
 # skills from items (D2Game 0xb4a60). D2R reads `hireling.equivalentcharclass` for it and takes a blank as no class.
 # Stated here, not imported from the merge: monster class -> the class code on every hireling row of that class.
@@ -577,7 +596,8 @@ def gate(src_excel: Path, mod_excel: Path, d2r_excel: Path, deviation_list: Path
                             + check_d2r_kept(src_excel, mod_excel, d2r_excel, listed, steal, select)
                             + check_collapsed(lists, d2r_excel, select)
                             + check_charms(mod_excel, select)
-                            + check_item_type_parents(mod_excel, select),
+                            + check_item_type_parents(mod_excel, select)
+                            + check_skill_modes(mod_excel, select),
                             source="merged")
     rep.results.append(diff.triage(extra_res, patterns))
     return rep
