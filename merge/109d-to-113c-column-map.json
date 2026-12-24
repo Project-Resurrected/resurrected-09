@@ -10102,7 +10102,7 @@
       "*Skill1Seq 1.09d"
      ],
      "kind": "recode",
-     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column"
+     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; two numbers corrected by patches (docs/differences.md), so the number also goes to the comment column"
     },
     "Skill1Lvl": {
      "to": [
@@ -10123,7 +10123,7 @@
       "*Skill2Seq 1.09d"
      ],
      "kind": "recode",
-     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column"
+     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; two numbers corrected by patches (docs/differences.md), so the number also goes to the comment column"
     },
     "Skill2Lvl": {
      "to": [
@@ -10144,7 +10144,7 @@
       "*Skill3Seq 1.09d"
      ],
      "kind": "recode",
-     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column"
+     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; two numbers corrected by patches (docs/differences.md), so the number also goes to the comment column"
     },
     "Skill3Lvl": {
      "to": [
@@ -10165,7 +10165,7 @@
       "*Skill4Seq 1.09d"
      ],
      "kind": "recode",
-     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column"
+     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; two numbers corrected by patches (docs/differences.md), so the number also goes to the comment column"
     },
     "Skill4Lvl": {
      "to": [
@@ -10186,7 +10186,7 @@
       "*Skill5Seq 1.09d"
      ],
      "kind": "recode",
-     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column"
+     "transform": "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence number -> monmode code or monseq sequence name, the most common pair; two numbers corrected by patches (docs/differences.md), so the number also goes to the comment column"
     },
     "Skill5Lvl": {
      "to": [

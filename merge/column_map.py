@@ -238,7 +238,7 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     for i in range(1, 6):
         cur("monstats", f"Skill{i}", f"Skill{i}", "recode", "1.09d skills row number -> skills name")
         cur("monstats", f"Skill{i}Seq", [f"Sk{i}mode", f"*Skill{i}Seq 1.09d"], "recode", "value_maps['monstats.SkillSeq'] (all 5 slots pooled): 1.09d hardcoded sequence "
-            "number -> monmode code or monseq sequence name, the most common pair; incomplete (docs/differences.md, not yet), so the number also goes to the comment column")
+            "number -> monmode code or monseq sequence name, the most common pair; two numbers corrected by patches (docs/differences.md), so the number also goes to the comment column")
         cur("monstats", f"Skill{i}Lvl", f"Sk{i}lvl", "rename", "")
     for m in "A1 A2 S1 S2 S3 S4 C SQ".split():
         cur("monstats", f"Miss{m}", [f"Miss{m}", "*invalid refs 1.09d"], "recode", "1.09d missiles row number (65535 = none) -> missiles name "
