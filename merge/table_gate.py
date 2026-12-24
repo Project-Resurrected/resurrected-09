@@ -535,6 +535,11 @@ def expected_values(props: dict[str, str]):
                 want[j] = str(int(pr[src[h.lower()]]) * ES_MANA_UNIT)
             if name == "skills" and h.lower() in ("state1", "state2", "state3"):  # form codes, not states rows (#188)
                 want[j] = FORM_STATES.get(pr[0].lower(), ("", "", ""))[int(h[-1]) - 1]
+            if name == "skills" and h.lower() == "leftskill" and "charclass" in src:  # 1.09d's flag means NOT (#360)
+                if pr[src["charclass"]]:
+                    want[j] = "0" if pr[src[h.lower()]] not in ("", "0") else "1"
+                else:
+                    want[j] = "1" if pr[0] in ("Attack", "Throw", "Left Hand Throw") else "0"
             if name == "skills" and h.lower() == "localdelay":  # 1.09d has one shared timer, no per-skill delay (#39)
                 want[j] = "0"
     return fix
