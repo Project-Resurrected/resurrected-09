@@ -1,4 +1,4 @@
-// ai_107_med: the decisions of the ReanimatedHorde, SiegeBeast, SiegeTower and Overseer thinks (1.09d against D2R) and the byte patches.
+// ai_107_med: the decisions of the ReanimatedHorde, SiegeBeast, SiegeTower, Overseer and Succubus thinks (1.09d against D2R) and the byte patches.
 #include "own_sigs.h"
 
 #include <cstddef>
@@ -23,6 +23,7 @@ auto OvStepRoll(int32_t roll) noexcept -> bool;
 auto OvIsMinion(int32_t cls) noexcept -> bool;
 auto OvHeals(int32_t cls, int32_t mode, int32_t dist, bool full) noexcept -> bool;
 auto OvWhips(int32_t cls, int32_t mode, bool ally, bool bloodlust, bool unique) noexcept -> bool;
+auto SuCurse(bool witch, int32_t targetLife, int32_t ownLife, int32_t maxLife, int32_t maxMana) noexcept -> int32_t;
 }  // namespace ai107med
 
 namespace {
@@ -99,13 +100,21 @@ int main() {
 	          !OvWhips(453, 12, true, false, false) && !OvWhips(461, 1, true, false, false),
 	      "Overseer: no whip for a hostile, Bloodlust, unique, dead or other monster");
 
-	const auto uses = own_sigs::UsesOf("ai107ov");
-	Check(uses.size() == 19, "ai107ov registered 19 entries in its uses");
-	bool parsed = !uses.empty();
-	for (const sigscan::Entry* e : uses) {
-		uint8_t bytes[sigscan::MaxPattern];
-		bool fixedByte[sigscan::MaxPattern];
-		parsed = parsed && (e->pattern[0] == 0 || sigscan::Parse(e->pattern, bytes, fixedByte) > 0);
+	// Succubus and SuccubusWitch (#301): 66 Amplify Damage, 72 Weaken, 309 Defense Curse, 310 Blood Mana
+	Check(SuCurse(false, 100, 10, 500, 499) == 309 && SuCurse(false, 100, 10, 500, 500) == 310,
+	      "Succubus: Blood Mana when the target's max mana is at least its max life, else Defense Curse");
+	Check(SuCurse(true, 81, 10, 500, 100) == 66 && SuCurse(true, 80, 65, 500, 100) == 72, "Witch: Amplify Damage above 80% life, Weaken under 66% own");
+	Check(SuCurse(true, 80, 66, 500, 100) == 309 && SuCurse(true, 80, 66, 100, 500) == 310, "Witch: then the Succubus pick");
+
+	Check(own_sigs::UsesOf("ai107ov").size() == 19, "ai107ov registered 19 entries in its uses");
+	Check(own_sigs::UsesOf("ai107su").size() == 14, "ai107su registered 14 entries in its uses");
+	bool parsed = true;
+	for (const char* word : {"ai107ov", "ai107su"}) {
+		for (const sigscan::Entry* e : own_sigs::UsesOf(word)) {
+			uint8_t bytes[sigscan::MaxPattern];
+			bool fixedByte[sigscan::MaxPattern];
+			parsed = parsed && (e->pattern[0] == 0 || sigscan::Parse(e->pattern, bytes, fixedByte) > 0);
+		}
 	}
 	Check(parsed, "every pattern parses");
 	return g_failures == 0 ? 0 : 1;
