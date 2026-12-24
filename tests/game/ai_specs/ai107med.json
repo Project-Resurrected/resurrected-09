@@ -13,7 +13,11 @@
      "patterns": ["ai107ov: Overseer melee, mode 4 \\(half\\)", "ai107ov: Overseer melee, mode 5 \\(half\\)"]},
     {"name": "Overseer heals a minion that is hurt but over half life", "spawn": "overseer1", "difficulty": "hell",
      "skip": "needs a hurt minion, which no cheat makes: by hand, hit a minion once lightly beside an Overseer and look for: ai107ov: Overseer heals a minion at 50% life or more, mode 9"},
-    {"name": "Succubus", "spawn": "succubus1", "difficulty": "hell", "skip": "not ported, #301"},
-    {"name": "SuccubusWitch", "spawn": "succubuswitch1", "difficulty": "hell", "skip": "not ported, #301"}
+    {"name": "Succubus curses, and fights in melee", "spawn": "succubus1", "difficulty": "hell", "count": 4, "wait": 90,
+     "patterns": ["ai107su: Succubus curses: (Defense Curse|Blood Mana), mode 9", "ai107su: Succubus attacks in melee range, mode 4"]},
+    {"name": "SuccubusWitch curses a healthy target, and shoots", "spawn": "succubuswitch1", "difficulty": "hell", "count": 4, "wait": 90,
+     "patterns": ["ai107su: SuccubusWitch curses: Amplify Damage, mode 9", "ai107su: SuccubusWitch shoots at range, mode 9"]},
+    {"name": "SuccubusWitch curses with Weaken", "spawn": "succubuswitch1", "difficulty": "hell",
+     "skip": "needs a hurt witch and a target at 80% life or less, which no cheat makes: by hand, with the player hurt, hit a witch below 66% life and look for: ai107su: SuccubusWitch curses: Weaken, mode 9"}
   ]
 }
