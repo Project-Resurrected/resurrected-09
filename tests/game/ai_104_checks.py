@@ -71,7 +71,7 @@ def _run(ctx):
     log = plugin_log(ctx, PLUGIN)
     assert f"{PLUGIN}: ai104 on:" in log and "tracing" in log, "09-rules' ai104 part is not on, or did not read ai104trace: " + \
         "; ".join(l for l in log.splitlines() if "ai104" in l)[-400:]
-    for cmd in ("debug_mode", "cheat god 1", "cheat goto 2"):
+    for cmd in ("debug_mode", "cheat god 1", "cheat nogethit 1", "cheat goto 2"):
         assert ctx.game.console(cmd), f"console refused {cmd!r}"
         time.sleep(1)
     time.sleep(4)
