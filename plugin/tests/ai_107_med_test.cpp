@@ -99,8 +99,8 @@ int main() {
 	          !OvWhips(453, 12, true, false, false) && !OvWhips(461, 1, true, false, false),
 	      "Overseer: no whip for a hostile, Bloodlust, unique, dead or other monster");
 
-	const auto uses = own_sigs::UsesOf("ai107med");
-	Check(uses.size() == 19, "ai107med registered 19 entries in its uses");
+	const auto uses = own_sigs::UsesOf("ai107ov");
+	Check(uses.size() == 19, "ai107ov registered 19 entries in its uses");
 	bool parsed = !uses.empty();
 	for (const sigscan::Entry* e : uses) {
 		uint8_t bytes[sigscan::MaxPattern];

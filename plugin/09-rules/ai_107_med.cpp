@@ -185,42 +185,42 @@ namespace {
 template <typename R, typename... A>
 using OvFn = R (*)(A...) noexcept;
 
-sigscan::Entry g_ovThink {"Ai107Overseer", "ai107med", sigscan::Kind::Code, 0, 0,
+sigscan::Entry g_ovThink {"Ai107Overseer", "ai107ov", sigscan::Kind::Code, 0, 0,
                           "48 89 5c 24 20 55 56 57 41 54 41 55 41 56 41 57 48 81 ec d0 00 00 00 48 8b 05 ?? ?? ?? ?? 48 33 c4 48 89 "
-                          "84 24 c0 00 00 00 41 8b 40 20 48 8b e9 4d 8b 78 10"};
+                          "84 24 c0 00 00 00 41 8b 40 20 48 8b e9 4d 8b 78 10 48 8b ca 89 44 24 48"};
 // (game, unit) -> the live unit it is set on, or null (1.09d 0x8e0f0)
-sigscan::Entry g_ovVictim {"Ai107Victim", "ai107med", sigscan::Kind::Code, 0, 0,
+sigscan::Entry g_ovVictim {"Ai107Victim", "ai107ov", sigscan::Kind::Code, 0, 0,
                            "48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 20 48 8b fa 48 8b f1 e8 ?? ?? ?? ?? 48 8b d8 48 85 c0 74 58"};
 // (game, unit): Shenk's quest talk (1.09d 0x72d80)
-sigscan::Entry g_ovShenk {"Ai107Shenk", "ai107med", sigscan::Kind::Code, 0, 0,
+sigscan::Entry g_ovShenk {"Ai107Shenk", "ai107ov", sigscan::Kind::Code, 0, 0,
                           "48 89 5c 24 08 57 48 83 ec 30 48 8b fa ba 1f 00 00 00 e8 ?? ?? ?? ?? 48 8b d8 48 85 c0 74 39 80 78 11 00"};
 // (unit) -> AI state 3 or 0x13 (1.09d 0xa59b0)
-sigscan::Entry g_ovState {"Ai107State", "ai107med", sigscan::Kind::Code, 0, 0, "48 83 ec 28 e8 ?? ?? ?? ?? 83 c0 fd"};
+sigscan::Entry g_ovState {"Ai107State", "ai107ov", sigscan::Kind::Code, 0, 0, "48 83 ec 28 e8 ?? ?? ?? ?? 83 c0 fd"};
 // (game, unit, target, squares, 0): 1.09d 0x8d750
-sigscan::Entry g_ovFlee {"Ai107Flee", "ai107med", sigscan::Kind::Code, 0, 0, "48 89 5c 24 20 57 41 56 41 57 48 83 ec 40 45 0f b6 f1"};
+sigscan::Entry g_ovFlee {"Ai107Flee", "ai107ov", sigscan::Kind::Code, 0, 0, "48 89 5c 24 20 57 41 56 41 57 48 83 ec 40 45 0f b6 f1"};
 // (game, unit, target, 5, 0): 1.09d 0x8dbb0
-sigscan::Entry g_ovStrike {"Ai107Strike", "ai107med", sigscan::Kind::Code, 0, 0, "48 89 5c 24 08 48 89 6c 24 18 56 57 41 56 48 83 ec 40 4c 8b f1"};
+sigscan::Entry g_ovStrike {"Ai107Strike", "ai107ov", sigscan::Kind::Code, 0, 0, "48 89 5c 24 08 48 89 6c 24 18 56 57 41 56 48 83 ec 40 4c 8b f1"};
 // (game, unit, out, callback, 1) -> the first unit near for which the callback (game, self, candidate, out) is not null
-sigscan::Entry g_ovSearch {"Ai107Search", "ai107med", sigscan::Kind::Code, 0, 0, "40 55 53 56 57 41 54 41 56 41 57 48 8d 6c 24 e1 48 81 ec 90 00 00 00 49 8b d9"};
+sigscan::Entry g_ovSearch {"Ai107Search", "ai107ov", sigscan::Kind::Code, 0, 0, "40 55 53 56 57 41 54 41 56 41 57 48 8d 6c 24 e1 48 81 ec 90 00 00 00 49 8b d9"};
 // (self, candidate): 1.09d 0xa4150 and D2Common 10563
-sigscan::Entry g_ovDist {"Ai107Dist", "ai107med", sigscan::Kind::Code, 0, 0, "48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 ec 20 48 8b da"};
-sigscan::Entry g_ovAlly {"Ai107Ally", "ai107med", sigscan::Kind::Code, 0, 0, "48 89 5c 24 08 57 48 83 ec 20 48 8b fa 48 85 c9"};
+sigscan::Entry g_ovDist {"Ai107Dist", "ai107ov", sigscan::Kind::Code, 0, 0, "48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 ec 20 48 8b da"};
+sigscan::Entry g_ovAlly {"Ai107Ally", "ai107ov", sigscan::Kind::Code, 0, 0, "48 89 5c 24 08 57 48 83 ec 20 48 8b fa 48 85 c9"};
 sigscan::Entry* const g_ovOwn[] = {&g_ovThink, &g_ovVictim, &g_ovShenk, &g_ovState, &g_ovFlee, &g_ovStrike, &g_ovSearch, &g_ovDist, &g_ovAlly};
 constexpr sigscan::CacheRow OvCache[] = {{&g_ovThink, 0x5c2290}, {&g_ovVictim, 0x4a6dc0}, {&g_ovShenk, 0x549760},
                                          {&g_ovState, 0x597450}, {&g_ovFlee, 0x4a7df0},   {&g_ovStrike, 0x4a7f70},
                                          {&g_ovSearch, 0x596340}, {&g_ovDist, 0x596720},  {&g_ovAlly, 0x2f32d0}};
 constexpr sigscan::Cache OvCaches[] = {{0x6ab3782c, OvCache, sizeof(OvCache) / sizeof(OvCache[0])}};
-// RecordOffsets also keeps the fixed addresses of the other AIs in this file off any image but 0x6ab3782c
+// Its own word ai107ov: a missing Overseer entry leaves the file's other AIs on.
 sigscan::Entry* const g_ovUses[] = {&g_ovThink, &g_ovVictim, &g_ovShenk, &g_ovState, &g_ovFlee, &g_ovStrike, &g_ovSearch, &g_ovDist, &g_ovAlly,
                                     &d2r::sig::AiIdle, &d2r::sig::AiAttack, &d2r::sig::AiApproach, &d2r::sig::AiUseSkill, &d2r::sig::UnitSeed,
                                     &d2r::sig::UnitStat, &d2r::sig::UnitMaxLife, &d2r::sig::UnitHasState, &d2r::sig::UnitAlignment,
                                     &d2r::sig::RecordOffsets};
-const own_sigs::Register g_ovRegister {"ai107med", g_ovUses, g_ovOwn, OvCaches};
+const own_sigs::Register g_ovRegister {"ai107ov", g_ovUses, g_ovOwn, OvCaches};
 
 std::atomic<uint32_t> g_ovHits[8];
 void OvHit(int slot, const char* what, int32_t dist) noexcept {
 	if (plog::Sample(g_ovHits[slot]) || g_trace) {
-		plog::Info("ai107med: Overseer %s, dist %d (%u so far)", what, dist, g_ovHits[slot].load());
+		plog::Info("ai107ov: Overseer %s, dist %d (%u so far)", what, dist, g_ovHits[slot].load());
 	}
 }
 
@@ -236,8 +236,10 @@ auto OvHas(const uint8_t* rec, int32_t skill) noexcept -> bool {
 	}
 	return false;
 }
-void OvCast(Game* g, Unit* u, uint8_t mode, int32_t skill, Unit* t) noexcept {
+// Casts, then logs what the unit is really doing: REFUSED when the engine did not put it in the cast's mode
+void OvCast(Game* g, Unit* u, uint8_t mode, int32_t skill, Unit* t, int slot, const char* what, int32_t dist) noexcept {
 	d2r::Engine<OvFn<void, Game*, Unit*, uint8_t, int, Unit*, int, int, int>>(d2r::sig::AiUseSkill)(g, u, mode, skill, t, 0, 0, 0);
+	OvHit(At<int32_t>(u, d2r::rva::UnitMode) == mode ? slot : 7, At<int32_t>(u, d2r::rva::UnitMode) == mode ? what : "cast REFUSED", dist);
 }
 void OvApproach(Game* g, Unit* u, Unit* t) noexcept {
 	d2r::Engine<OvFn<void, Game*, Unit*, Unit*, int>>(d2r::sig::AiApproach)(g, u, t, 0);
@@ -279,8 +281,7 @@ void OvThink(Game* g, Unit* u, uint8_t* tick) noexcept {
 
 	Unit* const victim = d2r::Engine<OvFn<Unit*, Game*, Unit*>>(g_ovVictim)(g, u);
 	if (d2r::Engine<OvFn<int32_t, Unit*>>(g_ovState)(u) != 0 && frame > nextCry && victim != nullptr && OvHas(rec, OvCryHelp)) {
-		OvHit(0, "casts Cry Help, mode 8", dist);
-		OvCast(g, u, OvCryHelpMode, OvCryHelp, victim);
+		OvCast(g, u, OvCryHelpMode, OvCryHelp, victim, 0, "casts Cry Help, mode 8", dist);
 		nextCry = frame + p(1);
 		return;
 	}
@@ -310,15 +311,14 @@ void OvThink(Game* g, Unit* u, uint8_t* tick) noexcept {
 		if (Unit* const hurt = OvSearch(g, u, OvHealPick); hurt != nullptr) {
 			const int32_t life = d2r::Engine<OvFn<int32_t, Unit*, int, int>>(d2r::sig::UnitStat)(hurt, 6, 0) >> 8;
 			const int32_t max = d2r::Engine<OvFn<int32_t, Unit*>>(d2r::sig::UnitMaxLife)(hurt) >> 8;
-			OvHit(4, max > 0 && life * 100 / max >= 50 ? "heals a minion at 50% life or more, mode 9" : "heals a minion under 50% life, mode 9", dist);
-			OvCast(g, u, OvHealMode, OvHeal, hurt);
+			OvCast(g, u, OvHealMode, OvHeal, hurt, 4,
+			       max > 0 && life * 100 / max >= 50 ? "heals a minion at 50% life or more, mode 9" : "heals a minion under 50% life, mode 9", dist);
 			return;
 		}
 	}
 	if (OvWhipRoll(OvRoll(u), p(3)) && d2r::Engine<OvFn<int32_t, Unit*>>(d2r::sig::UnitAlignment)(u) != 2 && OvHas(rec, OvWhip)) {
 		if (Unit* const minion = OvSearch(g, u, OvWhipPick); minion != nullptr) {
-			OvHit(5, "whips a minion, mode 5", dist);
-			OvCast(g, u, OvWhipMode, OvWhip, minion);
+			OvCast(g, u, OvWhipMode, OvWhip, minion, 5, "whips a minion, mode 5", dist);
 			return;
 		}
 		if (t != nullptr && OvStepRoll(OvRoll(u))) {
@@ -356,11 +356,15 @@ void InstallAi107Med(const D2RL::PluginContext* context, char* report, size_t si
 	if (!beast) {
 		g_beast = nullptr;
 	}
-	const bool overseer = OvInstall(context);
 	std::snprintf(report, size,
 	              "%s: ReanimatedHorde charge window %s, SiegeBeast missed melee roll %s, SiegeTower partner radius %s, trace hooks "
-	              "%s/%s, Overseer 1.09d think %s; Succubus, SuccubusWitch not ported%s",
-	              patched[0] && patched[1] && patched[2] && overseer ? "on" : "PARTLY", patched[0] ? "2 < dist" : "FAILED (D2R's 5)",
+	              "%s/%s; Succubus, SuccubusWitch not ported%s",
+	              patched[0] && patched[1] && patched[2] ? "on" : "PARTLY", patched[0] ? "2 < dist" : "FAILED (D2R's 5)",
 	              patched[1] ? "takes the out-of-melee stomp roll" : "FAILED (D2R idles)", patched[2] ? "25" : "FAILED (D2R's 20)",
-	              horde ? "on" : "FAILED", beast ? "on" : "FAILED", overseer ? "on" : "FAILED (D2R's)", g_trace ? ", tracing" : "");
+	              horde ? "on" : "FAILED", beast ? "on" : "FAILED", g_trace ? ", tracing" : "");
+}
+
+void InstallAi107Ov(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
+	g_trace = off_switch::Off("ai107trace");
+	std::snprintf(report, size, "%s", OvInstall(context) ? "on: Overseer plays 1.09d's think" : "FAILED: Overseer keeps D2R's think");
 }
