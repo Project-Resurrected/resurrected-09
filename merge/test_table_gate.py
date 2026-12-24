@@ -19,7 +19,7 @@ from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import column_map as M  # noqa: E402
+import installs as M  # noqa: E402
 import merge_109d as MG  # noqa: E402
 import table_gate as G  # noqa: E402
 from shared.classic_import import diff, ids  # noqa: E402

@@ -1,4 +1,4 @@
-"""The merge stage (#56): the 1.13c-shaped 1.09d tables (to_113c.py) merged onto D2R's, written to both table sets.
+"""The merge stage (#56): the 1.13c-shaped 1.09d tables (the toolkit's from_109d.py) merged onto D2R's, written to both table sets.
 
     python merge/merge_109d.py [--out generated/data] [--d2r <D2R data root>] [--seed-ids]
 
@@ -36,11 +36,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import column_map as M  # noqa: E402
-import to_113c as T  # noqa: E402
+import installs as M  # noqa: E402
 
 sys.path.insert(0, str(M.require_toolkit()))
-from shared.classic_import import ids, tables as TB  # noqa: E402
+from shared.classic_import import from_109d as T, ids, tables as TB  # noqa: E402
 from shared.classic_import.ids import Table  # noqa: E402
 
 PLACEHOLDERS = HERE / "placeholders-109d.tsv"
@@ -901,7 +900,7 @@ def main() -> None:
     ap.add_argument("--placeholders", type=Path, default=PLACEHOLDERS)
     a = ap.parse_args()
     if not M.installs_present():
-        sys.exit(f"needs {M.I109}, {M.I113} (D2_PATCHES sets the d2-patches folder) and {M.MPQ_READER}")
+        sys.exit(f"needs {M.I109}, {M.I113} (D2_PATCHES sets the d2-patches folder)")
     d2r_root = a.d2r or find_d2r()
     print(f"D2R data: {d2r_root}")
     t0 = time.process_time()

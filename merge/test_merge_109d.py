@@ -14,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import column_map as M  # noqa: E402
+import installs as M  # noqa: E402
 import merge_109d as MG  # noqa: E402
 from shared.classic_import import ids  # noqa: E402
 from shared.classic_import.ids import Table  # noqa: E402
@@ -346,9 +346,8 @@ class PlaceholdersFile(unittest.TestCase):
         self.assertNotIn(b"\r", data)
         self.assertEqual(data.count(b"\n"), 3)
         self.assertLess(data.index(b"\na\t"), data.index(b"\nb\t"))
-        for f in ("placeholders-109d.tsv", "109d-to-113c-column-map.json", "109d-to-113c-column-map.tsv"):
-            attr = subprocess.run(["git", "check-attr", "eol", "--", f], cwd=HERE, capture_output=True, text=True).stdout
-            self.assertTrue(attr.strip().endswith("eol: lf"), attr)
+        attr = subprocess.run(["git", "check-attr", "eol", "--", "placeholders-109d.tsv"], cwd=HERE, capture_output=True, text=True).stdout
+        self.assertTrue(attr.strip().endswith("eol: lf"), attr)
 
 
 @unittest.skipUnless(M.installs_present(),

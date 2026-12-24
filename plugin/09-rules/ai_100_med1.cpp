@@ -3,7 +3,7 @@
 //
 // Each hook is a D2R AI think function (game, unit, ctx). D2R ctx: +0x00 state block (state +0x44, state2 +0x48, regroup count
 // +0x4c), +0x10 target, +0x20 int dist, +0x24 int flag (melee contact), +0x28 monstats record, +0x38 byte difficulty. aipN of the
-// record is 1.09d's PN (#93; SandRaider's P4 is aip8, merge/ai-slot-map.tsv). Each AI's rva pairs with 1.09d's D2Game rva in
+// record is 1.09d's PN (#93; SandRaider's P4 is aip8, 109d-ai-slot-map.tsv). Each AI's rva pairs with 1.09d's D2Game rva in
 // docs/differences.md.
 #include <D2RLPlugin/api.h>
 

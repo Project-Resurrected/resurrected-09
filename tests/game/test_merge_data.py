@@ -180,7 +180,7 @@ class RealTables(unittest.TestCase):
         if not out:
             raise unittest.SkipTest("MERGE_109D_OUT not set")
         sys.path.insert(0, str(REPO / "merge"))
-        import column_map as M
+        import installs as M
         sys.path.insert(0, str(M.require_toolkit()))
         from shared.classic_import import ids
         cls.root = Path(out) / "global" / "excel"

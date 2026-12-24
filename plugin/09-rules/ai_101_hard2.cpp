@@ -11,7 +11,7 @@
 //    one global toggle (the same variable, shared by every Summoner, as 1.09d's _DAT_6fd2c6e8): cold casts Frost Nova
 //    (dist < 4) or Glacial Spike, fire casts Fire Ball or Fire Wall, all in mode 7. Without a target D2R's own think runs.
 //  - AbyssKnight (D2R 0x5b6df0, 1.09d 0x8e460): data only. D2R's think is the same machine once its numbers are 1.09d's:
-//    merge/ai-slot-map.tsv (aip1 40, aip2 80, aip3 90, aip4 10, aip5 6, aip6 1, aip7 70, aip8 32767) and
+//    109d-ai-slot-map.tsv (aip1 40, aip2 80, aip3 90, aip4 10, aip5 6, aip6 1, aip7 70, aip8 32767) and
 //    patches/264-abyss-knight.json (Sk1mode, Sk2mode S1). The word ai101hard2trace wraps the think to log it.
 //  - DoomKnightMissile (srvdofunc 148, D2R 0x57a5d0), the skull of Abyss and Oblivion Knights (patches/337): D2R's function
 //    throws undeadmissile1 + the knight's spawn roll, as 1.09d; the hook passes the monster's level as the missile's

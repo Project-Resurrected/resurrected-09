@@ -20,4 +20,4 @@ inputs = ["docs/differences.md"]
 
 [testing]
 # No game_slots here: which slots this project owns is machine config (the toolkit's slot registry).
-generated = ["generated/", "out/", "merge/109d-to-113c-column-map.json", "merge/109d-to-113c-column-map.tsv"]
+generated = ["generated/", "out/"]
