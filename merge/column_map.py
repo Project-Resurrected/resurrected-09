@@ -2,44 +2,29 @@
 
 Run `python merge/column_map.py`; never hand-edit the map. Change a curated rule in `build` and rerun. Sources: merge/README.md.
 """
-import hashlib
 import json
 import os
 import re
-import struct
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-BASELINE = json.loads((HERE.parent / "09-baseline.json").read_text(encoding="utf-8"))
-PATCH_113C = "b976e7847dda696f54198a9477819f96579c4894f54381c72afb4937e919e0a9"  # 1.13c Patch_D2.mpq
-# d2rAI-toolkit's MPQ reader (shared/classic_import), found by the toolkit finder and checked against toolkit.version
+# d2rAI-toolkit's 1.09d reader (shared/classic_import/gen_109d_map.py), found by the toolkit finder and checked against toolkit.version
 sys.path.insert(0, str(HERE.parent))
 import toolkit_boot  # noqa: E402
 
 try:
     TOOLKIT, TOOLKIT_ERROR = toolkit_boot.find(HERE), None
+    sys.path.insert(0, str(TOOLKIT))
+    from shared.classic_import import gen_109d_map as G  # noqa: E402
 except toolkit_boot.ToolkitUnavailable as e:  # importers (the tests) skip; the scripts exit in require_toolkit()
     TOOLKIT, TOOLKIT_ERROR = None, str(e)
 # The d2-patches folder: D2_PATCHES, else the one beside the toolkit.
 PATCHES = Path(os.environ.get("D2_PATCHES") or (TOOLKIT or HERE.parent).parent / "d2-patches")
 I109, I113 = PATCHES / "LoD" / "1.09d", PATCHES / "LoD" / "1.13c"
 MPQ_READER = TOOLKIT and TOOLKIT / "shared" / "classic_import" / "mpq.py"
-EXCEL = "data\\global\\excel\\"
 JSON_OUT, TSV_OUT = HERE / "109d-to-113c-column-map.json", HERE / "109d-to-113c-column-map.tsv"
-# No listfile names the excel folder, so every known table name is probed as .txt and .bin.
-KNOWN = """aiparms arena armtype armor automagic automap belts bodylocs books charstats chartemplate colors compcode composit
-cubemain cubemod cubetype difficultylevels elemtypes events experience gamble gems hiredesc hireling hitclass inventory itemratio
-itemstatcost itemtypes leveldefs levels lowqualityitems lvlmaze lvlprest lvlsub lvltypes lvlwarp magicprefix magicsuffix misc
-misscalc missiles monai monequip monitempercent monlvl monmode monname monplace monpreset monprop monseq monsounds monstats
-monstats2 montype monumod npc objects objgroup objmode objtype objpreset overlay pettype playerclass plrmode plrtype properties qualityitems
-rareprefix raresuffix runes setitems sets shrines skillcalc skilldesc skills soundenviron sounds states storepage superuniques
-treasureclass treasureclassex uniqueappellation uniqueitems uniqueprefix uniquesuffix uniquetitle weaponclass weapons
-wanderingmon skilltree misscode itemscode""".split()
-# 1.13c's patch ships only .bin for these: table -> (item-type slot offset in a 1.09d record, in a 1.13c record, slot count:
-# itype1-7 + etypes). 1.10 widened the slots from bytes to words; nothing else in the record changed.
-AFFIX = {"automagic": (105, 106, 12), "rareprefix": (16, 16, 11), "raresuffix": (16, 16, 11)}
 # ai-slot-map.tsv: a slot, and a value: an expression in the 1.09d AIParams P1-P5 and the difficulty d (0 Normal, 1 Nightmare, 2 Hell)
 SLOT, VALUE = re.compile(r"aip[1-8]"), re.compile(r"(\d+|P[1-5]|\d+\*d)([+-](\d+|P[1-5]|\d+\*d))*")
 
@@ -55,67 +40,13 @@ def installs_present() -> bool:
                                     I113 / "Patch_D2.mpq", MPQ_READER))
 
 
-def checked(path: Path, want: str) -> Path:
-    got = hashlib.sha256(path.read_bytes()).hexdigest()
-    if got != want:
-        sys.exit(f"{path}: SHA-256 {got} is not the recorded {want}")
-    return path
-
-
-def stack(paths: list[Path]) -> dict[str, bytes]:
-    """Excel files by name, read as the game does: the first archive (highest priority) that has a file wins."""
-    sys.path.insert(0, str(require_toolkit()))
-    from shared.classic_import.mpq import Archive
-    arcs = [Archive(p) for p in paths]
-    names = {f"{k}.{e}" for k in KNOWN for e in ("txt", "bin")}
-    for a in arcs:
-        try:
-            names |= {n.lower().replace("/", "\\").split("\\")[-1] for n in a.names() if "excel" in n.lower()}
-        except KeyError:  # no listfile
-            pass
-    out = {}
-    for n in sorted(names):
-        for a in arcs:
-            if a.has(EXCEL + n):
-                out[n] = a.read(EXCEL + n)
-                break
-    return out
-
-
-def records(data: bytes) -> list[bytes]:
-    n = count(data)
-    if not n or (len(data) - 4) % n:
-        sys.exit(f"a .bin of {len(data)} bytes does not hold {n} equal records")
-    size = (len(data) - 4) // n
-    return [data[4 + i * size:4 + (i + 1) * size] for i in range(n)]
-
-
-def widened(old: bytes, new: bytes, at_old: int, at_new: int, n: int) -> bool:
-    """True if `new` is `old` with its n byte slots at at_old stored as words at at_new (0xFF = none = 0xFFFF), padding aside."""
-    if any(new[at_old:at_new]):
-        return False
-    words = struct.pack(f"<{n}H", *(0xFFFF if v == 0xFF else v for v in old[at_old:at_old + n]))
-    a, b = old[:at_old] + words + old[at_old + n:], new[:at_old] + new[at_new:]
-    k = min(len(a), len(b))
-    return a[:k] == b[:k] and not a[k:].strip(b"\0") and not b[k:].strip(b"\0")
-
-
 def extract() -> dict[str, dict[str, bytes]]:
-    a = BASELINE["archives"]
-    base = [checked(I109 / n, a[n]) for n in ("d2exp.mpq", "d2data.mpq")]
-    y109 = stack([checked(I109 / "Patch_D2.mpq", a["Patch_D2.mpq"])] + base)
-    # 1.13c's base MPQs are 1.09d's, byte for byte (README.md), so only its patch differs.
-    y113 = stack([checked(I113 / "Patch_D2.mpq", PATCH_113C)] + base)
-    for t, (o9, o13, n) in AFFIX.items():
-        old, new = records(y109[f"{t}.bin"]), records(y113[f"{t}.bin"])
-        if len(old) != len(new) or not all(
-                widened(x, y, o9, o13, n) for x, y in zip(old, new)):
-            sys.exit(f"1.13c {t}.bin is no longer 1.09d's {t}.txt compiled: find 1.13c's real {t}.txt")
-    return {"y109": y109, "y113": y113}
-
-
-def count(data: bytes | None) -> int | None:
-    return struct.unpack_from("<I", data)[0] if data else None
+    """The excel files of both installs, through the toolkit's generator (hash checks and the affix .bin proof included)."""
+    require_toolkit()
+    try:
+        return G.extract(I109, I113 / "Patch_D2.mpq")
+    except G.GenError as e:
+        sys.exit(f"error: {e}")
 
 
 def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
@@ -383,7 +314,7 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     tables, tsv = {}, ["table\tcolumn_109d\ttable_113c\tcolumn_113c\tkind\ttransform"]
     for t in sorted(set(T109) | set(T113)):
         a, b = load("y109", t), load("y113", t)
-        e = {"in": [v for v, x in (("1.09d", a), ("1.13c", b)) if x], "rows": {v: count(EX[k].get(f"{t}.bin")) for v, k in (("1.09d", "y109"), ("1.13c", "y113"))}}
+        e = {"in": [v for v, x in (("1.09d", a), ("1.13c", b)) if x], "rows": {v: G.count(EX[k].get(f"{t}.bin")) for v, k in (("1.09d", "y109"), ("1.13c", "y113"))}}
         if a and b:
             h1, h2 = a[0], b[0]; lo2 = {x.lower(): x for x in h2}; cols = {}
             for col in dict.fromkeys(h1):
@@ -405,7 +336,7 @@ def build(EX: dict[str, dict[str, bytes]]) -> tuple[dict, str]:
     for t, col in [(t, c) for t in R for c in R[t]]:
         assert t in tables and (col == "*" or col in tables[t].get("columns", {})), (t, col)  # every curated rule names a real 1.09d column
     doc = {"about": "1.09d -> 1.13c excel column map, generated by merge/column_map.py (see merge/README.md). 'to' entries 't.c' live in another 1.13c table.",
-           "sources": {"1.09d": "d2-patches/LoD/1.09d (09-baseline.json): Patch_D2.mpq > d2exp.mpq > d2data.mpq",
+           "sources": {"1.09d": "d2-patches/LoD/1.09d (d2rAI-toolkit's baselines/109d.json): Patch_D2.mpq > d2exp.mpq > d2data.mpq",
                        "1.13c": "d2-patches/LoD/1.13c/Patch_D2.mpq > 1.09d's d2exp.mpq > d2data.mpq (byte-identical to 1.13c's). automagic, rareprefix and raresuffix: 1.13c ships only .bin, compiled from the d2exp.mpq .txt (checked record by record; 1.10 only widened the item-type slots)"},
            "tables": tables, "value_maps": VM}
     return doc, "\n".join(tsv) + "\n"

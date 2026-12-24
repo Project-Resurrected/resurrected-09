@@ -24,67 +24,9 @@ import column_map as M  # noqa: E402
 sys.path.insert(0, str(M.require_toolkit()))
 from modkit.tsv import Table  # noqa: E402
 from shared.classic_import import column_map as stage  # noqa: E402
+from shared.classic_import.from_109d import Lookup, by16, carry_copies, refs, strip, tables, times16  # noqa: E402
 
 MAP = json.loads(M.JSON_OUT.read_text(encoding="utf-8"))
-
-
-def tables(files: dict[str, bytes]) -> dict[str, Table]:
-    """Every .txt of an extract() version as a Table, by table name."""
-    return {n[:-4]: Table.parse(n[:-4], d.decode("latin-1")) for n, d in files.items() if n.endswith(".txt")}
-
-
-class Lookup:
-    """A recode by table: fwd raises on a value it has no entry for, inv on a value two entries share."""
-
-    def __init__(self, name: str, table: dict[str, str]):
-        self.name, self.table, self._inv = name, table, None
-
-    def fwd(self, v: str) -> str:
-        if v not in self.table:
-            raise stage.MapError(f"{self.name}: no entry for {v!r}")
-        return self.table[v]
-
-    def inv(self, v: str) -> str:
-        if self._inv is None:
-            self._inv = {}
-            for a, b in self.table.items():
-                if b in self._inv:
-                    raise stage.MapError(f"{self.name}: {self._inv[b]!r} and {a!r} both become {b!r}")
-                self._inv[b] = a
-        if v not in self._inv:
-            raise stage.MapError(f"{self.name}: nothing becomes {v!r}")
-        return self._inv[v]
-
-
-def refs(name: str, names: list[str], none: str | None) -> Lookup:
-    """A reference by record number -> the referenced record's (converted) name; `none` (e.g. "0") -> blank."""
-    t = {str(i): n for i, n in enumerate(names)}
-    if none is not None:
-        t[none] = ""
-    return Lookup(name, t)
-
-
-def strip(prefix: str) -> tuple[Callable, Callable]:
-    """STATE_FOO -> foo and back."""
-    def fwd(v: str) -> str:
-        if not v.startswith(prefix) or v != v.upper():
-            raise stage.MapError(f"{v!r} is not {prefix}<UPPER>")
-        return v[len(prefix):].lower()
-    return fwd, lambda v: prefix + v.upper()
-
-
-def times16(v: str) -> str:
-    return v if v in ("", "-1") else str(int(v) * 16)
-
-
-def by16(v: str) -> str:
-    if v in ("", "-1"):
-        return v
-    if int(v) % 16:
-        raise stage.MapError(f"{v} is not a whole number of eighths")
-    return str(int(v) // 16)
-
-
 AIP_TARGETS = MAP["tables"]["monstats"]["columns"]["AIParam1"]["to"][:-1]  # aip1, aip1(N), aip1(H), ... ; then the comment column
 SLOT_VALUE = re.compile(r"(\d+|P[1-5]|\d+\*d)([+-](\d+|P[1-5]|\d+\*d))*")  # column_map.VALUE
 
@@ -385,38 +327,12 @@ def nth(header: list[str], col: str, k: int) -> int | None:
     return at[k] if k < len(at) else None
 
 
-def carry_copies(t9: dict[str, Table], out: dict[str, Table]) -> None:
-    """A name 1.09d repeats in one header (armor mindam/maxdam, automap Type2, chartemplate SkillName x9) is one map
-    entry, and the stage reads only its first copy. 1.13c repeats the same names in the same places, so every later
-    copy goes out as another copy of its target, after the column it follows in 1.09d."""
-    for name, src in t9.items():
-        cols, o = MAP["tables"][name]["columns"], out.get(name)
-        for i, col in enumerate(src.header):
-            if not col or src.header.index(col) == i or cols[col]["kind"] == "drop":
-                continue
-            m = cols[col]
-            if m["kind"] not in COPYABLE or len(m["to"]) != 1 or o is None:
-                raise stage.MapError(f"{name}.{col}: a repeated {m['kind']} column has no copy rule")
-            pos = 0
-            for p in range(i - 1, -1, -1):
-                pm = cols.get(src.header[p])
-                if pm and pm["kind"] != "drop" and pm["to"]:
-                    at = nth(o.header, pm["to"][0], src.header[:p].count(src.header[p]))
-                    if at is not None:
-                        pos = at + 1
-                        break
-            o.header.insert(pos, m["to"][0])
-            for srow, orow in zip(src.rows, o.rows):
-                orow[len(orow):pos] = [""] * (pos - len(orow))
-                orow.insert(pos, (srow[i] if i < len(srow) else "") if src.is_record(srow) else "")
-
-
 def forward(t9: dict[str, Table], t13: dict[str, Table]) -> dict[str, Table]:
     """The 1.09d tables in 1.13c's schema."""
     h = Hooks(t9, t13)
     rec = {k: f for k, (f, _) in h.recode.items()}
     out = stage.apply(MAP, t9, recode=rec, moved=h.moved, restructure=h.restructure)
-    carry_copies(t9, out)
+    carry_copies(t9, out, MAP)
     keep_slots(out["monstats"], t13["monstats"])
     return out
 

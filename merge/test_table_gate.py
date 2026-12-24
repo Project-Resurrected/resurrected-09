@@ -348,7 +348,7 @@ class Install(unittest.TestCase):
             code = G.main()
         self.assertEqual(code, G.EXIT_REFUSED)
         self.assertIn("REFUSED", err.getvalue())
-        self.assertIn("does not match 09-baseline.json", err.getvalue())
+        self.assertIn("does not match the 1.09d baseline", err.getvalue())
 
 
 class PatchedTables(unittest.TestCase):
@@ -564,7 +564,7 @@ class RealTables(unittest.TestCase):
         cls._tmp.cleanup()
 
     def test_the_reference_install_matches_the_baseline(self):
-        G.verify_install(M.BASELINE, M.I109)
+        G.verify_install(G.BASELINE, M.I109)
 
     def test_the_real_patches_pass_on_the_tables_they_build(self):
         res = [r for r in self.report.results if r.table == "(tables after patches/)"]

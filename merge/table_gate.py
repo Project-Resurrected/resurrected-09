@@ -5,7 +5,8 @@
 
 Passes (exit 0) only when every difference is a placeholder row (merge/placeholders-109d.tsv) or a line on
 docs/differences.md; fails (exit 1) listing each open difference as `table.row.column`, with the 1.09d value and the
-merged one. Refuses to run (exit 2) when the 1.09d install does not match 09-baseline.json.
+merged one. Refuses to run (exit 2) when the 1.09d install does not match the baseline
+(the toolkit's baselines/109d.json with 09-baseline.json over it).
 
 What it compares: every table of the 1.13c-shaped 1.09d set (merge/to_113c.py through merge/merge_109d.py's source
 stage) against the table the merge wrote, row by row and column by column, with d2rAI-toolkit's gate
@@ -38,7 +39,6 @@ The differences list's Gate column holds the patterns (`table.row.column`, fnmat
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import posixpath
@@ -57,7 +57,8 @@ import column_map as M  # noqa: E402
 import merge_109d as MG  # noqa: E402
 
 sys.path.insert(0, str(M.require_toolkit()))
-from shared.classic_import import diff, ids, tables as TB  # noqa: E402
+from shared.classic_import import diff, gen_109d_map, ids, tables as TB  # noqa: E402
+from shared.classic_import.extract import sha256  # noqa: E402
 from shared.classic_import.ids import Table  # noqa: E402
 import modkit.project as P  # noqa: E402  (the toolkit's, read-only: the patches' table ops run through its code)
 
@@ -68,22 +69,17 @@ PATCHES = ROOT / "patches"
 STATUSES = ("D2R", "1.09d", "same", "not yet", "partial")  # docs/differences.md's, in its order
 LISTED = ("placeholder", "kept")  # the placeholders-list statuses that name a merged row with no 1.09d row
 EXIT_FAIL, EXIT_REFUSED = 1, 2
+STOCK = gen_109d_map.baseline()  # the toolkit's stock 1.09d hashes; 09-baseline.json holds the files that differ from them
+BASELINE = {"archives": STOCK["archives"],
+            "binaries": {**STOCK["dlls"], **json.loads((ROOT / "09-baseline.json").read_text(encoding="utf-8"))["binaries"]}}
 
 
 class InstallMismatch(diff.GateError):
-    """The 1.09d install is not the one 09-baseline.json records."""
-
-
-def sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        while chunk := f.read(1 << 22):
-            h.update(chunk)
-    return h.hexdigest()
+    """The 1.09d install is not the one BASELINE records."""
 
 
 def verify_install(baseline: dict, install: Path) -> None:
-    """Every file 09-baseline.json records (archives and binaries) must be in `install` with the recorded SHA-256."""
+    """Every file the baseline records (archives and binaries) must be in `install` with the recorded SHA-256."""
     problems = []
     if not install.is_dir():
         raise InstallMismatch(f"no 1.09d install at {install}")
@@ -95,7 +91,7 @@ def verify_install(baseline: dict, install: Path) -> None:
             elif (got := sha256(p)) != want:
                 problems.append(f"{name}: SHA-256 {got} is not the recorded {want}")
     if problems:
-        raise InstallMismatch(f"{install} does not match 09-baseline.json:\n  " + "\n  ".join(problems))
+        raise InstallMismatch(f"{install} does not match the 1.09d baseline:\n  " + "\n  ".join(problems))
 
 
 def read_placeholders(path: Path) -> list[tuple[str, int, str, str]]:
@@ -984,7 +980,7 @@ def main() -> int:
     out = a.out or (Path(os.environ["MERGE_109D_OUT"]) if os.environ.get("MERGE_109D_OUT") else None)
     placeholders = PLACEHOLDERS
     try:
-        verify_install(M.BASELINE, install)  # first: a wrong install stops here, before a merge or a comparison
+        verify_install(BASELINE, install)  # first: a wrong install stops here, before a merge or a comparison
         tmp = None
         if out is None:
             tmp = tempfile.TemporaryDirectory()
