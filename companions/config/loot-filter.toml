@@ -1,0 +1,12 @@
+[loot-filter]
+enabled = true
+auto_reload = true
+auto_show_items_on_join = false
+alt_pickup_override = true
+light_beams = true
+light_glows = true
+minimap_icons = true
+drop_sounds = true
+drop_sound_3d_attenuation = false
+selected_filter = "filter/lod-default.json"
+expansion_items = true

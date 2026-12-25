@@ -1,0 +1,32 @@
+{
+ "about": "#389: Expansion characters only. The Convert button of character select is moved out of view (the controller layout is based on this one), D2R's first-run tutorial loses its step about that button, and the dialog D2R shows for a character it does not let play says why. The refusal, the version list and the converter are 09-rules' (plugin/09-rules/expansion_only.cpp).",
+ "ops": [
+  {
+   "op": "layout",
+   "file": "characterselectpanelhd.json",
+   "widget": "ConvertCharacter",
+   "set": {
+    "rect": {
+     "x": -5000,
+     "y": -5000
+    }
+   }
+  },
+  {
+   "op": "layout",
+   "file": "tutorialtooltiphd.json",
+   "replace": [
+    [
+     "{ \"label\": \"TutorialTooltipConvert\", \"titleRect\": { \"x\": 475, \"y\": 702 }, \"titleText\": \"@CharacterSelectPanelConvertCharacter\", \"textRect\": \"$TutorialTooltipConvertRect\", \"text\": \"@TutorialToolTipConvert\", \"confirmRect\": \"$TooltipConfirmLarge\", \"dismissRect\": \"$TooltipDismissLarge\", \"highlightRect\": { \"x\": -340, \"y\": 1980, \"width\": 93, \"height\": 88 } },",
+     ""
+    ]
+   ]
+  },
+  {
+   "op": "string",
+   "file": "ui.json",
+   "key": "MissingEntitlement",
+   "text": "Resurrected 09 plays Lord of Destruction (1.09d) characters only. This character is not an Expansion character and was not changed."
+  }
+ ]
+}

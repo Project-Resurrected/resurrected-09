@@ -100,7 +100,10 @@ class Synthetic(unittest.TestCase):
             "skills": table(sk, [["7", "1", "2", "syn", "syn", "syn", "d", "30", ""]]),
             "skilldesc": table(["skilldesc"], [["d"]]),
             "missiles": table(["MinLevDam3", "MinLevDam4", "MinLevDam5"], [["4", "0", "0"]]),
-            "experience": table(["Level", "ExpRatio"], [["MaxLvl", "10"], ["1", "0"]]),
+            "experience": table(["Level", "ExpRatio"], [["MaxLvl", "10"]] + [[str(n), "0"] for n in (1, 75, 76, 80, 81, 85, 86, 90, 91, 99)]),
+            "levels": table(["Id", "MonUMin", "MonUMax", "MonUMin(N)", "MonUMax(N)", "MonUMin(H)", "MonUMax(H)"],
+                            [["1", *["0"] * 6], ["2", *["1", "2"] * 3], ["140", "", "", "3", "4", "7", "9"]]),
+            "hireling": table(["Class", "resurrectcostdivisor"], [["271", "2"], ["338", "2"]]),
             "monstats": table(["Id", "Drain", "Drain(N)", "Drain(H)"], [["a", "", "", ""], ["b", "", "", ""]]),
             "difficultylevels": table(["Name", "GambleRare", "GambleSet", "GambleUnique"], [["Normal", "1", "2", "3"]]),
             "itemratio": table(["Version", "UniqueMin", "RareMin"], [["1", "9", "9"]]),
@@ -112,12 +115,19 @@ class Synthetic(unittest.TestCase):
         self.res.tables["missiles"].rows[0].append("")
         self.res.tables["missiles"].header.append("SrvCalc1")
         self.res.tables["missiles"].rows[0].append("skill('Fire Arrow'.blvl)")
-        MG.hardcoded(self.res, {"monstats": Raw()})
+        raw_levels = table(["Id", "MonUMin", "MonUMax"], [["1", "0", "0"], ["2", "1", "2"]])
+        raw_levels.records = lambda: raw_levels.rows
+        raw_levels.get = lambda r, c: r[raw_levels.header.index(c)]
+        MG.hardcoded(self.res, {"monstats": Raw(), "levels": raw_levels})
         t = self.res.tables
         self.assertEqual(t["skills"].rows[0][:6], ["7", "7", "7", "", "", ""])
         self.assertEqual(t["missiles"].rows[0], ["4", "4", "4", "", "0"])
         self.assertEqual(t["skills"].rows[0][-1], "ln34 + 0*par8 + skill('Dodge'.blvl) + 0")
-        self.assertEqual([r[1] for r in t["experience"].rows], ["10", "1024"])  # the MaxLvl row is not a level
+        # the MaxLvl row is not a level; a level up to 75 is not reduced, then 1/2, 1/3, 1/4, 1/5
+        self.assertEqual([r[1] for r in t["experience"].rows], ["10", "1024", "1024", "512", "512", "341", "341", "256", "256", "205", "205"])
+        # no packs stay none, a pack area has 1 and 2 more, an area 1.09d lacks is not touched
+        self.assertEqual([r[1:] for r in t["levels"].rows], [["0"] * 6, ["1", "2", "2", "3", "3", "4"], ["", "", "3", "4", "7", "9"]])
+        self.assertEqual([r[1] for r in t["hireling"].rows], ["1", "1"])
         self.assertEqual(t["monstats"].rows, [["a", "100", "100", "100"], ["b", "0", "0", "0"]])
         self.assertEqual(t["difficultylevels"].rows[0], ["Normal", "7989", "10", "1"])
         self.assertEqual(t["itemratio"].rows[0], ["1", "0", "0"])
@@ -400,6 +410,22 @@ class RealMerge(unittest.TestCase):
     def t(self, name):
         return Table(self.ex / f"{name}.txt", ids.KEY.get(name))
 
+    def test_09_rules_knows_every_monster_above_65535(self):
+        """D2R keeps 16 bits of monstats life and experience; big_life.cpp adds the multiples of 65536 the highest lose, by row number.
+        The game skips the "Expansion" line."""
+        source = (HERE.parent / "plugin/09-rules/big_life.cpp").read_text("utf-8")
+        rows = [[int(n) for n in m] for m in re.findall(r"^\t\{(\d+), (\d+), \{(\d+), (\d+), (\d+)\}\},", source, re.M)]
+        listed = {}
+        for row, life, *exp in rows:
+            listed.update({(row, c): v for c, v in {"minhp(h)": life, "maxhp(h)": life, "exp": exp[0], "exp(n)": exp[1], "exp(h)": exp[2]}.items() if v})
+        for folder in (self.ex, self.base):
+            t = Table(folder / "monstats.txt", ids.KEY.get("monstats"))
+            h = {c.lower(): j for j, c in enumerate(t.header)}
+            cells = {(i, c): int(r[h[c]] or 0) for i, r in enumerate(r for r in t.rows if r[0] != "Expansion")
+                     for c in h if re.fullmatch(r"(m(in|ax)hp|exp)(\([nh]\))?", c)}
+            self.assertEqual({k: v >> 16 for k, v in cells.items() if v > 0xFFFF}, listed)
+            self.assertGreaterEqual(min(cells.values()), 0)
+
     def test_1_09d_items_have_no_d2r_only_properties_or_ladder_season(self):
         """#329: D2R's extra property slots and ladder seasons on rows paired with 1.09d rows are blank; The Atlantian
         (3.4 gave it `ease` -20 in prop11) is 1.09d's."""
@@ -596,7 +622,11 @@ class RealMerge(unittest.TestCase):
         for j in MG.cols_like(ir, r"(Unique|Rare|Set|Magic)Min"):
             self.assertEqual({r[j] for r in ir.rows}, {"0"})
         ex = self.t("experience")
-        self.assertEqual({r[ex.header.index("ExpRatio")] for r in ex.rows if r[0].isdigit()}, {"1024"})
+        ratio = {int(r[0]): int(r[ex.header.index("ExpRatio")]) for r in ex.rows if r[0].isdigit()}
+        self.assertEqual([ratio[n] for n in (1, 75, 76, 81, 86, 91, 99)], [1024, 1024, 512, 341, 256, 205, 205])
+        lv = self.t("levels")
+        marsh = next(r for r in lv.rows if r[0] == "Act 1 - Wilderness 5")
+        self.assertEqual([marsh[lv.header.index(f"MonU{e}{d}")] for d in ("", "(N)", "(H)") for e in ("Min", "Max")], list("122334"))
 
     def test_d2r_only_columns_play_as_1_09d(self):  # #354
         t = self.t("monstats")

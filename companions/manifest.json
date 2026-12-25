@@ -1,0 +1,8 @@
+{
+  "config": ["companions/config/"],
+  "companions": [],
+  "project_files": {
+    "third_party/loot-filter/LICENSE": "third_party/loot-filter/LICENSE",
+    "third_party/PluginSDK/LICENSE": "third_party/PluginSDK/LICENSE"
+  }
+}

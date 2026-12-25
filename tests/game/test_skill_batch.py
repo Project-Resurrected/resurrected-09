@@ -25,7 +25,7 @@ class ExpectTest(unittest.TestCase):
                 sb.expect(row, old)
 
     def test_the_numbers_are_the_patches(self):
-        c = cells("349-skill-params.json", "360-skill-missile-cells.json", "365-skill-cells.json", "368-skill-cells.json")
+        c = cells("349-skill-params.json", "360-skill-missile-cells.json", "365-skill-cells.json", "368-skill-cells.json", "354-skill-play.json")
         param = lambda skill, n: int(c[skill][f"Param{n}"])  # noqa: E731
         want = {r: v[0] for r, v in sb.EXPECT.items()}
         self.assertEqual(want["weaken"], param("Weaken", 5))
@@ -34,6 +34,8 @@ class ExpectTest(unittest.TestCase):
         self.assertEqual((want["wolverine-rating"], want["wolverine-damage"]), (param("Wolverine Aura", 3), param("Wolverine Aura", 5)))
         self.assertEqual(want["barbs"], param("Barbs Aura", 3))
         self.assertEqual(want["skeleton-speed"], int(c["Raise Skeleton"]["passivecalc4"]))
+        self.assertEqual(want["double-swing"], param("Double Swing", 5))
+        self.assertEqual(want["decoy-life"], int(c["Dopplezon"]["calc3"]))
 
     def test_cells_without_a_game_row(self):
         """1.09d's values of the fixes that are only table cells: no game check reads them, so this is what keeps them. All patches in
@@ -59,6 +61,18 @@ class ExpectTest(unittest.TestCase):
             "Cloak of Shadows": {"aurastatcalc1": "-dm56", "passivestat1": "", "passivecalc1": ""},
             "Shadow Warrior": {"Param5": "9", "aurastat3": "", "aurastat4": "", **{f"passivestat{n}": "" for n in range(6, 10)}},
             "Blade Fury": {"startmana": "3"},
+            "Sacrifice": {"SrcDam": "128", "calc2": "par3"},
+            "Impale": {"SrcDam": "128", "Param9": "0"},
+            "FireGolem": {"aurastatcalc2": "100", "aurastat5": "item_absorbfire", "aurastatcalc5": "10000"},
+            "Strafe": {"calc3": "1"},
+            "Fade": {"aurastatcalc5": "100-dm34", "aurastat6": "", "aurastatcalc6": ""},
+            "Power Strike": {"ToHit": "", "LevToHit": ""},
+            "CorpseCycler": {"calc1": "dm12", "Param1": "3", "Param2": "12"},
+            "VineCycler": {"calc2": "dm12", "Param1": "1", "Param2": "8"},
+            "Fist of the Heavens": {"calc4": "999"},
+            "Oak Sage": {"sumsk1calc": "min(lvl,20)"},
+            "Enchant": {"aurastatcalc1": "edmn", "aurastatcalc2": "edmx"},
+            "IronGolem": {"Param8": "0"},
         }
         for skill, values in want.items():
             self.assertEqual({col: c[skill].get(col) for col in values}, values, skill)
@@ -77,6 +91,16 @@ class JudgeTest(unittest.TestCase):
     def test_drops(self):
         samples = [(0, 100), (1, 100), (2, 90), (3, 95), (4, 80)]
         self.assertEqual(sb.drops(samples), [2, 4])
+
+    def test_mana_per_life(self):
+        """400-point hits under a level 20 Energy Shield (63%, 2 mana a point) at 75% resist, with a little regeneration between them."""
+        def samples(mana):
+            return [(5000, 2000), (5000 - 37, 2000 - mana), (5000 - 36, 2001 - mana), (5000 - 73, 2001 - 2 * mana)]
+        self.assertEqual(sb.mana_per_life(samples(126)), (252 / 74, 2))  # 1.09d: 3.4
+        self.assertGreater(sb.mana_per_life(samples(504))[0], 13)  # D2R
+        self.assertEqual(sb.mana_per_life([(100, 50), (63, 50)]), (0, 1))  # no shield
+        with self.assertRaisesRegex(AssertionError, "no hit"):
+            sb.mana_per_life([(100, 50), (100, 40)])
 
     def test_released(self):
         self.assertIn("all three", sb.released([0, 1, 2, 3, 0], 2))

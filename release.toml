@@ -28,11 +28,19 @@ fragments = "changelog.d"
 github = "Project-Resurrected/resurrected-09"
 
 [stage]
-plugins = ["09-rules"]
+plugins = ["09-rules", "aa-settings-host", "loot-filter"]
+companions = true  # the loot filter's settings and filters
 notes = "docs/release-notes/{version}.md"  # what players read; the changelog keeps every change with its issue
 
 [package]
-preserve = ["d2rloader/config/d2rloader.toml"]
+# Files a player may have changed: an update or a repair keeps them.
+preserve = [
+  "d2rloader/config/d2rloader.toml",
+  "d2rloader/config/loot-filter.toml",
+  "d2rloader/config/filter/lod-default.json",
+  "d2rloader/config/filter/lod-highlights.json",
+  "d2rloader/config/filter/lod-less-clutter.json",
+]
 
 [catalog]
 product_id = "project-09"

@@ -53,6 +53,11 @@ void InstallOffsetCalibration(const D2RL::PluginContext* context, char* report, 
 void InstallDrCap(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // dr_cap.cpp
 void InstallWarlock(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // warlock.cpp
 void WarlockStatus(char* report, size_t size) noexcept;  // warlock.cpp
+void InstallExpansionOnlyLoad(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // expansion_only.cpp (#389)
+void InstallExpansionOnlyTouch(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // expansion_only.cpp (#389)
+void InstallExpansionOnlyPlay(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // expansion_only.cpp (#389)
+void InstallExpansionOnlyConvert(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // expansion_only.cpp (#389)
+void InstallExpansionOnlyCreate(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // expansion_only.cpp (#389)
 void InstallLeech(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // leech.cpp
 void InstallCrushingBlow(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // crushing_blow.cpp (#28)
 void InstallCorpseExp(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // corpse_exp.cpp (#41)
@@ -89,6 +94,19 @@ void InstallMinionBonus(const D2RL::PluginContext* context, char* report, size_t
 void InstallFollowers(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // unique_packs.cpp (#354)
 void InstallRoyalStrike(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // royal_strike.cpp (#354)
 void InstallTerrorLength(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // terror_length.cpp (#354)
+void InstallAbsorbOrder(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // absorb_order.cpp (#354)
+void InstallEnchantMissile(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // enchant_missile.cpp (#354)
+void InstallPetDefense(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // pet_defense.cpp (#354)
+void InstallNextHit(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // next_hit.cpp (#354)
+void InstallExtraFast(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // champion_mods.cpp (#354)
+void InstallChampionTypes(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // champion_mods.cpp (#354)
+void InstallAuraEnchanted(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // champion_mods.cpp (#354)
+void InstallMonsterPoison(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // code_numbers.cpp (#354)
+void InstallChampionCc(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // code_numbers.cpp (#354)
+void InstallHellforge(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // code_numbers.cpp (#354)
+void InstallMercExperience(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // code_numbers.cpp (#354)
+void InstallRecharge(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // code_numbers.cpp (#354)
+void InstallBigLife(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // big_life.cpp
 void InstallAbsenteeSkills(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // absentee_skills.cpp (#49)
 void InstallAiCast(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_cast.cpp (#254)
 void InstallAi100Small(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_100_small.cpp (#255)
@@ -129,7 +147,7 @@ constexpr D2RL::PluginInfo Info {
 	.id          = MODKIT_PLUGIN_NAME,
 	.name        = MODKIT_PLUGIN_NAME,
 	.version     = MODKIT_PLUGIN_VERSION,
-	.author      = "Resurrected 09",
+	.author      = "Synpoo",
 	.description = "Lord of Destruction 1.09d engine rules for Resurrected 09.",
 	.flags       = D2RL::PluginFlags::Shared | D2RL::PluginFlags::ModScopedOnly | D2RL::PluginFlags::NativeHooks,
 };
@@ -148,6 +166,11 @@ parts::Part g_parts[] = {
 	{"offsets", false, InstallOffsetCalibration},  // #323: record offsets found at table load, any build
 	{"drcap", true, InstallDrCap},
 	{"warlock", true, InstallWarlock, WarlockState},
+	{"expload", true, InstallExpansionOnlyLoad},  // #389: in expansion_only.cpp
+	{"exptouch", true, InstallExpansionOnlyTouch},  // #389: in expansion_only.cpp
+	{"expplay", true, InstallExpansionOnlyPlay},  // #389: in expansion_only.cpp
+	{"expconvert", true, InstallExpansionOnlyConvert},  // #389: in expansion_only.cpp
+	{"expcreate", true, InstallExpansionOnlyCreate},  // #389: in expansion_only.cpp
 	{"leech", true, InstallLeech},
 	{"crushblow", true, InstallCrushingBlow},  // #28
 	{"corpseexp", true, InstallCorpseExp},  // #41
@@ -183,6 +206,19 @@ parts::Part g_parts[] = {
 	{"followers", true, InstallFollowers},  // #354: in unique_packs.cpp
 	{"royalstrike", true, InstallRoyalStrike},  // #354
 	{"terrorlen", true, InstallTerrorLength},  // #354
+	{"absorborder", true, InstallAbsorbOrder},  // #354
+	{"enchantmiss", true, InstallEnchantMissile},  // #354
+	{"petdef", true, InstallPetDefense},  // #354
+	{"nexthit", true, InstallNextHit},  // #354
+	{"extrafast", true, InstallExtraFast},  // #354: in champion_mods.cpp
+	{"champtypes", true, InstallChampionTypes},  // #354: in champion_mods.cpp
+	{"auraench", true, InstallAuraEnchanted},  // #354: in champion_mods.cpp
+	{"monpoison", true, InstallMonsterPoison},  // #354: in code_numbers.cpp
+	{"champcc", true, InstallChampionCc},  // #354: in code_numbers.cpp
+	{"hellforge", true, InstallHellforge},  // #354: in code_numbers.cpp
+	{"mercxp", true, InstallMercExperience},  // #354: in code_numbers.cpp
+	{"recharge", true, InstallRecharge},  // #354: in code_numbers.cpp
+	{"biglife", true, InstallBigLife},
 	{"absentee", true, InstallAbsenteeSkills},  // #49
 	{"aicast", true, InstallAiCast},  // #254
 	{"ai100small", true, InstallAi100Small},  // #255
