@@ -17,7 +17,8 @@ from skill_batch_checks import _run
 
 MIN_DAMAGE, MAX_DAMAGE, ATTACK_RATE, MAX_LIFE = 21, 22, 68, 7  # itemstatcost ids
 POISON, VENOM, BURST, FADE = 2, 31, 157, 159  # states.txt rows
-PLAGUE_CLOUD = 221  # missiles.txt row
+ENCHANT, FIRE_MIN, FIRE_MAX = 16, 48, 49  # states.txt row, itemstatcost ids
+ARROW, PLAGUE_CLOUD = 0, 221  # missiles.txt rows
 SEQUENCE = 18  # player mode
 GROUND = (0.5, 0.7)  # below the character, where mspawn puts monsters
 
@@ -126,6 +127,39 @@ def _sacrifice(s):
 def play_paladin(ctx):
     """Sacrifice's weapon damage."""
     return _run(ctx, "paladin", {"Sacrifice": 1}, (_sacrifice,))
+
+
+# ---------------------------------------------------------------- Sorceress
+
+def _enchant_arrow(s):
+    """Reads the fire damage (1/256) off the arrow in flight. No Fire Mastery and no other fire damage, so it is Enchant's alone."""
+    _wield(s, "sbw", "aqv")
+    me = s.me()
+    s.do("cheat setmana 500")
+    s.cast("f1")
+    assert s.until(lambda: s.has(me, ENCHANT), 3), "Enchant is not up"
+    full = [s.stat(me, i) for i in (FIRE_MIN, FIRE_MAX)]
+    assert full[0] >= 60, f"Enchant gives {full[0]}-{full[1]} fire damage, about 78-80 wanted"
+    mons, found = s.spawn("zombie1", 4), []
+
+    def step():
+        for m in s.units(su.MISSILE).values():
+            if m.cls == ARROW and (got := su.stats(s.probe.read, m)):
+                found.append([got.get(i, 0) / 256 for i in (FIRE_MIN, FIRE_MAX)])
+    for mon in mons:
+        s.cast("f1", mon, button="left")
+        if s.until(lambda: found, 2, step):
+            break
+    assert found, "no arrow was seen"
+    text = f"an arrow has {found[0][0]:g}-{found[0][1]:g} fire damage of Enchant's {full[0]}-{full[1]}"
+    assert found[0] == [n // 3 for n in full], f"{text}: not a third (before the fix all of it)"
+    return f"{text} (before the fix all of it)"
+
+
+@check("play-sorceress", tags=["skill-play", "game"])
+def play_sorceress(ctx):
+    """Enchant's third on an arrow."""
+    return _run(ctx, "sorceress", {"Enchant": 20}, (_enchant_arrow,))
 
 
 # ---------------------------------------------------------------- Assassin

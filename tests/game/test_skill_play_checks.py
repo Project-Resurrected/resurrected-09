@@ -98,6 +98,35 @@ class PlayTest(unittest.TestCase):
         self.trail([])
         self.fails(p._plague_javelin, "no cloud")
 
+    def arrow(self, low, high):
+        self.addCleanup(setattr, p, "_wield", p._wield)
+        p._wield = lambda s, *codes: None
+        me = self.w.units[base.ME]
+        for uid in [u.uid for u in self.w.units.values() if u.kind == base.su.MISSILE]:
+            del self.w.units[uid]
+
+        def act(key, at):
+            if key == "f1":
+                me.states.add(p.ENCHANT)
+                me.stats.update({p.FIRE_MIN: 78, p.FIRE_MAX: 80})
+            elif key == "left":
+                self.w.add(max(self.w.units) + 1, base.su.MISSILE, p.ARROW, {p.FIRE_MIN: low << 8, p.FIRE_MAX: high << 8})
+        self.w.on_cast = act
+
+    def test_enchant_arrow(self):
+        self.arrow(26, 26)
+        self.assertIn("26-26 fire damage of Enchant's 78-80", p._enchant_arrow(self.s))
+        for damage in ((78, 80), (0, 0), (26, 27)):
+            self.arrow(*damage)
+            self.fails(p._enchant_arrow, "not a third")
+
+    def test_enchant_arrow_needs_enchant_and_an_arrow(self):
+        self.arrow(26, 26)
+        act, self.w.on_cast = self.w.on_cast, lambda key, at: None
+        self.fails(p._enchant_arrow, "Enchant is not up")
+        self.w.on_cast = lambda key, at: key == "f1" and act(key, at)
+        self.fails(p._enchant_arrow, "no arrow was seen")
+
     def losing(self, *steps):
         """Each read of a unit's life takes its next step off, in 1/256; the steps repeat."""
         n = [0]
