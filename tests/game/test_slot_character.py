@@ -115,6 +115,16 @@ class VersionTest(unittest.TestCase):
         slot_character.set_version(data, slot_character.WARLOCK)
         self.assertEqual(bytes(data), warlock)
 
+    def test_a_classic_save_ends_before_the_mercenary(self):
+        expansion = bytes(0xf8) + b"\x02" + bytes(64) + b"jfkf\0"
+        data = bytearray(expansion)
+        slot_character.set_version(data, slot_character.CLASSIC)
+        self.assertEqual(bytes(data), bytes(0xf8) + b"\x01" + bytes(64))
+        slot_character.set_version(data, slot_character.EXPANSION)
+        self.assertEqual(bytes(data), expansion)
+        with self.assertRaisesRegex(AssertionError, "mercenary"):
+            slot_character.set_version(bytearray(expansion[:-5] + b"jfJM\0\0kf\0"), slot_character.CLASSIC)
+
     def test_a_save_it_does_not_understand_is_refused(self):
         for data in (bytes(0xf8) + b"\x03" + bytes(64), bytes(0x200)):  # a bound demon or another end; no version
             with self.assertRaises(AssertionError):

@@ -4,6 +4,7 @@ import struct
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import test_skill_batch_checks  # puts the toolkit on the path
 
@@ -21,7 +22,7 @@ class MadeCharacters(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name)
-        data = bytearray(0x300) + b"kf\0"
+        data = bytearray(0x300) + sc.MERC_AND_GOLEM
         struct.pack_into("<II", data, 0, 0xAA55AA55, 0x44520005)
         data[sc.VERSION] = sc.EXPANSION
         d2s, _ = saves.seal(data, None)
@@ -31,10 +32,15 @@ class MadeCharacters(unittest.TestCase):
 
     def test_each_version_is_a_whole_save_and_the_original_stays(self):
         before = e.files(self.folder, "lodcheck")
-        for name, version in ((e.CLASSIC, sc.CLASSIC), (e.WARLOCK, sc.WARLOCK), (e.EXPANSION, sc.EXPANSION)):
-            e.make(self.folder, name, version, 1234, all_difficulties=True)
+        made = ((e.EXPANSION, sc.EXPANSION, False), (e.WARLOCK, sc.WARLOCK, True), (e.CLASSIC, sc.CLASSIC, False))
+        with mock.patch.object(e.time, "sleep") as slept:
+            rows = e.make_rows(self.folder, *made)
+        self.assertEqual(slept.call_args_list, [mock.call(e.WRITE_GAP)] * 2)
+        self.assertEqual([rows[name] for name in (e.CLASSIC, e.WARLOCK, e.EXPANSION)], [e._row(i) for i in range(3)])  # the newest first
+        for name, version, all_open in made:
             data = (self.folder / f"{name}.d2s").read_bytes()
             self.assertEqual((data[sc.VERSION], data.endswith(sc.BOUND_DEMON)), (version, version == sc.WARLOCK))
+            self.assertEqual((data[0x15], data[0x98:0x9b]), (0x0f, b"\0\0\x80") if all_open else (0, b"\x80\0\0"))
             self.assertEqual(struct.unpack_from("<II", data, 8), (len(data), saves.checksum(data)))
             self.assertTrue(saves._pair_ok(data, (self.folder / f"{name}.d2rl").read_bytes()))
             self.assertEqual(set(e.files(self.folder, name)), {f"{name}.d2s", f"{name}.d2rl", f"{name}.key"})
@@ -45,7 +51,8 @@ class MadeCharacters(unittest.TestCase):
     def test_a_changed_or_new_file_is_seen(self):
         before = e.files(self.folder, "lodcheck")
         (self.folder / "lodcheck.map").write_bytes(b"new")
-        self.assertNotEqual(e.files(self.folder, "lodcheck"), before)
+        self.assertEqual(e.changed(before, e.files(self.folder, "lodcheck")), ["lodcheck.map"])
+        self.assertEqual(e.changed(before, before), [])
 
 
 @unittest.skipIf(test_skill_batch_checks.c is None, "toolkit not found")
@@ -70,6 +77,9 @@ class ConvertButton(unittest.TestCase):
             controller = build.base.text("data/global/ui/layouts/controller/characterselectpanelhd.json")
             self.assertIn('"basedOn": "CharacterSelectPanelHD.json"', controller)
             self.assertIsNone(get_field(controller, "ConvertCharacter", "rect"))
+            tutorial = (data / "global" / "ui" / "layouts" / "tutorialtooltiphd.json").read_text("utf-8-sig")
+            self.assertNotIn('"TutorialTooltipConvert"', tutorial)
+            self.assertIn('"TutorialTooltipDelete"', tutorial)
             strings = json.loads((data / "local" / "lng" / "strings" / "ui.json").read_text("utf-8-sig"))
             (said,) = [s for s in strings if s["Key"] == "MissingEntitlement"]
             self.assertIn("Lord of Destruction (1.09d) characters only", said["enUS"])

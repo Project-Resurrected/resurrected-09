@@ -22,6 +22,7 @@ CHARACTERS = {"amazon": ("testama", 0), "sorceress": ("testsor", 1), "necromance
 CLASS_SKILLS = 30
 MERCENARY = slice(0xa3, 0xa7)  # its id, 0: none
 VERSION, CLASSIC, EXPANSION, WARLOCK = 0xf8, 1, 2, 3  # the game version byte and its values
+MERC_AND_GOLEM = b"jfkf\0"  # the empty mercenary and golem sections, at the end of an Expansion save; a Classic one has neither
 BOUND_DEMON = b"\x01\0lf\0\0"  # the empty section only a Reign of the Warlock save has, at its end
 LAST_PLAYED = slice(0x20, 0x24)  # the newest is the one the character screen has selected
 
@@ -60,12 +61,17 @@ def hire(data: bytearray, kind: int, experience: int) -> None:
 
 
 def set_version(data: bytearray, version: int) -> None:
-    """Makes the save a character of that game version; the caller fixes size, checksum and sidecar. The versions differ in the version byte and the section at the end only."""
+    """Makes the save a character of that game version; the caller fixes size, checksum and sidecar. The versions differ in the version byte and the sections at the end only."""
     assert data[VERSION] in (CLASSIC, EXPANSION, WARLOCK), f"version byte {data[VERSION]}"
     if data[VERSION] == WARLOCK:
         assert data.endswith(BOUND_DEMON), "no empty bound demon section (lf) at the end of the save"
         del data[-len(BOUND_DEMON):]
+    if data[VERSION] == CLASSIC:
+        data += MERC_AND_GOLEM
     data[VERSION] = version
+    if version == CLASSIC:
+        assert data.endswith(MERC_AND_GOLEM), "the save has a mercenary or an iron golem, which a Classic character cannot have"
+        del data[-len(MERC_AND_GOLEM):]
     if version == WARLOCK:
         data += BOUND_DEMON
 

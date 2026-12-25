@@ -54,6 +54,7 @@ void InstallDrCap(const D2RL::PluginContext* context, char* report, size_t size)
 void InstallWarlock(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // warlock.cpp
 void WarlockStatus(char* report, size_t size) noexcept;  // warlock.cpp
 void InstallExpansionOnlyLoad(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // expansion_only.cpp (#389)
+void InstallExpansionOnlyTouch(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // expansion_only.cpp (#389)
 void InstallExpansionOnlyPlay(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // expansion_only.cpp (#389)
 void InstallExpansionOnlyConvert(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // expansion_only.cpp (#389)
 void InstallExpansionOnlyCreate(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // expansion_only.cpp (#389)
@@ -156,6 +157,7 @@ parts::Part g_parts[] = {
 	{"drcap", true, InstallDrCap},
 	{"warlock", true, InstallWarlock, WarlockState},
 	{"expload", true, InstallExpansionOnlyLoad},  // #389: in expansion_only.cpp
+	{"exptouch", true, InstallExpansionOnlyTouch},  // #389: in expansion_only.cpp
 	{"expplay", true, InstallExpansionOnlyPlay},  // #389: in expansion_only.cpp
 	{"expconvert", true, InstallExpansionOnlyConvert},  // #389: in expansion_only.cpp
 	{"expcreate", true, InstallExpansionOnlyCreate},  // #389: in expansion_only.cpp

@@ -41,7 +41,7 @@ new Expansion character, saves it, restarts the game, loads it and saves it agai
 ## Expansion characters only
 
 `expansion_only_checks.py` ([#389](https://github.com/Project-Resurrected/resurrected-09/issues/389)) proves that no Classic or Reign of the
-Warlock character can be created or played and that their files stay the same. It copies `lodcheck` for them and removes the copies. A check
+Warlock character can be created or played and that their files stay the same. It copies `lodcheck` (any state) for them and removes the copies. A check
 never plays such a character: the game refuses it.
 
 ## Monster AI parts

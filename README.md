@@ -57,8 +57,9 @@ There is no release to install yet. The mod is built and tested with **D2R 3.4 d
 It is for offline, single-player use. You need your own copy of Diablo II: Resurrected.
 
 The mod plays Expansion (Lord of Destruction) characters only. Classic and Reign of the Warlock characters stay on the character
-select screen, but the game refuses to play them and never changes their files; no character can be converted to Reign of the Warlock.
-The Warlock is hidden on the HD character create screen; legacy graphics still show it.
+select screen, but the game refuses to play them, and trying does not change their files; no character can be converted to Reign of the Warlock.
+The Warlock is hidden on the HD character create screen; legacy graphics still show it, but offer it no game version, so
+Create does nothing for it: pick another class.
 
 ## Project state
 
