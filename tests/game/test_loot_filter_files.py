@@ -100,10 +100,15 @@ class LootFilterFiles(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root, mod = Path(tmp, "repo"), Path(tmp, "mod")
             shutil.copytree(REPO / "companions", root / "companions")
+            for text in ("loot-filter", "PluginSDK"):  # the licenses NOTICE.md links to
+                (root / "third_party" / text).mkdir(parents=True)
+                (root / "third_party" / text / "LICENSE").write_text(text, "utf-8")
             companions.fetch(root)
             companions.overlay(root, mod)
             got = {p.relative_to(mod / "d2rloader/config").as_posix(): p.read_bytes() for p in mod.rglob("*") if p.is_file()
                    and p.is_relative_to(mod / "d2rloader/config")}
+            for text in ("loot-filter", "PluginSDK"):
+                self.assertEqual((mod / "third_party" / text / "LICENSE").read_text("utf-8"), text)
         self.assertEqual(got, {p.relative_to(CONFIG).as_posix(): p.read_bytes() for p in CONFIG.rglob("*") if p.is_file()})
 
 
