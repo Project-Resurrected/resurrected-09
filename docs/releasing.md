@@ -52,6 +52,6 @@ else, or no variable, does nothing. `release` can always be run by hand from `ma
   `validate-release.exe`.
 - **`release` environment:** `main` only, with the owner as reviewer. Its secret `LAUNCHER_FEED_TOKEN` is a fine-grained token with
   Contents: write on this repository and `resurrected-launcher`.
-- **Secret `RELEASE_PR_TOKEN`:** Contents and Pull requests: write on this repository. Without it the release PR starts no checks
-  until it is closed and reopened.
+- **Secret `RELEASE_PR_TOKEN`:** Contents and Pull requests: write on this repository. `release-pr` needs it to open the
+  PR: the organization does not let the default token do that.
 - **Rulesets:** the two branches as in the table above, and `v*` tags, which only an administrator can make.

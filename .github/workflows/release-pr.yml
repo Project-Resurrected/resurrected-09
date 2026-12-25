@@ -64,19 +64,18 @@ jobs:
     needs: plan
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
     env:
-      # A pull request opened with the default token starts no checks: without the secret, close and reopen it.
-      GH_TOKEN: ${{ secrets.RELEASE_PR_TOKEN || github.token }}
+      # Not the default token: the organization lets it open no pull request, and one it opened would start no checks.
+      GH_TOKEN: ${{ secrets.RELEASE_PR_TOKEN }}
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
+      - name: Require RELEASE_PR_TOKEN
+        run: '[ -n "$GH_TOKEN" ] || { echo "::error::set the RELEASE_PR_TOKEN secret (docs/releasing.md)"; exit 1; }'
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4.3.1
         with:
           ref: next
           fetch-depth: 0
-          token: ${{ secrets.RELEASE_PR_TOKEN || github.token }}
+          token: ${{ secrets.RELEASE_PR_TOKEN }}
       - *pin
       - *toolkit
       - *python
