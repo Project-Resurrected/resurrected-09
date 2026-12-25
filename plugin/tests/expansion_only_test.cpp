@@ -98,7 +98,8 @@ void CheckLoad() {
 	Check(badHeader(save, sizeof(save), 0x69) == 9, "a bad header still gives D2R's bad header error");
 }
 
-// Runs a block that measures a name, or skips to `skip` for another version than 2. Returns the length, -1 for skipped.
+// Runs a block that measures a name, or skips to `skip` for another version than 2. Returns the length, -1 for skipped, -2 for
+// skipped with [rbp+0x128] (a save file is held) still set.
 using NameFn = int (*)(const uint8_t* record);
 
 auto BuildNamePage(std::span<const uint8_t> code, size_t skip, std::span<const uint8_t> setup, uint8_t lengthAt) -> NameFn {
@@ -109,9 +110,9 @@ auto BuildNamePage(std::span<const uint8_t> code, size_t skip, std::span<const u
 	}
 	std::memset(page, 0xcc, 0x1000);
 	const uint8_t leave[] = {0x48, 0x81, 0xc4, 0x00, 0x04, 0x00, 0x00, 0x41, 0x5e, 0x41, 0x5c, 0x5f, 0x5b, 0x5d, 0xc3};
-	// push rbp, rbx, rdi, r12, r14 / sub rsp, 0x400 / mov rbp, rsp / xor r12d, r12d / xor r14d, r14d
+	// push rbp, rbx, rdi, r12, r14 / sub rsp, 0x400 / mov rbp, rsp / xor r12d, r12d / xor r14d, r14d / mov [rbp+0x128], r12b
 	const uint8_t enter[] = {0x55, 0x53, 0x57, 0x41, 0x54, 0x41, 0x56, 0x48, 0x81, 0xec, 0x00, 0x04, 0x00, 0x00,
-	                         0x48, 0x89, 0xe5, 0x45, 0x31, 0xe4, 0x45, 0x31, 0xf6};
+	                         0x48, 0x89, 0xe5, 0x45, 0x31, 0xe4, 0x45, 0x31, 0xf6, 0x44, 0x88, 0xa5, 0x28, 0x01, 0x00, 0x00};
 	std::memcpy(page, enter, sizeof(enter));
 	std::memcpy(page + sizeof(enter), setup.data(), setup.size());
 	const size_t jump = sizeof(enter) + setup.size();
@@ -122,7 +123,7 @@ auto BuildNamePage(std::span<const uint8_t> code, size_t skip, std::span<const u
 	const uint8_t length[] = {0x8b, 0x44, 0x24, lengthAt};  // mov eax, [rsp+lengthAt]
 	std::memcpy(page + At + code.size(), length, sizeof(length));
 	std::memcpy(page + At + code.size() + sizeof(length), leave, sizeof(leave));
-	const uint8_t skipped[] = {0xb8, 0xff, 0xff, 0xff, 0xff};  // mov eax, -1
+	const uint8_t skipped[] = {0x0f, 0xb6, 0x85, 0x28, 0x01, 0x00, 0x00, 0xf7, 0xd0};  // movzx eax, byte [rbp+0x128] / not eax
 	std::memcpy(page + At + skip, skipped, sizeof(skipped));
 	std::memcpy(page + At + skip + sizeof(skipped), leave, sizeof(leave));
 	DWORD old = 0;
@@ -143,7 +144,7 @@ void CheckNames(NameFn run, const char* what) {
 			right = right && run(record) == (version == 2 ? static_cast<int>(std::strlen(name)) : -1);
 		}
 	}
-	Check(right, "version 2 has its name measured, every other one skips on");
+	Check(right, "version 2 has its name measured, every other one skips on with no save file held");
 }
 
 void CheckNameBlocks() {

@@ -119,13 +119,13 @@ def _dialog(ctx, plain) -> float:
 
 
 def _close(ctx, plain) -> None:
-    """One Esc closes the refusal. A second one would open "Are you sure you want to exit"."""
+    """One Esc closes the dialog in front and shows `plain` again. At character select one more would open "Are you sure you want to exit"."""
     ctx.game.key("esc")
     time.sleep(2)
     away = _dialog(ctx, plain)
     if away >= DIALOG_MIN:
         ctx.shot("not-closed")
-        ctx.fail(f"character select is not back after one Esc (distance {away:.1f})")
+        ctx.fail(f"the screen behind the dialog is not back after one Esc (distance {away:.1f})")
 
 
 def _part_on(ctx, word: str) -> None:
@@ -216,6 +216,8 @@ def refuse(ctx):
                 assert shown >= DIALOG_MIN, f"{name} by {route}: no dialog (distance {shown:.1f})"
                 time.sleep(ENTER_SECONDS)
                 assert not _entered(ctx), f"{name} entered a game by {route}"
+                if name == WARLOCK:
+                    _close(ctx, difficulty)
                 _close(ctx, plain)
                 _same_files(ctx, folder, before, f"{name} {route}")
         ctx.game.click(*rows[EXPANSION])
