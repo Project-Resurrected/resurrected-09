@@ -19,7 +19,7 @@
 //    or more) is not patched.
 //
 // SiegeTower has no hook: its 13-byte entry is too short for one, and the next instruction is RIP-relative.
-// The ReanimatedHorde and SiegeBeast hooks run D2R's think and log it. After it returns they log a cast: the unit's mode changed to an attack or skill mode,
+// The ReanimatedHorde and SiegeBeast hooks run D2R's think and log a sample of them. After a logged think they log a cast: the unit's mode changed to an attack or skill mode,
 // with the current skill id. Test word in 09-rules-off.txt: ai107trace logs every think.
 #include <D2RLPlugin/api.h>
 
@@ -127,7 +127,7 @@ void Run(int which, ThinkFn think, Game* game, Unit* unit, uint8_t* tick) noexce
 	}
 	think(game, unit, tick);
 	const int32_t after = At<int32_t>(unit, d2r::rva::UnitMode);
-	if (after != before && ai107med::IsActionMode(after)) {
+	if (log && after != before && ai107med::IsActionMode(after)) {
 		plog::Info("ai107med: %s class %d cast skill %d mode %d dist %d", Names[which], classId, CurrentSkillId(unit), after, dist);
 	}
 }
