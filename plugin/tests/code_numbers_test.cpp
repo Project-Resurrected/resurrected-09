@@ -1,4 +1,4 @@
-// code_numbers: the poison numbers are run as code, the two type tests, the jump, the sum and the price are read back from the
+// code_numbers: the poison numbers and the hireling's sum are run as code, the two type tests, the jump and the price are read back from the
 // patched bytes, and every part writes only over the bytes it expects (#354).
 #include <D2RLPlugin/api.h>
 
@@ -25,7 +25,10 @@ struct Edit {
 	uint8_t original[32];
 	uint8_t patched[32];
 };
-extern const Edit PoisonMin, PoisonMax, PoisonLength, Freeze, Stun, Hellforge, MercXp, Recharge;
+extern const Edit PoisonMin, PoisonMax, PoisonLength, Freeze, Stun, Hellforge, Recharge;
+extern const uint8_t MercXpSite[4];
+constexpr size_t MercXpCaveSize = 38;
+auto MercXpCave(uint8_t (&out)[MercXpCaveSize], uint64_t cave, uint64_t highestLevel) noexcept -> bool;
 }  // namespace code_numbers
 
 namespace {
@@ -67,11 +70,27 @@ auto Poison(const Edit& e, bool patched, int32_t value) -> int32_t {
 	return Run(load, sizeof(load), patched ? e.patched : e.original, e.size, take, sizeof(take), value, 0);
 }
 
-auto MercXpSum(bool patched, int32_t has, int32_t gains) -> int32_t {
-	const uint8_t load[] = {0x8b, 0xc1, 0x8b, 0xda};  // mov eax,ecx / mov ebx,edx
-	const uint8_t take[] = {0x8b, 0xc5};              // mov eax,ebp
-	const Edit& e = code_numbers::MercXp;
-	return Run(load, sizeof(load), patched ? e.patched : e.original, e.size, take, sizeof(take), has, gains);
+// The hireling's experience after a kill, by the cave: he has `has`, is `level` and his record's Exp/Lvl is `expPerLevel`
+auto MercXpSum(int32_t has, int32_t gains, int32_t level, int32_t expPerLevel) -> int32_t {
+	const uint8_t enter[] = {0x53, 0x55, 0x41, 0x56, 0x41, 0x57,  // push rbx / rbp / r14 / r15
+	                         0x8b, 0xc1, 0x8b, 0xda,              // mov eax,ecx / mov ebx,edx
+	                         0x4d, 0x8b, 0xf1, 0x45, 0x8b, 0xf8,  // mov r14,r9 / mov r15d,r8d
+	                         0xe8, 0x09, 0x00, 0x00, 0x00};       // call the cave, 9 bytes on
+	const uint8_t leave[] = {0x8b, 0xc5, 0x41, 0x5f, 0x41, 0x5e, 0x5d, 0x5b, 0xc3};  // mov eax,ebp / pops / ret
+	uint8_t* cave = g_page + sizeof(enter) + sizeof(leave);
+	uint8_t code[code_numbers::MercXpCaveSize];
+	const uint64_t back = reinterpret_cast<uint64_t>(cave) + sizeof(code);  // a lone ret for D2R's function
+	if (!code_numbers::MercXpCave(code, reinterpret_cast<uint64_t>(cave), back)) {
+		return -1;
+	}
+	std::memcpy(g_page, enter, sizeof(enter));
+	std::memcpy(g_page + sizeof(enter), leave, sizeof(leave));
+	std::memcpy(cave, code, sizeof(code));
+	cave[sizeof(code)] = 0xc3;
+	FlushInstructionCache(GetCurrentProcess(), g_page, 0x100);
+	int32_t record[9] = {};
+	record[8] = expPerLevel;  // +0x20
+	return reinterpret_cast<int32_t (*)(int32_t, int32_t, int32_t, const int32_t*)>(g_page)(has, gains, level, record);
 }
 
 // The type flags asked for with `eax`
@@ -124,6 +143,36 @@ void Installs(const D2RL::PluginContext& ctx, const char* word, InstallFn instal
 	Check(ok, word);
 }
 
+// mercxp calls a cave near the image, which goes on to the function the site called
+void InstallsMercXp(D2RL::PluginContext& ctx) {
+	auto* exe = static_cast<uint8_t*>(VirtualAlloc(nullptr, 0x1000, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
+	auto* dos = reinterpret_cast<IMAGE_DOS_HEADER*>(exe);
+	dos->e_magic = IMAGE_DOS_SIGNATURE;
+	dos->e_lfanew = 0x80;
+	auto* nt = reinterpret_cast<IMAGE_NT_HEADERS64*>(exe + 0x80);
+	nt->Signature = IMAGE_NT_SIGNATURE;
+	nt->OptionalHeader.SizeOfImage = 0x1000;
+	const auto uses = own_sigs::UsesOf("mercxp");
+	uses[0]->rva = 0x20;
+	ctx.exeBase = reinterpret_cast<uintptr_t>(exe);
+	std::memset(g_image, 0xcc, sizeof(g_image));
+	char report[512] = "";
+	InstallMercExperience(&ctx, report, sizeof(report));
+	bool ok = std::strncmp(report, "FAILED:", 7) == 0;
+	const uint8_t site[8] = {0x8d, 0x2c, 0x58, 0xe8, 0x11, 0x02, 0x00, 0x00};
+	std::memcpy(g_image + 0x20, site, sizeof(site));
+	std::memcpy(exe + 0x20, site, sizeof(site));
+	InstallMercExperience(&ctx, report, sizeof(report));
+	std::printf("     %s\n", report);
+	int32_t rel = 0;
+	std::memcpy(&rel, g_image + 0x24, sizeof(rel));
+	ok = ok && std::strncmp(report, "on:", 3) == 0 && g_image[0x23] == 0xe8;
+	const uint8_t* cave = exe + 0x28 + rel;
+	uint8_t want[code_numbers::MercXpCaveSize];
+	ok = ok && code_numbers::MercXpCave(want, reinterpret_cast<uint64_t>(cave), reinterpret_cast<uint64_t>(exe) + 0x28 + 0x211);
+	Check(ok && std::memcmp(cave, want, sizeof(want)) == 0, "mercxp");
+}
+
 }  // namespace
 
 int main() {
@@ -136,7 +185,9 @@ int main() {
 	Check(Poison(PoisonMax, false, 9) == 90 && Poison(PoisonMax, true, 9) == 9, "poison maximum: the table's");
 	Check(Flags(Freeze, false, 0) == 8 && Flags(Stun, false, 1) == 8, "D2R: freeze and stun ask for uniques");
 	Check(Flags(Freeze, true, 0) == 12 && Flags(Stun, true, 1) == 12, "freeze and stun ask for uniques and champions");
-	Check(MercXpSum(false, 1000, 50) == 1100 && MercXpSum(true, 1000, 50) == 1050, "a hireling gains a kill's experience once");
+	// Level 20 to 21 at Exp/Lvl 100: 21 * 21 * 22 * 100 - 20 * 20 * 21 * 100 = 130200, / 64 = 2034
+	Check(MercXpSum(1000, 50, 20, 100) == 1050 && MercXpSum(1000, 2034, 20, 100) == 3034, "a hireling gains a kill's experience once");
+	Check(MercXpSum(1000, 2035, 20, 100) == 3034 && MercXpSum(1000, 0x7fffff, 20, 100) == 3034, "and at most 1/64 of his level");
 	Check(Hellforge.patched[0] == 0xeb && 0x5e46a7 + 2 + Hellforge.patched[1] == 0x5e46b0, "Hell's branch jumps to the lea of Nightmare's list");
 	int32_t price = 0;
 	std::memcpy(&price, Recharge.patched + 1, sizeof(price));
@@ -151,7 +202,7 @@ int main() {
 	Installs(ctx, "monpoison", InstallMonsterPoison, {0x40}, {{0x40, PoisonMin}, {0x40 + 0x5894e1 - 0x5894c0, PoisonMax}, {0x40 + 0x589506 - 0x5894c0, PoisonLength}});
 	Installs(ctx, "champcc", InstallChampionCc, {0x20, 0x60}, {{0x20, Freeze}, {0x60, Stun}});
 	Installs(ctx, "hellforge", InstallHellforge, {0x20}, {{0x20, Hellforge}});
-	Installs(ctx, "mercxp", InstallMercExperience, {0x20}, {{0x20, MercXp}});
+	InstallsMercXp(ctx);
 	Installs(ctx, "recharge", InstallRecharge, {0x20}, {{0x20, Recharge}});
 	return g_failures == 0 ? 0 : 1;
 }

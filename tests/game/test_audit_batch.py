@@ -22,6 +22,10 @@ class JudgeTest(unittest.TestCase):
         for hits in ([0, 1, 2, 2.4, 3.4, 4.4], [0, 1]):
             with self.assertRaises(AssertionError):
                 ab.waits(hits)
+        self.assertIn("4 delays", ab.shared([(0, 100), (0, 126), (0, 151), (0, 180)]))
+        for delays in ([], [(0, 100), (0, 110), (0, 140), (0, 170)], [(7, 100), (8, 126), (9, 152), (10, 178)]):
+            with self.assertRaises(AssertionError):
+                ab.shared(delays)
         self.assertIn("3 of 5", ab.crowds([0, 0.2, 0.4, 0.6, 2]))
         with self.assertRaises(AssertionError):
             ab.crowds([0, 1, 2, 3, 4])

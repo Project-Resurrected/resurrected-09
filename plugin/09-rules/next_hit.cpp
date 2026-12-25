@@ -4,12 +4,13 @@
 // one without it, hit or miss, it gives it that state for NextDelay frames. One state per target: it does not ask which skill or who
 // cast it. A missile without NextHit neither reads nor sets it.
 //
-// D2R keeps a list of (cast id, target, end frame) in the game (+0x1aa80) instead, so every cast has its own delay and two Tornados
-// hit twice as often. It asks for the missile's cast id (0x34b6c0) before the lookup (0x4639a0) and before the insert (0x4646f0),
+// D2R keeps a list of (cast id, target, end frame) in the game (+0x1aa80) instead, so every cast has its own delay and two casts of
+// Twister hit twice as often. It asks for the missile's cast id (0x34b6c0) before the lookup (0x4639a0) and before the insert (0x4646f0),
 // both only for a NextHit missile. The part answers 0 at those two calls: no cast has id 0 (the counter starts over at 1), so the
 // missiles of all casts share one entry per target, and the list's other users keep their own ids: the melee and skill hits of
-// Skills.cpp (0x439c10, 0x43a740) and server hit function 34 (0x460180). The target search (0x467aa0) looks a cast id up that is no
-// longer there, so it skips nobody: 1.09d's search does not ask either.
+// Skills.cpp (0x439c10, 0x43a740), server hit function 34 (0x460180) and a Warlock skill (0x5210f0). The target search (0x467aa0) looks a cast id up that is no
+// longer there, so it skips nobody: 1.09d's search does not ask either. Tornado's own damage around it every 15 frames, from the cast
+// on, is no missile hit and ignores the delay in both games (1.09d 0x6fc58110, D2R 0x466ea0).
 #include <D2RLPlugin/api.h>
 
 #include "own_sigs.h"
