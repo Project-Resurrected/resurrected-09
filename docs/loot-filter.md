@@ -8,7 +8,8 @@ drops are the same with it or without it. Credits and license are in [NOTICE.md]
 | Filter | What it does |
 |---|---|
 | LoD Default | Hides nothing. Runes are orange, gems and skulls violet |
-| LoD Less Clutter | The same colors, and hides Minor and Light potions, Stamina, Antidote and Thawing Potions, and Cracked, Crude, Damaged and Low Quality equipment |
+| LoD Highlights | The same colors, and marks runes from Mal up, unique and set items and perfect gems with light beams, glows, minimap icons and a sound |
+| LoD Less Clutter | The same colors as LoD Default, and hides Minor and Light potions, Stamina, Antidote and Thawing Potions, and Cracked, Crude, Damaged and Low Quality equipment |
 
 Item labels stay off until you show them, as in 1.09d. Gold is always picked up.
 
@@ -19,12 +20,17 @@ the legacy graphics use the commands below. The page is in English in every lang
 
 | Setting | What it does |
 |---|---|
-| Loot Filter | Turns the filter on or off. On takes the filter you used last; after a restart, the first in the list |
-| Profile | Picks a filter: the two above, your own, or none |
-| Read the Filter File Again | Reads the filter file again after you changed it, and finds new files |
-| Reload When the File Changes | Does that by itself |
+| Loot Filter Profile | Picks a filter: the three above, your own, or "None (Off)" |
+| Minimap Icons | Marks items on the minimap |
+| Light Beams | Beams of light on items |
+| Light Glows | Glows on the ground under items |
+| Drop Sounds | Plays a sound when an item drops |
+| 3D Drop Audio | That sound comes from where the item is, and is quieter far away |
+| Auto-Show Items | Turns the item labels on for you when a game starts |
 | Ctrl Shows Hidden Items | Hold **Ctrl** to see and pick up what the filter hides |
-| Show Item Names When a Game Starts | Turns the item labels on for you |
+| Auto-Reload Filter | Reads the filter file again when you save it |
+
+The filter you pick decides which items get an icon, a beam, a glow or a sound; the page switches each kind on or off.
 
 A change applies at once and is saved in `mods\Resurrected09\d2rloader\config\loot-filter.toml`.
 
@@ -38,13 +44,15 @@ A change applies at once and is saved in `mods\Resurrected09\d2rloader\config\lo
 
 ## Your own filter
 
-Put a `.json` file in `mods\Resurrected09\d2rloader\config\filter\`. Do not edit the two that come with the mod: installing it replaces
-them. Copy one instead, and pick yours on the settings page. An edited filter reloads by itself, or with Ctrl+Shift+F9.
+Put a `.json` file in `mods\Resurrected09\d2rloader\config\filter\`. Do not edit the three that come with the mod, as
+an install from source replaces them and `loot-filter.toml` (the launcher keeps yours): copy one instead, and pick yours on the settings page. An edited filter reloads by itself, or with `/filter reload`.
 
 - The first rule that matches an item decides. An item no rule matches looks as usual.
 - Conditions: `code`, `baseName` (weapons and armor), `itemType`, `tier` (`normal`, `exceptional`, `elite`), `rarity`, `itemLevel`, `sockets`,
   `quantity`, `identified`, `ethereal`, `sellPrice`.
 - `expansion_items = true` in `loot-filter.toml` must stay: without it the filter does not know Lord of Destruction's items.
 - An unknown `baseName` is an error, and the last working filter stays on. An unknown `itemType` is only a warning.
+- `lightBeam`, `lightGlow`, `minimapIcon` and `dropSound` in a `show` rule mark its items: see `lod-highlights.json`. `dropSound` is the
+  name of one of D2R's own sounds.
 
-There are no light beams, glows or drop sounds on D2RLoader 1.3.1. Never load a second loot filter.
+Never load a second loot filter.

@@ -4,15 +4,15 @@
   "plugins": {
     "loot-filter.dll": {
       "repository": "Project-Resurrected/pd2r-loot-filter-private",
-      "branch": "ticket/classic-expansion-rows",
-      "commit": "8f4d60db3d2195cae13334748aea6f8cfdcffd08",
-      "sha256": "8a56ce0a7b3ce1d697aaa1a53f5047209c9cb68f2a9e88ce2012582d3e3be753"
+      "branch": "ticket/loader-131-one-source",
+      "commit": "48d9de7cf2e46e116c68b64dfe76898dd2eb3a94",
+      "sha256": "bcabc516fd4899baed224d71ecd03f60d1f14c13a5d9a440a2e6338f70d3e9d8"
     },
     "aa-settings-host.dll": {
       "repository": "Project-Resurrected/resurrected-classic",
-      "branch": "main",
-      "commit": "abb26e76b021c1f1828d2d1c9092c20a3a8b98cf",
-      "sha256": "c28d97e15eb225904177af9a58d689ee7ecabddbbd0b98dc98d2238624cc2d99"
+      "branch": "ticket/loot-filter-panel",
+      "commit": "25fba9850b15449a6e0f87a539169e5e3298bd5d",
+      "sha256": "df6da4c9372151bab2694a12dabbd2261c5d692f68d0bbfe7e5176f5dd4c4d49"
     }
   }
 }

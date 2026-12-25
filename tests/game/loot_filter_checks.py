@@ -1,8 +1,8 @@
 """Game checks for the loot filter: the mod's own filter and its page in the pause menu work, and D2R's built-in one cannot be opened by its
 hotkey (#134). tests/game/test_loot_filter.py covers the layouts.
 
-`loot-filter-page`: opens Esc > Loot Filter with the keyboard, turns the filter off and on, picks the other filter, reloads it, closes the page
-with Esc and with its close button, and reads each step back from loot-filter.toml and the filter's log. A controller cannot be sent: that part is
+`loot-filter-page`: opens Esc > Loot Filter with the keyboard, switches each of its eight settings and back, picks another filter, closes the page
+with Esc and with its close button, and reads each step back from loot-filter.toml. A controller cannot be sent: that part is
 by hand (Esc menu, down to Loot Filter, every row of the page reachable, B closes it with the focus back on the button).
 
 `loot-filter-hotkey` (#134): D2R lists "Loot Filter Screen" in Options > Controls, unbound by default. The check binds
@@ -148,18 +148,20 @@ def hotkey(ctx):
 
 
 CONFIG = Path(__file__).resolve().parents[2] / "companions/config"
-DEFAULT, OTHER, OFF = "filter/lod-default.json", "filter/lod-less-clutter.json", "none"
-# places on the page at 3840x2160, measured on Resurrected Classic's (the same layout): the second column, rows of 100, list entries of 40
+OTHER = "filter/lod-highlights.json"
+# places on the page at 3840x2160: the second column, rows of 100, list entries of 40
 CONTROLS = 2405 / 3840
-POWER, PROFILE, RELOAD = ((459 + 100 * row) / 2160 for row in range(3))
-THIRD_IN_LIST = PROFILE + 128 / 2160  # None (Off), LoD Default, LoD Less Clutter
+PROFILE, *SWITCHES = ((329 + 100 * row) / 2160 for row in range(9))
+KEYS = ("minimap_icons", "light_beams", "light_glows", "drop_sounds", "drop_sound_3d_attenuation", "auto_show_items_on_join",
+        "alt_pickup_override", "auto_reload")  # the switches, from the top
+THIRD_IN_LIST = PROFILE + 128 / 2160  # None (Off), LoD Default, LoD Highlights, LoD Less Clutter
 CLOSE = (2858 / 3840, 180 / 2160)
 BUTTON = (0.5, 1230 / 2160)  # the fourth row of the pause menu
 
 
 @check("loot-filter-page", tags=["loot-filter", "game"])
 def page(ctx):
-    """Esc > Loot Filter: opens by keyboard and by mouse, and its switch, filter list and reload change the filter that is on."""
+    """Esc > Loot Filter: opens by keyboard and by mouse, and each switch and the filter list change the filter's settings."""
     if not os.path.isfile(_save(ctx)):
         ctx.skip(f"no {CHAR}.d2s in the slot's saves: run the skeleton checks first")
     if not _stop_and_confirm(ctx):
@@ -169,10 +171,12 @@ def page(ctx):
     log = installed / "logs/loot-filter.log"
     game = ctx.game
 
+    def saved() -> dict:
+        return tomllib.loads((installed / "config/loot-filter.toml").read_text("utf-8"))["loot-filter"]
+
     def selected() -> str:
         # the page saves the path from the game's folder on, the file as installed has it from config on
-        path = tomllib.loads((installed / "config/loot-filter.toml").read_text("utf-8"))["loot-filter"]["selected_filter"]
-        return path.rpartition("d2rloader/config/")[2]
+        return saved()["selected_filter"].rpartition("d2rloader/config/")[2]
 
     def loads() -> int:
         return log.read_text("utf-8", "replace").count("[loot-filter] Loaded ") if log.is_file() else 0
@@ -182,7 +186,7 @@ def page(ctx):
         while not done():
             if time.time() > end:
                 ctx.shot("failed")
-                ctx.fail(f"{what}: selected_filter is {selected()!r}")
+                ctx.fail(f"{what}: {saved()}")
             time.sleep(0.2)
 
     def look(name: str):
@@ -199,9 +203,9 @@ def page(ctx):
             ctx.fail(f"{what}: the screen differs by {signature_distance(a, b):.1f}")
 
     try:
-        before = loads()
+        log.unlink(missing_ok=True)  # each start writes a new one
         _play(ctx)
-        if loads() == before:
+        if not loads():
             ctx.fail("the filter loaded no filter file at start (see loot-filter.log)")
         game.key("esc")
         menu = look("menu")
@@ -209,20 +213,17 @@ def page(ctx):
         game.key("enter")
         differ(menu, look("page"), "Down and Enter on Loot Filter")
 
-        game.click(CONTROLS, POWER)
-        until(lambda: selected() == OFF, "the switch did not turn the filter off")
-        game.click(CONTROLS, POWER)
-        until(lambda: selected() == DEFAULT, "the switch did not turn the filter back on")
+        for key, row in zip(KEYS, SWITCHES):
+            value = saved()[key]
+            for want in (not value, value):
+                game.click(CONTROLS, row)
+                until(lambda: saved()[key] is want, f"the switch of {key} did not set it to {want}")
 
         game.click(CONTROLS, PROFILE)
         look("list")
         game.click(CONTROLS, THIRD_IN_LIST)
-        until(lambda: selected() == OTHER, "the list did not pick LoD Less Clutter")
+        until(lambda: selected() == OTHER, "the list did not pick LoD Highlights")
         look("other-filter")
-
-        count = loads()
-        game.click(CONTROLS, RELOAD)
-        until(lambda: loads() > count, "Reload did not read the filter again")
 
         game.key("esc")
         same(menu, look("menu-again"), "Esc on the page does not go back to the menu")
@@ -236,4 +237,4 @@ def page(ctx):
         if not _stop_and_confirm(ctx):
             ctx.fail("the game did not exit: the filter's settings were not put back")
         shutil.copytree(CONFIG, installed / "config", dirs_exist_ok=True)
-    return "the page opens by keyboard and mouse; off, on, the other filter and reload were each read back; it closes to the menu"
+    return "the page opens by keyboard and mouse; its eight switches and the filter list were each read back; it closes to the menu"
