@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/readme-banner.svg" alt="Era of Destruction" width="100%">
+  <img src="docs/images/readme-banner.png" alt="Era of Destruction" width="100%">
 </p>
 
 <h3 align="center">Lord of Destruction 1.09d, recreated in Diablo II: Resurrected.</h3>
