@@ -120,8 +120,15 @@ The merge needs D2R 3.4 data (`MODKIT_CACHE`, else the toolkit's `d2r-data`; `mo
 installs (`D2_PATCHES`, else the `d2-patches` beside the toolkit; see [merge/README.md](merge/README.md)). It writes the 1.09d tables to `generated/` (git-ignored). `patches/00-require-merge.json` fails the build
 without them: D2R's own `monstats` read by 09-rules as 1.09d values makes every monster 20-50 times too strong.
 
-The toolkit's install copies the data and the plugins only. After it, copy what is in `companions/config/` into the installed mod's
-`d2rloader/config/`, or the loot filter has no filter to load.
+The loot filter's settings and filters are in `companions/config/`. `modkit install` leaves them out, and without them the filter has nothing
+to load, so install with the toolkit's companions script, which also runs `modkit install`:
+
+```
+python <toolkit>/release/companions.py fetch --root <this repo>
+python <toolkit>/release/companions.py install --root <this repo> --game <D2R folder>
+```
+
+A release needs the same `fetch` first and `companions = true` under `[stage]` in its `release.toml` ([#62](https://github.com/Project-Resurrected/resurrected-09/issues/62)).
 
 ### Tests
 

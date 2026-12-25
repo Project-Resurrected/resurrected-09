@@ -10,7 +10,7 @@
     },
     "aa-settings-host.dll": {
       "repository": "Project-Resurrected/resurrected-classic",
-      "branch": "ticket/57-parity-audit",
+      "branch": "main",
       "commit": "abb26e76b021c1f1828d2d1c9092c20a3a8b98cf",
       "sha256": "c28d97e15eb225904177af9a58d689ee7ecabddbbd0b98dc98d2238624cc2d99"
     }
