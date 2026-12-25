@@ -20,8 +20,8 @@ the table's disable column (DISABLE) where D2R has one. These are the Warlock ro
 Both lists are written to merge/placeholders-109d.tsv for the table-diff gate.
 
 Columns 1.09d hard-coded in code get 1.09d's values: no synergy calcs, damage bracket 3 copied into 4 and 5,
-ExpRatio 1024, Drain from CanStealFrom, gamble odds 8000/10/1, every itemratio *Min 0, itemstatcost item events only
-on rows 1.09d has.
+ExpRatio by 1.09d's penalty table, the extra unique packs of Nightmare and Hell, hireling resurrectcostdivisor 1,
+Drain from CanStealFrom, gamble odds 8000/10/1, every itemratio *Min 0, itemstatcost item events only on rows 1.09d has.
 """
 from __future__ import annotations
 
@@ -526,6 +526,12 @@ def drop_description_synergies(skills: Table, desc: Table) -> None:
             r[col(desc, "desccalca1")] = COLD_DESC
 
 
+def exp_ratio(level: int) -> str:
+    """1.09d divides the experience of a kill by 2, 3, 4, 5 above character level 75, 80, 85, 90 (D2Game 0x6fcb1070, table
+    0x6fd03a10); D2R takes ExpRatio / 1024 of it, by the level's own row."""
+    return str(round(1024 / next((d for over, d in ((90, 5), (85, 4), (80, 3), (75, 2)) if level > over), 1)))
+
+
 def hardcoded(res: Result, t9) -> None:
     T_ = res.tables
     # no synergies: 1.09d has none. The damage synergy columns are blanked in skills and missiles, and a term that
@@ -558,12 +564,24 @@ def hardcoded(res: Result, t9) -> None:
                 if (jk := col(t, f"{base}{k}")) is not None:
                     for r in t.rows:
                         r[jk] = r[j3]
-    # experience penalty from level 70 does not exist
     ex = T_["experience"]
     jr, jl = col(ex, "ExpRatio"), col(ex, "Level")
     for r in ex.rows:
         if r[jl].isdigit():
-            r[jr] = "1024"
+            r[jr] = exp_ratio(int(r[jl]))
+    # 1.09d adds difficultylevels.ExtraUniqueMonsters (0, 1, 2) to both ends in code, where a level has packs (D2Common 0x6fd982df)
+    lv, raw = T_["levels"], t9["levels"]
+    packs = {raw.get(r, "Id"): (int(raw.get(r, "MonUMin") or 0), int(raw.get(r, "MonUMax") or 0)) for r in raw.records()}
+    for i in records(lv):
+        low, high = packs.get(lv.rows[i][col(lv, "Id")], (0, 0))
+        for extra, d in ((1, "(N)"), (2, "(H)")):
+            if high > 0:
+                lv.rows[i][col(lv, f"MonUMin{d}")] = str(low + extra)
+                lv.rows[i][col(lv, f"MonUMax{d}")] = str(high + extra)
+    # reviving a hireling costs 15 x level squared (D2Common 0x6fd97e00); D2R divides it by this column (0x3c1ad0)
+    hire = T_["hireling"]
+    for r in hire.rows:
+        r[col(hire, "resurrectcostdivisor")] = "1"
     # leech: Drain from the monster's CanStealFrom, in order (monstats rows pair by position)
     ms = T_["monstats"]
     raw = t9["monstats"]

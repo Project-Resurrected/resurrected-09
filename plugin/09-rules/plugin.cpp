@@ -97,6 +97,15 @@ void InstallTerrorLength(const D2RL::PluginContext* context, char* report, size_
 void InstallAbsorbOrder(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // absorb_order.cpp (#354)
 void InstallEnchantMissile(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // enchant_missile.cpp (#354)
 void InstallPetDefense(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // pet_defense.cpp (#354)
+void InstallNextHit(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // next_hit.cpp (#354)
+void InstallExtraFast(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // champion_mods.cpp (#354)
+void InstallChampionTypes(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // champion_mods.cpp (#354)
+void InstallAuraEnchanted(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // champion_mods.cpp (#354)
+void InstallMonsterPoison(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // code_numbers.cpp (#354)
+void InstallChampionCc(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // code_numbers.cpp (#354)
+void InstallHellforge(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // code_numbers.cpp (#354)
+void InstallMercExperience(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // code_numbers.cpp (#354)
+void InstallRecharge(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // code_numbers.cpp (#354)
 void InstallAbsenteeSkills(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // absentee_skills.cpp (#49)
 void InstallAiCast(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_cast.cpp (#254)
 void InstallAi100Small(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_100_small.cpp (#255)
@@ -199,6 +208,15 @@ parts::Part g_parts[] = {
 	{"absorborder", true, InstallAbsorbOrder},  // #354
 	{"enchantmiss", true, InstallEnchantMissile},  // #354
 	{"petdef", true, InstallPetDefense},  // #354
+	{"nexthit", true, InstallNextHit},  // #354
+	{"extrafast", true, InstallExtraFast},  // #354: in champion_mods.cpp
+	{"champtypes", true, InstallChampionTypes},  // #354: in champion_mods.cpp
+	{"auraench", true, InstallAuraEnchanted},  // #354: in champion_mods.cpp
+	{"monpoison", true, InstallMonsterPoison},  // #354: in code_numbers.cpp
+	{"champcc", true, InstallChampionCc},  // #354: in code_numbers.cpp
+	{"hellforge", true, InstallHellforge},  // #354: in code_numbers.cpp
+	{"mercxp", true, InstallMercExperience},  // #354: in code_numbers.cpp
+	{"recharge", true, InstallRecharge},  // #354: in code_numbers.cpp
 	{"absentee", true, InstallAbsenteeSkills},  // #49
 	{"aicast", true, InstallAiCast},  // #254
 	{"ai100small", true, InstallAi100Small},  // #255

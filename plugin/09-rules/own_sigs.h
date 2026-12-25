@@ -80,9 +80,12 @@ inline auto UsesOf(const char* word) noexcept -> std::span<sigscan::Entry* const
 // (unit, skill, level, flag, file, line): D2R's set-skill-base-level (1.09d D2Common 10953)
 inline sigscan::Entry SetSkillLevel {"SetSkillLevel", "shared", sigscan::Kind::Code, 0, 0,
                                      "48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 20 57 48 83 ec 30 41 8b e8"};
-inline sigscan::Entry* const g_sharedOwn[] = {&SetSkillLevel};
-inline constexpr sigscan::CacheRow SharedCache93847[] = {{&SetSkillLevel, 0x33efb0}};
-inline constexpr sigscan::Cache SharedCaches[] = {{0x6ab3782c, SharedCache93847, 1}};
+// The table of unique mod handlers that run at spawn, one pointer per mod, from the follower callback (0x49e960)
+inline sigscan::Entry UniqueModSpawnHandlers {"UniqueModSpawnHandlers", "shared", sigscan::Kind::Rip, 6, 10,
+                                              "48 63 c2 4c 8d 0d ?? ?? ?? ?? 4d 8b 0c c1 4d 85 c9 74 07 45 0f b6 c0"};
+inline sigscan::Entry* const g_sharedOwn[] = {&SetSkillLevel, &UniqueModSpawnHandlers};
+inline constexpr sigscan::CacheRow SharedCache93847[] = {{&SetSkillLevel, 0x33efb0}, {&UniqueModSpawnHandlers, 0x2395fe0}};
+inline constexpr sigscan::Cache SharedCaches[] = {{0x6ab3782c, SharedCache93847, 2}};
 inline const Register g_sharedRegister {"shared", {}, g_sharedOwn, SharedCaches};
 
 }  // namespace own_sigs
