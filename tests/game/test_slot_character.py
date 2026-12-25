@@ -38,6 +38,8 @@ class BorrowedTest(unittest.TestCase):
         (excel / "itemstatcost.txt").write_text("")
         data = bytearray(0x300)
         data[0x18], data[0x1b], data[SKILLS:SKILLS + 30] = 4, 99, bytes([20] * 30)
+        data[slot_character.VERSION] = slot_character.WARLOCK
+        data += slot_character.BOUND_DEMON
         self.save = self.saves / "testbar.d2s"
         self.save.write_bytes(data)
         (self.saves / "testbar.d2rl").write_bytes(b"side")
@@ -63,6 +65,7 @@ class BorrowedTest(unittest.TestCase):
         with self.assertRaises(RuntimeError), self.borrow() as class_id:
             self.assertEqual(class_id, 4)
             self.assertEqual(list(self.save.read_bytes()[SKILLS:SKILLS + 30]), [0] * 13 + [7] + [0] * 16)
+            self.assertEqual((self.save.read_bytes()[slot_character.VERSION], len(self.save.read_bytes())), (slot_character.EXPANSION, 0x300))
             (self.saves / "testbar.d2rl").unlink()
             (self.saves / "testbar.map").write_bytes(b"new")
             raise RuntimeError
@@ -71,7 +74,7 @@ class BorrowedTest(unittest.TestCase):
 
     def test_the_next_check_puts_back_what_a_killed_one_left(self):
         slot_character.keep(self.save, self.copy)  # then the run was killed, with the save edited
-        self.save.write_bytes(bytes(0x300))
+        self.save.write_bytes(bytes(0x300))  # not even a save: only the copy counts
         with self.borrow():
             pass
         self.assertEqual(self.files(), self.before)
@@ -100,6 +103,22 @@ class BorrowedTest(unittest.TestCase):
         self.save.write_bytes(data)
         with self.assertRaisesRegex(AssertionError, "mercenary"), self.borrow():
             pass
+
+
+@unittest.skipIf(test_skill_batch_checks.c is None, "toolkit not found")
+class VersionTest(unittest.TestCase):
+    def test_round_trip(self):
+        warlock = bytes(0xf8) + b"\x03" + bytes(64) + b"kf\0" + slot_character.BOUND_DEMON
+        data = bytearray(warlock)
+        slot_character.set_version(data, slot_character.EXPANSION)
+        self.assertEqual(bytes(data), bytes(0xf8) + b"\x02" + bytes(64) + b"kf\0")
+        slot_character.set_version(data, slot_character.WARLOCK)
+        self.assertEqual(bytes(data), warlock)
+
+    def test_a_save_it_does_not_understand_is_refused(self):
+        for data in (bytes(0xf8) + b"\x03" + bytes(64), bytes(0x200)):  # a bound demon or another end; no version
+            with self.assertRaises(AssertionError):
+                slot_character.set_version(bytearray(data), slot_character.EXPANSION)
 
 
 if __name__ == "__main__":

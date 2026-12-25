@@ -1,0 +1,22 @@
+{
+ "about": "#389: Expansion characters only. The Convert button of character select is moved out of view (the controller layout is based on this one), and the dialog D2R shows for a character it does not let play says why. The refusal, the version list and the converter are 09-rules' (plugin/09-rules/expansion_only.cpp).",
+ "ops": [
+  {
+   "op": "layout",
+   "file": "characterselectpanelhd.json",
+   "widget": "ConvertCharacter",
+   "set": {
+    "rect": {
+     "x": -5000,
+     "y": -5000
+    }
+   }
+  },
+  {
+   "op": "string",
+   "file": "ui.json",
+   "key": "MissingEntitlement",
+   "text": "Resurrected 09 plays Lord of Destruction (1.09d) characters only. This character is not an Expansion character and was not changed."
+  }
+ ]
+}
