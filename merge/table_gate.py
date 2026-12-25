@@ -386,7 +386,8 @@ GAMEPLAY_COLS = {"uniqueitems": r"(prop|par|min|max)\d+|(first|last)ladderseason
 ITEM_EVENTS = ("itemevent1", "itemeventfunc1", "itemevent2", "itemeventfunc2")  # 1.09d has none: D2R-only stats lose them
 DRAIN = ("drain", "drain(n)", "drain(h)")  # 100 where 1.09d's CanStealFrom is true, else 0 (monsters 1.09d has)
 CANSTEAL = ("1", "true")
-EXP_RATIO = "1024"  # no experience penalty from level 70
+EXP_RATIO = ((90, "205"), (85, "256"), (80, "341"), (75, "512"), (-1, "1024"))  # above the level: 1.09d's penalty in 1024ths
+EXTRA_PACKS = {"monumin(n)": 1, "monumax(n)": 1, "monumin(h)": 2, "monumax(h)": 2}  # 1.09d adds these where a level has packs
 SKILL_ROWS = 319  # the skills 1.09d has: rows 0-318 (later rows are unreachable D2R placeholders)
 ES_MANA_UNIT = 4  # Energy Shield's Param5: 1.09d counts mana per damage in fourths, D2R in sixteenths
 # The skill cells the gate states itself, in columns 1.09d has none for (see docs/differences.md):
@@ -550,7 +551,7 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
                 own = users.get(d, set()) | {norm(d)}
                 want = SKILL_TERM.sub(lambda m: m.group(0) if norm(m.group(1)) in (*own, *OWN_PASSIVES) else "0", want)
             elif name == "experience" and h == "expratio" and row[mlow["level"]].isdigit():
-                want = EXP_RATIO
+                want = next(v for over, v in EXP_RATIO if int(row[mlow["level"]]) > over)
             elif name == "monstats" and h in DRAIN and steal is not None and n is not None and n < len(steal):
                 want = "100" if steal[n].strip().lower() in CANSTEAL else "0"
             elif name == "monstats" and h in ("coldeffect(n)", "coldeffect(h)") and n is not None and n < len(chill):
@@ -561,6 +562,8 @@ def check_unmapped(name: str, st: Table, mt: Table, dt: Table, listed: dict[int,
                 want = row[mlow["rooms"]]  # 1.09d has one room count
             elif name in ("weapons", "armor") and h == "hratlimagiclvl" and n is not None:
                 want = "0"  # 1.09d's loader misspells the column, so every row reads 0
+            elif name == "hireling" and h == "resurrectcostdivisor":
+                want = "1"  # 1.09d has no divisor
             elif name == "difficultylevels" and h in GAMBLE_ODDS:
                 want = GAMBLE_ODDS[h]
             elif name == "itemstatcost" and h in ITEM_EVENTS and placeholder:
@@ -681,6 +684,8 @@ def expected_values(props: dict[str, str]):
                 fn = prop
             if fn is not None and h.lower() in src:
                 want[j] = fn(pr[src[h.lower()]])
+            if name == "levels" and h.lower() in EXTRA_PACKS and int(pr[src["monumax"]] or 0) > 0:
+                want[j] = str(int(pr[src[h.lower()[:7]]] or 0) + EXTRA_PACKS[h.lower()])
             if name == "skills" and h.lower() == "param5" and pr[0] == "Energy Shield" and h.lower() in src:
                 want[j] = str(int(pr[src[h.lower()]]) * ES_MANA_UNIT)
             if name == "skills" and h.lower() in ("state1", "state2", "state3"):  # form codes, not states rows (#188)

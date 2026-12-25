@@ -53,16 +53,14 @@ using ModFn = void (*)(Unit* unit, int32_t mod, int32_t unique) noexcept;
 
 constexpr uint64_t LevelAddCell = 4 * 8;  // mod 4 in the table of spawn handlers, one pointer per mod
 
-// The table, from the follower callback (0x49e960)
-sigscan::Entry g_table {"UniqueModSpawnHandlers", "minionbonus", sigscan::Kind::Rip, 6, 10,
-                        "48 63 c2 4c 8d 0d ?? ?? ?? ?? 4d 8b 0c c1 4d 85 c9 74 07 45 0f b6 c0"};
 // Mod 4's handler, from its "level + 3, experience x5"
 sigscan::Entry g_levelAdd {"UniqueModLevelAdd", "minionbonus", sigscan::Kind::Code, -0x11a, 0,
                            "45 33 c0 48 8b cb 8d 78 03 41 8d 50 0d e8 ?? ?? ?? ?? 8d 34 80"};
-sigscan::Entry* const g_bonusOwn[] = {&g_table, &g_levelAdd};
-constexpr sigscan::CacheRow BonusCache93847[] = {{&g_table, 0x2395fe0}, {&g_levelAdd, 0x495390}};
-constexpr sigscan::Cache BonusCaches[] = {{0x6ab3782c, BonusCache93847, 2}};
-const own_sigs::Register g_bonusRegister {"minionbonus", g_bonusOwn, g_bonusOwn, BonusCaches};
+sigscan::Entry* const g_bonusOwn[] = {&g_levelAdd};
+constexpr sigscan::CacheRow BonusCache93847[] = {{&g_levelAdd, 0x495390}};
+constexpr sigscan::Cache BonusCaches[] = {{0x6ab3782c, BonusCache93847, 1}};
+sigscan::Entry* const g_bonusUses[] = {&own_sigs::UniqueModSpawnHandlers, &g_levelAdd};
+const own_sigs::Register g_bonusRegister {"minionbonus", g_bonusUses, g_bonusOwn, BonusCaches};
 
 // ClassOriginal in the follower spawn, with the two calls before it (the leader's class into r13d, its record)
 sigscan::Entry g_followerClass {"UniqueFollowerClass", "followers", sigscan::Kind::Code, 0x13, 0,
@@ -84,7 +82,7 @@ void OnLevelAdd(Unit* unit, int32_t mod, int32_t unique) noexcept {
 }  // namespace
 
 void InstallMinionBonus(const D2RL::PluginContext* context, char* report, size_t size) noexcept {
-	const uint64_t cell = g_table.rva + LevelAddCell;
+	const uint64_t cell = own_sigs::UniqueModSpawnHandlers.rva + LevelAddCell;
 	const uint64_t handler = context->exeBase + g_levelAdd.rva;
 	g_original = reinterpret_cast<ModFn>(handler);
 	if (!context->PatchWriteU64(cell, &handler, sizeof(handler), reinterpret_cast<uint64_t>(&OnLevelAdd))) {

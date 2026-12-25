@@ -1,0 +1,16 @@
+{
+ "about": "Cells of the final 1.09d audit. charstats StartSkill: 1.09d gives the first start item +1 to Fire Bolt (Sorceress) and Raise Skeleton (Necromancer) and nothing to the Druid and Assassin (D2Game 0x6fc6f480); D2R reads the skill here (0x425ab0). shrines Arg0: 1.09d adds 50% experience in code (0x6fcb0fd1). levels and monstats: in 1.09d a pack of Foul Crows is a nest instead when a roll of 100 is 20 or less (levels S1-S3, 0x6fc5b0e3). D2R plays the same roll the other way round: a chosen nest (placespawn) becomes a pack of its spawn, the crows, when the roll is above 20 (0x419e80). So the nests take the crows' place in the lists of the three areas and the crows' rarity.",
+ "ops": [
+  {"op": "set", "table": "charstats", "key": "Sorceress", "set": {"StartSkill": "fire bolt"}},
+  {"op": "set", "table": "charstats", "key": "Necromancer", "set": {"StartSkill": "raise skeleton"}},
+  {"op": "set", "table": "charstats", "key": "Druid", "set": {"StartSkill": ""}},
+  {"op": "set", "table": "charstats", "key": "Assassin", "set": {"StartSkill": ""}},
+  {"op": "set", "table": "shrines", "key": "Experience Shrine", "set": {"Arg0": "50"}},
+  {"op": "set", "table": "levels", "key": "Act 1 - Wilderness 3", "set": {"mon3": "crownest1", "nmon3": "crownest1"}},
+  {"op": "set", "table": "levels", "key": "Act 1 - Wilderness 5", "set": {"mon2": "crownest2", "nmon2": "crownest2"}},
+  {"op": "set", "table": "levels", "key": "Act 2 - Desert 3", "set": {"mon1": "crownest3", "nmon1": "crownest3"}},
+  {"op": "set", "table": "monstats", "key": "crownest1", "set": {"Rarity": "1"}},
+  {"op": "set", "table": "monstats", "key": "crownest2", "set": {"Rarity": "1"}},
+  {"op": "set", "table": "monstats", "key": "crownest3", "set": {"Rarity": "1"}}
+ ]
+}
