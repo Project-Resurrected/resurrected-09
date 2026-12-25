@@ -8,10 +8,10 @@ $ErrorActionPreference = 'Continue'
 $build = Join-Path $PSScriptRoot "build"
 cmake -S $PSScriptRoot -B $build -A x64
 if ($LASTEXITCODE -ne 0) { throw "cmake configure failed ($LASTEXITCODE)" }
-cmake --build $build --config Release
+cmake --build $build --config Release --parallel 4
 if ($LASTEXITCODE -ne 0) { throw "cmake build failed ($LASTEXITCODE)" }
 if ($Tests) {
-	ctest --test-dir $build -C Release --output-on-failure --no-tests=error
+	ctest --test-dir $build -C Release --output-on-failure --no-tests=error --parallel 4
 	if ($LASTEXITCODE -ne 0) { throw "ctest failed ($LASTEXITCODE)" }
 }
 Write-Output "built: $(Join-Path $build 'Release\09-rules.dll')"
