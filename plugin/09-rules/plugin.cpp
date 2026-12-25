@@ -106,6 +106,7 @@ void InstallChampionCc(const D2RL::PluginContext* context, char* report, size_t 
 void InstallHellforge(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // code_numbers.cpp (#354)
 void InstallMercExperience(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // code_numbers.cpp (#354)
 void InstallRecharge(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // code_numbers.cpp (#354)
+void InstallBigLife(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // big_life.cpp
 void InstallAbsenteeSkills(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // absentee_skills.cpp (#49)
 void InstallAiCast(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_cast.cpp (#254)
 void InstallAi100Small(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // ai_100_small.cpp (#255)
@@ -217,6 +218,7 @@ parts::Part g_parts[] = {
 	{"hellforge", true, InstallHellforge},  // #354: in code_numbers.cpp
 	{"mercxp", true, InstallMercExperience},  // #354: in code_numbers.cpp
 	{"recharge", true, InstallRecharge},  // #354: in code_numbers.cpp
+	{"biglife", true, InstallBigLife},
 	{"absentee", true, InstallAbsenteeSkills},  // #49
 	{"aicast", true, InstallAiCast},  // #254
 	{"ai100small", true, InstallAi100Small},  // #255

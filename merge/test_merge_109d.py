@@ -410,6 +410,17 @@ class RealMerge(unittest.TestCase):
     def t(self, name):
         return Table(self.ex / f"{name}.txt", ids.KEY.get(name))
 
+    def test_09_rules_knows_every_monster_above_65535_life(self):
+        """D2R keeps 16 bits of monstats life; big_life.cpp adds the 65536 that Hell's highest lose, by row number."""
+        source = (HERE.parent / "plugin/09-rules/big_life.cpp").read_text("utf-8")
+        rows = [int(n) for n in re.search(r"Above65535\[5\] = \{([\d, ]+)\}", source)[1].split(",")]
+        for folder in (self.ex, self.base):
+            t = Table(folder / "monstats.txt", ids.KEY.get("monstats"))
+            h = {c.lower(): j for j, c in enumerate(t.header)}
+            cells = {(i, c): int(r[h[c]] or 0) for i, r in enumerate(t.rows) for c in h if re.fullmatch(r"m(in|ax)hp(\([nh]\))?", c)}
+            self.assertEqual({k for k, v in cells.items() if v > 0xFFFF}, {(n, c) for n in rows for c in ("minhp(h)", "maxhp(h)")})
+            self.assertLess(max(cells.values()), 0x20000)
+
     def test_1_09d_items_have_no_d2r_only_properties_or_ladder_season(self):
         """#329: D2R's extra property slots and ladder seasons on rows paired with 1.09d rows are blank; The Atlantian
         (3.4 gave it `ease` -20 in prop11) is 1.09d's."""
