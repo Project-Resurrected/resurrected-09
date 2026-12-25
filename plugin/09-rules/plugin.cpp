@@ -1,4 +1,4 @@
-// 09-rules: Resurrected 09's engine rules (1.09d behaviour the tables cannot carry). Built on d2rAI-toolkit's shared
+// 09-rules: Era of Destruction's engine rules (1.09d behaviour the tables cannot carry). Built on d2rAI-toolkit's shared
 // plugin library (shared/plugin-common): log, crash guard, image guard, off switch, environment guard.
 //
 // Target: D2R 3.3.0 build 93847 under D2RLoader 1.3.1, PluginSDK 0.4.0.
@@ -148,7 +148,7 @@ constexpr D2RL::PluginInfo Info {
 	.name        = MODKIT_PLUGIN_NAME,
 	.version     = MODKIT_PLUGIN_VERSION,
 	.author      = "Synpoo",
-	.description = "Lord of Destruction 1.09d engine rules for Resurrected 09.",
+	.description = "Lord of Destruction 1.09d engine rules for Era of Destruction.",
 	.flags       = D2RL::PluginFlags::Shared | D2RL::PluginFlags::ModScopedOnly | D2RL::PluginFlags::NativeHooks,
 };
 
@@ -314,7 +314,7 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 		p.uses = own_sigs::UsesOf(p.word);  // a part that registered its entries installs on any image where they all resolved
 	}
 	parts::InstallAll(g_parts, std::size(g_parts), context, PluginName, imageOk);
-	return context->RegisterConsoleCommand(PluginName, StatusCommand, "Status of Resurrected 09's engine plugin and its guards.");
+	return context->RegisterConsoleCommand(PluginName, StatusCommand, "Status of Era of Destruction's engine plugin and its guards.");
 }
 
 D2RL_PLUGIN_EXPORT void D2RLoaderUnloadPlugin() noexcept {

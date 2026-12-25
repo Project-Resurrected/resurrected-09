@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/readme-banner.svg" alt="Resurrected 09" width="100%">
+  <img src="docs/images/readme-banner.svg" alt="Era of Destruction" width="100%">
 </p>
 
 <h3 align="center">Lord of Destruction 1.09d, recreated in Diablo II: Resurrected.</h3>
@@ -9,10 +9,10 @@
 </p>
 
 <p align="center">
-  <a href="#project-state"><img alt="Status: in development" src="https://img.shields.io/badge/status-in%20development-B58A54?style=flat-square&amp;labelColor=252127"></a>
+  <a href="#project-state"><img alt="Release: 0.1.0-alpha" src="https://img.shields.io/badge/release-0.1.0--alpha-B58A54?style=flat-square&amp;labelColor=252127"></a>
   <a href="docs/differences.md"><img alt="Gameplay: 1.09d" src="https://img.shields.io/badge/gameplay-1.09d-8E4B43?style=flat-square&amp;labelColor=252127"></a>
   <img alt="D2R data: 3.4" src="https://img.shields.io/badge/D2R%20data-3.4-455F78?style=flat-square&amp;labelColor=252127">
-  <a href="https://d2rloader.net/"><img alt="D2RLoader 1.3.1-beta" src="https://img.shields.io/badge/D2RLoader-1.3.1--beta-68636E?style=flat-square&amp;labelColor=252127"></a>
+  <a href="https://www.nexusmods.com/diablo2resurrected/mods/1119?tab=files"><img alt="D2RLoader 1.3.1-beta" src="https://img.shields.io/badge/D2RLoader-1.3.1--beta-68636E?style=flat-square&amp;labelColor=252127"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-367C73?style=flat-square&amp;labelColor=252127"></a>
   <a href="https://discord.com/invite/KWGqVxmpDR"><img alt="Project Resurrected Discord" src="https://img.shields.io/badge/-Discord-5865F2?style=flat&amp;logo=discord&amp;logoColor=white&amp;labelColor=222226"></a>
 </p>
@@ -28,7 +28,7 @@
 ---
 
 > [!IMPORTANT]
-> **In development, no release yet.** There is nothing to download or install. This page describes what is in the repository today.
+> **Alpha.** The port is finished and was checked in the game piece by piece, but nobody has played it from start to finish yet. Back up your characters.
 
 ## What you get
 
@@ -54,8 +54,19 @@ Every known difference, with the reason for it, is in [docs/differences.md](docs
 
 ## Install
 
-There is no release to install yet. The mod is built and tested with **D2R 3.4 data on D2RLoader 1.3.1-beta**, and no other version is supported.
-It is for offline, single-player use. You need your own copy of Diablo II: Resurrected.
+The [Project Resurrected launcher](https://github.com/Project-Resurrected/resurrected-launcher) installs and updates the mod, and says what to
+do about D2RLoader. To install it by hand, take `Resurrected09-<version>.7z` from the
+[releases](https://github.com/Project-Resurrected/resurrected-09/releases):
+
+1. Install D2RLoader **1.3.1-beta** from [Nexus Mods](https://www.nexusmods.com/diablo2resurrected/mods/1119?tab=files). Look under "Old files" if it is not among the main files. Newer
+   versions are not supported.
+2. Close the game and unpack the archive into the game's `mods` folder, so that `mods\Resurrected09\Resurrected09.mpq\modinfo.json` exists.
+3. Start `D2RLoader.exe`. On the character screen open the gear, choose `Resurrected09` as **Default Mod**, press **Apply**, then close the
+   game and start `D2RLoader.exe` again.
+
+The mod is built and tested with Diablo II: Resurrected 3.4 (build 95032) on D2RLoader 1.3.1-beta. It is for offline, single-player use, and
+you need your own copy of the game. PD2 Resurrected needs a newer D2RLoader: use a separate copy of the game for each. Never play a modified
+game on Battle.net. It can cost you your account.
 
 The mod plays Expansion (Lord of Destruction) characters only. Classic and Reign of the Warlock characters stay on the character
 select screen, but the game refuses to play them, and trying does not change their files; no character can be converted to Reign of the Warlock.
@@ -65,7 +76,7 @@ Create does nothing for it: pick another class.
 ## Project state
 
 - **Done:** the port of 1.09d's tables, rules and monsters ([#354](https://github.com/Project-Resurrected/resurrected-09/issues/354)).
-- **Before the first release:** a clean install tested from the release package ([#62](https://github.com/Project-Resurrected/resurrected-09/issues/62)).
+- **Now:** the 0.1.0 alpha. Nobody has played it from start to finish yet.
 - **Later:** D2R's stackable stash tabs for Expansion characters ([#126](https://github.com/Project-Resurrected/resurrected-09/issues/126)).
 
 Plans can change; the [open issues](https://github.com/Project-Resurrected/resurrected-09/issues) are the current list.
@@ -146,5 +157,5 @@ The `Tests` workflow runs everything that needs no game data on a clean hosted m
 
 ---
 
-Resurrected 09 is a fan project, not affiliated with Blizzard Entertainment. Our own code and text are [MIT-licensed](LICENSE);
+Era of Destruction is a fan project, not affiliated with Blizzard Entertainment. Our own code and text are [MIT-licensed](LICENSE);
 [NOTICE.md](NOTICE.md) says what that does not cover.

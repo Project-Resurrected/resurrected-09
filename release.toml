@@ -5,7 +5,7 @@
 # It uploads nothing. A finished run folds changelog.d/ into CHANGELOG.md, so commit that with the release.
 
 [mod]
-name = "Resurrected 09"
+name = "Era of Destruction"
 folder = "Resurrected09"
 save_folder = "Resurrected09/"
 website = "https://github.com/Project-Resurrected/resurrected-09"
@@ -30,6 +30,7 @@ github = "Project-Resurrected/resurrected-09"
 [stage]
 plugins = ["09-rules", "aa-settings-host", "loot-filter"]
 companions = true  # the loot filter's settings and filters
+loader_from_game = true  # pins the official D2RLoader.exe of --game: the launcher allows d2rloader.version only, and links to it
 notes = "docs/release-notes/{version}.md"  # what players read; the changelog keeps every change with its issue
 
 [package]
@@ -46,7 +47,6 @@ preserve = [
 product_id = "project-09"
 min_launcher_version = "0.3.0"  # the first launcher that installs this product
 gate_game_build = true          # Play is refused on a game build this release was not tested with
-loader_series = ["1.3"]         # #62: the series, not one patch
 required_settings = [{file = "d2rloader/config/d2rloader.toml", key = "d2rcore.save_format.mode", value = "extended"}]
 save_format_version = 1         # raise it, with save_breaking and a notice, in a release that breaks saves
 feed_url = "https://github.com/Project-Resurrected/resurrected-launcher/releases/download/catalog/feed.json"

@@ -1,6 +1,6 @@
 # Game checks
 
-How Resurrected 09 is checked in the running game. For people who work on the mod.
+How Era of Destruction is checked in the running game. For people who work on the mod.
 
 ## Set up and run
 
