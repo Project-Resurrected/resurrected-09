@@ -1,0 +1,67 @@
+name: release-auto
+# A promotion of next into main that is a release runs release.yml on exactly that commit. The repository variable
+# AUTO_PUBLISH is the switch: 1 publishes, dry-run builds and checks only, anything else (or unset) does nothing.
+# docs/releasing.md. From PD2 Resurrected's release-auto.yml.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-auto
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && (vars.AUTO_PUBLISH == '1' || vars.AUTO_PUBLISH == 'dry-run')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      release: ${{ steps.detect.outputs.release }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4.3.1
+        with:
+          fetch-depth: 2  # HEAD and both parents
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+        with:
+          python-version: "3.13"
+      - id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ] || fail "checked out $(git rev-parse HEAD), not $GITHUB_SHA"
+          if [ "$(git rev-list --parents -n 1 HEAD | wc -w)" -ne 3 ]; then
+            echo "::notice::$GITHUB_SHA is not a promotion merge: nothing to publish"
+            echo "release=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # a newer version without a tag, written everywhere, with its changelog and no fragment left
+          v=$(python tools/prepare_release.py --detect HEAD^1) || fail "promotion $GITHUB_SHA is not a release (reason above)"
+          # exactly the checked next commit: the merge adds nothing to its second parent
+          [ "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse 'HEAD^2^{tree}')" ] || fail "the merge differs from the commit that was checked"
+          head2=$(git rev-parse HEAD^2)
+          for check in tests; do
+            # only GitHub Actions' own check runs (app 15368): no other app can post a look-alike
+            ok=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head2/check-runs?check_name=$check&app_id=15368" \
+              --jq '[.check_runs[] | .conclusion] | length > 0 and all(. == "success")')
+            [ "$ok" = true ] || fail "$check is not green on $head2"
+          done
+          echo "::notice::release $v from $GITHUB_SHA (AUTO_PUBLISH=${{ vars.AUTO_PUBLISH }})"
+          echo "release=true" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: detect
+    if: needs.detect.outputs.release == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      dry_run: ${{ vars.AUTO_PUBLISH != '1' }}
+    secrets: inherit

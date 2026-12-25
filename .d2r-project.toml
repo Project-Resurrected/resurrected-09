@@ -1,7 +1,7 @@
 # Read by the toolkit (template: its templates/d2r-project.example.toml). The repo name is this project's slot identity.
 [project]
 repo = "Project-Resurrected/resurrected-09"
-default_branch = "main"
+default_branch = "next"
 glossary = "GLOSSARY.md"
 adr_dir = ""
 

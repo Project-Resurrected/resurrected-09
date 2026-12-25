@@ -85,6 +85,7 @@ Plans can change; the [open issues](https://github.com/Project-Resurrected/resur
 
 The rest of this page is for people who work on the mod. Start here, then read:
 
+- [docs/releasing.md](docs/releasing.md): the branches `next` and `main`, and how a release is made
 - [docs/game-checks.md](docs/game-checks.md): checking a change in the running game
 - [merge/README.md](merge/README.md): how 1.09d's tables become D2R's, and the table-diff gate
 - [docs/offset-calibration.md](docs/offset-calibration.md): how the plugin finds record offsets
@@ -104,7 +105,7 @@ The rest of this page is for people who work on the mod. Start here, then read:
 | `merge/` | The merge of 1.09d's tables onto D2R's, and the table-diff gate |
 | `09-baseline.json` | SHA-256 of the 1.09d reference install's two `Game.exe` files; the toolkit's stock 1.09d list holds the other hashes |
 | `tests/game/` | Game checks and their offline tests (the shared helpers, `stats.py` and the menu positions among them, are the toolkit's `testing/`) |
-| `tools/` | `address_scan.py`, which makes signature patterns for the plugin's engine addresses |
+| `tools/` | `address_scan.py`, which makes signature patterns for the plugin's engine addresses, and `prepare_release.py`, for the release PR |
 | `docs/` | Differences from 1.09d, game checks, research, agent docs |
 | `changelog.d/` | One note per player-visible change, folded into the changelog at release |
 | `third_party/PluginSDK` | The plugin SDK, pinned at ABI 4 |
@@ -152,8 +153,8 @@ python merge/table_gate.py      (the table-diff gate, #57: merged tables against
 ctest --test-dir plugin\build -C Release -R <part> --no-tests=error      (the plugin's C++ tests; plugin\build.ps1 -Tests runs all)
 ```
 
-The `Tests` workflow runs everything that needs no game data on a clean hosted machine. It is started by hand only:
-`gh workflow run tests.yml --ref <branch>`.
+The `Tests` workflow runs everything that needs no game data on a clean hosted machine, on every pull request and on `next` and
+`main`. It must be green to merge.
 
 ---
 
