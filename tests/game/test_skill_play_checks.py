@@ -7,7 +7,7 @@ import test_skill_batch_checks as base
 if base.c:
     import skill_play_checks as p
 
-    base.ROWS.update({"dopplezon": 356, "firegolem": 292, "bloodgolem": 290})
+    base.ROWS.update({"dopplezon": 356, "firegolem": 292, "bloodgolem": 290, "claygolem": 289, "spiritwolf": 420, "oaksage": 424})
 
 
 @unittest.skipIf(base.c is None, "toolkit not found")
@@ -126,6 +126,26 @@ class PlayTest(unittest.TestCase):
         self.fails(p._enchant_arrow, "Enchant is not up")
         self.w.on_cast = lambda key, at: key == "f1" and act(key, at)
         self.fails(p._enchant_arrow, "no arrow was seen")
+
+    def pets(self, **stats):
+        """F-keys in the order of the row's own casts make these pets: (defense, percent, level, attack rating)."""
+        made = iter(stats.items())
+
+        def cast(key, at):
+            pet, values = next(made)
+            self.w.add(max(self.w.units) + 1, 1, base.ROWS[pet], dict(zip((p.DEFENSE, p.DEFENSE_PCT, p.LEVEL, p.RATING), values)))
+        self.w.on_cast = cast
+
+    def test_own_defense(self):
+        clay, fire, wolf, sage = (23, 0, 94, 4150), (188, 0, 94, 3750), (67, 380, 99, 4180), (49, 0, 99, 3940)
+        for row, first, second in ((p._golem_defense, ("claygolem", clay), ("firegolem", fire)), (p._druid_defense, ("spiritwolf", wolf), ("oaksage", sage))):
+            for change, why in (((0, 0, 0, 0), None), ((1810, 0, 0, 0), "before the fix"), ((0, 0, 1, 0), "level"), ((0, 0, 0, -3750), "attack rating")):
+                self.setUp()
+                self.pets(**{first[0]: first[1], second[0]: tuple(a + b for a, b in zip(second[1], change))})
+                if why:
+                    self.fails(row, why)
+                else:
+                    self.assertIn(f"{second[0]} {second[1][0]} defense", row(self.s))
 
     def losing(self, *steps):
         """Each read of a unit's life takes its next step off, in 1/256; the steps repeat."""
