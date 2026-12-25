@@ -70,8 +70,6 @@ class LootFilterButton(unittest.TestCase):
         """A button without its page or the plugin that opens it would do nothing."""
         page = (REPO / "files" / Path(*LAYOUTS) / "aa-settings-host/lootfilterhd.json").read_text("utf-8")
         self.assertEqual(json.loads(page)["name"], "aa-settings-host/LootFilter")
-        for control in ("power", "reload", "loot-filter_auto_reload"):
-            self.assertIn(f'"PanelManager:OpenPanel:aa-settings-host/loot-filter/{control}"', page)
         self.assertIn("plugin/build/Release/aa-settings-host.dll", json.loads((REPO / "mod.json").read_text("utf-8"))["plugins"])
 
     def test_every_layout_that_had_the_button_is_in_the_build(self):

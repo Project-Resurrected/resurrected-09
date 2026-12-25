@@ -24,5 +24,6 @@ Resurrected 09 is a free, non-commercial fan project. It is not affiliated with,
 | [d2rAI-toolkit](https://github.com/Project-Resurrected/d2rAI-toolkit) | not in this repository; its shared plugin library is linked into `09-rules` | MIT, Nugwa628 and contributors |
 | Project Resurrected loot filter, with work by PyreFly and Lukaszpg (Unhoarder) | `plugin/loot-filter/loot-filter.dll`, shipped as built | not MIT: all rights reserved by its authors ([PyreFly's license](third_party/loot-filter/LICENSE)); the project distributes the modified binary by permission |
 | Loot filter settings page, from [Resurrected Classic](https://github.com/Project-Resurrected/resurrected-classic) | `plugin/loot-filter/aa-settings-host.dll`, shipped as built, and its layout in `files/` | MIT, synpoox, PD2 Resurrected and Resurrected Classic contributors |
+| Loot filter beam and glow, from [PD2 Resurrected](https://github.com/Project-Resurrected/pd2-resurrected) | `files/data/hd/vfx/particles/pd2r_private/` | made from the game's own particle effects, which stay Blizzard's |
 
 The lettering in `docs/images/readme-banner.svg` is drawn from [Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel) (SIL Open Font License 1.1).

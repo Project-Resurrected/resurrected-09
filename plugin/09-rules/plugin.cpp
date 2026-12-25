@@ -147,7 +147,7 @@ constexpr D2RL::PluginInfo Info {
 	.id          = MODKIT_PLUGIN_NAME,
 	.name        = MODKIT_PLUGIN_NAME,
 	.version     = MODKIT_PLUGIN_VERSION,
-	.author      = "Resurrected 09",
+	.author      = "Synpoo",
 	.description = "Lord of Destruction 1.09d engine rules for Resurrected 09.",
 	.flags       = D2RL::PluginFlags::Shared | D2RL::PluginFlags::ModScopedOnly | D2RL::PluginFlags::NativeHooks,
 };
