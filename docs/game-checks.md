@@ -21,7 +21,7 @@ python <toolkit>/testing/slot_finish.py --slot <N> --sha <full installed commit>
 ```
 
 `slot_finish.py` records the tested build and unlocks the slot. `--path` must be absolute. `skeleton` checks that 09-rules logs that it loaded, then creates a
-new Reign of the Warlock character, saves it, restarts the game, loads it and saves it again. It deletes and remakes the character `lodcheck` in the slot's own save folder.
+new Expansion character, saves it, restarts the game, loads it and saves it again. It deletes and remakes the character `lodcheck` in the slot's own save folder.
 
 ## What to check in the game
 
@@ -30,12 +30,19 @@ new Reign of the Warlock character, saves it, restarts the game, loads it and sa
   (`tests/game/test_skill_batch.py`). No walks through whole acts or areas.
 - No ordinary monster AI, unless the change is plainly visible in play. Bosses are fine.
 - Play the slot's own level 99 characters (`testama`, `testsor`, `testnec`, `testpal`, `testbar`, `testdru`, `testasn`: every skill at 20,
-  Hell open) through `tests/game/slot_character.py`, which puts them back afterwards
+  Hell open) through `tests/game/slot_character.py`, which borrows each as an Expansion character (they are Reign of the Warlock ones, which the
+  mod refuses to play) and puts them back afterwards
   (after a killed run the next check of the class does; until then the original is in `<runs.dir>/borrowed`). Test a skill on the class that has it. A new
   check never makes a character, unless creating and saving one is what it proves (`skeleton`); some older checks still do.
 - `cheat god 1` and `cheat nogethit 1` in every session, or a surrounded character cannot act. A check that measures the
   character being hit sets the one that disturbs it to 0 itself, because the game remembers these cheats between sessions. `easykill` is remembered too: a check
   that needs a monster to live through a hit sends `cheat easykill 0`.
+
+## Expansion characters only
+
+`expansion_only_checks.py` ([#389](https://github.com/Project-Resurrected/resurrected-09/issues/389)) proves that no Classic or Reign of the
+Warlock character can be created or played and that their files stay the same. It copies `lodcheck` (any state) for them and removes the copies. A check
+never plays such a character: the game refuses it.
 
 ## Monster AI parts
 

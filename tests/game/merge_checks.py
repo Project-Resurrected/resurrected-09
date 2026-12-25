@@ -8,7 +8,6 @@ Run in a slot you locked (docs/game-checks.md):
                           monster is reachable (monster, superunique and chest treasure classes, minions, level monster
                           lists), and no placeholder unique, set item or runeword can still spawn or complete.
   merge-lod-game-starts   a new Expansion (Lord of Destruction) character enters a game and saves on exit.
-  merge-rotw-game-starts  a new Reign of the Warlock character enters a game and saves on exit.
 
 The reachability check is the sampled-drops check as data: it walks every drop the tables can produce rather than a
 random run of them. Placeholder rows come from merge/placeholders-109d.tsv.
@@ -24,15 +23,14 @@ from game_checks import check
 
 from merge_data import live_dead_rows, reachable_placeholders, token_problems
 import skeleton_checks  # noqa: E402,F401  (puts the toolkit on sys.path, for modkit below)
-from menu_layout import CREATE, CREATE_NEW, EXPANSION, NAME_FIELD, SAVE_AND_EXIT, VERSION_LIST  # noqa: E402
+from menu_layout import CREATE, CREATE_NEW, NAME_FIELD, SAVE_AND_EXIT  # noqa: E402
 from menu_layout import CLASSES  # noqa: E402
 
 BARBARIAN = CLASSES["barbarian"][1]
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-ROTW = (0.867, 0.831)  # "Reign of the Warlock" in the Game Version list (the list opens upward, above the box)
-CHARS = {"lod": "mergelod", "rotw": "mergerotw"}  # letters only
+CHAR = "mergelod"  # letters only
 
 
 def _tables(ctx):
@@ -68,8 +66,9 @@ def tables_installed(ctx):
     return f"{len(names)} tables identical in both sets, Token recipe intact, no placeholder row reachable"
 
 
-def _start_game(ctx, which: str, version) -> str:
-    char = CHARS[which]
+@check("merge-lod-game-starts", tags=["merge", "game"])
+def lod_game_starts(ctx):
+    char = CHAR
     ctx.game.stop()  # character select caches the list: delete the last run's character with the game closed
     folder = ctx.cfg.save_dir(ctx.slot)
     for name in os.listdir(folder) if os.path.isdir(folder) else []:
@@ -82,37 +81,23 @@ def _start_game(ctx, which: str, version) -> str:
     time.sleep(3)
     ctx.game.click(*BARBARIAN)
     time.sleep(3)
-    ctx.game.click(*VERSION_LIST)
-    time.sleep(1)
-    ctx.game.click(*version)
-    time.sleep(1)
     ctx.game.click(*NAME_FIELD)
     for c in char:
         ctx.game.key(c)
-    ctx.shot(f"{which}-create")
+    ctx.shot("lod-create")
     ctx.game.click(*CREATE)
     save = os.path.join(ctx.cfg.save_dir(ctx.slot), char + ".d2s")
     game_ctl.wait_for(lambda: os.path.isfile(save), 30, 1.0, f"{char}.d2s created")
     time.sleep(12)  # entering Act 1
-    ctx.shot(f"{which}-in-game")
+    ctx.shot("lod-in-game")
     before = os.path.getmtime(save)
     ctx.game.key("esc")
     time.sleep(1.5)
     ctx.game.click(*SAVE_AND_EXIT)
     game_ctl.wait_for(lambda: os.path.getmtime(save) > before, 30, 1.0, f"{char}.d2s saved on exit")
     time.sleep(3)
-    ctx.shot(f"{which}-select")
+    ctx.shot("lod-select")
     with open(save, "rb") as f:
         data = f.read()
-    assert data[:4] == b"\x55\xaa\x55\xaa" and data[0x18] == 4 and data[0x1B] == 1, "not a level 1 Barbarian save"
+    assert data[:4] == b"\x55\xaa\x55\xaa" and data[0x18] == 4 and data[0x1B] == 1 and data[0xF8] == 2, "not a level 1 Expansion Barbarian save"
     return f"{char}: {len(data)} bytes, level 1 Barbarian entered Act 1 and saved"
-
-
-@check("merge-lod-game-starts", tags=["merge", "game"])
-def lod_game_starts(ctx):
-    return _start_game(ctx, "lod", EXPANSION)
-
-
-@check("merge-rotw-game-starts", tags=["merge", "game"])
-def rotw_game_starts(ctx):
-    return _start_game(ctx, "rotw", ROTW)

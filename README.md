@@ -44,7 +44,7 @@ The aim is 1.09d wherever a player would notice. Where D2R already plays about t
 
 | Kept from D2R | Off, because 1.09d has none |
 |---|---|
-| 10x10 personal stash; shared stash tabs for Reign of the Warlock characters | Terror Zones, Heralds, Sunder charms and Colossal Ancients |
+| 10x10 personal stash and the Expansion's shared stash tab | Terror Zones, Heralds, Sunder charms and Colossal Ancients |
 | Respecs: Akara's, and the Token of Absolution with the essences that make it | Skill synergies |
 | D2R's own skill code, on 1.09d's values | D2R's cube recipes, except the Token's |
 | Controller, quick cast, auto gold pickup and other interface features | D2R's built-in loot filter |
@@ -56,13 +56,15 @@ Every known difference, with the reason for it, is in [docs/differences.md](docs
 There is no release to install yet. The mod is built and tested with **D2R 3.4 data on D2RLoader 1.3.1-beta**, and no other version is supported.
 It is for offline, single-player use. You need your own copy of Diablo II: Resurrected.
 
-Classic, Expansion and Reign of the Warlock characters all work today. Supporting Expansion characters only is planned
-([#389](https://github.com/Project-Resurrected/resurrected-09/issues/389)). The Warlock is hidden on the HD character create screen; legacy graphics still show it.
+The mod plays Expansion (Lord of Destruction) characters only. Classic and Reign of the Warlock characters stay on the character
+select screen, but the game refuses to play them, and trying does not change their files; no character can be converted to Reign of the Warlock.
+The Warlock is hidden on the HD character create screen; legacy graphics still show it, but offer it no game version, so
+Create does nothing for it: pick another class.
 
 ## Project state
 
 - **Done:** the port of 1.09d's tables, rules and monsters ([#354](https://github.com/Project-Resurrected/resurrected-09/issues/354)).
-- **Before the first release:** Expansion characters only ([#389](https://github.com/Project-Resurrected/resurrected-09/issues/389)), and a clean install tested from the release package ([#62](https://github.com/Project-Resurrected/resurrected-09/issues/62)).
+- **Before the first release:** a clean install tested from the release package ([#62](https://github.com/Project-Resurrected/resurrected-09/issues/62)).
 - **Later:** D2R's stackable stash tabs for Expansion characters ([#126](https://github.com/Project-Resurrected/resurrected-09/issues/126)).
 
 Plans can change; the [open issues](https://github.com/Project-Resurrected/resurrected-09/issues) are the current list.

@@ -53,6 +53,11 @@ void InstallOffsetCalibration(const D2RL::PluginContext* context, char* report, 
 void InstallDrCap(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // dr_cap.cpp
 void InstallWarlock(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // warlock.cpp
 void WarlockStatus(char* report, size_t size) noexcept;  // warlock.cpp
+void InstallExpansionOnlyLoad(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // expansion_only.cpp (#389)
+void InstallExpansionOnlyTouch(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // expansion_only.cpp (#389)
+void InstallExpansionOnlyPlay(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // expansion_only.cpp (#389)
+void InstallExpansionOnlyConvert(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // expansion_only.cpp (#389)
+void InstallExpansionOnlyCreate(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // expansion_only.cpp (#389)
 void InstallLeech(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // leech.cpp
 void InstallCrushingBlow(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // crushing_blow.cpp (#28)
 void InstallCorpseExp(const D2RL::PluginContext* context, char* report, size_t size) noexcept;  // corpse_exp.cpp (#41)
@@ -151,6 +156,11 @@ parts::Part g_parts[] = {
 	{"offsets", false, InstallOffsetCalibration},  // #323: record offsets found at table load, any build
 	{"drcap", true, InstallDrCap},
 	{"warlock", true, InstallWarlock, WarlockState},
+	{"expload", true, InstallExpansionOnlyLoad},  // #389: in expansion_only.cpp
+	{"exptouch", true, InstallExpansionOnlyTouch},  // #389: in expansion_only.cpp
+	{"expplay", true, InstallExpansionOnlyPlay},  // #389: in expansion_only.cpp
+	{"expconvert", true, InstallExpansionOnlyConvert},  // #389: in expansion_only.cpp
+	{"expcreate", true, InstallExpansionOnlyCreate},  // #389: in expansion_only.cpp
 	{"leech", true, InstallLeech},
 	{"crushblow", true, InstallCrushingBlow},  // #28
 	{"corpseexp", true, InstallCorpseExp},  // #41
