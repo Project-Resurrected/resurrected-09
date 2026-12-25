@@ -410,18 +410,21 @@ class RealMerge(unittest.TestCase):
     def t(self, name):
         return Table(self.ex / f"{name}.txt", ids.KEY.get(name))
 
-    def test_09_rules_knows_every_monster_above_65535_life(self):
-        """D2R keeps 16 bits of monstats life; big_life.cpp adds the 65536 that Hell's highest lose, by row number.
+    def test_09_rules_knows_every_monster_above_65535(self):
+        """D2R keeps 16 bits of monstats life and experience; big_life.cpp adds the multiples of 65536 the highest lose, by row number.
         The game skips the "Expansion" line."""
         source = (HERE.parent / "plugin/09-rules/big_life.cpp").read_text("utf-8")
-        rows = [int(n) for n in re.search(r"Above65535\[5\] = \{([\d, ]+)\}", source)[1].split(",")]
+        rows = [[int(n) for n in m] for m in re.findall(r"^\t\{(\d+), (\d+), \{(\d+), (\d+), (\d+)\}\},", source, re.M)]
+        listed = {}
+        for row, life, *exp in rows:
+            listed.update({(row, c): v for c, v in {"minhp(h)": life, "maxhp(h)": life, "exp": exp[0], "exp(n)": exp[1], "exp(h)": exp[2]}.items() if v})
         for folder in (self.ex, self.base):
             t = Table(folder / "monstats.txt", ids.KEY.get("monstats"))
             h = {c.lower(): j for j, c in enumerate(t.header)}
             cells = {(i, c): int(r[h[c]] or 0) for i, r in enumerate(r for r in t.rows if r[0] != "Expansion")
-                     for c in h if re.fullmatch(r"m(in|ax)hp(\([nh]\))?", c)}
-            self.assertEqual({k for k, v in cells.items() if v > 0xFFFF}, {(n, c) for n in rows for c in ("minhp(h)", "maxhp(h)")})
-            self.assertLess(max(cells.values()), 0x20000)
+                     for c in h if re.fullmatch(r"(m(in|ax)hp|exp)(\([nh]\))?", c)}
+            self.assertEqual({k: v >> 16 for k, v in cells.items() if v > 0xFFFF}, listed)
+            self.assertGreaterEqual(min(cells.values()), 0)
 
     def test_1_09d_items_have_no_d2r_only_properties_or_ladder_season(self):
         """#329: D2R's extra property slots and ladder seasons on rows paired with 1.09d rows are blank; The Atlantian
