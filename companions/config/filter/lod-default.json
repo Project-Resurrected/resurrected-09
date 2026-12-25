@@ -1,0 +1,20 @@
+{
+  "name": "LoD Default",
+  "version": 3,
+  "rules": [
+    {
+      "show": {
+        "ruleName": "Runes",
+        "conditions": { "itemType": "Rune" },
+        "tooltip": { "textColor": "RGBA(255, 168, 0, 1)" }
+      }
+    },
+    {
+      "show": {
+        "ruleName": "Gems and skulls",
+        "conditions": { "itemType": "Gem" },
+        "tooltip": { "textColor": "RGBA(200, 120, 255, 1)" }
+      }
+    }
+  ]
+}

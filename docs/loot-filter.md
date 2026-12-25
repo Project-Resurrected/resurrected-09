@@ -1,0 +1,49 @@
+# Loot filter
+
+The Project Resurrected loot filter colors, renames and hides the labels of items on the ground. It changes only what you see:
+drops are the same with it or without it. Credits and license are in [NOTICE.md](../NOTICE.md). D2R's own loot filter stays off.
+
+## Filters that come with the mod
+
+| Filter | What it does |
+|---|---|
+| LoD Default | Hides nothing. Runes are orange, gems and skulls violet |
+| LoD Less Clutter | The same colors, and hides Lesser and Light potions, Stamina, Antidote and Thawing Potions, and Cracked, Crude, Damaged and Low Quality equipment |
+
+Item labels stay off until you show them, as in 1.09d. Gold is always picked up.
+
+## Settings
+
+Press Esc and choose **Loot Filter**, with the mouse, the keyboard or a controller.
+
+| Setting | What it does |
+|---|---|
+| Loot Filter | Turns the filter on or off. On takes the filter you used last; after a restart, the first in the list |
+| Profile | Picks a filter: the two above, your own, or none |
+| Read the Filter File Again | Reads the filter file again after you changed it, and finds new files |
+| Reload When the File Changes | Does that by itself |
+| Ctrl Shows Hidden Items | Hold **Ctrl** to see and pick up what the filter hides |
+| Show Item Names When a Game Starts | Turns the item labels on for you |
+
+A change applies at once and is saved in `mods\Resurrected09\d2rloader\config\loot-filter.toml`.
+
+## Commands
+
+| Type in chat | What it does |
+|---|---|
+| `/filter` | Turns the filter on or off |
+| `/filter status` | Shows which filter is on and how many rules it has |
+| `/filter reload` | Reads the filter file again |
+
+## Your own filter
+
+Put a `.json` file in `mods\Resurrected09\d2rloader\config\filter\`. Do not edit the two that come with the mod: installing it replaces
+them. Copy one instead, and pick yours on the settings page. An edited filter reloads by itself, or with Ctrl+Shift+F9.
+
+- The first rule that matches an item decides. An item no rule matches looks as usual.
+- Conditions: `code`, `baseName` (weapons and armor), `itemType`, `tier` (`normal`, `exceptional`, `elite`), `rarity`, `itemLevel`, `sockets`,
+  `quantity`, `identified`, `ethereal`, `sellPrice`.
+- `expansion_items = true` in `loot-filter.toml` must stay: without it the filter does not know Lord of Destruction's items.
+- An unknown `baseName` is an error, and the last working filter stays on. An unknown `itemType` is only a warning.
+
+There are no light beams, glows or drop sounds on D2RLoader 1.3.1. Never load a second loot filter.

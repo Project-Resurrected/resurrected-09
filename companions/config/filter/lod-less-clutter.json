@@ -1,0 +1,32 @@
+{
+  "name": "LoD Less Clutter",
+  "version": 3,
+  "rules": [
+    {
+      "show": {
+        "ruleName": "Runes",
+        "conditions": { "itemType": "Rune" },
+        "tooltip": { "textColor": "RGBA(255, 168, 0, 1)" }
+      }
+    },
+    {
+      "show": {
+        "ruleName": "Gems and skulls",
+        "conditions": { "itemType": "Gem" },
+        "tooltip": { "textColor": "RGBA(200, 120, 255, 1)" }
+      }
+    },
+    {
+      "hide": {
+        "ruleName": "Lesser and Light potions, Stamina, Antidote and Thawing",
+        "conditions": { "code": ["hp1", "hp2", "mp1", "mp2", "vps", "yps", "wms"] }
+      }
+    },
+    {
+      "hide": {
+        "ruleName": "Cracked, Crude, Damaged and Low Quality equipment",
+        "conditions": { "rarity": "inferior" }
+      }
+    }
+  ]
+}

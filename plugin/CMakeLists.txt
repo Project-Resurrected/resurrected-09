@@ -38,6 +38,19 @@ include(ModkitPlugin)  # the toolkit's modkit_add_plugin()
 modkit_add_plugin(09-rules VERSION "${R09_RULES_VERSION}" MOD Resurrected09
 	SOURCES ${R09_RULES_SOURCES} 09-rules/plugin.rc)  # plugin.rc: ABI manifest, D2RLoader rejects a DLL without it
 
+# The loot filter and its settings page come built; plugin/loot-filter/pin.json names the source of each.
+set(LOOT_FILTER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/loot-filter")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${LOOT_FILTER_DIR}/pin.json")
+file(READ "${LOOT_FILTER_DIR}/pin.json" pin_json)
+foreach(dll loot-filter.dll aa-settings-host.dll)
+	string(JSON pinned_sha256 GET "${pin_json}" plugins ${dll} sha256)
+	file(SHA256 "${LOOT_FILTER_DIR}/${dll}" dll_sha256)
+	if(NOT dll_sha256 STREQUAL pinned_sha256)
+		message(FATAL_ERROR "${dll} is not the build pin.json names: ${dll_sha256}")
+	endif()
+	configure_file("${LOOT_FILTER_DIR}/${dll}" "${CMAKE_CURRENT_BINARY_DIR}/Release/${dll}" COPYONLY)
+endforeach()
+
 # Unit tests: ctest --test-dir plugin/build -C Release
 # Convention: one .cpp per part. tests/<part>_test.cpp builds against 09-rules/<part>.cpp plus plugin_common and runs as
 # ctest <part>_tests. <part> is the FILE name (crushing_blow, corpse_exp), not the one-word off-switch name (crushblow,

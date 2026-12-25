@@ -1,0 +1,18 @@
+{
+  "loader": "1.3.1-beta",
+  "image_timestamp": "0x6ab3782c",
+  "plugins": {
+    "loot-filter.dll": {
+      "repository": "Project-Resurrected/pd2r-loot-filter-private",
+      "branch": "ticket/classic-expansion-rows",
+      "commit": "8f4d60db3d2195cae13334748aea6f8cfdcffd08",
+      "sha256": "8a56ce0a7b3ce1d697aaa1a53f5047209c9cb68f2a9e88ce2012582d3e3be753"
+    },
+    "aa-settings-host.dll": {
+      "repository": "Project-Resurrected/resurrected-classic",
+      "branch": "ticket/57-parity-audit",
+      "commit": "abb26e76b021c1f1828d2d1c9092c20a3a8b98cf",
+      "sha256": "c28d97e15eb225904177af9a58d689ee7ecabddbbd0b98dc98d2238624cc2d99"
+    }
+  }
+}

@@ -1,5 +1,9 @@
-"""Game check for #134: D2R's built-in Loot Filter cannot be opened by its hotkey. (Its button in the pause menu, #128, is a Reign of the
-Warlock one, which the mod no longer plays: tests/game/test_loot_filter.py covers the layouts.)
+"""Game checks for the loot filter: the mod's own filter and its page in the pause menu work, and D2R's built-in one cannot be opened by its
+hotkey (#134). tests/game/test_loot_filter.py covers the layouts.
+
+`loot-filter-page`: opens Esc > Loot Filter with the keyboard, turns the filter off and on, picks the other filter, reloads it, closes the page
+with Esc and with its close button, and reads each step back from loot-filter.toml and the filter's log. A controller cannot be sent: that part is
+by hand (Esc menu, down to Loot Filter, every row of the page reachable, B closes it with the focus back on the button).
 
 `loot-filter-hotkey` (#134): D2R lists "Loot Filter Screen" in Options > Controls, unbound by default. The check binds
 it to K in the character's .key file, presses K in game and asserts the panel does NOT appear (the 09-rules `lootfilter`
@@ -9,11 +13,15 @@ back as it was.
 
 Run in a slot you locked (docs/game-checks.md):
   python <toolkit>/testing/game_checks.py --config <testing config> --path <this repo>/tests/game --module loot_filter_checks run loot-filter --slot N
+  (or one of them: run loot-filter-page)
 
-Needs `lodcheck` in the slot's save folder (skeleton checks). Passed on a Reign of the Warlock character; not run on an Expansion one yet.
+Needs `lodcheck` in the slot's save folder (skeleton checks). The hotkey check passed on a Reign of the Warlock character; neither has run on an Expansion one yet.
 """
 import os
+import shutil
 import time
+import tomllib
+from pathlib import Path
 
 import game_checks
 from game_checks import check
@@ -31,6 +39,22 @@ PAUSE_MIN_DISTANCE = 4.0  # signature distance in-game vs paused: the dimmed men
 
 def _save(ctx) -> str:
     return os.path.join(ctx.cfg.save_dir(ctx.slot), CHAR + ".d2s")
+
+
+def _play(ctx) -> None:
+    """Start the stopped game and enter it with CHAR, made the newest save so that it is the first row."""
+    now = time.time()
+    for ext in (".d2s", ".d2rl", ".ctl", ".key", ".ma0", ".map"):
+        p = _save(ctx)[:-4] + ext
+        if os.path.isfile(p):
+            os.utime(p, (now + 60, now + 60))
+    ctx.ensure_running()
+    ctx.require_harness()
+    time.sleep(8)
+    ctx.game.click(ROW_X, ROW_Y)
+    time.sleep(1)
+    ctx.game.click(*PLAY)
+    time.sleep(14)
 
 
 KEY_SIZE = 1382  # D2R 3.3 .key file
@@ -67,23 +91,12 @@ def hotkey(ctx):
     with open(backup, "wb") as f:
         f.write(original)
     patched = original[:KEY_OFFSET] + bytes(KEY_K) + original[KEY_OFFSET + 2:]
-    now = time.time()
     stopped = False
     try:
         try:
             with open(keyfile, "wb") as f:
                 f.write(patched)
-            for ext in (".d2s", ".d2rl", ".ctl", ".key", ".ma0", ".map"):
-                p = _save(ctx)[:-4] + ext
-                if os.path.isfile(p):
-                    os.utime(p, (now + 60, now + 60))
-            ctx.ensure_running()
-            ctx.require_harness()
-            time.sleep(8)
-            ctx.game.click(ROW_X, ROW_Y)
-            time.sleep(1)
-            ctx.game.click(*PLAY)
-            time.sleep(14)
+            _play(ctx)
             ctx.shot("hotkey-in-game")
             scene = ctx.game.screenshot()
             ctx.game.key("k")
@@ -132,3 +145,92 @@ def hotkey(ctx):
                  "game is stuck, or a modal is open)")
     return (f"K opens nothing (distance {opened:.2f}, panel area {opened_box:.2f}; the part logged the swallowed "
             f"action); Esc opens the pause menu (distance {paused:.2f})")
+
+
+CONFIG = Path(__file__).resolve().parents[2] / "companions/config"
+DEFAULT, OTHER, OFF = "filter/lod-default.json", "filter/lod-less-clutter.json", "none"
+# places on the page at 3840x2160, measured on Resurrected Classic's (the same layout): the second column, rows of 100, list entries of 40
+CONTROLS = 2405 / 3840
+POWER, PROFILE, RELOAD = ((459 + 100 * row) / 2160 for row in range(3))
+THIRD_IN_LIST = PROFILE + 128 / 2160  # None (Off), LoD Default, LoD Less Clutter
+CLOSE = (2858 / 3840, 180 / 2160)
+BUTTON = (0.5, 1230 / 2160)  # the fourth row of the pause menu
+
+
+@check("loot-filter-page", tags=["loot-filter", "game"])
+def page(ctx):
+    """Esc > Loot Filter: opens by keyboard and by mouse, and its switch, filter list and reload change the filter that is on."""
+    if not os.path.isfile(_save(ctx)):
+        ctx.skip(f"no {CHAR}.d2s in the slot's saves: run the skeleton checks first")
+    if not _stop_and_confirm(ctx):
+        ctx.fail("the game is still running: not touching the filter's settings")
+    installed = Path(ctx.cfg.mod_dir(ctx.slot)) / "d2rloader"
+    shutil.copytree(CONFIG, installed / "config", dirs_exist_ok=True)  # the toolkit's install copies no settings
+    log = installed / "logs/loot-filter.log"
+    game = ctx.game
+
+    def selected() -> str:
+        return tomllib.loads((installed / "config/loot-filter.toml").read_text("utf-8"))["loot-filter"]["selected_filter"]
+
+    def loads() -> int:
+        return log.read_text("utf-8", "replace").count("[loot-filter] Loaded ") if log.is_file() else 0
+
+    def until(done, what: str) -> None:
+        end = time.time() + 4
+        while not done():
+            if time.time() > end:
+                ctx.shot("failed")
+                ctx.fail(f"{what}: selected_filter is {selected()!r}")
+            time.sleep(0.2)
+
+    def look(name: str):
+        time.sleep(1.5)
+        ctx.shot(name)
+        return game.screenshot().signature()
+
+    def differ(a, b, what: str) -> None:
+        if signature_distance(a, b) < PAUSE_MIN_DISTANCE:
+            ctx.fail(f"{what}: the screen did not change")
+
+    def same(a, b, what: str) -> None:
+        if signature_distance(a, b) > SAME_MAX_DISTANCE:
+            ctx.fail(f"{what}: the screen differs by {signature_distance(a, b):.1f}")
+
+    try:
+        before = loads()
+        _play(ctx)
+        if loads() == before:
+            ctx.fail("the filter loaded no filter file at start (see loot-filter.log)")
+        game.key("esc")
+        menu = look("menu")
+        game.key("down")  # from Return to Game, the menu's default, to the button below it
+        game.key("enter")
+        differ(menu, look("page"), "Down and Enter on Loot Filter")
+
+        game.click(CONTROLS, POWER)
+        until(lambda: selected() == OFF, "the switch did not turn the filter off")
+        game.click(CONTROLS, POWER)
+        until(lambda: selected() == DEFAULT, "the switch did not turn the filter back on")
+
+        game.click(CONTROLS, PROFILE)
+        look("list")
+        game.click(CONTROLS, THIRD_IN_LIST)
+        until(lambda: selected() == OTHER, "the list did not pick LoD Less Clutter")
+        look("other-filter")
+
+        count = loads()
+        game.click(CONTROLS, RELOAD)
+        until(lambda: loads() > count, "Reload did not read the filter again")
+
+        game.key("esc")
+        same(menu, look("menu-again"), "Esc on the page does not go back to the menu")
+        game.click(*BUTTON)
+        differ(menu, look("page-again"), "a click on Loot Filter")
+        game.click(*CLOSE)
+        same(menu, look("menu-last"), "the close button does not go back to the menu")
+        game.key("esc")
+        differ(menu, look("back-in-game"), "Esc on the menu does not go back to the game")
+    finally:
+        if _stop_and_confirm(ctx):
+            shutil.copytree(CONFIG, installed / "config", dirs_exist_ok=True)
+    return "the page opens by keyboard and mouse; off, on, the other filter and reload were each read back; it closes to the menu"

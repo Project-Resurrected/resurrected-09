@@ -1,0 +1,384 @@
+{
+  "type": "Panel",
+  "name": "aa-settings-host/LootFilter",
+  "fields": {
+    "priority": 9003,
+    "rect": "$LootFilterOptionsPanelRect",
+    "anchor": {
+      "x": 0.5
+    }
+  },
+  "children": [
+    {
+      "type": "ClickCatcherWidget",
+      "name": "catcher",
+      "fields": {
+        "fitToParent": true
+      }
+    },
+    {
+      "type": "RectangleWidget",
+      "name": "Background",
+      "fields": {
+        "fitToScreen": true,
+        "color": [
+          0.0,
+          0.0,
+          0.0,
+          0.7
+        ]
+      },
+      "children": [
+        {
+          "type": "ClickCatcherWidget",
+          "name": "catcher",
+          "fields": {
+            "fitToParent": true
+          }
+        },
+        {
+          "type": "Widget",
+          "name": "Anchor",
+          "fields": {
+            "anchor": {
+              "x": 0.5,
+              "y": 0.5
+            },
+            "rect": "$SettingsPanelAnchorRect"
+          },
+          "children": [
+            {
+              "type": "ImageWidget",
+              "name": "Background",
+              "fields": {
+                "filename": "\\PANEL\\Options\\FrontEndOptionsBG"
+              }
+            },
+            {
+              "type": "TextBoxWidget",
+              "name": "Title",
+              "fields": {
+                "rect": {
+                  "x": 0,
+                  "y": 45,
+                  "width": 1950,
+                  "height": 103
+                },
+                "text": "@LootFilter",
+                "style": "$StyleTitleBlock"
+              }
+            },
+            {
+              "type": "ButtonWidget",
+              "name": "CloseButton",
+              "fields": {
+                "rect": {
+                  "x": 1868,
+                  "y": 8
+                },
+                "filename": "PANEL\\closebtn_4x",
+                "hoveredFrame": 3,
+                "onClickMessage": "PanelManager:TogglePanel:aa-settings-host/LootFilter",
+                "tooltipString": "@strClose",
+                "sound": "cursor_close_window_hd",
+                "acceptsEscKeyEverywhere": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ImageWidget",
+      "name": "LootFilterBackground",
+      "fields": {
+        "rect": {
+          "x": -30,
+          "y": -10
+        },
+        "filename": "Controller/Panel/Options/Panel_Options_BG"
+      },
+      "children": [
+        {
+          "type": "ControllerCursorBoundsWidget",
+          "name": "ControllerCursorBounds",
+          "fields": {
+            "fitToParent": true
+          }
+        }
+      ]
+    },
+    {
+      "type": "Widget",
+      "name": "Rows",
+      "fields": {
+        "rect": {
+          "x": 0,
+          "y": 130
+        }
+      },
+      "children": [
+        {
+          "type": "TableWidget",
+          "name": "Table",
+          "fields": {
+            "columns": [
+              "$OptionsTableColumn1",
+              "$OptionsTableColumn2"
+            ],
+            "rowHeight": "$OptionsTableRowHeight",
+            "generateFocusLinks": true
+          },
+          "children": [
+            {
+              "type": "TableRowWidget",
+              "name": "Row loot-filter/power",
+              "children": [
+                {
+                  "type": "TextBoxWidget",
+                  "name": "loot-filter/power:text",
+                  "fields": {
+                    "text": "Loot Filter",
+                    "style": "$StyleSettingsText"
+                  }
+                },
+                {
+                  "type": "ButtonWidget",
+                  "name": "loot-filter/power:off",
+                  "fields": {
+                    "rect": "$OptionsToggleRect",
+                    "filename": "Lobby\\CreateGame\\CreateGame_AdvancedCheckbox",
+                    "normalFrame": 0,
+                    "pressedFrame": 1,
+                    "hoveredFrame": 3,
+                    "disabledFrame": 2,
+                    "sound": "cursor_menu_select_hd",
+                    "focusIndicatorPadding": "$OptionsToggleFocusIndicatorPadding",
+                    "focusIndicatorFilename": "$OptionsToggleFocusIndicatorFilename",
+                    "onClickMessage": "PanelManager:OpenPanel:aa-settings-host/loot-filter/power"
+                  },
+                  "children": [
+                    {
+                      "type": "ImageWidget",
+                      "name": "loot-filter/power:on",
+                      "fields": {
+                        "rect": {
+                          "x": 0,
+                          "y": 0
+                        },
+                        "filename": "Lobby\\CreateGame\\CreateGame_AdvancedCheckbox",
+                        "frame": 4,
+                        "visible": false
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "TableRowWidget",
+              "name": "Row loot-filter/loot-filter_selected_filter",
+              "children": [
+                {
+                  "type": "TextBoxWidget",
+                  "name": "loot-filter/loot-filter_selected_filter:text",
+                  "fields": {
+                    "text": "Profile",
+                    "style": "$StyleSettingsText"
+                  }
+                },
+                {
+                  "type": "DropdownListWidget",
+                  "name": "loot-filter:loot-filter_selected_filter",
+                  "fields": {
+                    "rect": "$OptionsDropDownRect",
+                    "background/rect": "$OptionsDropDownBackgroundRect",
+                    "background/leftCapOffset": "$OptionsDropDownLeftCapOffset",
+                    "background/rightCapOffset": "$OptionsDropDownRightCapOffset",
+                    "pressedFrame": 1,
+                    "disabledFrame": 2,
+                    "hoveredFrame": 3,
+                    "focusIndicatorFilename": "$OptionsDropDownFocusIndicatorFilename",
+                    "states": [
+                      "None (Off)"
+                    ],
+                    "onUpdateMessage": "PanelManager:OpenPanel:aa-settings-host",
+                    "text/style": {
+                      "pointSize": "$MediumFontSize"
+                    },
+                    "textColor": "$FontColorLightGold"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "TableRowWidget",
+              "name": "Row loot-filter/reload",
+              "children": [
+                {
+                  "type": "TextBoxWidget",
+                  "name": "loot-filter/reload:text",
+                  "fields": {
+                    "text": "Read the Filter File Again",
+                    "style": "$StyleSettingsText"
+                  }
+                },
+                {
+                  "type": "ButtonWidget",
+                  "name": "loot-filter/reload",
+                  "fields": {
+                    "filename": "FrontEnd/HD/Final/FrontEnd_ButtonSmall",
+                    "textString": "Reload",
+                    "onClickMessage": "PanelManager:OpenPanel:aa-settings-host/loot-filter/reload",
+                    "textColor": "$LightButtonTextColor",
+                    "text/style": "$StyleFEButtonText",
+                    "pressedFrame": 1,
+                    "disabledFrame": 2,
+                    "hoveredFrame": 3,
+                    "sound": "cursor_select",
+                    "focusIndicatorFilename": "Controller/HoverImages/FrontEndButtonSmall_Hover"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "TableRowWidget",
+              "name": "Row loot-filter/loot-filter_auto_reload",
+              "children": [
+                {
+                  "type": "TextBoxWidget",
+                  "name": "loot-filter/loot-filter_auto_reload:text",
+                  "fields": {
+                    "text": "Reload When the File Changes",
+                    "style": "$StyleSettingsText"
+                  }
+                },
+                {
+                  "type": "ButtonWidget",
+                  "name": "loot-filter/loot-filter_auto_reload:off",
+                  "fields": {
+                    "rect": "$OptionsToggleRect",
+                    "filename": "Lobby\\CreateGame\\CreateGame_AdvancedCheckbox",
+                    "normalFrame": 0,
+                    "pressedFrame": 1,
+                    "hoveredFrame": 3,
+                    "disabledFrame": 2,
+                    "sound": "cursor_menu_select_hd",
+                    "focusIndicatorPadding": "$OptionsToggleFocusIndicatorPadding",
+                    "focusIndicatorFilename": "$OptionsToggleFocusIndicatorFilename",
+                    "onClickMessage": "PanelManager:OpenPanel:aa-settings-host/loot-filter/loot-filter_auto_reload"
+                  },
+                  "children": [
+                    {
+                      "type": "ImageWidget",
+                      "name": "loot-filter/loot-filter_auto_reload:on",
+                      "fields": {
+                        "rect": {
+                          "x": 0,
+                          "y": 0
+                        },
+                        "filename": "Lobby\\CreateGame\\CreateGame_AdvancedCheckbox",
+                        "frame": 4,
+                        "visible": false
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "TableRowWidget",
+              "name": "Row loot-filter/loot-filter_alt_pickup_override",
+              "children": [
+                {
+                  "type": "TextBoxWidget",
+                  "name": "loot-filter/loot-filter_alt_pickup_override:text",
+                  "fields": {
+                    "text": "Ctrl Shows Hidden Items",
+                    "style": "$StyleSettingsText"
+                  }
+                },
+                {
+                  "type": "ButtonWidget",
+                  "name": "loot-filter/loot-filter_alt_pickup_override:off",
+                  "fields": {
+                    "rect": "$OptionsToggleRect",
+                    "filename": "Lobby\\CreateGame\\CreateGame_AdvancedCheckbox",
+                    "normalFrame": 0,
+                    "pressedFrame": 1,
+                    "hoveredFrame": 3,
+                    "disabledFrame": 2,
+                    "sound": "cursor_menu_select_hd",
+                    "focusIndicatorPadding": "$OptionsToggleFocusIndicatorPadding",
+                    "focusIndicatorFilename": "$OptionsToggleFocusIndicatorFilename",
+                    "onClickMessage": "PanelManager:OpenPanel:aa-settings-host/loot-filter/loot-filter_alt_pickup_override"
+                  },
+                  "children": [
+                    {
+                      "type": "ImageWidget",
+                      "name": "loot-filter/loot-filter_alt_pickup_override:on",
+                      "fields": {
+                        "rect": {
+                          "x": 0,
+                          "y": 0
+                        },
+                        "filename": "Lobby\\CreateGame\\CreateGame_AdvancedCheckbox",
+                        "frame": 4,
+                        "visible": false
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "TableRowWidget",
+              "name": "Row loot-filter/loot-filter_auto_show_items_on_join",
+              "children": [
+                {
+                  "type": "TextBoxWidget",
+                  "name": "loot-filter/loot-filter_auto_show_items_on_join:text",
+                  "fields": {
+                    "text": "Show Item Names When a Game Starts",
+                    "style": "$StyleSettingsText"
+                  }
+                },
+                {
+                  "type": "ButtonWidget",
+                  "name": "loot-filter/loot-filter_auto_show_items_on_join:off",
+                  "fields": {
+                    "rect": "$OptionsToggleRect",
+                    "filename": "Lobby\\CreateGame\\CreateGame_AdvancedCheckbox",
+                    "normalFrame": 0,
+                    "pressedFrame": 1,
+                    "hoveredFrame": 3,
+                    "disabledFrame": 2,
+                    "sound": "cursor_menu_select_hd",
+                    "focusIndicatorPadding": "$OptionsToggleFocusIndicatorPadding",
+                    "focusIndicatorFilename": "$OptionsToggleFocusIndicatorFilename",
+                    "onClickMessage": "PanelManager:OpenPanel:aa-settings-host/loot-filter/loot-filter_auto_show_items_on_join"
+                  },
+                  "children": [
+                    {
+                      "type": "ImageWidget",
+                      "name": "loot-filter/loot-filter_auto_show_items_on_join:on",
+                      "fields": {
+                        "rect": {
+                          "x": 0,
+                          "y": 0
+                        },
+                        "filename": "Lobby\\CreateGame\\CreateGame_AdvancedCheckbox",
+                        "frame": 4,
+                        "visible": false
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
