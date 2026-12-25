@@ -149,9 +149,9 @@ def hotkey(ctx):
 
 CONFIG = Path(__file__).resolve().parents[2] / "companions/config"
 OTHER = "filter/lod-highlights.json"
-# places on the page at 3840x2160, measured on Resurrected Classic's (the same layout): the second column, rows of 100, list entries of 40
+# places on the page at 3840x2160: the second column, rows of 100, list entries of 40
 CONTROLS = 2405 / 3840
-PROFILE, *SWITCHES = ((369 + 100 * row) / 2160 for row in range(9))
+PROFILE, *SWITCHES = ((329 + 100 * row) / 2160 for row in range(9))
 KEYS = ("minimap_icons", "light_beams", "light_glows", "drop_sounds", "drop_sound_3d_attenuation", "auto_show_items_on_join",
         "alt_pickup_override", "auto_reload")  # the switches, from the top
 THIRD_IN_LIST = PROFILE + 128 / 2160  # None (Off), LoD Default, LoD Highlights, LoD Less Clutter
@@ -203,9 +203,9 @@ def page(ctx):
             ctx.fail(f"{what}: the screen differs by {signature_distance(a, b):.1f}")
 
     try:
-        before = loads()
+        log.unlink(missing_ok=True)  # each start writes a new one
         _play(ctx)
-        if loads() == before:
+        if not loads():
             ctx.fail("the filter loaded no filter file at start (see loot-filter.log)")
         game.key("esc")
         menu = look("menu")

@@ -44,8 +44,8 @@ A change applies at once and is saved in `mods\Resurrected09\d2rloader\config\lo
 
 ## Your own filter
 
-Put a `.json` file in `mods\Resurrected09\d2rloader\config\filter\`. Do not edit the three that come with the mod: copy one
-instead, and pick yours on the settings page. An edited filter reloads by itself, or with `/filter reload`.
+Put a `.json` file in `mods\Resurrected09\d2rloader\config\filter\`. Do not edit the three that come with the mod, as
+an install from source replaces them and `loot-filter.toml` (the launcher keeps yours): copy one instead, and pick yours on the settings page. An edited filter reloads by itself, or with `/filter reload`.
 
 - The first rule that matches an item decides. An item no rule matches looks as usual.
 - Conditions: `code`, `baseName` (weapons and armor), `itemType`, `tier` (`normal`, `exceptional`, `elite`), `rarity`, `itemLevel`, `sockets`,
