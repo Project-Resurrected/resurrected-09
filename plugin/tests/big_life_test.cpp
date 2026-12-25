@@ -81,12 +81,12 @@ int main() {
 		return 1;
 	}
 	Check(Keeps(211, 2, 48250, 48250) && Keeps(242, 2, 59213, 59213), "Duriel and Mephisto in Hell");
-	Check(Keeps(243, 2, 67108, 67108) && Keeps(256, 2, 98688, 98688) && Keeps(266, 2, 83929, 83929) && Keeps(544, 2, 65785, 65785) &&
-	          Keeps(545, 2, 69431, 69431),
+	Check(Keeps(243, 2, 67108, 67108) && Keeps(256, 2, 98688, 98688) && Keeps(266, 2, 83929, 83929) && Keeps(543, 2, 65785, 65785) &&
+	          Keeps(544, 2, 69431, 69431),
 	      "Diablo, Izual, Navi and both Baals in Hell");
-	Check(Keeps(256, 1, 39000, 39000) && Keeps(243, 1, 29920, 29920) && Keeps(256, 0, 5688, 5688) && Keeps(545, 0, 7666, 7666),
+	Check(Keeps(256, 1, 39000, 39000) && Keeps(243, 1, 29920, 29920) && Keeps(256, 0, 5688, 5688) && Keeps(544, 0, 7666, 7666),
 	      "the same rows in Nightmare and Normal");
-	Check(Keeps(5, 2, 0, 1) && Keeps(5, 2, 200, 32767), "every other monster is as it was");
+	Check(Keeps(545, 2, 0, 1) && Keeps(5, 2, 200, 32767), "every other monster is as it was");
 	int32_t out[2] = {-1, -1};
 	g_hook(2, 243, 1, 2, 85, 8, out, 7);
 	Check(out[0] == -1 && out[1] == -1, "a caller that asks for no life gets none");

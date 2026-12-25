@@ -411,13 +411,15 @@ class RealMerge(unittest.TestCase):
         return Table(self.ex / f"{name}.txt", ids.KEY.get(name))
 
     def test_09_rules_knows_every_monster_above_65535_life(self):
-        """D2R keeps 16 bits of monstats life; big_life.cpp adds the 65536 that Hell's highest lose, by row number."""
+        """D2R keeps 16 bits of monstats life; big_life.cpp adds the 65536 that Hell's highest lose, by row number.
+        The game skips the "Expansion" line."""
         source = (HERE.parent / "plugin/09-rules/big_life.cpp").read_text("utf-8")
         rows = [int(n) for n in re.search(r"Above65535\[5\] = \{([\d, ]+)\}", source)[1].split(",")]
         for folder in (self.ex, self.base):
             t = Table(folder / "monstats.txt", ids.KEY.get("monstats"))
             h = {c.lower(): j for j, c in enumerate(t.header)}
-            cells = {(i, c): int(r[h[c]] or 0) for i, r in enumerate(t.rows) for c in h if re.fullmatch(r"m(in|ax)hp(\([nh]\))?", c)}
+            cells = {(i, c): int(r[h[c]] or 0) for i, r in enumerate(r for r in t.rows if r[0] != "Expansion")
+                     for c in h if re.fullmatch(r"m(in|ax)hp(\([nh]\))?", c)}
             self.assertEqual({k for k, v in cells.items() if v > 0xFFFF}, {(n, c) for n in rows for c in ("minhp(h)", "maxhp(h)")})
             self.assertLess(max(cells.values()), 0x20000)
 

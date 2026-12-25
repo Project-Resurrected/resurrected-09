@@ -18,9 +18,9 @@ namespace big_life {
 constexpr uint32_t LifeMask = 1;  // out[0] = MinHP, out[1] = MaxHP
 
 // monstats rows with 65536 to 131071 life in Hell: Diablo, Izual, Navi, Baal in the throne room, Baal. merge/test_merge_109d.py keeps
-// this list equal to the merged table.
+// this list equal to the merged table. The game does not count the table's "Expansion" line.
 extern const int32_t Above65535[5];
-const int32_t Above65535[5] = {243, 256, 266, 544, 545};
+const int32_t Above65535[5] = {243, 256, 266, 543, 544};
 
 auto Life(int32_t read, int32_t monster, int32_t difficulty) noexcept -> int32_t {
 	if (read < INT16_MIN || read > INT16_MAX) {
