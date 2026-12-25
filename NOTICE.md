@@ -1,6 +1,6 @@
 # Notice
 
-Resurrected 09 is a free, non-commercial fan project. It is not affiliated with, endorsed by or sponsored by Blizzard Entertainment.
+Era of Destruction is a free, non-commercial fan project. It is not affiliated with, endorsed by or sponsored by Blizzard Entertainment.
 
 - You need your own copy of Diablo II: Resurrected. This repository holds no Blizzard game files, only lists of row names, ids and
   changed values. The build reads the tables from installs you own and writes them to folders git ignores.

@@ -1,4 +1,4 @@
-# Resurrected 09's D2RLoader plugin, 09-rules, on d2rAI-toolkit's shared plugin library (shared/plugin-common).
+# Era of Destruction's D2RLoader plugin, 09-rules, on d2rAI-toolkit's shared plugin library (shared/plugin-common).
 # Target: D2RLoader 1.3.1's game image (stamp 0x6ab3782c, D2R 3.3 build 93847 code) with D2R 3.4 data; PluginSDK 0.4.0 at plugin ABI 4 (../third_party/PluginSDK).
 #
 # Build:  powershell -ExecutionPolicy Bypass -File plugin\build.ps1
@@ -31,7 +31,7 @@ endif()
 add_subdirectory(${D2R_TOOLKIT_DIR}/shared/plugin-common plugin-common)
 
 # Bump with every release: Shared plugins must match between host and client.
-set(R09_RULES_VERSION "0.0.1" CACHE STRING "09-rules PluginInfo::version")
+set(R09_RULES_VERSION "0.1.0-alpha" CACHE STRING "09-rules PluginInfo::version")
 # Every 09-rules/*.cpp is a source: a rule ticket adds its file and edits no CMake.
 file(GLOB R09_RULES_SOURCES CONFIGURE_DEPENDS 09-rules/*.cpp)
 include(ModkitPlugin)  # the toolkit's modkit_add_plugin()
