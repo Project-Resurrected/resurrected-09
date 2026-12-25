@@ -11,9 +11,11 @@ A change players notice adds a file to `changelog.d/`: one bullet, `- ` and a pl
 
 ## Make a release
 
-1. **Prepare.** Actions > `release-pr` > Run workflow, with `patch`, `minor`, `major` or a version. `dry_run` is on by default
+1. **Prepare.** Actions > `release-pr` > Run workflow, with `patch`, `minor`, `major` or a version
+   (a higher `X.Y.Z`, or the same one without its suffix). `dry_run` is on by default
    and only prints the plan. The PR it opens into `next` sets the version everywhere, folds `changelog.d/` into
-   `CHANGELOG.md` and drafts `docs/release-notes/<version>.md`. Edit the notes in the PR: a rerun keeps them. Squash merge it.
+   `CHANGELOG.md` and drafts `docs/release-notes/<version>.md`. Edit the notes in the PR: a rerun keeps
+   them, so add later changes yourself. Squash merge it.
    By hand: `python tools/prepare_release.py --bump patch --dry-run`, and without `--dry-run` to edit the files.
 2. **Check.** The game checks of what changed ([game-checks.md](game-checks.md)).
 3. **Promote.** `gh pr create --base main --head next --title "chore(release): promote <version>"`, and merge it with a merge
@@ -35,8 +37,12 @@ else, or no variable, does nothing. `release` can always be run by hand from `ma
 
 ## If publishing fails
 
-- **Before the release is public** (a failed build, check or upload): there is no tag. Use "Re-run failed jobs"; a draft that
-  was left is reused.
+- **Before the release is public** (a failed build, check or upload): there is no tag. If nothing in the repository has to
+  change, use "Re-run failed jobs". If a fix is needed, merge it into `next`, run `release-pr` again when it brought a new
+  fragment, and promote again: the version stays. A draft left by the earlier commit stops the publication; delete it.
+- **After a promotion with `dry-run`:** set `AUTO_PUBLISH` to `1` and re-run that `release-auto` run.
+- **By hand:** `release` run by hand skips `release-auto`'s checks, so make sure that `main` is a finished promotion:
+  `python tools/prepare_release.py --detect HEAD^1` on it prints the version.
 - **After it is public**, when only the launcher's feed is missing: download the run's `release` artifact and run
   `python <toolkit>/release/github_release.py <version> --feed <folder>` from this repository.
 - Never raise the version to get past a tag that exists, and never change or delete a public release: the feed names its files.
@@ -54,4 +60,4 @@ else, or no variable, does nothing. `release` can always be run by hand from `ma
   Contents: write on this repository and `resurrected-launcher`.
 - **Secret `RELEASE_PR_TOKEN`:** Contents and Pull requests: write on this repository. `release-pr` needs it to open the
   PR: the organization does not let the default token do that.
-- **Rulesets:** the two branches as in the table above, and `v*` tags, which only an administrator can make.
+- **Rulesets:** the two branches as in the table above, neither of which can be deleted or force-pushed, and `v*` tags, which only an administrator can make.

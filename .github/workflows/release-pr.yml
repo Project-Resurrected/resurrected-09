@@ -94,7 +94,7 @@ jobs:
             git switch -qc "$branch"
           fi
           python tools/prepare_release.py --bump "$VERSION"
-          git add -A -- . ':!.toolkit'
+          git add -A
           git diff --cached --quiet || git commit -q -m "$title"
           git push origin "$branch"   # never forced
           if [ -z "$(gh pr list --head "$branch" --base next --state open --json number -q '.[].number')" ]; then

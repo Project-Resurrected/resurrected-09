@@ -160,8 +160,10 @@ def prepare(root: Path, bump: str, day: str, dry_run: bool = False, is_published
     if not section:
         raise ValueError(f"no changelog entries for {version}: nothing to release")
     writes = set_version(root, version) | {changelog: text}
+    kept = False
     if notes:
         notes = notes.replace("{version}", version)
+        kept = bool(files) and (root / notes).is_file()
         draft = (root / notes).read_text("utf-8") if (root / notes).is_file() else player_notes(section)
         if NOTES_LEAK.search(draft):
             raise ValueError(f"{notes} has an issue number or link: player notes carry neither")
@@ -172,7 +174,8 @@ def prepare(root: Path, bump: str, day: str, dry_run: bool = False, is_published
             (root / path).write_bytes(content.encode("utf-8"))
         for f in files:
             f.unlink()
-    return {"version": version, "files": sorted(writes), "folded": [f.name for f in files], "section": section}
+    return {"version": version, "files": sorted(writes), "folded": [f.name for f in files], "section": section,
+            "kept": notes if kept else ""}
 
 
 def release_version(root: Path, base: str, head: str = "HEAD", is_published=published) -> str:
@@ -184,7 +187,7 @@ def release_version(root: Path, base: str, head: str = "HEAD", is_published=publ
         return r.stdout.decode("utf-8")
 
     version, old = (json.loads(read("mod.json", ref))["version"] for ref in (head, base))
-    if not newer(version, old):
+    if version != old and not newer(version, old):  # the same one again: its release failed, and this is the fix
         raise NotARelease(f"mod.json's version {version} is not newer than {old} on {base}")
     if is_published(version):
         raise NotARelease(f"v{version} is already published")
@@ -224,7 +227,10 @@ def main(argv=None) -> int:
         return 1
     print(f"version: {plan['version']}")
     print(f"{'would change' if args.dry_run else 'changed'}: {', '.join(plan['files'])}")
-    print(f"folded: {', '.join(plan['folded']) or 'none'}\n\n{plan['section']}")
+    print(f"folded: {', '.join(plan['folded']) or 'none'}")
+    if plan["kept"]:
+        print(f"::warning::{plan['kept']} was there already: add what was folded now to it yourself")
+    print(f"\n{plan['section']}")
     return 0
 
 

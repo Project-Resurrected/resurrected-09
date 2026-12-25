@@ -69,6 +69,17 @@ class PrepareTests(unittest.TestCase):
         self.assertEqual(text.count(f"### {NEXT} "), 1)
         self.assertLess(text.index("Fallen flee"), text.index(f"### {self.old} "))
 
+    def test_a_fix_after_a_failed_release_keeps_the_version(self):
+        self.prepare()
+        self.commit()  # main now has the version, and its release failed: no tag
+        git(self.root, "switch", "-qc", "next")
+        self.fragment("2-b.md", "- Fallen flee.\n")
+        self.assertEqual(bool(self.prepare("patch")["kept"]), bool(self.notes))
+        self.commit()
+        self.assertEqual(self.detect(), NEXT)
+        with self.assertRaisesRegex(ValueError, "already published"):
+            self.detect(lambda v: True)
+
     def test_a_version_site_left_behind_is_refused(self):
         for path, pattern, spell in pr.SITES:
             with self.subTest(path=path, pattern=pattern):
@@ -129,6 +140,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("write", build)
         self.assertIn("if ($code -eq 0) { throw", publish)
         self.assertIn("if ($out -notmatch 'HTTP 404') { throw", publish)
+        self.assertLess(publish.index("if ($draft -and $draft -ne $env:GITHUB_SHA) { throw"), publish.index("release\\github_release.py"))
 
     def test_auto_publish_needs_the_switch_and_a_green_two_parent_promotion(self):
         detect, call = job(self.auto, "detect"), job(self.auto, "release")

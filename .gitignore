@@ -3,3 +3,4 @@ plugin/build/
 out/
 generated/
 dist/
+.toolkit/

@@ -51,9 +51,8 @@ jobs:
       - name: The game folder has the D2RLoader this release names
         # the stager pins that exe's hash: another build would make the launcher refuse every correct install
         run: |
-          $want = py -3 -c "import tomllib; print(tomllib.load(open('release.toml','rb'))['d2rloader']['version'])"
-          $got = (Get-Item "$env:MODKIT_GAME\D2RLoader.exe").VersionInfo.ProductVersion
-          if ($got -ne $want) { throw "D2R_GAME holds D2RLoader $got, the release needs $want" }
+          $want = py -3 -c "import tomllib; print(tomllib.load(open('release.toml','rb'))['d2rloader']['sha256'])"
+          if (-not $want -or (Get-FileHash "$env:MODKIT_GAME\D2RLoader.exe").Hash -ne $want) { throw "D2R_GAME does not hold the D2RLoader release.toml names" }
       - uses: ./.github/actions/pin-toolkit
         with:
           main: ${{ vars.D2R_TOOLKIT }}
@@ -101,8 +100,6 @@ jobs:
     runs-on: [self-hosted, windows]
     timeout-minutes: 30
     env:
-      # Contents: write on this repository (the release) and on resurrected-launcher (the shared feed)
-      GH_TOKEN: ${{ secrets.LAUNCHER_FEED_TOKEN }}
       VERSION: ${{ needs.build.outputs.version }}
       RESURRECTED_VALIDATE_RELEASE: ${{ vars.RESURRECTED_VALIDATE_RELEASE }}
     steps:
@@ -117,6 +114,9 @@ jobs:
         with:
           main: ${{ vars.D2R_TOOLKIT }}
       - name: Publish, then point the launcher's feed at it
+        env:
+          # Contents: write on this repository (the release) and on resurrected-launcher (the shared feed)
+          GH_TOKEN: ${{ secrets.LAUNCHER_FEED_TOKEN }}
         run: |
           $v = $env:VERSION
           if (-not $env:GH_TOKEN) { throw "set LAUNCHER_FEED_TOKEN in the release environment" }
@@ -126,6 +126,11 @@ jobs:
           $ErrorActionPreference = 'Stop'
           if ($code -eq 0) { throw "tag v$v already exists: docs/releasing.md, If publishing fails" }
           if ($out -notmatch 'HTTP 404') { throw "could not check tag v${v}: $out" }
+          # github_release.py reuses a draft with the commit and notes it was made with: never one of another commit
+          $drafts = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft) | [.tag_name, .target_commitish] | @tsv'
+          if ($LASTEXITCODE) { throw "could not list the releases" }
+          $draft = @($drafts | Where-Object { $_ -like "v$v`t*" } | ForEach-Object { $_.Split("`t")[1] })[0]
+          if ($draft -and $draft -ne $env:GITHUB_SHA) { throw "a draft of v$v from commit $draft is left: delete it on GitHub, then re-run this job" }
           # a draft, uploaded and checked, then public and Latest; the shared feed changes last
           py -3 "$env:D2R_TOOLKIT\release\github_release.py" $v --assets release-files --commit $env:GITHUB_SHA
           if ($LASTEXITCODE) { throw "publishing failed: docs/releasing.md, If publishing fails" }
