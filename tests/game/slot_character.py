@@ -1,6 +1,7 @@
 """The slot's own level 99 characters (testama, testsor, ...: one per class, every skill), borrowed for a check and put back after it.
 
 A check that needs a class uses these instead of making a character; only the skeleton check, which proves creating and saving, makes one.
+They are Reign of the Warlock characters, which the mod does not play (#389): the borrowed copy is an Expansion one.
 """
 import shutil
 import struct
@@ -20,6 +21,9 @@ CHARACTERS = {"amazon": ("testama", 0), "sorceress": ("testsor", 1), "necromance
               "barbarian": ("testbar", 4), "druid": ("testdru", 5), "assassin": ("testasn", 6)}
 CLASS_SKILLS = 30
 MERCENARY = slice(0xa3, 0xa7)  # its id, 0: none
+VERSION, CLASSIC, EXPANSION, WARLOCK = 0xf8, 1, 2, 3  # the game version byte and its values
+MERC_AND_GOLEM = b"jfkf\0"  # the empty mercenary and golem sections, at the end of an Expansion save; a Classic one has neither
+BOUND_DEMON = b"\x01\0lf\0\0"  # the empty section only a Reign of the Warlock save has, at its end
 LAST_PLAYED = slice(0x20, 0x24)  # the newest is the one the character screen has selected
 
 
@@ -56,9 +60,25 @@ def hire(data: bytearray, kind: int, experience: int) -> None:
     struct.pack_into("<HIHHI", data, 0xa1, 0, 1, 0, kind, experience)  # dead, id, name, type, experience
 
 
+def set_version(data: bytearray, version: int) -> None:
+    """Makes the save a character of that game version; the caller fixes size, checksum and sidecar. The versions differ in the version byte and the sections at the end only."""
+    assert data[VERSION] in (CLASSIC, EXPANSION, WARLOCK), f"version byte {data[VERSION]}"
+    if data[VERSION] == WARLOCK:
+        assert data.endswith(BOUND_DEMON), "no empty bound demon section (lf) at the end of the save"
+        del data[-len(BOUND_DEMON):]
+    if data[VERSION] == CLASSIC:
+        data += MERC_AND_GOLEM
+    data[VERSION] = version
+    if version == CLASSIC:
+        assert data.endswith(MERC_AND_GOLEM), "the save has a mercenary or an iron golem, which a Classic character cannot have"
+        del data[-len(MERC_AND_GOLEM):]
+    if version == WARLOCK:
+        data += BOUND_DEMON
+
+
 @contextmanager
 def borrowed(ctx, class_name: str, skills: dict[str, int], mercenary: int | None = None):
-    """The class's character with only these skills (the rest at 0, so no passive or mastery changes a reading), the first eight on F1-F8,
+    """The class's character, as an Expansion one, with only these skills (the rest at 0, so no passive or mastery changes a reading), the first eight on F1-F8,
     Hell open, and a level 98 mercenary of that hireling.txt Id if asked. Yields its class byte. The game is stopped before and after."""
     name, class_id = CHARACTERS[class_name]
     path = Path(ctx.cfg.save_dir(ctx.slot)) / f"{name}.d2s"
@@ -82,6 +102,7 @@ def borrowed(ctx, class_name: str, skills: dict[str, int], mercenary: int | None
                 s.data[HOTKEYS + 4 * i:HOTKEYS + 4 * i + 4] = skill_id.to_bytes(4, "little")
         if mercenary is not None:
             hire(s.data, mercenary, save_items.merc_exp(save_items.merc_rows(save_items.Tables(excel), mercenary), 98))
+        set_version(s.data, EXPANSION)
         s.data[LAST_PLAYED] = int(time.time()).to_bytes(4, "little")
         s.save()
         save_edit.unlock_difficulties(path)

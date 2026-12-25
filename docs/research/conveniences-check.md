@@ -1,6 +1,6 @@
 # D2R conveniences on every game version, and conversion to RotW
 
-Answers [#58](https://github.com/Project-Resurrected/resurrected-09/issues/58) (parent [#19](https://github.com/Project-Resurrected/resurrected-09/issues/19)). Game check: [`tests/game/conveniences_checks.py`](../../tests/game/conveniences_checks.py). Run against the skeleton build, D2R 3.3, one Barbarian per version, level 1, empty stash.
+Answers [#58](https://github.com/Project-Resurrected/resurrected-09/issues/58) (parent [#19](https://github.com/Project-Resurrected/resurrected-09/issues/19)). The game check behind it (`conveniences_checks.py`) was removed with [#389](https://github.com/Project-Resurrected/resurrected-09/issues/389): the mod now plays Expansion characters only. Run against the skeleton build, D2R 3.3, one Barbarian per version, level 1, empty stash.
 
 ## Results
 

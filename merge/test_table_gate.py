@@ -400,6 +400,15 @@ class PatchedTables(unittest.TestCase):
         self.dev("| Other | D2R | `lvlmaze.rogue encampment.monlvl` | test |\n")
         self.assertEqual(len(self.second_pass().open), 2)
 
+    def test_a_skill_that_would_hit_without_weapon_damage_fails_whatever_the_list_says(self):
+        rows = ("Impale | 7 | 0", "Bash | 32 | 0", "Vengeance | 35 | 128")  # Bash's function takes 0 as 128
+        (self.excel / "skills.txt").write_bytes(table("skill | srvstfunc | SrcDam", *rows))
+        self.dev("| Impale | D2R | `skills.impale.srcdam` | test |\n")
+        self.patch()
+        self.assertEqual(self.second_pass().open, [("skills.impale.srcdam", "weapon damage", "0")])
+        self.patch({"op": "set", "table": "skills", "key": "Impale", "set": {"SrcDam": 128}})
+        self.assertEqual(self.second_pass().open, [])
+
     def test_a_bank_option_limits_the_change_to_that_bank(self):
         self.patch({**self.SET, "bank": "base"})
         self.assertEqual(len(self.second_pass().open), 1)
@@ -624,6 +633,27 @@ class RealTables(unittest.TestCase):
             for missile, cells in want.items():
                 self.assertEqual({c: rows[missile][t.header.index(c)] for c in cells}, cells, missile)
 
+    def test_the_354_audit_patch_states_1_09d_cells(self):
+        """Start item skills, the Experience Shrine and the crow nests, on the built tables, both banks (#354)."""
+        want = {
+            ("charstats", "Sorceress"): {"StartSkill": "fire bolt"},
+            ("charstats", "Necromancer"): {"StartSkill": "raise skeleton"},
+            **{("charstats", c): {"StartSkill": ""} for c in ("Amazon", "Paladin", "Barbarian", "Druid", "Assassin")},
+            ("shrines", "Experience Shrine"): {"Arg0": "50"},
+            ("levels", "Act 1 - Wilderness 3"): {"mon3": "crownest1", "nmon3": "crownest1", "umon3": "foulcrow1"},
+            ("levels", "Act 1 - Wilderness 5"): {"mon2": "crownest2", "nmon2": "crownest2", "umon2": "foulcrow2"},
+            ("levels", "Act 2 - Desert 3"): {"mon1": "crownest3", "nmon1": "crownest3", "umon1": "foulcrow3"},
+            **{("monstats", f"crownest{n}"): {"Rarity": "1", "placespawn": "1", "spawn": f"foulcrow{n}"} for n in (1, 2, 3)},
+        }
+        excel = Path(self._tmp.name) / "patched-audit"
+        shutil.copytree(ids.excel(self.out), excel)
+        G.apply_table_ops(excel, HERE.parent / "patches")
+        for bank in (excel, excel / "base"):
+            for (table, key), cells in want.items():
+                t = Table(bank / f"{table}.txt", None)
+                row = next(r for r in t.rows if r[0] == key)
+                self.assertEqual({c: row[t.header.index(c)] for c in cells}, cells, (table, key))
+
     def test_a_monumod_cell_the_354_patch_leaves_alone_is_open(self):
         """The champion chance (20), a bonus cell that is D2R's own and the cells past them (curse chance, Herald missile)."""
         for key in ("none", "champion", "ai_after_death", "shatter_on_death", "ghostly"):
@@ -723,7 +753,11 @@ class RealTables(unittest.TestCase):
         ("skills", "skill", "Fire Bolt", "DmgSymPerCalc", lambda v: "skill('Fire Ball'.blvl)"),
         ("skills", "skill", "Guided Arrow", "calc1", lambda v: "ln34 + (skill('Multiple Shot'.blvl)*par8)"),
         ("missiles", "Missile", "immolationfire", "EDmgSymPerCalc", lambda v: "5"),
-        ("experience", "Level", "70", "ExpRatio", lambda v: "976"),
+        ("experience", "Level", "75", "ExpRatio", lambda v: "512"),
+        ("experience", "Level", "91", "ExpRatio", lambda v: "1024"),
+        ("hireling", None, None, "resurrectcostdivisor", lambda v: "2"),
+        ("levels", "Name", "Act 1 - Wilderness 2", "MonUMin(N)", lambda v: "1"),
+        ("levels", "Name", "Act 1 - Wilderness 2", "MonUMax(H)", lambda v: "2"),
         ("difficultylevels", None, None, "GambleRare", lambda v: "10000"),
         ("difficultylevels", None, None, "GambleUnique", lambda v: "50"),
         # #354: the odds of a better base, and D2R-only columns that played differently from 1.09d

@@ -1,5 +1,5 @@
 {
- "about": "#128: D2R's built-in Loot Filter is off. Its pause-menu button is removed from the HD pause layout (pauselayoutgardenhd.json: the Row Loot Filter table row, so Chronicle takes its slot) and from the controller one (controller/pauselayoutgardenhd.json: the LootFilter button; Chronicle moves up into its place), so nothing sends PausePanelMessage:OpenLootFilter. The Pyre loot filter ships separately.",
+ "about": "#128: D2R's built-in Loot Filter is off. Its button in the Reign of the Warlock pause menu is removed from the HD pause layout (pauselayoutgardenhd.json: the Row Loot Filter table row, so Chronicle takes its slot) and from the controller one (controller/pauselayoutgardenhd.json: the LootFilter button; Chronicle moves up into its place), so no button opens D2R's own screen. The button of the mod's own filter is patches/128-loot-filter-page.json's.",
  "ops": [
   {
    "op": "layout",

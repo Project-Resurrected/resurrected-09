@@ -5,11 +5,11 @@ The domain language of Resurrected 09.
 ## Language
 
 **Resurrected 09**:
-A Lord of Destruction 1.09d recreation in Diablo II: Resurrected. It is a D2R mod reproducing 1.09d single-player gameplay as close to 1:1 as the engine allows, with D2R's graphics, audio and UI. Classic, Expansion and Reign of the Warlock characters can all be created; supporting Expansion characters only is planned (#389).
+A Lord of Destruction 1.09d recreation in Diablo II: Resurrected. It is a D2R mod reproducing 1.09d single-player gameplay as close to 1:1 as the engine allows, with D2R's graphics, audio and UI. Only Expansion characters can be created and played (#389).
 _Avoid_: Project 09, project-09
 
 **Reference install**:
-The frozen, hash-recorded Lord of Destruction 1.09d game files that every comparison is made against, for every game mode (Classic, Expansion, Reign of the Warlock).
+The frozen, hash-recorded Lord of Destruction 1.09d game files that every comparison is made against.
 _Avoid_: Diablo 09 (a separate third-party mod)
 
 **Difference**:
@@ -20,7 +20,7 @@ _Avoid_: deviation (except the `Deviation` column header, which the table-diff g
 Turning classic `.txt` tables into D2R's schemas, shared through d2rAI-toolkit (found by the toolkit finder, pinned in `toolkit.version`).
 
 **Table set**:
-One of D2R's two copies of the tables: `excel/base/` (read by Expansion (Lord of Destruction) characters) and `excel/` (read by Reign of the Warlock characters). The two sets are clones of each other: Resurrected 09 writes the same 1.09d tables into both and keeps them in sync, so every game mode gets the same tables and it does not matter which set a Classic character reads.
+One of D2R's two copies of the tables: `excel/base/` (read by Expansion (Lord of Destruction) characters) and `excel/` (read by Reign of the Warlock characters). The two sets are clones of each other: Resurrected 09 writes the same 1.09d tables into both and keeps them in sync, so a character of another game mode that got past the check (#389) would still play 1.09d's tables.
 _Avoid_: bank
 
 **Column map**:
