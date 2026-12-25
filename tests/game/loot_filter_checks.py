@@ -170,7 +170,9 @@ def page(ctx):
     game = ctx.game
 
     def selected() -> str:
-        return tomllib.loads((installed / "config/loot-filter.toml").read_text("utf-8"))["loot-filter"]["selected_filter"]
+        # the page saves the path from the game's folder on, the file as installed has it from config on
+        path = tomllib.loads((installed / "config/loot-filter.toml").read_text("utf-8"))["loot-filter"]["selected_filter"]
+        return path.rpartition("d2rloader/config/")[2]
 
     def loads() -> int:
         return log.read_text("utf-8", "replace").count("[loot-filter] Loaded ") if log.is_file() else 0
@@ -231,6 +233,7 @@ def page(ctx):
         game.key("esc")
         differ(menu, look("back-in-game"), "Esc on the menu does not go back to the game")
     finally:
-        if _stop_and_confirm(ctx):
-            shutil.copytree(CONFIG, installed / "config", dirs_exist_ok=True)
+        if not _stop_and_confirm(ctx):
+            ctx.fail("the game did not exit: the filter's settings were not put back")
+        shutil.copytree(CONFIG, installed / "config", dirs_exist_ok=True)
     return "the page opens by keyboard and mouse; off, on, the other filter and reload were each read back; it closes to the menu"

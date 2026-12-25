@@ -8,13 +8,14 @@ drops are the same with it or without it. Credits and license are in [NOTICE.md]
 | Filter | What it does |
 |---|---|
 | LoD Default | Hides nothing. Runes are orange, gems and skulls violet |
-| LoD Less Clutter | The same colors, and hides Lesser and Light potions, Stamina, Antidote and Thawing Potions, and Cracked, Crude, Damaged and Low Quality equipment |
+| LoD Less Clutter | The same colors, and hides Minor and Light potions, Stamina, Antidote and Thawing Potions, and Cracked, Crude, Damaged and Low Quality equipment |
 
 Item labels stay off until you show them, as in 1.09d. Gold is always picked up.
 
 ## Settings
 
-Press Esc and choose **Loot Filter**, with the mouse, the keyboard or a controller.
+Press Esc and choose **Loot Filter**, with the mouse, the keyboard or a controller. The button is there with the new graphics only; with
+the legacy graphics use the commands below. The page is in English in every language.
 
 | Setting | What it does |
 |---|---|
