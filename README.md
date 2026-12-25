@@ -36,6 +36,7 @@
 - **1.09d's skills.** Skill values from 1.09d, and no synergies.
 - **1.09d's monsters.** Their stats, and for most monsters whose behavior changed after 1.09d, the way they fight as well.
 - **1.09d's rules.** Life leech, crushing blow, open wounds, monster attack rating, experience by player count and more follow 1.09d's formulas.
+- **A loot filter.** It colors runes, gems and skulls, and hides nothing unless you pick a filter that does ([docs/loot-filter.md](docs/loot-filter.md)).
 - **D2R around it.** HD graphics, controller support, the 10x10 personal stash, respecs and auto gold pickup stay.
 
 ## Differences from 1.09d
@@ -47,7 +48,7 @@ The aim is 1.09d wherever a player would notice. Where D2R already plays about t
 | 10x10 personal stash and the Expansion's shared stash tab | Terror Zones, Heralds, Sunder charms and Colossal Ancients |
 | Respecs: Akara's, and the Token of Absolution with the essences that make it | Skill synergies |
 | D2R's own skill code, on 1.09d's values | D2R's cube recipes, except the Token's |
-| Controller, quick cast, auto gold pickup and other interface features | D2R's built-in loot filter |
+| Controller, quick cast, auto gold pickup and other interface features | D2R's built-in loot filter (the mod has its own) |
 
 Every known difference, with the reason for it, is in [docs/differences.md](docs/differences.md).
 
@@ -85,6 +86,9 @@ The rest of this page is for people who work on the mod. Start here, then read:
 |---|---|
 | `mod.json` | The modkit project: mod `Resurrected09`, extended saves, the 09-rules plugin |
 | `plugin/` | `09-rules`, the engine-rules plugin, on the toolkit's shared plugin library |
+| `plugin/loot-filter/` | The loot filter and its settings page, as built, with the commits they come from in `pin.json` |
+| `files/` | The settings page's layout |
+| `companions/config/` | The loot filter's settings and filters |
 | `patches/` | modkit change lists applied at build, after the merge; the number in a file name is its issue |
 | `merge/` | The merge of 1.09d's tables onto D2R's, and the table-diff gate |
 | `09-baseline.json` | SHA-256 of the 1.09d reference install's two `Game.exe` files; the toolkit's stock 1.09d list holds the other hashes |
@@ -115,6 +119,16 @@ python -m modkit build <this repo>      (run in <toolkit>)
 The merge needs D2R 3.4 data (`MODKIT_CACHE`, else the toolkit's `d2r-data`; `modkit fetch` fills it, `modkit fetch --prefix data/hd/global/excel/desecratedzones.json` for the table gate, if no build has fetched it yet) and the 1.09d and 1.13c
 installs (`D2_PATCHES`, else the `d2-patches` beside the toolkit; see [merge/README.md](merge/README.md)). It writes the 1.09d tables to `generated/` (git-ignored). `patches/00-require-merge.json` fails the build
 without them: D2R's own `monstats` read by 09-rules as 1.09d values makes every monster 20-50 times too strong.
+
+The loot filter's settings and filters are in `companions/config/`. `modkit install` leaves them out, and without them the filter has nothing
+to load, so install with the toolkit's companions script, which also runs `modkit install`:
+
+```
+python <toolkit>/release/companions.py fetch --root <this repo>
+python <toolkit>/release/companions.py install --root <this repo> --game <D2R folder>
+```
+
+A release needs the same `fetch` first and `companions = true` under `[stage]` in its `release.toml` ([#62](https://github.com/Project-Resurrected/resurrected-09/issues/62)).
 
 ### Tests
 

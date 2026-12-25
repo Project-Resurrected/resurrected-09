@@ -9,7 +9,7 @@ toolkit's `testing/testing.example.toml`) and the slot registry (`~/.d2r-modkit/
 owns. The tools take the project's name from `.d2r-project.toml`, and `game_slots.py lock` refuses another project's slot. The
 config must set `mod.folder = "Resurrected09"`, and its slots must run D2RLoader 1.3.1-beta. Build ([README.md](../README.md#build)) right before you install:
 `slot_install.py` installs whatever the last build left. The slot needs the test harness (`test-harness.dll`) as its only
-game-wide plugin.
+game-wide plugin. The loot filter's check copies `companions/config/` into the slot itself; for other checks the filter may stay without one.
 
 Run from this repo, with `MODKIT_TESTING_CONFIG` and `MODKIT_RUN=<lane>` set:
 

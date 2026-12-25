@@ -1,0 +1,72 @@
+{
+ "about": "The Loot Filter button of the pause menu, for Expansion characters (D2R has one for Reign of the Warlock only). It is D2R's own button and message; the aa-settings-host plugin answers the message with the mod's own page (files/data/global/ui/layouts/aa-settings-host/lootfilterhd.json), never D2R's filter screen, and hides the button when that page cannot open. HD: the last row of the table, so the other buttons stay where they are. Controller: five buttons on the taller background of D2R's longer menu.",
+ "ops": [
+  {
+   "op": "layout",
+   "file": "pauselayouthd.json",
+   "replace": [
+    [
+     "            ]\n        },\n        {\n            \"type\": \"ImageWidget\", \"name\": \"AgeDescriptorImage\",",
+     "                {\n                    \"type\": \"TableRowWidget\", \"name\": \"Row Loot Filter\",\n                    \"children\": [\n                        {\n                            \"type\": \"ButtonWidget\", \"name\": \"LootFilter\",\n                            \"fields\": {\n                                \"filename\": \"PauseMenu\\\\PauseButton\",\n                                \"hoveredFrame\": 3,\n                                \"textString\": \"@LootFilter\",\n                                \"onClickMessage\": \"PausePanelMessage:OpenLootFilter\",\n                                \"textColor\": \"$LightButtonTextColor\",\n                                \"text/style\": \"$StyleFEButtonText\",\n                                \"acceptsReturnKey\": true,\n                                \"focusOnMouseOver\": true,\n                                \"sound\": \"select\",\n                            }\n                        }\n                    ]\n                },\n            ]\n        },\n        {\n            \"type\": \"ImageWidget\", \"name\": \"AgeDescriptorImage\","
+    ]
+   ]
+  },
+  {
+   "op": "layout",
+   "file": "controller/pauselayouthd.json",
+   "replace": [
+    [
+     "        },\n    ]\n}",
+     "        },\n        {\n            \"type\": \"ButtonWidget\", \"name\": \"LootFilter\",\n            \"fields\": {\n                \"rect\": { \"x\": 564, \"y\": 953},\n                \"anchor\": { \"x\": 0.5, \"y\":0.5 },\n                \"filename\": \"Controller/Panel/EscapeMenu/EscapeOptions_Button\",\n                \"textString\": \"@LootFilter\",\n                \"onClickMessage\": \"PausePanelMessage:OpenLootFilter\",\n                \"focusIndicatorFilename\": \"Controller/HoverImages/EscapeOptionsButton_Hover\",\n                \"focusIndicatorOffset\": { \"x\": -3, \"y\": 0 },\n                \"pointSize\": \"$MediumLargeFontSize\",\n                \"textColor\": \"$LightButtonTextColor\",\n                \"text/style\": \"$StyleFEButtonText\",\n                \"hoveredFrame\": 3,\n                \"disabledFrame\": 2,\n                \"sound\": \"cursor_select\",\n            }\n        },\n    ]\n}"
+    ]
+   ]
+  },
+  {
+   "op": "layout",
+   "file": "controller/pauselayouthd.json",
+   "widget": "EscapeOptionsBGClassic",
+   "field": "filename",
+   "value": "Controller/Panel/EscapeMenu/EscapeOptionsBG"
+  },
+  {
+   "op": "layout",
+   "file": "controller/pauselayouthd.json",
+   "widget": "MessageLog",
+   "field": "rect",
+   "value": {
+    "x": 564,
+    "y": 353
+   }
+  },
+  {
+   "op": "layout",
+   "file": "controller/pauselayouthd.json",
+   "widget": "Settings",
+   "field": "rect",
+   "value": {
+    "x": 564,
+    "y": 503
+   }
+  },
+  {
+   "op": "layout",
+   "file": "controller/pauselayouthd.json",
+   "widget": "Help",
+   "field": "rect",
+   "value": {
+    "x": 564,
+    "y": 653
+   }
+  },
+  {
+   "op": "layout",
+   "file": "controller/pauselayouthd.json",
+   "widget": "Exit",
+   "field": "rect",
+   "value": {
+    "x": 564,
+    "y": 803
+   }
+  }
+ ]
+}
