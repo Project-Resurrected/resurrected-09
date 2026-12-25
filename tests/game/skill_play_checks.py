@@ -16,6 +16,7 @@ from block_modes_checks import INVENTORY_CELL, SHIELD_SLOT, WEAPON_SLOT
 from skill_batch_checks import _run
 
 MIN_DAMAGE, MAX_DAMAGE, ATTACK_RATE, MAX_LIFE = 21, 22, 68, 7  # itemstatcost ids
+LEVEL, DEFENSE_PCT, RATING, DEFENSE = 12, 16, 19, 31
 POISON, VENOM, BURST, FADE = 2, 31, 157, 159  # states.txt rows
 ENCHANT, FIRE_MIN, FIRE_MAX = 16, 48, 49  # states.txt row, itemstatcost ids
 ARROW, PLAGUE_CLOUD = 0, 221  # missiles.txt rows
@@ -49,6 +50,26 @@ def _weapon_hit(s, least: int) -> str:
         return before[m.uid] - now >= least << 8 if now else s.hurt(m, before[m.uid])
     hit = s.cast_until("f1", mons, landed, tries=8, wait=2)
     return f"a hit took {(before[hit.uid] - s.life(hit)) >> 8} life, {least} or more wanted (before the fix no weapon damage)"
+
+
+def _pet(s, key: str, pet: str) -> su.Unit:
+    s.do("cheat setmana 500")
+    s.cast(key)
+    assert s.until(lambda: s.alive(pet), 4), f"no {pet} was made"
+    time.sleep(0.5)
+    return s.alive(pet)[0]
+
+
+def _own_defense(s, pets) -> str:
+    """(key, pet, its monstats defense in Hell, defense percent, level, attack rating) of level 20 skills: the last two are D2R's, unchanged."""
+    s.do("cheat clearinventory")  # no item with skill levels
+    said = []
+    for key, pet, *want in pets:
+        got = s.read(_pet(s, key, pet))
+        got = [got.get(i, 0) for i in (DEFENSE, DEFENSE_PCT, LEVEL, RATING)]
+        assert got == want, f"{pet}: defense, its percent, level, attack rating {got}, want {want} (before the fix over 1,800 more defense)"
+        said.append(f"{pet} {got[0]} defense +{got[1]}%, level {got[2]}, attack rating {got[3]}")
+    return "; ".join(said)
 
 
 # ---------------------------------------------------------------- Amazon
@@ -184,16 +205,8 @@ def play_assassin(ctx):
 
 # ---------------------------------------------------------------- Necromancer
 
-def _golem(s, key: str, pet: str) -> su.Unit:
-    s.do("cheat setmana 500")
-    s.cast(key)
-    assert s.until(lambda: s.alive(pet), 4), f"no {pet} was made"
-    time.sleep(0.5)
-    return s.alive(pet)[0]
-
-
 def _fire_golem(s):
-    got = s.read(_golem(s, "f1", "firegolem"))
+    got = s.read(_pet(s, "f1", "firegolem"))
     low, high = got.get(MIN_DAMAGE, 0), got.get(MAX_DAMAGE, 0)
     want = [n * sb.ln(20, 100, 35) // 100 for n in (10, 27)]
     assert low >= want[0] and high >= want[1], f"{low}-{high} damage, the skill alone gives {want[0]}-{want[1]} at level 20 (before the fix nothing)"
@@ -217,7 +230,7 @@ def _seen(s, units: list[su.Unit], judge):
 
 def _fire_absorb(s):
     """Shamans' fire bolts heal the golem, which zombies wound. Before the fix D2R's 40% cap left each bolt a net loss."""
-    golem = _golem(s, "f1", "firegolem")
+    golem = _pet(s, "f1", "firegolem")
     s.spawn("zombie1", 4)
     s.spawn("fallenshaman5", 6)
     got = _seen(s, [golem], lambda life: sb.healed(life, 5))
@@ -227,7 +240,7 @@ def _fire_absorb(s):
 
 def _blood_golem(s):
     """`nogethit` stops only the flinch: with `god` off monsters hurt the Necromancer too, so only a loss that is the golem's ninth counts."""
-    golem = _golem(s, "f2", "bloodgolem")
+    golem = _pet(s, "f2", "bloodgolem")
     s.do("cheat stat maxhp,100000", "cheat stat hitpoints,100000", "cheat god 0", "cheat invincible 0")
     try:
         s.spawn("zombie1", 8)
@@ -238,7 +251,26 @@ def _blood_golem(s):
     return f"the golem lost {got[0] / 256:.1f} life and the Necromancer {got[1] / 256:.1f} with it (before the fix nothing)"
 
 
+def _golem_defense(s):
+    """monlvl's Hell attack rating of level 94 (3/4 of 99, and 20) is 3750; Clay Golem adds 20 a level."""
+    return _own_defense(s, (("f3", "claygolem", 23, 0, 94, 3750 + 20 * 20), ("f1", "firegolem", 188, 0, 94, 3750)))
+
+
 @check("play-necromancer", tags=["skill-play", "game"])
 def play_necromancer(ctx):
-    """The Fire Golem's damage and fire absorb, the Blood Golem's sharing."""
-    return _run(ctx, "necromancer", {"FireGolem": 20, "BloodGolem": 20}, (_fire_golem, _fire_absorb, _blood_golem))
+    """The Fire Golem's damage and fire absorb, the Blood Golem's sharing, the golems' own defense."""
+    return _run(ctx, "necromancer", {"FireGolem": 20, "BloodGolem": 20, "Clay Golem": 20},
+                (_fire_golem, _fire_absorb, _blood_golem, _golem_defense))
+
+
+# ---------------------------------------------------------------- Druid
+
+def _druid_defense(s):
+    """monlvl's Hell attack rating of level 99 is 3940; Spirit Wolf adds 50, and 10 a level after the first."""
+    return _own_defense(s, (("f1", "spiritwolf", 67, sb.ln(20, 50, 10) + 7 * 20, 99, 3940 + sb.ln(20, 50, 10)), ("f2", "oaksage", 49, 0, 99, 3940)))
+
+
+@check("play-druid", tags=["skill-play", "game"])
+def play_druid(ctx):
+    """The own defense of a wolf and a spirit."""
+    return _run(ctx, "druid", {"Summon Spirit Wolf": 20, "Oak Sage": 20}, (_druid_defense,))
