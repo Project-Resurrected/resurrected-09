@@ -112,6 +112,18 @@ class Synthetic(unittest.TestCase):
         self.assertEqual(self.gate().open(), [("monpreset.5.Place", "Sharp Tooth Sayer", "Threash Socket"),
                                               ("monpreset.5.Place", "Threash Socket", "Sharp Tooth Sayer")])
 
+    def test_placeholder_flags_are_all_checked_and_each_table_is_read_once(self):
+        self.write("mod", "misc", "name | code | spawnable", "A | a | 0", "B | b | 1", "C | c | 0")
+        self.write("mod", "runes", "Name | complete", "R1 | 0", "R2 | 1")
+        listed = [("misc", 0, "a", "placeholder"), ("runes", 1, "R2", "placeholder"), ("misc", 1, "b", "placeholder"),
+                  ("misc", 2, "x", "placeholder"), ("misc", 9, "c", "placeholder"), ("runes", 0, "R1", "placeholder")]
+        with mock.patch.object(G, "Table", wraps=Table) as read:
+            got = G.check_flags(self.excel("mod"), listed)
+        self.assertEqual(got, [("runes.r2.complete", "0", "1"), ("misc.b.spawnable", "0", "1"),
+                               ("misc.x.*", "listed placeholder row 2", "not at that number"),
+                               ("misc.c.*", "listed placeholder row 9", "not at that number")])
+        self.assertEqual(read.call_count, 2)
+
     def test_a_missing_row_fails(self):
         self.same_tables()
         self.write("mod", "lvlmaze", "Name | MonLvl", "Rogue Encampment | 1")

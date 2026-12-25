@@ -478,13 +478,14 @@ def check_flags(mod_excel: Path, listed: list[tuple[str, int, str, str]],
         flags = DISABLED.get(name, {}) if status == "placeholder" else KEPT_ENABLED.get(name, {}) if status == "kept" else {}
         if not flags or not select(name) or not (mod_excel / f"{name}.txt").is_file():
             continue
-        mt = tables.setdefault(name, Table(mod_excel / f"{name}.txt", ids.KEY.get(name)))
-        recs = mt.records()
+        if name not in tables:  # once per table, not per listed row
+            t = Table(mod_excel / f"{name}.txt", ids.KEY.get(name))
+            tables[name] = t, t.records(), [h.lower() for h in t.header]
+        mt, recs, low = tables[name]
         if n >= len(recs) or mt.rows[recs[n]][mt.key].lower() != key.lower():
             opened.append((f"{name}.{key.lower()}.*", f"listed {status} row {n}", "not at that number"))
             continue
         row = mt.rows[recs[n]]
-        low = [h.lower() for h in mt.header]
         for col, want in flags.items():
             if col.lower() not in low:
                 opened.append((f"{name}.{key.lower()}.{col}", want, "no such column"))
@@ -603,6 +604,7 @@ def check_d2r_kept(src_excel: Path, mod_excel: Path, d2r_excel: Path, listed: li
     by_table: dict[str, dict[int, str]] = {}
     for name, n, _, status in listed:
         by_table.setdefault(name, {})[n] = status
+    skills = Table(mod_excel / "skills.txt", None) if (mod_excel / "skills.txt").is_file() else None
     for p in sorted(mod_excel.glob("*.txt")):
         name, d2r = p.stem, d2r_excel / p.name
         if not (d2r.is_file() and select(name)):
@@ -611,7 +613,6 @@ def check_d2r_kept(src_excel: Path, mod_excel: Path, d2r_excel: Path, listed: li
             opened += check_untouched(p, d2r, name)
             continue
         mt, dt = Table(p, ids.KEY.get(name)), Table(d2r, ids.KEY.get(name))
-        skills = Table(mod_excel / "skills.txt", None) if (mod_excel / "skills.txt").is_file() else None
         opened += check_unmapped(name, Table(src_excel / p.name, ids.KEY.get(name)), mt, dt,
                                  by_table.get(name, {}), steal, skills)
     for name, key, rows in D2R_KEPT:
@@ -853,6 +854,8 @@ def check_built(merged: Path, built: Path, select=lambda table: True) -> list[tu
                 continue
             if not p.is_file():
                 opened.append((f"{name}.*.+table", "merged only", "missing from the build"))
+                continue
+            if (mdir / fname).read_bytes() == p.read_bytes():  # the same file: no cell differs
                 continue
             mt, bt = Table(mdir / p.name, None), Table(p, None)
             if mt.header != bt.header:
