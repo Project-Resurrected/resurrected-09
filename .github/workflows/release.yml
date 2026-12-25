@@ -1,0 +1,136 @@
+name: release
+# The full build, the package and the launcher release, on the owner's runner: it needs the game and the 1.09d and 1.13c
+# installs, which never go to GitHub. Only from main: called by release-auto.yml on a promotion, or by hand (the
+# recovery path). dry_run, on by default, stops before the publish job: no tag, no release, no launcher feed.
+# docs/releasing.md. From PD2 Resurrected's release.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build, package and check only: no tag, GitHub release or launcher feed"
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      dry_run:
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: powershell
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.workflow_ref == format('{0}/.github/workflows/release-auto.yml@refs/heads/main', github.repository)))
+    runs-on: [self-hosted, windows]
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      MODKIT_CACHE: ${{ vars.D2R_TOOLKIT }}\d2r-data
+      MODKIT_GAME: ${{ vars.D2R_GAME }}  # only read: D2R 3.4 with the D2RLoader release.toml names
+      D2_PATCHES: ${{ vars.D2_PATCHES }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4.3.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - id: version
+        run: |
+          $v = (Get-Content mod.json -Raw | ConvertFrom-Json).version
+          if (-not $v) { throw "no version in mod.json" }
+          "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+      - name: The game folder has the D2RLoader this release names
+        # the stager pins that exe's hash: another build would make the launcher refuse every correct install
+        run: |
+          $want = py -3 -c "import tomllib; print(tomllib.load(open('release.toml','rb'))['d2rloader']['sha256'])"
+          if (-not $want -or (Get-FileHash "$env:MODKIT_GAME\D2RLoader.exe").Hash -ne $want) { throw "D2R_GAME does not hold the D2RLoader release.toml names" }
+      - uses: ./.github/actions/pin-toolkit
+        with:
+          main: ${{ vars.D2R_TOOLKIT }}
+      - name: Merge 1.09d's tables
+        run: py -3 merge/merge_109d.py; exit $LASTEXITCODE
+      - name: Plugins
+        run: powershell -ExecutionPolicy Bypass -File plugin\build.ps1 -Tests; exit $LASTEXITCODE
+      - name: Build the mod
+        # modkit exits 1 for the errors in D2R's own rows too: exactly the known ones pass
+        run: |
+          $log = py -3 -m modkit build . ; $code = $LASTEXITCODE; $log
+          $known = @(Get-Content tools/known-validation-errors.txt | Where-Object { $_ })
+          $found = @($log | Where-Object { $_ -match '^  ERROR ' } | ForEach-Object { $_.Trim() })
+          $diff = Compare-Object $known $found
+          if ($diff -or -not ($log -match "^validation: $($known.Count) errors,")) { $diff; throw "modkit build ($code): not the known validation errors" }
+          exit 0
+      - name: Table gate
+        run: py -3 merge/table_gate.py; exit $LASTEXITCODE
+      - name: Merge tests on the real tables
+        run: py -3 -m unittest discover -s merge; exit $LASTEXITCODE
+      - name: Package
+        env:
+          RESURRECTED_VALIDATE_RELEASE: ${{ vars.RESURRECTED_VALIDATE_RELEASE }}
+        run: |
+          py -3 "$env:D2R_TOOLKIT\release\companions.py" fetch --root .; if ($LASTEXITCODE) { throw "companions fetch failed" }
+          py -3 "$env:D2R_TOOLKIT\release\stage.py" --root . --game "$env:MODKIT_GAME" --config release.toml --out dist; if ($LASTEXITCODE) { throw "stage.py failed" }
+          py -3 "$env:D2R_TOOLKIT\release\release_validate.py" dist; if ($LASTEXITCODE) { throw "the launcher's validate-release refused dist/" }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: release
+          path: |
+            dist/*.7z
+            dist/RELEASE_NOTES-*.md
+            dist/release-manifest.json
+            dist/feed.json
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  publish:
+    needs: build
+    if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.workflow_ref == format('{0}/.github/workflows/release-auto.yml@refs/heads/main', github.repository))) }}
+    environment: release
+    runs-on: [self-hosted, windows]
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      RESURRECTED_VALIDATE_RELEASE: ${{ vars.RESURRECTED_VALIDATE_RELEASE }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        with:
+          name: release
+          path: release-files
+      - uses: ./.github/actions/pin-toolkit
+        with:
+          main: ${{ vars.D2R_TOOLKIT }}
+      - name: Publish, then point the launcher's feed at it
+        env:
+          # Contents: write on this repository (the release) and on resurrected-launcher (the shared feed)
+          GH_TOKEN: ${{ secrets.LAUNCHER_FEED_TOKEN }}
+        run: |
+          $v = $env:VERSION
+          if (-not $env:GH_TOKEN) { throw "set LAUNCHER_FEED_TOKEN in the release environment" }
+          $ErrorActionPreference = 'Continue'  # a new tag answers "Not Found" on stderr
+          $out = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/v$v" --silent 2>&1 | Out-String
+          $code = $LASTEXITCODE
+          $ErrorActionPreference = 'Stop'
+          if ($code -eq 0) { throw "tag v$v already exists: docs/releasing.md, If publishing fails" }
+          if ($out -notmatch 'HTTP 404') { throw "could not check tag v${v}: $out" }
+          # github_release.py reuses a draft with the commit and notes it was made with: never one of another commit
+          $drafts = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft) | [.tag_name, .target_commitish] | @tsv'
+          if ($LASTEXITCODE) { throw "could not list the releases" }
+          $draft = @($drafts | Where-Object { $_ -like "v$v`t*" } | ForEach-Object { $_.Split("`t")[1] })[0]
+          if ($draft -and $draft -ne $env:GITHUB_SHA) { throw "a draft of v$v from commit $draft is left: delete it on GitHub, then re-run this job" }
+          # a draft, uploaded and checked, then public and Latest; the shared feed changes last
+          py -3 "$env:D2R_TOOLKIT\release\github_release.py" $v --assets release-files --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE) { throw "publishing failed: docs/releasing.md, If publishing fails" }

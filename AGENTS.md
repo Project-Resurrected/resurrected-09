@@ -10,8 +10,12 @@ Use the five default triage labels. Before triaging, read `docs/agents/triage-la
 
 ### Tests
 
-Run only the tests your change touches (README.md, Tests) and list them in the PR. The hosted `Tests` workflow is started by
-hand, when a clean machine is the thing being tested. A table or patch change also runs `python merge/table_gate.py`.
+Run only the tests your change touches (README.md, Tests) and list them in the PR. The hosted `Tests` workflow runs on every
+PR and must be green to merge. A table or patch change also runs `python merge/table_gate.py`.
+
+### Branches and releases
+
+Branch from `next` and target it. Only a promotion changes `main`, and it publishes: read docs/releasing.md first.
 
 ### Game checks
 

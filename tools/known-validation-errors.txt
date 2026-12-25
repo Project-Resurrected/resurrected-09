@@ -1,0 +1,4 @@
+ERROR base/properties extra-skill-dmg%-rand (line 284) stat6: no itemstatcost.Stat: dmg%
+ERROR base/skills UberAncientsHeal (line 417) skilldesc: no skilldesc.skilldesc: self heal
+ERROR base/skills Hex Bane (line 387) aurastatcalc1: formula: bare negative literal inside an expression (write (0-N)): min(ln56,50)*-1
+ERROR base/uniqueitems Crafted Cold Rupture (line 430) prop7: not any of Properties.code, PropertyGroups.code: Gelid-Affix5

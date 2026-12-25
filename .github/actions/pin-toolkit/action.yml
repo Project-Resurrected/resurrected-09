@@ -1,0 +1,29 @@
+name: Pin the toolkit
+description: >-
+  Checks out the toolkit commit toolkit.version names in its own worktree, with the toolkit's tools/ci_toolkit_pin.ps1 of
+  that commit, and sets D2R_TOOLKIT, PYTHONPATH, D2R_TOOLKIT_STRICT and MODKIT_CASCLIB for the later steps.
+inputs:
+  main:
+    description: The runner's d2rAI-toolkit checkout (vars.D2R_TOOLKIT). It is only fetched, never moved.
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: powershell
+      env:
+        MAIN: ${{ inputs.main }}
+      run: |
+        $ErrorActionPreference = 'Continue'  # native stderr is progress here; every exit code is checked
+        $pin = "$(Get-Content toolkit.version)".Trim()
+        if ($pin -notmatch '^[0-9a-f]{40}$') { throw "toolkit.version: not a full commit SHA" }
+        git -C $env:MAIN cat-file -e "$pin^{commit}" 2>$null
+        if ($LASTEXITCODE) {
+            git -C $env:MAIN fetch -q --no-write-fetch-head origin $pin
+            if ($LASTEXITCODE) { throw "toolkit commit $pin is not on origin" }
+        }
+        $helper = Join-Path $env:RUNNER_TEMP "ci_toolkit_pin-$pin.ps1"
+        git -C $env:MAIN show "${pin}:tools/ci_toolkit_pin.ps1" | Set-Content -Encoding utf8 $helper
+        if ($LASTEXITCODE) { throw "toolkit $pin has no tools/ci_toolkit_pin.ps1" }
+        # PD2 Resurrected's lock: its runner makes worktrees in the same checkout
+        powershell -ExecutionPolicy Bypass -File $helper -Main $env:MAIN -MutexName 'Global\pd2r-ci-toolkit'
+        exit $LASTEXITCODE

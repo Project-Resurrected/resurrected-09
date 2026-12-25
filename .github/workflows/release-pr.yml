@@ -1,0 +1,103 @@
+name: release-pr
+# Opens or updates the release PR: tools/prepare_release.py --bump on a release/<version> branch, into next. No tag, no
+# GitHub release, no launcher feed. A rerun merges next into that branch and folds only the new fragments, so edits made
+# there (the player notes) stay. docs/releasing.md
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "patch, minor, major or an explicit version (X.Y.Z[-suffix])"
+        default: patch
+        required: true
+      dry_run:
+        description: "Only print the plan"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-pr
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BUMP: ${{ inputs.version }}
+  D2R_TOOLKIT: ${{ github.workspace }}/.toolkit
+  D2R_TOOLKIT_STRICT: "1"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - &checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4.3.1
+        with:
+          ref: next
+          persist-credentials: false
+      - &pin
+        id: pin
+        run: echo "sha=$(tr -d '\r\n' < toolkit.version)" >> "$GITHUB_OUTPUT"
+      - &toolkit
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4.3.1
+        with:
+          repository: Project-Resurrected/d2rAI-toolkit
+          ref: ${{ steps.pin.outputs.sha }}
+          path: .toolkit
+          persist-credentials: false
+      - &python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+        with:
+          python-version: "3.13"
+      - id: plan
+        run: |
+          python tools/prepare_release.py --bump "$BUMP" --dry-run | tee plan.txt
+          echo "version=$(sed -n 's/^version: //p' plan.txt)" >> "$GITHUB_OUTPUT"
+
+  pr:
+    needs: plan
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    env:
+      # Not the default token: the organization lets it open no pull request, and one it opened would start no checks.
+      GH_TOKEN: ${{ secrets.RELEASE_PR_TOKEN }}
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - name: Require RELEASE_PR_TOKEN
+        run: '[ -n "$GH_TOKEN" ] || { echo "::error::set the RELEASE_PR_TOKEN secret (docs/releasing.md)"; exit 1; }'
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4.3.1
+        with:
+          ref: next
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_PR_TOKEN }}
+      - *pin
+      - *toolkit
+      - *python
+      - name: Branch, prepare and open the PR
+        run: |
+          [ -n "$VERSION" ] || { echo "::error::no version from the plan job"; exit 1; }
+          branch="release/$VERSION"
+          name=$(python -c "import json; print(json.load(open('mod.json', encoding='utf-8'))['title'])")
+          title="chore(release): prepare $name $VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
+            git switch -q "$branch"
+            git merge -q --no-edit origin/next
+          else
+            git switch -qc "$branch"
+          fi
+          python tools/prepare_release.py --bump "$VERSION"
+          git add -A
+          git diff --cached --quiet || git commit -q -m "$title"
+          git push origin "$branch"   # never forced
+          if [ -z "$(gh pr list --head "$branch" --base next --state open --json number -q '.[].number')" ]; then
+            gh pr create --base next --head "$branch" --title "$title" \
+              --body "Prepares $name $VERSION. Read the changelog and the player notes. Merging this publishes nothing; the promotion of next to main does (docs/releasing.md)."
+          fi
